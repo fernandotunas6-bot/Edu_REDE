@@ -10,6 +10,8 @@
 -- Nunca se apaga nem se muda nada no KanGest que recebe, e os segredos não vêm (a fotografia já não os tem).
 
 alter table public.kangest_postos add column if not exists modelo_posto_id uuid references public.kangest_postos (id) on delete set null;
+-- todas as chaves estrangeiras têm índice (scripts/pglite/seguranca.mjs)
+create index if not exists kangest_postos_modelo_idx on public.kangest_postos (modelo_posto_id);
 alter table public.kangest_postos drop constraint if exists kangest_postos_modelo_check;
 alter table public.kangest_postos add constraint kangest_postos_modelo_check check (modelo_posto_id is distinct from id);
 comment on column public.kangest_postos.modelo_posto_id is
