@@ -56,6 +56,7 @@ Restrições de segurança, palavra por palavra:
 | Saúde | `GET /api/v1/system/health`, o cartão «Ecossistema» no painel, o «Servidor central» e o painel inicial no KanGest | §16 de KANGEST-SINCRONIZACAO |
 | Ambientes | desenvolvimento (PGlite, vitest, Rust), staging e produção | [AMBIENTES.md](AMBIENTES.md) |
 | Sistema de desenho | `packages/marca/tokens.css`, partilhado | [SPEC-COMPONENTES.md](SPEC-COMPONENTES.md) §«Estados partilhados» |
+| Ligações internas | uma só tabela, `app/kangest-sistema/src/lib/ligacoesInternas.ts`: os endereços do painel (`/admin?tab=…`) levam ao ecrã do KanGest que faz o mesmo | §9 |
 
 ## 4. O estado, fase a fase
 
@@ -142,3 +143,44 @@ livrariaadventista.ao/kangest/actualizacoes. Conferido:
 | 7 | G | ✅ no site (G3, a revisão de 27/11; SPEC-COMPONENTES §7b). **No KanGest,** as capturas com a 1.4.10 instalada (publicada a 27/11). **Os componentes de todos os dias com a mesma linguagem nos dois lados,** e as capturas antes e depois | a 1.4.10 |
 | 8 | A | ✅ (#183; KanGest 1.4.10) **O Google Login no KanGest:** PKCE pelo navegador do sistema, com o retorno pela página `/kangest/entrar/` do site e a ligação `kangest://auth` | — (o Google já está ligado no Supabase Auth) |
 | 9 | F | **A aceitação contra o staging** (com token) | o staging |
+
+## 9. As ligações internas (pedido do dono de 28/11)
+
+O dono pediu: «integrar totalmente com o banco de dados sem depender do livrariaadventista.ao, usar os mesmos links
+internos». O KanGest já lê e grava na base central com a conta da pessoa (a Loja online, o atendimento, as fichas, os
+documentos). O que faltava era deixar de mandar a pessoa para o site quando o KanGest tem o ecrã.
+
+**Uma só tabela** (`src/lib/ligacoesInternas.ts`, `rotaInterna`): o mesmo endereço do painel leva ao ecrã do KanGest.
+
+| Secção do painel (`tab`) | Ecrã do KanGest |
+|---|---|
+| `inicio`, `painel-gestao` | o painel |
+| `orders` (com `encomenda` ou `filtro`), `acompanhamento` | a Loja online, na encomenda ou no filtro |
+| `books` (com `produto`), `collections` | a Loja online, nos produtos (o título vai para a pesquisa) |
+| `disponibilidade` | o Mapa e Movimentos de Stock |
+| `pagamentos-caixa` | a Loja online, nos pagamentos |
+| `support` | a ajuda, no atendimento |
+| `users` com `vista=customers` | a Loja online, nos clientes |
+| `igreja` | a Loja online, nas igrejas |
+| `documentos-kangest` (`fechos`, `dividas`, `dinheiro`) | os documentos, a caixa e os fechos, as contas a receber, o fluxo de caixa |
+| `fichas-kangest` (`artigos`, `utilizadores`) | os clientes, os artigos, os utilizadores |
+| `relatorios-lojas`, `vendas-huambo` | os relatórios |
+| `kangest`, `saude` | a ligação ao site, o Centro de Integrações |
+
+**Por onde entra:**
+- os avisos e os atalhos da ajuda (`abrirLigacao` em `src/lib/site.ts`);
+- `kangest://painel?tab=…`, do painel ou de um email (`src-tauri/src/ligacoes.rs`, `rota_do_painel`): só passam a
+  secção, a vista, a encomenda, a conversa, o filtro e o título de um produto, conferidos;
+- o modo web pelo servidor da loja, `#/painel?…&origem=site` (`src/lib/ligacoesWeb.ts`).
+
+**O que não está na tabela** (a comunidade, a colportagem, a editora, as campanhas, as definições do site) abre o ecrã
+«Este ecrã é só do painel do site», com o botão para lá. Os botões «Abrir no painel do site» continuam nos ecrãs: são
+a escolha manual.
+
+**Ainda depende do site** (as opções estão na análise de 28/11):
+- o retorno da entrada com o Google (`/kangest/entrar/`);
+- as actualizações (`/kangest/actualizacoes`);
+- as secções da sede, que o KanGest não tem.
+- O painel só passa a usar `kangest://painel?…` depois de as lojas terem a versão com a tabela: a 1.4.7 do Huambo só traz
+  a janela para a frente.
+

@@ -119,6 +119,32 @@ linguagem do KanGest.
 A comunidade tem a sua própria linguagem editorial (as cores `editorial-*` e os botões em pílula) e ficou fora desta
 revisão.
 
+## 7c. Os carregamentos (pedido do dono de 28/11)
+
+O dono pediu «carregamentos internos e pequenos». Depois do arranque, nada tapa o ecrã inteiro: o menu, a barra do
+topo e o cabeçalho da secção ficam, e espera só a parte que ainda não tem os dados. A mesma linguagem nos dois lados.
+
+| O quê | Quando | Site (`components/ui/carregando.jsx`) | KanGest |
+|---|---|---|---|
+| **A barra fina** | uma secção ou um ecrã a abrir, os dados a chegar pela primeira vez, uma gravação; só depois de 250 ms, e fica pelo menos 350 ms | `BarraDeActividade`, na barra do topo do painel | `BarraDeActividade` (`components/Carregamentos.tsx`), por baixo do cabeçalho |
+| **A forma do que vem** | uma secção, uma lista ou um cartão inteiro sem dados | `SeccaoCarregando` (marca a barra) | `PaginaCarregando` (marca a barra), `LinhasCarregando`, `BlocoCarregando` |
+| **A roda pequena e a frase** | uma parte de uma secção, um campo, uma conversa | `AreaCarregando`, `Carregando` | `Carregando` (`components/ui`) |
+| **O botão a trabalhar** | a acção que a pessoa carregou | o `Loader2` de 16 px dentro do botão | `Button loading` |
+
+Regras:
+- **A animação da barra é partilhada:** `marca-actividade` em [`packages/marca/tokens.css`](../packages/marca/tokens.css),
+  na cor do texto do elemento (o petróleo no site, o verde-azulado no KanGest). Com `prefers-reduced-motion`, fica
+  parada e a meio tom.
+- **O que se actualiza por trás não se mostra:** com os dados já no ecrã, uma sondagem ou uma volta da sincronização não
+  acende a barra. No KanGest, a barra conta só as perguntas do react-query ainda sem dados (`status === "pending"`) e as
+  `useMutation`; no site, só as esperas marcadas com `marcarActividade` (`lib/actividade.js`).
+- **Nunca uma roda de 32 ou 40 px ao centro** de uma secção: nem `h-8 w-8` nem `h-10 w-10` com `py-20`.
+- **A barra fica fora dos leitores de ecrã** (`aria-hidden`); a frase do `Carregando` tem `role="status"` e é o que se
+  ouve.
+- **No KanGest, os ecrãs carregam-se quando se abrem** (`lib/carregavel.ts`), e depois da entrada antecipam-se um a um
+  com o programa parado. Ficam no arranque a entrada, a configuração inicial, a caixa e o painel.
+- **Um erro num ecrã do KanGest fica nesse ecrã** (`LimiteDoEcra`), com «Tentar outra vez».
+
 ## 8. Ficha de produto
 
 Ordem, de cima para baixo, no telemóvel e no computador:

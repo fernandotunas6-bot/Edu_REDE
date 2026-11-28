@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, CloudOff, KeyRound, Link2, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Unplug } from "lucide-react";
 import { call } from "@/lib/api";
 import { dataHora } from "@/lib/format";
-import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, Carregando, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 
 interface ErroFila {
   id: number;
@@ -431,7 +431,7 @@ export default function LigacaoLivraria() {
       <PageHeader title="Ligação ao site" subtitle="As facturas desta loja seguem para a base central da livraria, assinadas e cifradas" />
       {!e ? (
         <Card className="max-w-3xl">
-          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : "A carregar…"}</div>
+          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando />}</div>
         </Card>
       ) : !e.ligada || !e.ligacao ? (
         <Card className="max-w-3xl">
