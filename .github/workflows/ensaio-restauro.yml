@@ -48,6 +48,9 @@ jobs:
       # o restauro corre com o superutilizador do Supabase local (o roles.sql muda definições dos papéis que o postgres não
       # pode mudar); as migrações correm como postgres, como na produção
       DB_ADMIN: postgresql://supabase_admin:postgres@127.0.0.1:55322/postgres
+      # o endereço e a chave pública da produção, só para ler as versões do Auth e do Storage (não é segredo)
+      PRODUCAO: https://bggqkjjqbjhbjsckzopj.supabase.co
+      CHAVE_PUBLICA: sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-
     steps:
       - name: Confirmar o segredo
         run: |
@@ -88,6 +91,15 @@ jobs:
           printf 'n\nn\n' | supabase init
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
           sed -i -E 's/= 543([0-9]{2})$/= 553\1/' supabase/config.toml
+          # as mesmas versões do Auth e do Storage da produção: o data.sql traz as tabelas deles, e um Auth mais antigo
+          # não tem as colunas novas (auth.one_time_tokens.link_token_hash, a 28/11). A CLI lê-as da pasta .temp, como
+          # num projecto ligado.
+          mkdir -p supabase/.temp
+          auth=$(curl -s --max-time 20 -H "apikey: $CHAVE_PUBLICA" "$PRODUCAO/auth/v1/health" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' || true)
+          storage=$(curl -s --max-time 20 -H "apikey: $CHAVE_PUBLICA" "$PRODUCAO/storage/v1/version" | tr -d '[:space:]' || true)
+          [ -n "$auth" ] && echo "$auth" > supabase/.temp/gotrue-version
+          [ -n "$storage" ] && echo "v${storage#v}" > supabase/.temp/storage-version
+          echo "Versões da produção: Auth ${auth:-?}, Storage ${storage:-?}." | tee -a "$GITHUB_STEP_SUMMARY"
           grep -nE '^(port|shadow_port|major_version)' supabase/config.toml || true
           ss -ltnp 2>/dev/null | grep -E ':5[45]3[0-9]{2}' || echo "As portas 543xx e 553xx estão livres."
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
