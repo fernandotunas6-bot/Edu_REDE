@@ -3977,7 +3977,12 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   // o estado do computador (espaço, cópias, AGT…): só os campos da lista, para o painel (KanGestPostos.jsx)
   const estadoComputador = limparEstadoComputador(aberto.dados?.estado);
   if (estadoComputador) {
-    await db.from("kangest_postos").update({ estado_computador: estadoComputador, estado_em: new Date().toISOString() }).eq("id", posto);
+    // a versão que corre agora: a do emparelhamento ficava em versao_programa para sempre, e o painel mostrava a 1.4.7 de
+    // um posto que já estava na 1.4.10 (análise de 28/11)
+    const versao = typeof estadoComputador.versao === "string" && estadoComputador.versao ? estadoComputador.versao : null;
+    await db.from("kangest_postos")
+      .update({ estado_computador: estadoComputador, estado_em: new Date().toISOString(), ...(versao ? { versao_programa: versao } : {}) })
+      .eq("id", posto);
   }
   // as sessões abertas (KANGEST ONE, A3: quem, perfil, aparelho; nunca tokens): o painel vê-as e termina-as, e a
   // resposta leva as que o painel pediu para terminar. Nunca impede a sincronização das facturas e do stock.

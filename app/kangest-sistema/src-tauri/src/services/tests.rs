@@ -7293,6 +7293,16 @@ async fn actualizacoes_procuram_se_sozinhas() {
     let e = rpc(&st, "atualizacao.estado", Value::Null).await;
     assert_eq!(e["disponivel"], "9.9.9");
     assert!(e["ultima_verificacao"].is_string());
+    // e descarrega-a sozinha, conferida: fica pronta a instalar com um clique (com a chave do produtor embutida, o pacote
+    // de ensaio não está assinado e fica para o botão de descarregar)
+    assert_eq!(e["descarregar"], true, "descarrega sozinho por omissão");
+    if crate::produtor::chave_actualizacoes().is_none() {
+        assert_eq!(e["descarregada"]["versao"], "9.9.9");
+        assert!(e["descarregada"]["ficheiro"].as_str().unwrap().ends_with("KanGest_9.9.9.bin"));
+    }
+    // o descarregar sozinho desliga-se à parte, e a procura continua
+    assert_eq!(rpc(&st, "atualizacao.automatica", json!({ "descarregar": false })).await["descarregar"], false);
+    assert_eq!(rpc(&st, "atualizacao.estado", Value::Null).await["automatica"], true);
 
     // desligada à mão, não procura mesmo com o intervalo passado
     rpc(&st, "atualizacao.automatica", json!({ "ligada": false })).await;

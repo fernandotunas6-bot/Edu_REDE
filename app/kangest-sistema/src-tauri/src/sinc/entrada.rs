@@ -12,8 +12,10 @@
 //! Gestor e quem tem só «KanGest: caixa» é Caixa (public.kangest_eu). A conta ADMIN local de recurso continua.
 //!
 //! **Entrar com o Google** (KANGEST ONE, fase A; o Google está ligado no Supabase Auth do site): o KanGest abre a
-//! entrada do Google no navegador do sistema, com PKCE. O Auth devolve o código à página `/kangest/entrar` do site, que
-//! o passa ao KanGest pela ligação `kangest://auth`. Só uma entrada começada neste computador, com o mesmo `estado` e há
+//! entrada do Google no navegador do sistema, com PKCE. O Auth devolve o código directamente ao KanGest pela ligação
+//! `kangest://auth`, quando aceita esse retorno (a opção C da análise de 28/11: sem depender do site); senão, à página
+//! `/kangest/entrar` do site, que o passa pela mesma ligação. O KanGest pergunta ao Auth qual aceita
+//! (`retorno_directo_aceite`). Só uma entrada começada neste computador, com o mesmo `estado` e há
 //! menos de dez minutos, troca o código pela sessão: o verificador do PKCE nunca sai daqui, e fica só em memória. Os dois
 //! passos e a pergunta «quem é» são os da entrada com a senha.
 
@@ -245,6 +247,46 @@ pub fn pagina_de_retorno(site: &str, estado: &str) -> Option<String> {
     site_seguro(site).map(|site| format!("{site}/kangest/entrar/?e={estado}"))
 }
 
+/// O retorno directo ao KanGest, sem a página do site: o Auth manda o navegador para `kangest://auth?e=<estado>&code=…`.
+/// Só serve depois de `kangest://auth**` estar nos endereços autorizados do Auth (supabase/auth/config.json, aplicado com
+/// `scripts/configurar-auth.sh`).
+pub fn retorno_directo(estado: &str) -> String {
+    format!("kangest://auth?e={estado}")
+}
+
+/// O Auth mandou o navegador para o retorno pedido? Quando não o aceita, manda-o para o endereço do site (`site_url`).
+pub fn retorno_aceite(destino: Option<&str>, pedido: &str) -> bool {
+    destino.is_some_and(|d| d.starts_with(pedido))
+}
+
+/// Quanto tempo vale a resposta do Auth sobre o retorno directo (em segundos).
+const SONDA_VALIDADE: i64 = 6 * 3600;
+static SONDA: Mutex<Option<(bool, i64)>> = Mutex::new(None);
+
+/// O Auth aceita o retorno directo? Pergunta-se com um código de entrada que não existe: o Auth recusa o código e manda o
+/// navegador para o retorno, se o aceitar, ou para o site, se não. Ninguém entra e nada se envia. A resposta vale seis
+/// horas. Na dúvida (sem resposta, ou uma resposta diferente), fica a página do site, que funciona sempre.
+async fn retorno_directo_aceite(a: &pessoa::Auth) -> bool {
+    if let Some((sim, em)) = *SONDA.lock().unwrap_or_else(|e| e.into_inner()) {
+        if agora_s() - em < SONDA_VALIDADE {
+            return sim;
+        }
+    }
+    let pedido = retorno_directo("sonda-do-retorno-directo");
+    let Ok(url) = tauri::Url::parse_with_params(&format!("{}/auth/v1/verify", a.url), &[("type", "magiclink"), ("token", "000000"), ("redirect_to", pedido.as_str())]) else {
+        return false;
+    };
+    let (url, cabecalhos) = (url.to_string(), vec![("apikey", a.apikey.clone())]);
+    let r = tokio::task::spawn_blocking(move || crate::http::destino_do_redireccionamento(&url, &cabecalhos, std::time::Duration::from_secs(10))).await;
+    let Ok(Ok((estado, destino))) = r else { return false };
+    if !(300..400).contains(&estado) || destino.is_none() {
+        return false;
+    }
+    let sim = retorno_aceite(destino.as_deref(), &pedido);
+    *SONDA.lock().unwrap_or_else(|e| e.into_inner()) = Some((sim, agora_s()));
+    sim
+}
+
 /// O endereço do site sem a barra do fim, se é HTTPS (ou o próprio computador, num ensaio) e não traz pergunta nem
 /// fragmento.
 fn site_seguro(site: &str) -> Option<&str> {
@@ -306,8 +348,13 @@ pub async fn google_iniciar(pool: &SqlitePool) -> AppResult<String> {
     let site: String = sqlx::query_scalar("SELECT site_url FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(pool).await?.unwrap_or_default();
     let verificador = aleatorio(32);
     let estado = aleatorio(18);
-    let retorno = pagina_de_retorno(&site, &estado)
-        .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?;
+    // directo ao KanGest, se o Auth o aceitar; senão, pela página do site
+    let retorno = if retorno_directo_aceite(&a).await {
+        retorno_directo(&estado)
+    } else {
+        pagina_de_retorno(&site, &estado)
+            .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?
+    };
     let url = tauri::Url::parse_with_params(
         &format!("{}/auth/v1/authorize", a.url),
         &[("provider", "google"), ("redirect_to", retorno.as_str()), ("code_challenge", desafio_pkce(&verificador).as_str()), ("code_challenge_method", "s256")],
@@ -383,6 +430,19 @@ mod testes {
         let v = aleatorio(32);
         assert_eq!(v.len(), 43, "32 bytes dão 43 caracteres em base64url");
         assert_ne!(v, aleatorio(32));
+    }
+
+    #[test]
+    fn o_retorno_directo_e_a_resposta_do_auth() {
+        assert_eq!(retorno_directo("abc"), "kangest://auth?e=abc");
+        let pedido = retorno_directo("sonda-do-retorno-directo");
+        // aceite: o Auth manda para o retorno, com o erro do código que não existe
+        assert!(retorno_aceite(Some("kangest://auth?e=sonda-do-retorno-directo#error=access_denied&error_code=otp_expired"), &pedido));
+        // não aceite: o Auth manda para o site (o que se viu a 28/11, antes de juntar kangest://auth** à lista)
+        assert!(!retorno_aceite(Some("https://livrariaadventista.com#error=access_denied&error_code=otp_expired"), &pedido));
+        assert!(!retorno_aceite(None, &pedido));
+        // outro estado não conta como o pedido
+        assert!(!retorno_aceite(Some("kangest://auth?e=outro"), &pedido));
     }
 
     #[test]

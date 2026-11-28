@@ -321,6 +321,12 @@ interface EstadoAtualizacao {
   automatica?: boolean;
   /** a versão nova que a última procura (sozinha ou à mão) encontrou */
   disponivel?: string | null;
+  /** descarregar sozinho a versão nova que a procura encontrar (pronta a instalar) */
+  descarregar?: boolean;
+  /** a versão nova já descarregada e conferida pela procura sozinha */
+  descarregada?: { ficheiro: string; versao: string } | null;
+  /** a mesma publicação sem o domínio .ao, quando a oficial não responde */
+  origem_de_recurso?: string;
   /** posto em rede: a procura sozinha corre no servidor */
   posto_cliente?: boolean;
 }
@@ -342,9 +348,11 @@ function Atualizacoes() {
   const [chave, setChave] = useState("");
   const [v, setV] = useState<Verificacao | null>(null);
   const [baixado, setBaixado] = useState<{ ficheiro: string; versao: string; copia: string | null } | null>(null);
-  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "instalar" | "automatica">("");
+  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "instalar" | "automatica" | "descarregarSozinho">("");
   // a versão nova: a da verificação à mão ou a que a procura sozinha encontrou
   const nova = v ? (v.disponivel ? v.versao : null) : (estado?.disponivel ?? null);
+  // pronta a instalar: descarregada aqui, ou já descarregada e conferida pela procura sozinha
+  const pronto = baixado ?? (estado?.descarregada && (!nova || estado.descarregada.versao === nova) ? { ...estado.descarregada, copia: null } : null);
 
   async function executar<T>(qual: typeof busy, f: () => Promise<T>) {
     setBusy(qual);
@@ -379,7 +387,7 @@ function Atualizacoes() {
     });
   const instalar = () =>
     executar("instalar", async () => {
-      const r = await call<{ versao: string; copia: string | null }>("atualizacao.instalar", { ficheiro: baixado?.ficheiro });
+      const r = await call<{ versao: string; copia: string | null }>("atualizacao.instalar", { ficheiro: pronto?.ficheiro });
       toast.success(
         `O instalador foi aberto. Feche o KanGest para concluir a instalação.${r?.copia ? " A cópia de segurança de antes da actualização foi feita e verificada." : ""}`,
         { duration: 12000 },
@@ -390,6 +398,12 @@ function Atualizacoes() {
       await call("atualizacao.automatica", { ligada });
       qc.invalidateQueries({ queryKey: ["atualizacao"] });
       toast.success(ligada ? "O KanGest procura sozinho as versões novas." : "As versões novas procuram-se só à mão.");
+    });
+  const descarregarSozinho = (ligado: boolean) =>
+    executar("descarregarSozinho", async () => {
+      await call("atualizacao.automatica", { descarregar: ligado });
+      qc.invalidateQueries({ queryKey: ["atualizacao"] });
+      toast.success(ligado ? "A versão nova descarrega-se sozinha e fica pronta a instalar." : "A versão nova descarrega-se só à mão.");
     });
 
   return (
@@ -445,10 +459,28 @@ function Atualizacoes() {
               <span className="block text-[12px] text-ink-3">
                 {estado?.posto_cliente
                   ? "Neste posto em rede procura-se à mão: a procura sozinha corre no computador servidor."
-                  : "Descarregar e instalar continuam à mão, aqui. Desligado, procura-se só com «Verificar atualização»."}
+                  : "Desligado, procura-se só com «Verificar atualização»."}
               </span>
             </span>
           </label>
+          {!estado?.posto_cliente && (
+            <label className={cn("flex items-start gap-2 text-[13px]", (!admin || estado?.automatica === false) && "opacity-60")}>
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                disabled={!admin || busy === "descarregarSozinho" || !estado || estado.automatica === false}
+                checked={estado?.descarregar ?? true}
+                onChange={(e) => descarregarSozinho(e.target.checked)}
+              />
+              <span>
+                Descarregar sozinho a versão nova, conferida, e deixá-la pronta a instalar
+                <span className="block text-[12px] text-ink-3">
+                  Instalar fica sempre à mão, aqui: o KanGest faz antes uma cópia da base e verifica-a.
+                  {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação sem o domínio .ao." : ""}
+                </span>
+              </span>
+            </label>
+          )}
         </div>
         <div className="text-[13.5px]">
           <dl className="grid grid-cols-[130px_minmax(0,1fr)] gap-y-2">
@@ -479,14 +511,14 @@ function Atualizacoes() {
             <Button variant="secondary" loading={busy === "verificar"} onClick={verificar}>
               <RefreshCw className="size-4" /> Verificar atualização
             </Button>
-            {admin && nova && !baixado && (
+            {admin && nova && !pronto && (
               <Button loading={busy === "descarregar"} disabled={!!v && !v.pacote} onClick={descarregar}>
                 <Download className="size-4" /> Descarregar {nova}
               </Button>
             )}
-            {admin && baixado && (
+            {admin && pronto && (
               <Button loading={busy === "instalar"} onClick={instalar}>
-                Instalar {baixado.versao}
+                Instalar {pronto.versao}
               </Button>
             )}
           </div>

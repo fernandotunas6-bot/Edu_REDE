@@ -101,9 +101,10 @@ ecrã de entrada tem «Entrar com o Google» (`sinc/entrada.rs`, `google_iniciar
 **Como funciona:**
 1. O KanGest gera um verificador do PKCE e um estado, e guarda-os só em memória, por dez minutos. Depois abre no
    navegador do sistema a entrada do Google do Auth do site (`/auth/v1/authorize`, com o desafio S256).
-2. Depois do Google, o Auth devolve o código à página `/kangest/entrar/` do site (`app/web/public/kangest/entrar/`), com
-   o estado no endereço.
-3. Essa página não fala com o site nem guarda nada: passa o estado e o código ao KanGest pela ligação
+2. Depois do Google, o Auth devolve o código **directamente ao KanGest**, pela ligação `kangest://auth?e=<estado>&code=…`,
+   quando aceita esse retorno (a opção C da análise de 28/11: sem depender do site). Senão, devolve-o à página
+   `/kangest/entrar/` do site (`app/web/public/kangest/entrar/`), com o estado no endereço.
+3. Essa página não fala com o site nem guarda nada: passa o estado e o código ao KanGest pela mesma ligação
    `kangest://auth` e limpa o endereço.
 4. O KanGest (`ligacoes.rs`, `retorno_google`) avisa o ecrã de entrada («kangest-google»), e este pede a sessão.
 5. Só uma entrada começada neste computador, com o mesmo estado e dentro do prazo, troca o código pela sessão
@@ -118,6 +119,20 @@ ecrã de entrada tem «Entrar com o Google» (`sinc/entrada.rs`, `google_iniciar
 
 **Só no programa deste computador.** Um posto ligado pela rede, ou um browser, não recebe a ligação `kangest://`, por isso
 o servidor recusa ali a entrada com o Google.
+
+**Como o KanGest escolhe o retorno (`sinc/entrada.rs`, `retorno_directo_aceite`):**
+- pergunta ao Auth com um código de entrada que não existe (`/auth/v1/verify?token=000000&redirect_to=kangest://auth…`);
+- o Auth recusa o código e manda o navegador para o retorno, se o aceitar, ou para o `site_url`, se não. O KanGest lê o
+  destino sem lá ir (`http::destino_do_redireccionamento`);
+- ninguém entra e nada se envia; a resposta vale seis horas;
+- na dúvida (sem resposta, ou outra resposta), fica a página do site, que funciona sempre.
+
+**Para ligar o retorno directo,** `kangest://auth**` tem de estar nos endereços autorizados do Auth. Já está em
+`supabase/auth/config.json`; aplica-se com `bash scripts/configurar-auth.sh`, que mostra a diferença e pede confirmação.
+O `--verificar` confere-o (a linha «kangest://auth → o KanGest»). O KanGest passa a usá-lo sozinho, sem versão nova.
+
+O retorno directo traz os erros do Auth como `error_description` (às vezes depois do `#`); `ligacoes.rs` lê-os como o
+`erro` da página do site.
 
 **Se o Google voltar ao início do site em vez de abrir o KanGest,** o Auth não aceitou o retorno. Nesse caso, junta-se
 `https://livrariaadventista.ao/kangest/entrar/**` em Supabase → Authentication → URL Configuration → Redirect URLs. O
