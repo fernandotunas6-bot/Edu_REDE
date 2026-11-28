@@ -123,13 +123,14 @@ jobs:
             echo "Sem os ficheiros da publicação anterior: esta começa a lista."
             mkdir -p .assets-anteriores
           fi
-          node scripts/assets-anteriores.mjs dist/app/web/assets .assets-anteriores .assets-proximas 7 | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/assets-anteriores.mjs dist/app/web/assets .assets-anteriores assets-proximas 7 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar os ficheiros desta publicação para a seguinte
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: assets-anteriores
-          path: .assets-proximas
+          # sem ponto no nome: o upload-artifact ignora as pastas escondidas (a publicação de 28/11 parou aqui)
+          path: assets-proximas
           retention-days: 10
           if-no-files-found: error
 
