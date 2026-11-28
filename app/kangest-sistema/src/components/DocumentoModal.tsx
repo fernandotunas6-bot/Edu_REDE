@@ -15,7 +15,7 @@ import { useSession } from "@/store/session";
 import { A4, nomeDoDocumento, NotaEntrega, PrintPortal, Ticket } from "./DocumentoPrint";
 import { EstadoDocumento } from "./EstadoDocumento";
 import EnviarDocumento from "./EnviarDocumento";
-import { Badge, Button, Field, Input, Modal, Select, cn } from "./ui";
+import { Badge, Button, Field, Input, Modal, Select, cn, BlocoCarregando } from "./ui";
 
 export { imprimir };
 
@@ -285,7 +285,7 @@ export default function DocumentoModal({
       }
     >
       {!d ? (
-        <div className="py-10 text-center text-ink-3">A carregar…</div>
+        <BlocoCarregando linhas={6} />
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">

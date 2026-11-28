@@ -17,6 +17,7 @@ import {
 } from '@/lib/communityApi';
 import { postKind, postPath, TOPIC_ICONS } from '@/lib/communityStyle';
 import { relativeTime } from '@/lib/communityText';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 /** Endereço de um tema a partir do nome: sem acentos, minúsculas e hífens. */
 export function slugify(name) {
@@ -45,7 +46,7 @@ function useAction() {
 }
 
 const Empty = ({ children }) => <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</p>;
-const Spinner = () => <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" /></div>;
+const Spinner = () => <AreaCarregando />;
 
 // ── Publicações: pesquisar, fixar, ocultar ────────────────────────────────
 

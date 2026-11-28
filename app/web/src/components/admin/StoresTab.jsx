@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { codigoSugerido, codigoValido, lojaComOMesmoNome, soLetras } from '@/lib/lojasCodigos';
 import { kangestPostos } from '@/api/PlatformApi';
 import KanGestDaLoja from '@/components/admin/KanGestDaLoja';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const ANGOLA_PROVINCES = ANGOLA_PROVINCES_2024;
 
@@ -339,7 +340,7 @@ export default function StoresTab() {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando texto="A carregar as lojas…" />;
   }
 
   const previewEmbed = mapEmbedUrl(form, settings.google_maps_embed_key);

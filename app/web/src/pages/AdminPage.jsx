@@ -5,7 +5,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspens
 import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, orderItemTitle, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Loader2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronUp, Phone, MapPin, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronUp, Phone, MapPin, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 import { sanitizeBookPayload } from '@/lib/bookSave';
 import { pbErrorMessage } from '@/lib/mediaSave';
 import BookFormModal from '@/components/admin/BookFormModal';
@@ -595,7 +596,8 @@ const AdminPage = () => {
     setDuplicatingBook(null);
     setShowBookForm(true);
   };
-  const spinner = <div className="flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  // a espera de uma secção: a forma dela e a barra fina do topo, em vez da roda grande ao centro (SPEC-COMPONENTES §7c)
+  const spinner = <SeccaoCarregando />;
 
   // Acções da secção, à direita do título (o mesmo sítio em todas).
   const sectionActions = activeTab === 'books' && canManageCatalog ? (

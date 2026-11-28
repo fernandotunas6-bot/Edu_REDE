@@ -20,6 +20,7 @@ import {
   TEMAS_IMAGENS, actualizarImagem, apagarImagem, apagarMaisVendido, enviarImagem, gravarMaisVendido,
   imagensDoSite, juntarDoSite, listarImagens, listarMaisVendidos, maisVendidosDoSistema, procurarProdutos,
 } from '@/painel-vendas/biblioteca';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const selectCls = 'h-9 rounded-md border bg-background px-2 text-sm';
 
@@ -187,7 +188,7 @@ function BibliotecaPanel() {
 
         {erro && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{erro}</p>}
         {aCarregar && !imagens.length ? (
-          <div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+          <AreaCarregando texto="A carregar as imagens…" />
         ) : !mostradas.length && !erro ? (
           <p className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
             Ainda não há imagens {filtro === 'todas' ? 'na biblioteca' : 'deste tema'}. {podeGerir ? 'Envie fotografias ou junte as do site.' : ''}

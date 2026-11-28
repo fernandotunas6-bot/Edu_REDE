@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { loadReaderRules, loadReaderSummary, saveReaderRules } from '@/lib/readerApi';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 function NumberField({ id, label, hint, value, onChange, min, max }) {
   return (
@@ -65,7 +66,7 @@ export default function ReaderLevelsPanel() {
   if (!rules) {
     return error
       ? <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
-      : <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+      : <SeccaoCarregando />;
   }
   if (missing) {
     return (

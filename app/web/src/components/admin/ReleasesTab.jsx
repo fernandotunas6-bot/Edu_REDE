@@ -14,6 +14,7 @@ import {
   NOTES_MAX, TITLE_MAX, deleteRelease, listAllReleases, noteLines, notifyRelease, publishRelease, releaseDevices,
   releaseDraft, releaseStatus, saveRelease,
 } from '@/lib/appReleases';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const STATUS_CLASS = {
   draft: 'bg-muted text-muted-foreground',
@@ -166,7 +167,7 @@ export default function ReleasesTab() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <AreaCarregando texto="A carregar as versões…" />
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Ainda não há novidades. Escreva as primeiras em "Novas novidades".</p>
       ) : (

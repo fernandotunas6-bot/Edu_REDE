@@ -24,6 +24,7 @@ import { pbErrorMessage, sanitizeUrlField } from '@/lib/mediaSave';
 import { isUploadPending } from '@/lib/mediaUpload';
 import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { effectivePrice, isBookVisible, isSaleActive, toLocalInput, fromLocalInput } from '@/lib/pricing';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const emptySlide = {
   title: '',
@@ -310,7 +311,7 @@ export default function SlidesTab({ onChange }) {
   const liveCount = slides.filter((x) => slideStatus(x).key === 'live').length;
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (

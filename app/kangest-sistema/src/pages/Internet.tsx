@@ -10,7 +10,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, ExternalLink, Globe, History, Lock, Search, ShieldCheck, Star, Trash2, X } from "lucide-react";
-import { Badge, Button, Card, Empty, Input, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, Empty, Input, PageHeader, Carregando } from "@/components/ui";
 import { NA_APP } from "@/lib/api";
 import { dataHora } from "@/lib/format";
 import { enderecoCurto, navegador, type EstadoNavegador, type Pagina } from "@/lib/navegador";
@@ -117,7 +117,7 @@ function Navegador() {
 
         {!e ? (
           <Card className="max-w-4xl">
-            <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : "A carregar…"}</div>
+            <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando />}</div>
           </Card>
         ) : (
           <div className="grid max-w-6xl gap-5 lg:grid-cols-2">

@@ -15,6 +15,7 @@ import { deleteNotice, loadAllNotices, saveNotice } from '@/lib/siteNoticesApi';
 import {
   LABEL_MAX, MESSAGE_MAX, NOTICE_TONES, fromLocalInput, noticeFormError, noticeStatus, noticeTone, pickNotice, toLocalInput,
 } from '@/lib/siteNotices';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const EMPTY = { message: '', link_url: '', link_label: '', tone: 'info', dismissible: true, active: true, starts_at: '', ends_at: '' };
 
@@ -134,7 +135,7 @@ export default function NoticesTab() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <AreaCarregando texto="A carregar os avisos…" />
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Ainda não há avisos. Crie o primeiro em "Novo aviso".</p>
       ) : (

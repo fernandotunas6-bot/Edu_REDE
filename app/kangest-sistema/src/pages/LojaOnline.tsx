@@ -16,7 +16,7 @@ import { call, NA_APP } from "@/lib/api";
 import { kz } from "@/lib/format";
 import { abrirNoSite } from "@/lib/site";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Carregando, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
 import { CapasDoSite, DadosDosLivros, FamiliasEGeneros, FotosParaOSite, PromocoesParaOSite } from "@/components/CapasDoSite";
 
 type Tom = "neutral" | "brand" | "ok" | "danger" | "accent";
@@ -104,6 +104,10 @@ function Contador({ rotulo, n, activo, onClick, tom }: { rotulo: string; n: numb
   );
 }
 
+const ABAS = ["encomendas", "produtos", "clientes", "igrejas", "pagamentos"] as const;
+type Aba = (typeof ABAS)[number];
+const abaDoEndereco = (v: string | null): Aba => (ABAS as readonly string[]).includes(v ?? "") ? (v as Aba) : "encomendas";
+
 export default function LojaOnline() {
   const qc = useQueryClient();
   // tempo real: o servidor da loja avisa quando chegam novidades do site (src-tauri/src/sinc/tempo_real.rs)
@@ -123,7 +127,18 @@ export default function LojaOnline() {
     };
   }, [qc]);
   const estado = useQuery({ queryKey: ["loja-estado"], queryFn: () => call<EstadoLoja>("loja.estado"), refetchInterval: 30000 });
-  const [aba, setAba] = useState<"encomendas" | "produtos" | "clientes" | "igrejas" | "pagamentos">("encomendas");
+  // ?aba=produtos (e os outros): as ligações do painel do site abrem no separador certo (lib/ligacoesInternas.ts)
+  const [sp, setSp] = useSearchParams();
+  const [aba, setAba] = useState<Aba>(() => abaDoEndereco(sp.get("aba")));
+  useEffect(() => {
+    const pedida = sp.get("aba");
+    if (pedida === null) return;
+    setAba(abaDoEndereco(pedida));
+    // o resto do pedido (a encomenda, o produto) fica para o separador, que o atende e limpa o endereço
+    const resto = new URLSearchParams(sp);
+    resto.delete("aba");
+    setSp(resto, { replace: true });
+  }, [sp, setSp]);
   const e = estado.data;
   const site = e?.ligacao?.site_url || "https://livrariaadventista.ao";
 
@@ -137,7 +152,7 @@ export default function LojaOnline() {
       <PromocoesParaOSite />
       {!e ? (
         <Card className="max-w-3xl">
-          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : "A carregar…"}</div>
+          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando texto="A ler a cópia da loja online…" />}</div>
         </Card>
       ) : !e.ligada ? (
         <Card className="max-w-3xl">
@@ -258,7 +273,15 @@ function Encomendas({ e, site }: { e: EstadoLoja; site: string }) {
           <Input id="loja-encomendas-q" value={q} onChange={(x) => setQ(x.target.value)} placeholder="Número, cliente ou telefone" aria-label="Pesquisar encomendas" className="pl-9" />
         </div>
         {(lista.data ?? []).length === 0 ? (
-          <p className="px-4 pb-5 text-ink-3">{lista.isLoading ? "A carregar…" : "Nenhuma encomenda com este filtro."}</p>
+          lista.isLoading ? (
+            <Table expandir={false}>
+              <tbody>
+                <LinhasCarregando colunas={5} linhas={4} />
+              </tbody>
+            </Table>
+          ) : (
+            <p className="px-4 pb-5 text-ink-3">Nenhuma encomenda com este filtro.</p>
+          )
         ) : (
           <Table>
             <thead>
@@ -349,7 +372,7 @@ function DetalheEncomenda({ id, site, onFechar }: { id: string; site: string; on
       }
     >
       {!o ? (
-        <p className="text-ink-3">{d.error ? (d.error as Error).message : "A carregar…"}</p>
+        <p className="text-ink-3">{d.error ? (d.error as Error).message : <Carregando texto="A carregar a encomenda…" />}</p>
       ) : (
         <div className="space-y-4 text-[14px]">
           {accoes.length > 0 && (
@@ -437,7 +460,16 @@ function DetalheEncomenda({ id, site, onFechar }: { id: string; site: string; on
 function Produtos({ e, site }: { e: EstadoLoja; site: string }) {
   const qc = useQueryClient();
   const [filtro, setFiltro] = useState("");
-  const [q, setQ] = useState("");
+  // ?produto=<título>: uma ligação do painel do site para um produto (lib/ligacoesInternas.ts) procura-o aqui
+  const [sp, setSp] = useSearchParams();
+  const [q, setQ] = useState(() => sp.get("produto") ?? "");
+  useEffect(() => {
+    const pedido = sp.get("produto");
+    if (pedido === null) return;
+    setQ(pedido);
+    setFiltro("");
+    setSp({}, { replace: true });
+  }, [sp, setSp]);
   // o editor: null fechado, "" um produto novo, ou o id do produto
   const [editar, setEditar] = useState<string | null>(null);
   const [eliminar, setEliminar] = useState<LinhaProduto | null>(null);
@@ -495,7 +527,15 @@ function Produtos({ e, site }: { e: EstadoLoja; site: string }) {
           <Input id="loja-produtos-q" value={q} onChange={(x) => setQ(x.target.value)} placeholder="Título, referência ou ISBN" aria-label="Pesquisar produtos" className="pl-9" />
         </div>
         {(lista.data ?? []).length === 0 ? (
-          <p className="px-4 pb-5 text-ink-3">{lista.isLoading ? "A carregar…" : "Nenhum produto com este filtro."}</p>
+          lista.isLoading ? (
+            <Table expandir={false}>
+              <tbody>
+                <LinhasCarregando colunas={5} linhas={4} />
+              </tbody>
+            </Table>
+          ) : (
+            <p className="px-4 pb-5 text-ink-3">Nenhum produto com este filtro.</p>
+          )
         ) : (
           <Table>
             <thead>
@@ -1235,7 +1275,11 @@ function Pagamentos({ site }: { site: string }) {
         )}
       </div>
       {r.isError && <Card className="p-4 text-[13.5px] text-danger">{(r.error as Error).message}</Card>}
-      {r.isLoading && <Card className="p-4 text-[13.5px] text-ink-3">A pedir ao site…</Card>}
+      {r.isLoading && (
+        <Card className="p-4">
+          <Carregando texto="A pedir o relatório ao site…" />
+        </Card>
+      )}
       {d && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

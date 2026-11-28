@@ -31,6 +31,7 @@ import { formatAngolaPhone, localDigits } from '@/lib/angolaPhone';
 import { clearSecret, loadSecretStatus, secretsForSave, withoutSecrets } from '@/lib/siteSecrets';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FLOATING_PAGES, hiddenPages } from '@/lib/floatingButtons';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 /**
  * Campo de palavra-passe ou chave. Com a migração `segredos_fora_da_api` o valor guardado
@@ -523,7 +524,7 @@ export default function SettingsTab() {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (

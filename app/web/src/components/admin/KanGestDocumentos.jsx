@@ -17,6 +17,7 @@ import KanGestFechos from './KanGestFechos';
 import KanGestDividas from './KanGestDividas';
 import KanGestFinanceiro from './KanGestFinanceiro';
 import { AdminViewNav, useSectionView } from './shell/AdminViewNav';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const FORMATO_KEY = 'kangest-documentos:formato';
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -232,7 +233,7 @@ export function DocumentoDoKanGest({ id, onAbrir, onFechar }) {
           </DialogDescription>
         </DialogHeader>
         {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
-        {!d && !erro && <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="A carregar" /></div>}
+        {!d && !erro && <AreaCarregando texto="A carregar o documento…" />}
         {d && (
           <>
             <div className="flex flex-wrap items-center gap-2">

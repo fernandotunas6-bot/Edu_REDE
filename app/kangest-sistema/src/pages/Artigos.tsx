@@ -14,7 +14,7 @@ import { exportarExcel, kzXL } from "@/lib/csv";
 import type { Artigo, Componente } from "@/lib/types";
 import { ArtigoPicker } from "@/components/Pickers";
 import { useSession } from "@/store/session";
-import { Atalho, Badge, BotaoCancelar, Button, Card, Confirmar, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Table, Td, Th, cn, useOrdenacao, LinhasCarregando } from "@/components/ui";
+import { Atalho, Badge, BotaoCancelar, Button, Card, Confirmar, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Table, Td, Th, cn, useOrdenacao, LinhasCarregando, Carregando } from "@/components/ui";
 import { useJaUsado, useSujo } from "@/lib/ficha";
 import { bip, gtinValido, useLeitor } from "@/lib/leitor";
 import { atributosDe, ramoPorId, resumoAtributos, type Ramo } from "@/lib/ramos";
@@ -932,7 +932,7 @@ function ArtigoForm({
             </Field>
           </div>
           {codigos === null ? (
-            <p className="text-[13px] text-ink-3">A carregar…</p>
+            <Carregando texto="A carregar os códigos…" />
           ) : (
             <div className="space-y-2">
               {codigos.map((c, i) => (

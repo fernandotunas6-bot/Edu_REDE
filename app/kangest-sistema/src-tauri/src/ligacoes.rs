@@ -15,6 +15,7 @@
 //! | `kangest://loja-online?filtro=por_confirmar` | a Loja online, filtrada |
 //! | `kangest://loja-online` | a Loja online |
 //! | `kangest://ajuda` | o centro de ajuda (avisos) |
+//! | `kangest://painel?tab=…` | o ecrã do KanGest que faz o mesmo que aquela secção do painel do site (a tabela em `src/lib/ligacoesInternas.ts`); só passam as chaves que a tabela usa, com os valores conferidos |
 //! | `kangest://` (ou outra) | só a janela |
 
 use std::sync::Mutex;
@@ -41,7 +42,46 @@ pub fn destino(url: &tauri::Url) -> Option<String> {
             None => "/loja-online".into(),
         }),
         ["ajuda"] => Some("/?ajuda=avisos".into()),
+        ["painel"] => Some(rota_do_painel(url)),
         _ => None,
+    }
+}
+
+/// Uma secção ou uma vista do painel do site (`orders`, `pagamentos-caixa`, `fichas-kangest`…).
+fn nome_de_seccao(v: &str) -> bool {
+    !v.is_empty() && v.len() <= 40 && v.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+}
+
+/// `kangest://painel?tab=…` (pedido do dono de 28/11: «usar os mesmos links internos»): o mesmo endereço do painel do
+/// site, para o ecrã `/painel` do KanGest, que leva ao ecrã que faz o mesmo (`src/lib/ligacoesInternas.ts`). Só passam a
+/// secção, a vista, a encomenda, a conversa, o filtro e o título de um produto (só para a pesquisa), conferidos; o resto
+/// fica de fora.
+fn rota_do_painel(url: &tauri::Url) -> String {
+    let par = |k: &str| url.query_pairs().find(|(n, _)| n == k).map(|(_, v)| v.into_owned());
+    let mut limpo = tauri::Url::parse("kangest://painel").expect("endereço fixo");
+    {
+        let mut q = limpo.query_pairs_mut();
+        for k in ["tab", "vista"] {
+            if let Some(v) = par(k).filter(|v| nome_de_seccao(v)) {
+                q.append_pair(k, &v);
+            }
+        }
+        for k in ["encomenda", "conversa"] {
+            if let Some(v) = par(k).filter(|v| crate::sinc::pessoa::id_valido(v)) {
+                q.append_pair(k, &v);
+            }
+        }
+        if let Some(f) = par("filtro").filter(|f| FILTROS.contains(&f.as_str())) {
+            q.append_pair("filtro", &f);
+        }
+        let produto: String = par("produto").unwrap_or_default().chars().filter(|c| !c.is_control()).take(120).collect();
+        if !produto.trim().is_empty() {
+            q.append_pair("produto", produto.trim());
+        }
+    }
+    match limpo.query() {
+        Some(q) if !q.is_empty() => format!("/painel?{q}"),
+        _ => "/painel".into(),
     }
 }
 
@@ -104,6 +144,24 @@ mod testes {
         assert_eq!(d("kangest://documentos/anular/12"), None);
         assert_eq!(d("https://loja-online/encomenda/abc"), None);
         assert_eq!(d("kangest://"), None);
+    }
+
+    #[test]
+    fn o_painel_so_com_as_chaves_da_tabela_e_conferidas() {
+        assert_eq!(
+            d("kangest://painel?tab=orders&encomenda=0b4c1a6e-1234-4f00-9abc-1234567890ab").as_deref(),
+            Some("/painel?tab=orders&encomenda=0b4c1a6e-1234-4f00-9abc-1234567890ab")
+        );
+        assert_eq!(d("kangest://painel?tab=documentos-kangest&vista=fechos").as_deref(), Some("/painel?tab=documentos-kangest&vista=fechos"));
+        assert_eq!(d("kangest://painel?tab=orders&filtro=por_confirmar").as_deref(), Some("/painel?tab=orders&filtro=por_confirmar"));
+        // o título de um produto vai codificado (só serve para a pesquisa)
+        assert_eq!(d("kangest://painel?tab=books&produto=O%20Desejado%20de%20Todas%20as%20Na%C3%A7%C3%B5es").as_deref(), Some("/painel?tab=books&produto=O+Desejado+de+Todas+as+Na%C3%A7%C3%B5es"));
+        // chaves a mais, ids estranhos, filtros e secções que não existem: ficam de fora
+        assert_eq!(d("kangest://painel?tab=orders&apagar=1&encomenda=..%2F..").as_deref(), Some("/painel?tab=orders"));
+        assert_eq!(d("kangest://painel?tab=Orders%20x&filtro=todas").as_deref(), Some("/painel"));
+        assert_eq!(d("kangest://painel").as_deref(), Some("/painel"));
+        // um caracter de controlo no título sai
+        assert_eq!(d("kangest://painel?tab=books&produto=a%0Ab").as_deref(), Some("/painel?tab=books&produto=ab"));
     }
 
     #[test]

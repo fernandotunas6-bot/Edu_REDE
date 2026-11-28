@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Loader2 } from 'lucide-react';
 import { loadSupportReport } from '@/lib/opsApi';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const CATEGORY_LABELS = {
   order: 'Encomenda', payment: 'Pagamento', delivery: 'Entrega', return: 'Devolução',
@@ -55,7 +56,7 @@ export default function SupportReport() {
   useEffect(() => { load(); }, [load]);
 
   if (error) return <p className="text-sm text-muted-foreground">{error}</p>;
-  if (!data) return <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (!data) return <AreaCarregando texto="A carregar o relatório…" />;
   const t = data.tickets;
   const cats = Object.entries(t.by_category || {}).sort((a, b) => b[1] - a[1]);
 

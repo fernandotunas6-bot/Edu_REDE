@@ -47,7 +47,7 @@ import { bip, camaraDisponivel, useLeitor } from "@/lib/leitor";
 import { BotaoCamara, CodigoDesconhecido } from "@/components/Leitor";
 import type { Artigo, CaixaResumo, DocCompleto, DocResumo, Entidade, Lote, PostoOpcoes } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Badge, Button, Field, Input, Modal, cn } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, cn, Carregando } from "@/components/ui";
 import DocumentoModal, { ImpressaoAutomatica } from "@/components/DocumentoModal";
 import { formatoDoDocumento } from "@/lib/print";
 import { PinModal, Segmento, TecladoModal, TextoModal } from "@/components/PosDialogs";
@@ -2302,7 +2302,11 @@ function LoteModal({
           <div className="font-medium">Automático</div>
           <div className="text-[12.5px] text-ink-3">Sai primeiro o lote com a validade mais próxima</div>
         </button>
-        {lotes.isLoading && <p className="py-4 text-center text-ink-3">A carregar…</p>}
+        {lotes.isLoading && (
+          <p className="py-4 text-center">
+            <Carregando texto="A carregar os lotes…" />
+          </p>
+        )}
         {lotes.data?.length === 0 && <p className="py-4 text-center text-ink-3">Sem lotes com stock neste armazém.</p>}
         {lotes.data?.map((l) => {
           const curto = l.quantidade < quantidade;

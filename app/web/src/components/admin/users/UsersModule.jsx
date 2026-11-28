@@ -29,6 +29,7 @@ import { CodeChip, PersonAvatar, Pill, ROLE_BADGE, accountState, formatDate, for
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
 import StaffRolesPanel from './StaffRolesPanel';
+import { Carregando } from '@/components/ui/carregando';
 
 const PER_PAGE = 20;
 
@@ -436,7 +437,7 @@ export default function UsersModule() {
           </TableHeader>
           <TableBody>
             {loading && data.items.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin inline text-muted-foreground" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Carregando texto="A carregar as contas…" /></TableCell></TableRow>
             ) : data.items.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">Nenhum resultado.</TableCell></TableRow>
             ) : data.items.map((u) => {

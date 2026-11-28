@@ -122,7 +122,11 @@ export default function Escola() {
           { id: "turmas", label: "Turmas", icon: GraduationCap },
         ]}
       />
-      {anos.isLoading ? null : !ano || vista === "turmas" ? (
+      {anos.isLoading ? (
+        <Card>
+          <BlocoCarregando />
+        </Card>
+      ) : !ano || vista === "turmas" ? (
         <Turmas
           ano={ano}
           anos={anos.data ?? []}

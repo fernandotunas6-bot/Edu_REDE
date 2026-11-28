@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 import { call } from "@/lib/api";
 import type { OpcoesImpresso, PoliticaSemStock, TipoDocumento } from "@/lib/types";
-import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, Carregando } from "@/components/ui";
 
 interface Modo {
   codigo: string;
@@ -56,7 +56,7 @@ export default function Parametrizacao() {
         ))}
       </div>
       {!q.data ? (
-        <Card className="p-8 text-center text-ink-3">{q.error ? (q.error as Error).message : "A carregar…"}</Card>
+        <Card className="p-8 text-center text-ink-3">{q.error ? (q.error as Error).message : <Carregando />}</Card>
       ) : vista === "documentos" ? (
         <Documentos tipos={q.data.tipos} />
       ) : vista === "venda" ? (

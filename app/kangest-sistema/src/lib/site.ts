@@ -3,7 +3,21 @@
 
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
+import { rotaInterna } from "@/lib/ligacoesInternas";
 import { navegador } from "@/lib/navegador";
+
+/**
+ * Um endereço do painel do site, aberto no ecrã do KanGest que faz o mesmo (lib/ligacoesInternas.ts, pedido do dono de
+ * 28/11: «usar os mesmos links internos»). Só o que o KanGest não tem vai para o painel do site (`abrirNoSite`). `ir`
+ * muda de ecrã; `ajuda` abre um separador da ajuda. Os botões «Abrir no painel do site» continuam a ir ao site: são a
+ * escolha manual.
+ */
+export function abrirLigacao(url: string, ir: (rota: string) => void, ajuda: (separador: "avisos" | "atendimento") => void) {
+  const d = rotaInterna(url);
+  if (!d) void abrirNoSite(url);
+  else if ("rota" in d) ir(d.rota);
+  else ajuda(d.ajuda);
+}
 
 /** O caminho e a pergunta de um endereço do site (`/admin?tab=orders`), que é o que o site aceita como destino. */
 export function destinoDoEndereco(url: string): string | null {
