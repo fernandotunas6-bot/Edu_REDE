@@ -1,15 +1,17 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Store, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { PRODUCT_TYPES, productTypeLabel } from '@/lib/productTypes';
 import {
-  ESTADOS, contagens, estadoDe, filtrarProdutos, lojasQuePossoMarcar, marcar, marcasDaLoja, produtoComStock,
+  ESTADOS, contagens, contar, estadoDe, filtrarProdutos, lerQuantidade, lojasQuePossoMarcar, marcar, marcasDaLoja,
+  produtoComStock, quantidadesDaLoja, temVariantes, textoDaContagem,
 } from '@/lib/storeStock';
 import { NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
@@ -24,7 +26,55 @@ const POR_PAGINA = 100;
  *
  * Quem gere o catálogo marca qualquer loja; quem tem «Stock da loja» marca a sua (a loja da ficha
  * de funcionário ligada à conta). A regra está na base de dados (store_stock_set).
+ *
+ * Uma loja sem o KanGest escreve também quantos pode vender (store_stock_contar, migração
+ * 20261128180000): o número conta no site durante o prazo das regras da loja, e o site desconta-lhe
+ * o que vende. Com o KanGest a sincronizar, o número é o dele, e o campo dá lugar a «KanGest».
  */
+
+/** O campo «Quantos» de um produto: grava ao sair do campo (se mudou) ou com Enter (mesmo igual, confirma a contagem). */
+function CampoQuantidade({ produto, linha, disabled, onGuardar }) {
+  const guardado = linha?.contado ?? null;
+  const [texto, setTexto] = useState(guardado === null ? '' : String(guardado));
+  const aGuardar = useRef(false);
+  useEffect(() => { setTexto(guardado === null ? '' : String(guardado)); }, [guardado, linha?.contadoEm]);
+
+  if (linha?.origem === 'kangest') return <Pill tone="green">KanGest</Pill>;
+  if (temVariantes(produto)) return null;
+
+  const valor = lerQuantidade(texto);
+  const invalido = valor === undefined;
+  const guardar = async (confirmar) => {
+    if (invalido || aGuardar.current) return;
+    if (valor === guardado && !(confirmar && valor !== null)) return;
+    aGuardar.current = true;
+    const ok = await onGuardar(produto, valor);
+    aGuardar.current = false;
+    if (!ok) setTexto(guardado === null ? '' : String(guardado));
+  };
+
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder="Quantos"
+      aria-label={`Quantos de ${produto.title} esta loja pode vender`}
+      aria-invalid={invalido || undefined}
+      title="Quantos pode vender: escreva e carregue em Enter. Vazio apaga a contagem."
+      value={texto}
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={() => guardar(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); guardar(true); }
+        if (e.key === 'Escape') setTexto(guardado === null ? '' : String(guardado));
+      }}
+      disabled={disabled}
+      className={cn('h-9 w-20 text-right tabular-nums', invalido && 'border-destructive focus-visible:ring-destructive')}
+    />
+  );
+}
+
 export default function StoreStockTab() {
   const { toast } = useToast();
   const [lojas, setLojas] = useState(null);
@@ -33,6 +83,9 @@ export default function StoreStockTab() {
   });
   const [produtos, setProdutos] = useState([]);
   const [marcas, setMarcas] = useState(() => new Map());
+  const [quantidades, setQuantidades] = useState(() => new Map());
+  const lojaActual = useRef(lojaId);
+  lojaActual.current = lojaId;
   const [erro, setErro] = useState('');
   const [aCarregar, setACarregar] = useState(false);
   const [procura, setProcura] = useState('');
@@ -70,8 +123,9 @@ export default function StoreStockTab() {
     setACarregar(true);
     setSeleccao(new Set());
     setMarcas(new Map());
-    marcasDaLoja(lojaId)
-      .then((m) => { if (vivo) setMarcas(m); })
+    setQuantidades(new Map());
+    Promise.all([marcasDaLoja(lojaId), quantidadesDaLoja(lojaId).catch(() => new Map())])
+      .then(([m, qs]) => { if (vivo) { setMarcas(m); setQuantidades(qs); } })
       .catch((e) => { if (vivo) setErro(e.message); })
       .finally(() => { if (vivo) setACarregar(false); });
     try { localStorage.setItem(LOJA_GUARDADA, lojaId); } catch { /* sem localStorage: fica só nesta visita */ }
@@ -85,6 +139,24 @@ export default function StoreStockTab() {
   const loja = lojas?.find((l) => l.id === lojaId);
   const todosVisiveisSeleccionados = visiveis.length > 0 && visiveis.every((p) => seleccao.has(p.id));
 
+  // As quantidades vêm do servidor, que desconta as vendas e as transferências; uma falha aqui não desfaz nada.
+  const recarregarQuantidades = () => {
+    const id = lojaId;
+    quantidadesDaLoja(id).then((qs) => { if (id === lojaActual.current) setQuantidades(qs); }).catch(() => {});
+  };
+
+  const guardarContagem = async (p, valor) => {
+    try {
+      await contar(lojaId, { [p.id]: valor });
+      if (valor !== null) setMarcas((m) => new Map(m).set(p.id, valor > 0));
+      recarregarQuantidades();
+      return true;
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Não foi possível guardar a quantidade', description: e.message });
+      return false;
+    }
+  };
+
   // Marca já no ecrã e desfaz se a base de dados recusar.
   const aplicar = async (ids, valor) => {
     if (!ids.length || !lojaId) return false;
@@ -97,6 +169,8 @@ export default function StoreStockTab() {
     setAGuardar(true);
     try {
       await marcar(lojaId, ids, valor);
+      // «temos», «não temos» e «por marcar» apagam a contagem destes produtos
+      if (ids.some((id) => quantidades.get(id)?.contado != null)) recarregarQuantidades();
       return true;
     } catch (e) {
       setMarcas(antes);
@@ -180,6 +254,12 @@ export default function StoreStockTab() {
         A página de cada produto mostra as lojas que o têm. No levantamento, a loja que disse «não temos» a algum livro
         do carrinho deixa de se poder escolher. «Por marcar» nunca aparece como «não temos».
       </p>
+      <p className="text-sm text-muted-foreground">
+        Sem o KanGest, escreva em «Quantos» o que pode vender: o que está na prateleira, sem o que já está separado para
+        encomendas. O site desconta o que vender desta loja e pede a outra loja o que faltar. A contagem vale o prazo das
+        regras da loja (14 dias por omissão); depois, conte de novo (Enter confirma o mesmo número). Mudar para «temos» ou
+        «não temos» apaga a contagem.
+      </p>
 
       <Toolbar>
         <SearchBox value={procura} onChange={setProcura} placeholder="Título, autor ou código…" />
@@ -222,6 +302,8 @@ export default function StoreStockTab() {
           <ul className="divide-y divide-border">
             {visiveis.slice(0, limite).map((p) => {
               const est = estadoDe(marcas, p.id);
+              const qtd = quantidades.get(p.id);
+              const sobreAContagem = textoDaContagem(qtd);
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2 sm:flex-nowrap">
                   <Checkbox
@@ -243,8 +325,13 @@ export default function StoreStockTab() {
                       <span>{productTypeLabel(p.product_type)}</span>
                       {!p.active && <Pill tone="amber">Oculto no site</Pill>}
                     </p>
+                    {sobreAContagem && (
+                      <p className={cn('text-xs', qtd?.origem !== 'kangest' && qtd?.valida === false ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                        {sobreAContagem}
+                      </p>
+                    )}
                   </div>
-                  <div className="flex shrink-0 gap-1" role="group" aria-label={`Stock de ${p.title} nesta loja`}>
+                  <div className="flex shrink-0 items-center gap-1" role="group" aria-label={`Stock de ${p.title} nesta loja`}>
                     <Button
                       size="sm"
                       variant={est === 'temos' ? 'default' : 'outline'}
@@ -265,6 +352,7 @@ export default function StoreStockTab() {
                     >
                       <X className="mr-1 h-4 w-4" />Não temos
                     </Button>
+                    <CampoQuantidade produto={p} linha={qtd} disabled={aCarregar} onGuardar={guardarContagem} />
                   </div>
                 </li>
               );
