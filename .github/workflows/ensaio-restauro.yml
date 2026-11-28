@@ -45,6 +45,9 @@ jobs:
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       # as portas 553xx: a 54322 estava ocupada no runner (28/11)
       DB: postgresql://postgres:postgres@127.0.0.1:55322/postgres
+      # o restauro corre com o superutilizador do Supabase local (o roles.sql muda definições dos papéis que o postgres não
+      # pode mudar); as migrações correm como postgres, como na produção
+      DB_ADMIN: postgresql://supabase_admin:postgres@127.0.0.1:55322/postgres
     steps:
       - name: Confirmar o segredo
         run: |
@@ -92,7 +95,7 @@ jobs:
       - name: Restaurar a cópia (o comando da documentação do Supabase)
         run: |
           set -euo pipefail
-          psql "$DB" --single-transaction --variable ON_ERROR_STOP=1 -q \
+          psql "$DB_ADMIN" --single-transaction --variable ON_ERROR_STOP=1 -q \
             --file "$COPIA/roles.sql" \
             --file "$COPIA/schema.sql" \
             --command 'SET session_replication_role = replica' \
