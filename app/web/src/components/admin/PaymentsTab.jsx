@@ -29,6 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { adminHref } from '@/lib/adminSections';
 import { paymentSetupChecks } from '@/lib/paymentSetup';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const empty = { name: '', code: '', type: 'p2p', enabled: true, instructions: '', account_info: '', payment_link: '', qr_url: '', icon: '', sort_order: 0, shipping_methods: [], gateway_provider: '' };
 
@@ -285,7 +286,7 @@ export default function PaymentsTab() {
     if (m) await toggleEnabled(m, false);
   };
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return <SeccaoCarregando />;
 
   const codePreview = normalizeCode(form.code || form.name);
 

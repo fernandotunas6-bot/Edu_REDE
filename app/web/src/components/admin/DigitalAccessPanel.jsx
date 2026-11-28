@@ -16,6 +16,7 @@ import {
 } from '@/lib/digitalLibrary';
 import { kwanza } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const dateOnly = (value) => {
   const d = new Date(value);
@@ -163,7 +164,7 @@ export default function DigitalAccessPanel() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="A carregar" /></div>
+        <AreaCarregando texto="A carregar os acessos…" />
       ) : shown.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           {rows.length === 0

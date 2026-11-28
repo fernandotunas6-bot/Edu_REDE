@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { BLOCK_CATEGORIES, addBlockedDomain, isMissingTable, loadBlockedDomains, removeBlockedDomain } from '@/lib/communityApi';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const CATEGORY_LABEL = { ...Object.fromEntries(BLOCK_CATEGORIES.map((c) => [c.value, c.label])), filtro: 'Filtro de segurança' };
 const SOURCE_LABEL = { lista: 'lista de origem', equipa: 'equipa', filtro: 'filtro automático' };
@@ -110,7 +111,7 @@ export default function BlockedDomainsPanel() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        <AreaCarregando />
       ) : (
         // relative: os textos sr-only (posição absoluta) dos botões ficam dentro da lista com scroll;
         // sem isto escapavam dela e esticavam a página em milhares de píxeis.

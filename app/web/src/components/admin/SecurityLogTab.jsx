@@ -2,12 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { BellRing, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { BellRing, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabaseClient';
 import { isMissingTable } from '@/lib/communityApi';
 import { AREAS, actorLabel, areaLabel, changeRows, filterRows } from '@/lib/securityLog';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const LIMIT = 300;
 
@@ -114,7 +115,7 @@ export default function SecurityLogTab() {
       {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
 
       {loading && !rows.length ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="A carregar" /></div>
+        <AreaCarregando texto="A carregar o registo…" />
       ) : !missing && !error && (
         <>
           <p className="text-xs text-muted-foreground" aria-live="polite">

@@ -2,11 +2,12 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Activity, Bug, Loader2, Monitor, RefreshCw, Smartphone } from 'lucide-react';
+import { Activity, Bug, Monitor, RefreshCw, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
 import { METRICS, errorWhere, formatMetric, pageName, rating, vitalsTable } from '@/lib/siteHealth';
 import SaudeEcossistema from '@/components/admin/SaudeEcossistema';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const RATING_STYLE = {
   good: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
@@ -126,7 +127,7 @@ export default function SiteHealthTab() {
       {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
 
       {loading && !vitals.length && !errors.length ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="A carregar" /></div>
+        <AreaCarregando texto="A medir a saúde do site…" />
       ) : !missing && !error && (
         <>
           <section aria-labelledby="saude-velocidade" className="space-y-3">

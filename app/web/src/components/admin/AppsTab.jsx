@@ -21,6 +21,7 @@ import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PhoneInput from '@/components/PhoneInput';
 import Pro2SmsConfigForm from '@/components/admin/Pro2SmsConfigForm';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
+import { AreaCarregando, SeccaoCarregando } from '@/components/ui/carregando';
 
 // Estado de cada envio, tal como a Edge Function "app" o grava em notification_logs.
 const LOG_STATUS = {
@@ -404,7 +405,7 @@ export default function AppsTab() {
     );
   });
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return <SeccaoCarregando />;
 
   return (
     <div className="space-y-6">
@@ -531,7 +532,7 @@ export default function AppsTab() {
           </div>
 
           {loadingLogs ? (
-            <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+            <AreaCarregando />
           ) : filteredLogs.length === 0 ? (
             <div className="text-center py-12 border rounded-xl bg-card">
               <Mail className="h-8 w-8 mx-auto text-muted-foreground mb-2 stroke-[1.5]" />

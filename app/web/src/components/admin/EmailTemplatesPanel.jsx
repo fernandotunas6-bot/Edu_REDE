@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { EDGE_FUNCTION_DESACTUALIZADA, isMissingRoute } from '@/lib/apiCompat';
 import EmailTextEditor from './EmailTextEditor';
+import { AreaCarregando, SeccaoCarregando } from '@/components/ui/carregando';
 
 /**
  * Modelos de email: lista, pré-visualização e envio de teste.
@@ -152,7 +153,7 @@ export default function EmailTemplatesPanel() {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   if (error) {
@@ -348,7 +349,7 @@ export default function EmailTemplatesPanel() {
 
           <div className="bg-muted/40 p-4">
             {previewLoading && (
-              <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+              <AreaCarregando texto="A carregar o modelo…" />
             )}
             {!previewLoading && showText && (
               <pre className="max-h-[560px] overflow-auto rounded-lg border bg-background p-4 text-xs leading-relaxed whitespace-pre-wrap">

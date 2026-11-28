@@ -22,6 +22,7 @@ import ImageField from '@/components/admin/ImageField';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { pbErrorMessage, saveRecordWithMedia } from '@/lib/mediaSave';
 import { isBookVisible } from '@/lib/pricing';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const emptyCollection = {
   title: '',
@@ -249,7 +250,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
   const otherCollectionName = (id) => collections.find((c) => c.id === id)?.title;
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (

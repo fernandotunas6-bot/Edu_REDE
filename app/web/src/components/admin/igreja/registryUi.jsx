@@ -2,10 +2,11 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 // Peças comuns aos separadores do registo da Igreja. Os selects são nativos: as listas têm
 // dezenas de distritos e pastores, e no telemóvel o select do sistema é o mais fácil de usar.
@@ -79,7 +80,7 @@ export function Pill({ tone = 'muted', children }) {
 }
 
 export function Spinner() {
-  return <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  return <SeccaoCarregando />;
 }
 
 /** Província → município, em cascata. Mudar a província limpa o município. */

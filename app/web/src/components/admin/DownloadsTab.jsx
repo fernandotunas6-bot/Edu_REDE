@@ -16,6 +16,7 @@ import {
 import { DOWNLOAD_KINDS, downloadKindLabel, formatFileSize, pdfFileError, variantLabel } from '@/lib/downloads';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import DigitalAccessPanel from '@/components/admin/DigitalAccessPanel';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const EMPTY = {
   title: '', description: '', kind: 'revista', edition: '', cover: '', file_path: '', file_name: '', file_size: 0,
@@ -176,7 +177,7 @@ function MaterialsPanel({ books = [] }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <AreaCarregando />
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Ainda não há materiais. Carregue o primeiro PDF em "Novo material".</p>
       ) : (

@@ -20,6 +20,7 @@ import {
   deleteStaffRole, listStaffRoles, loadTeamRoles, rolePermissionLabels, saveStaffRole,
 } from '@/lib/staffRolesApi';
 import { PermissionMenuPreview, PermissionSwitches } from './PermissionAreas';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const people = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
@@ -81,7 +82,7 @@ export default function StaffRolesPanel() {
     }
   };
 
-  if (state.loading) return <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (state.loading) return <SeccaoCarregando />;
   if (state.missing) {
     return (
       <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
