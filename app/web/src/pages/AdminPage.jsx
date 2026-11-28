@@ -117,6 +117,9 @@ function AdminSection({ active, value, children }) {
   return active === value ? <SeccaoExpansivel key={value}>{children}</SeccaoExpansivel> : null;
 }
 
+/** Quantos produtos a lista do painel desenha de cada vez («Mostrar mais» junta outros tantos). */
+const LINHAS_DE_CADA_VEZ = 100;
+
 const AdminPage = () => {
   const { user, ready, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -397,6 +400,10 @@ const AdminPage = () => {
     }
   };
 
+  // A lista desenha os produtos aos poucos (análise de 28/11: os 357 de uma vez, com as capas, pesavam no INP de 576 ms
+  // do painel). A selecção, as contagens e as acções em massa continuam a contar com todos os filtrados.
+  const [linhasVisiveis, setLinhasVisiveis] = useState(LINHAS_DE_CADA_VEZ);
+  useEffect(() => setLinhasVisiveis(LINHAS_DE_CADA_VEZ), [bookSearch, bookFilter, typeFilter]);
   const filteredBooks = books.filter((b) => {
     if (typeFilter !== 'all' && (b.product_type || 'livro') !== typeFilter) return false;
     if (bookFilter === 'featured' && !b.featured) return false;
@@ -1013,7 +1020,7 @@ const AdminPage = () => {
                             <td colSpan={10} className="p-10 text-center text-muted-foreground">Nenhum produto corresponde à pesquisa.</td>
                           </tr>
                         )}
-                        {filteredBooks.map((b) => (
+                        {filteredBooks.slice(0, linhasVisiveis).map((b) => (
                           <tr key={b.id} className={`hover:bg-muted/30 ${selectedBookIds.includes(b.id) ? 'bg-marca/5' : ''}`}>
                             <td className="pl-4">
                               <Checkbox
@@ -1025,7 +1032,7 @@ const AdminPage = () => {
                             <td className="p-4">
                               <div className="h-12 w-9 rounded overflow-hidden bg-muted border shrink-0">
                                 {b.cover ? (
-                                  <img src={b.cover} alt="" className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
+                                  <img src={b.cover} alt="" width={36} height={48} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
                                 ) : (
                                   <div className="h-full w-full flex items-center justify-center text-muted-foreground/40 text-[10px]">—</div>
                                 )}
@@ -1113,6 +1120,21 @@ const AdminPage = () => {
                             </td>
                           </tr>
                         ))}
+                        {filteredBooks.length > linhasVisiveis && (
+                          <tr>
+                            <td colSpan={10} className="p-4 text-center">
+                              <span className="mr-3 text-sm text-muted-foreground">
+                                A mostrar {linhasVisiveis} de {filteredBooks.length}.
+                              </span>
+                              <Button variant="outline" size="sm" onClick={() => setLinhasVisiveis((n) => n + LINHAS_DE_CADA_VEZ)}>
+                                Mostrar mais {Math.min(LINHAS_DE_CADA_VEZ, filteredBooks.length - linhasVisiveis)}
+                              </Button>
+                              <Button variant="ghost" size="sm" className="ml-1" onClick={() => setLinhasVisiveis(filteredBooks.length)}>
+                                Mostrar todos
+                              </Button>
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
