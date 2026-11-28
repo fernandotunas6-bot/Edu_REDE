@@ -72,20 +72,48 @@ describe('levantamentoPorLoja', () => {
   ];
 
   it('a loja com tudo marcado «temos» tem tudo', () => {
-    expect(levantamentoPorLoja(lojas, m, itens).get('hua')).toEqual({ faltam: [], temTudo: true, podeEscolher: true });
+    expect(levantamentoPorLoja(lojas, m, itens).get('hua')).toEqual({ faltam: [], curtos: [], temTudo: true, podeEscolher: true });
   });
 
   it('a loja que disse «não temos» a um livro não se pode escolher, e diz qual', () => {
-    expect(levantamentoPorLoja(lojas, m, itens).get('lub')).toEqual({ faltam: ['Livro B'], temTudo: false, podeEscolher: false });
+    expect(levantamentoPorLoja(lojas, m, itens).get('lub')).toEqual({ faltam: ['Livro B'], curtos: [], temTudo: false, podeEscolher: false });
   });
 
   it('a loja que ainda não marcou continua a poder escolher-se, como antes', () => {
-    expect(levantamentoPorLoja(lojas, m, itens).get('cat')).toEqual({ faltam: [], temTudo: false, podeEscolher: true });
+    expect(levantamentoPorLoja(lojas, m, itens).get('cat')).toEqual({ faltam: [], curtos: [], temTudo: false, podeEscolher: true });
   });
 
   it('sem marcas nenhumas, todas se podem escolher', () => {
     const r = levantamentoPorLoja(lojas, [], itens);
     expect([...r.values()].every((x) => x.podeEscolher && !x.temTudo)).toBe(true);
+  });
+
+  // o exemplo do dono de 28/11: O Grande Conflito com 23 na Catumbela, 12 no Lubango e 3 no Huambo
+  describe('com as quantidades de cada loja', () => {
+    const gc = [{ bookId: 'gc', title: 'O Grande Conflito', quantity: 5 }];
+    const q = [
+      { store_id: 'cat', book_id: 'gc', quantidade: 20, mais_de_20: true },
+      { store_id: 'lub', book_id: 'gc', quantidade: 12, mais_de_20: false },
+      { store_id: 'hua', book_id: 'gc', quantidade: 3, mais_de_20: false },
+    ];
+    it('a loja com 3 não serve um levantamento de 5, e diz quantos tem', () => {
+      expect(levantamentoPorLoja(lojas, [], gc, q).get('hua')).toEqual({
+        faltam: [], curtos: [{ title: 'O Grande Conflito', tem: 3, pedido: 5 }], temTudo: false, podeEscolher: false,
+      });
+    });
+    it('as que têm o suficiente (12, e «mais de 20») têm tudo', () => {
+      const r = levantamentoPorLoja(lojas, [], gc, q);
+      expect([r.get('lub').temTudo, r.get('cat').temTudo]).toEqual([true, true]);
+    });
+    it('a quantidade conhecida vale por cima da marca, e 0 é «não tem»', () => {
+      const r = levantamentoPorLoja(lojas, [{ store_id: 'hua', book_id: 'gc', available: true }], gc,
+        [{ store_id: 'hua', book_id: 'gc', quantidade: 0, mais_de_20: false }]);
+      expect(r.get('hua')).toMatchObject({ faltam: ['O Grande Conflito'], podeEscolher: false });
+    });
+    it('sem quantidade (null), fica a marca, como antes', () => {
+      const r = levantamentoPorLoja(lojas, m, itens, [{ store_id: 'cat', book_id: 'a', quantidade: null, mais_de_20: false }]);
+      expect(r.get('cat').podeEscolher).toBe(true);
+    });
   });
 });
 
@@ -98,6 +126,6 @@ describe('itensParaLevantar', () => {
       { product: { id: 'd', title: 'Revista em PDF' }, variant: { id: 'd-default', digital: true } },
     ];
     const itens = itensParaLevantar(cart, { isDigital: (i) => i.variant.digital === true });
-    expect(itens).toEqual([{ bookId: 'a', title: 'Livro A' }, { bookId: 't', title: 'T-shirt' }]);
+    expect(itens).toEqual([{ bookId: 'a', title: 'Livro A', quantity: 1 }, { bookId: 't', title: 'T-shirt', quantity: 2 }]);
   });
 });

@@ -9,8 +9,10 @@
  * levantamento, uma loja só deixa de se poder escolher quando disse «não temos» a algum livro do
  * carrinho; uma loja que ainda não marcou nada continua a poder escolher-se, como antes.
  *
- * O stock da venda online continua a ser um só (o do KiGest, em stock_books.stock): isto diz em
- * que lojas está cada produto, não quantos há.
+ * As quantidades de cada loja (migração 20261128160000, public.disponibilidade_por_loja) vêm do
+ * KanGest dela, quando o tem a sincronizar; até 20 (acima disso, «mais de 20»). Uma quantidade
+ * conhecida vale por cima da marca: uma loja com 3 não serve um levantamento de 5, e o servidor
+ * recusa-o com a loja que tem tudo (docs/STOCK-POR-LOJA.md).
  */
 import { supabase } from '@/lib/supabaseClient';
 import { productOnlyDigital } from '@/lib/digitalEditions';
@@ -71,20 +73,64 @@ export function lojasComProduto(marcasDoProduto, lojas) {
  * `itens`: [{ bookId, title }] (só os que se levantam; sem repetidos). Devolve um Map
  * loja → { faltam: [títulos com «não temos»], temTudo: todos com «temos», podeEscolher }.
  */
-export function levantamentoPorLoja(lojas, marcas, itens) {
+export function levantamentoPorLoja(lojas, marcas, itens, quantidades = []) {
   const porLoja = new Map();
   for (const m of marcas || []) {
     if (!porLoja.has(m.store_id)) porLoja.set(m.store_id, new Map());
     porLoja.get(m.store_id).set(m.book_id, m.available);
   }
+  // as quantidades conhecidas (null é «a loja não sabe», e fica a marca)
+  const quantos = new Map();
+  for (const d of quantidades || []) {
+    if (d?.quantidade === null || d?.quantidade === undefined) continue;
+    if (!quantos.has(d.store_id)) quantos.set(d.store_id, new Map());
+    quantos.get(d.store_id).set(d.book_id, { tem: Number(d.quantidade), maisDe20: !!d.mais_de_20 });
+  }
   const resultado = new Map();
   for (const loja of lojas || []) {
     const daLoja = porLoja.get(loja.id) || new Map();
-    const faltam = itens.filter((i) => daLoja.get(i.bookId) === false).map((i) => i.title);
-    const temTudo = itens.length > 0 && itens.every((i) => daLoja.get(i.bookId) === true);
-    resultado.set(loja.id, { faltam, temTudo, podeEscolher: faltam.length === 0 });
+    const qDaLoja = quantos.get(loja.id) || new Map();
+    const faltam = [];
+    const curtos = [];
+    let temTudo = itens.length > 0;
+    for (const i of itens) {
+      const pedido = Number(i.quantity) || 1;
+      const q = qDaLoja.get(i.bookId);
+      if (q) {
+        if (q.tem <= 0) faltam.push(i.title);
+        else if (!q.maisDe20 && q.tem < pedido) curtos.push({ title: i.title, tem: q.tem, pedido });
+        if (q.tem <= 0 || (!q.maisDe20 && q.tem < pedido)) temTudo = false;
+      } else {
+        if (daLoja.get(i.bookId) === false) faltam.push(i.title);
+        if (daLoja.get(i.bookId) !== true) temTudo = false;
+      }
+    }
+    resultado.set(loja.id, { faltam, curtos, temTudo, podeEscolher: faltam.length === 0 && curtos.length === 0 });
   }
   return resultado;
+}
+
+/**
+ * A quantidade de cada produto em cada loja activa, da base (até 20, com `mais_de_20` acima disso;
+ * `quantidade` null quando a loja não a sabe). Antes da migração, ou sem rede, devolve [] e fica a
+ * marca «temos / não temos».
+ */
+export async function quantidadesDosProdutos(bookIds) {
+  const ids = [...new Set((bookIds || []).filter(Boolean).map(String))];
+  if (!ids.length) return [];
+  try {
+    const { data, error } = await supabase.rpc('disponibilidade_por_loja', { p_book_ids: ids });
+    return error ? [] : data || [];
+  } catch {
+    return [];
+  }
+}
+
+/** «3», «mais de 20» ou '' (sem quantidade conhecida), para mostrar ao lado do nome da loja. */
+export function textoDaQuantidade(d) {
+  if (!d || d.quantidade === null || d.quantidade === undefined) return '';
+  if (d.mais_de_20) return 'mais de 20';
+  return String(d.quantidade);
 }
 
 /** Os produtos de um carrinho que se levantam numa loja: sem as edições digitais e sem repetidos. */
@@ -92,8 +138,11 @@ export function itensParaLevantar(cartItems, { isDigital = () => false, titleOf 
   const vistos = new Map();
   for (const item of cartItems || []) {
     const bookId = item?.product?.id;
-    if (!bookId || isDigital(item) || vistos.has(bookId)) continue;
-    vistos.set(bookId, { bookId: String(bookId), title: titleOf(item) });
+    if (!bookId || isDigital(item)) continue;
+    const quantos = Number(item?.quantity) || 1;
+    // o mesmo livro em várias linhas (tamanhos, edições) soma-se: é o que a loja tem de ter
+    if (vistos.has(bookId)) vistos.get(bookId).quantity += quantos;
+    else vistos.set(bookId, { bookId: String(bookId), title: titleOf(item), quantity: quantos });
   }
   return [...vistos.values()];
 }

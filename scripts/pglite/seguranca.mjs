@@ -69,8 +69,10 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // uma função nova sem verificação não passe sem alguém decidir que é mesmo pública.
 // colporteur_verify: a página pública do QR do cartão; só responde com o número e o código de
 // verificação certos (40 bits ao acaso) e nunca devolve o telefone.
+// disponibilidade_por_loja: a página do produto e o carrinho (o stock de cada loja, até 20; só os produtos activos das
+// lojas activas, no máximo 60 de cada vez), como o «temos» que a página já mostrava.
 const PUBLICAS = ['app_releases_published', 'church_directory', 'colporteur_verify', 'community_current_club',
-  'community_reader', 'community_reader_levels', 'community_sidebar', 'support_update_thread'];
+  'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja', 'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
