@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleOff, Globe, KeyRound, Receipt, RefreshCw, Store, Upload, Webhook, type LucideIcon } from "lucide-react";
 import { call } from "@/lib/api";
-import { Button, Card, PageHeader, cn } from "@/components/ui";
+import { Button, Card, PageHeader, cn, Carregando } from "@/components/ui";
 
 interface Ligacao {
   id: string;
@@ -106,7 +106,7 @@ function SaudeDoSite() {
     refetchInterval: 60_000,
     retry: false,
   });
-  if (q.isLoading) return <p className="mt-3 text-[12.5px] text-ink-3">A perguntar ao site pela saúde do servidor…</p>;
+  if (q.isLoading) return <Carregando tamanho="sm" texto="A perguntar ao site pela saúde do servidor…" className="mt-3" />;
   const s = q.data?.saude;
   if (!s) return <p className="mt-3 text-[12.5px] text-ink-3">{q.data?.motivo ?? (q.error as Error | null)?.message ?? "Sem resposta do site."}</p>;
   const tom = (e?: string) => (e === "ok" ? "text-estado-ok" : e === "grave" ? "text-estado-erro" : "text-estado-aviso");

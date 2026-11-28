@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Ban, BellRing, Copy, FileJson, KeyRound, Monitor, Network, Pencil, Plug, Plus, RefreshCw, Send, ShieldCheck, Trash2 } from "lucide-react";
 import { call, copiarTexto } from "@/lib/api";
 import { anfitriaoUrl, dataHora } from "@/lib/format";
-import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, Carregando } from "@/components/ui";
 
 interface PermissaoApi {
   id: string;
@@ -204,7 +204,7 @@ export default function Integracoes() {
       <PageHeader title="API e Integrações" subtitle="Ligue a loja online, a contabilidade, o BI e outras aplicações ao KanGest com chaves de acesso" />
       {!e ? (
         <Card className="max-w-3xl">
-          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : "A carregar…"}</div>
+          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando />}</div>
         </Card>
       ) : (
         <div className="space-y-5">
@@ -763,7 +763,7 @@ function Avisos() {
           </tbody>
         </Table>
       ) : (
-        <p className="p-6 text-ink-3">{q.isLoading ? "A carregar…" : "Sem avisos. Crie um para a loja online saber das vendas e do stock sem ter de perguntar."}</p>
+        <p className="p-6 text-ink-3">{q.isLoading ? <Carregando /> : "Sem avisos. Crie um para a loja online saber das vendas e do stock sem ter de perguntar."}</p>
       )}
 
       {!!d?.entregas.length && (
@@ -980,7 +980,7 @@ function Pedidos({ chaves }: { chaves: ChaveApi[] }) {
           </tbody>
         </Table>
       ) : (
-        <p className="p-6 text-ink-3">{pedidos.isLoading ? "A carregar…" : "Sem pedidos registados."}</p>
+        <p className="p-6 text-ink-3">{pedidos.isLoading ? <Carregando /> : "Sem pedidos registados."}</p>
       )}
     </Card>
   );

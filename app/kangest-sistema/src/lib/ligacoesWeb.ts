@@ -7,12 +7,14 @@
  * `http://192.168.1.10:7799/#/loja-online?encomenda=LA-1&origem=site`.
  *
  * **Só as rotas das ligações kangest://** (src-tauri/src/ligacoes.rs): a encomenda na Loja online, a Loja online
- * filtrada e a ajuda. Qualquer outra rota marcada como do site vai para o início. Uma ligação só leva a um ecrã: nunca
+ * filtrada, a ajuda e `/painel?tab=…` (os mesmos endereços do painel do site, pela tabela de lib/ligacoesInternas.ts,
+ * só com as chaves que ela usa). Qualquer outra rota marcada como do site vai para o início. Uma ligação só leva a um ecrã: nunca
  * faz nada sozinha, e a pessoa entra como sempre. A rota sem a marca é a do próprio KanGest (um recarregar da página) e
  * não se mexe.
  */
 
-const FILTROS = ["por_confirmar", "em_curso", "levantamentos", "concluidas", "canceladas"];
+import { FILTROS_DA_LOJA as FILTROS, perguntaDoPainel } from "./ligacoesInternas";
+
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
@@ -30,5 +32,9 @@ export function destinoDoSite(hash: string): string | null {
     return filtro && FILTROS.includes(filtro) ? `/loja-online?filtro=${filtro}` : "/loja-online";
   }
   if (caminho === "/ajuda") return "/?ajuda=avisos";
+  if (caminho === "/painel") {
+    const q = perguntaDoPainel(consulta);
+    return q ? `/painel?${q}` : "/painel";
+  }
   return "/";
 }

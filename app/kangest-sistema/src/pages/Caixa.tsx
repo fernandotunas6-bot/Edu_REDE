@@ -12,7 +12,7 @@ import { dataHora, extenso, kz, kzNum, parseKz, qtd } from "@/lib/format";
 import { imprimir } from "@/lib/print";
 import type { CaixaResumo } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Stat, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Stat, Table, Td, Th, cn, Carregando } from "@/components/ui";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { FechoA4 } from "@/components/FechoA4";
 import { useEmpresa } from "@/components/PrintCabecalho";
@@ -432,7 +432,7 @@ function TalaoVale({ id, imprimirLogo, onClose }: { id: number; imprimirLogo: bo
   );
   return (
     <Modal open onClose={onClose} title="Talão do movimento de caixa" width="max-w-md" footer={<Button onClick={imprimir} disabled={!v}><Printer className="size-4" /> Imprimir</Button>}>
-      <div className="flex max-h-[60vh] justify-center overflow-y-auto rounded-xl bg-sunken p-4">{conteudo ?? <span className="text-ink-3">A carregar…</span>}</div>
+      <div className="flex max-h-[60vh] justify-center overflow-y-auto rounded-xl bg-sunken p-4">{conteudo ?? <Carregando />}</div>
       {conteudo && <PrintPortal>{conteudo}</PrintPortal>}
     </Modal>
   );

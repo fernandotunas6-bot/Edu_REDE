@@ -9,7 +9,7 @@ import { call } from "@/lib/api";
 import { fotoDePerfil, useMeuPerfil } from "@/lib/perfil";
 import type { Sessao } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Button, Field, Input, Modal, cn } from "@/components/ui";
+import { Button, Field, Input, Modal, cn, Carregando } from "@/components/ui";
 
 /** A fotografia do utilizador, ou a inicial do nome num círculo da cor da marca. */
 export function Avatar({ nome, foto, className }: { nome?: string | null; foto?: string | null; className?: string }) {
@@ -82,7 +82,7 @@ export default function MeuPerfil({ onClose }: { onClose: () => void }) {
       }
     >
       {!perfil.data ? (
-        <p className="py-8 text-center text-ink-3">{perfil.isError ? "O servidor ainda não tem o perfil: actualize o KanGest no servidor." : "A carregar…"}</p>
+        <p className="py-8 text-center text-ink-3">{perfil.isError ? "O servidor ainda não tem o perfil: actualize o KanGest no servidor." : <Carregando texto="A carregar o perfil…" />}</p>
       ) : (
         <div className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
           <div className="flex flex-col items-center gap-2">

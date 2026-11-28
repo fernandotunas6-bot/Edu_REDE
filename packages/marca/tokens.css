@@ -61,3 +61,30 @@
     --duracao-kg: 0ms;
   }
 }
+
+/*
+ * Os carregamentos (pedido do dono de 28/11: «carregamentos internos e pequenos»; SPEC-COMPONENTES §7c). A mesma barra
+ * fina nos dois lados: um traço que vai e vem por baixo do cabeçalho, na cor do texto do elemento que a leva (o
+ * verde-azulado no KanGest, o petróleo no site). Com menos movimento, fica parada e a meio tom.
+ */
+@keyframes marca-vaivem {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+.marca-actividade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: marca-vaivem 1.1s var(--ease-kg) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marca-actividade {
+    width: 100%;
+    opacity: 0.55;
+    animation: none;
+  }
+}

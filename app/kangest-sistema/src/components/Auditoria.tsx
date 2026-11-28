@@ -14,7 +14,7 @@ import { useSession } from "@/store/session";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
 import { InputData } from "@/components/InputData";
-import { Badge, Button, Card, Empty, Input, Segmentado, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Empty, Input, Segmentado, Select, Table, Td, Th, cn, Carregando } from "@/components/ui";
 
 /** Uma linha do registo de auditoria (services/auditoria.rs). */
 export interface LinhaAuditoria {
@@ -243,7 +243,7 @@ function EstadoIntegridade() {
     <div className={cn("flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 text-[13px]", r && !r.integra ? "bg-danger-50 text-danger" : r ? "bg-ok-50/60" : "")}>
       {r && !r.integra ? <ShieldAlert className="size-5 shrink-0" /> : <ShieldCheck className={cn("size-5 shrink-0", r ? "text-ok" : "text-ink-3")} />}
       <div className="min-w-[15rem] flex-1">
-        {v.isFetching && !r && <span className="text-ink-2">A conferir o selo de todas as linhas…</span>}
+        {v.isFetching && !r && <Carregando texto="A conferir o selo de todas as linhas…" />}
         {v.isError && <span className="text-danger">{(v.error as Error).message}</span>}
         {r?.integra && (
           <>
@@ -548,7 +548,12 @@ export function HistoricoFicha({ entidade, id }: { entidade: string; id: number 
         registo_id: id,
       }),
   });
-  if (q.isLoading) return <p className="py-6 text-center text-[13px] text-ink-3">A carregar o histórico…</p>;
+  if (q.isLoading)
+    return (
+      <p className="py-6 text-center">
+        <Carregando texto="A carregar o histórico…" />
+      </p>
+    );
   if (q.isError) return <p className="py-6 text-center text-[13px] text-danger">{(q.error as Error).message}</p>;
   const linhas = q.data ?? [];
   if (!linhas.length)

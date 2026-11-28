@@ -24,7 +24,7 @@ import { useTabelas } from "@/lib/hooks";
 import { anfitriaoUrl, dataHora, parseKz, toInputKz } from "@/lib/format";
 import type { Empresa, EscPos, Posto, PostoOpcoes, VisorOpcoes } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Confirmar, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, Button, Card, Confirmar, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, BlocoCarregando } from "@/components/ui";
 
 const ABAS = ["Empresa", "Aparência", "Postos e impressão", "Rede", "Email", "Tabelas", "Sistema", "Certificação AGT"] as const;
 
@@ -2052,7 +2052,12 @@ function Rede() {
     }
   }
 
-  if (!r) return <Card className="max-w-3xl"><div className="p-6 text-ink-3">A carregar…</div></Card>;
+  if (!r)
+    return (
+      <Card className="max-w-3xl">
+        <BlocoCarregando />
+      </Card>
+    );
 
   return (
     <div className="max-w-3xl space-y-5">

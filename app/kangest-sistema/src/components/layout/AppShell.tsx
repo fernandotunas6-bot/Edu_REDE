@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ import { useTabelas } from "@/lib/hooks";
 import { modoPorId } from "@/lib/modos";
 import type { Sessao } from "@/lib/types";
 import { CentroAjuda, SinoAvisos } from "@/components/Ajuda";
+import { BarraDeActividade, LimiteDoEcra, PaginaCarregando } from "@/components/Carregamentos";
 
 const CHAVE_ABERTO = "kangest.menu.aberto";
 const CHAVE_RECOLHIDO = "kangest.menu.recolhido";
@@ -242,7 +243,9 @@ export default function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:gap-2 sm:px-4">
+        <header className="relative flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:gap-2 sm:px-4">
+          {/* a barra fina dos carregamentos, por cima da linha do cabeçalho (components/Carregamentos.tsx) */}
+          <BarraDeActividade className="absolute inset-x-0 -bottom-px" />
           <button onClick={() => setGaveta(true)} className="grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-sunken hover:text-ink lg:hidden" aria-label="Abrir o menu" title="Menu">
             <IconeMenu className="size-5" />
           </button>
@@ -300,7 +303,12 @@ export default function AppShell() {
             <AvisoIdentidade />
             {/* as capas dos livros do site como fotografias dos artigos, sozinhas (components/CapasDoSite.tsx) */}
             <CapasDoSite automatico />
-            <Outlet />
+            {/* um ecrã a abrir espera só aqui dentro, e um erro num ecrã fica nele (o menu e o cabeçalho continuam) */}
+            <LimiteDoEcra chave={loc.pathname}>
+              <Suspense fallback={<PaginaCarregando />}>
+                <Outlet />
+              </Suspense>
+            </LimiteDoEcra>
           </div>
         </main>
       </div>
