@@ -43,7 +43,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      # as portas 553xx: a 54322 estava ocupada no runner (28/11)
+      DB: postgresql://postgres:postgres@127.0.0.1:55322/postgres
     steps:
       - name: Confirmar o segredo
         run: |
@@ -83,6 +84,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/local" && cd "$RUNNER_TEMP/local"
           printf 'n\nn\n' | supabase init
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          sed -i -E 's/= 543([0-9]{2})$/= 553\1/' supabase/config.toml
+          grep -nE '^(port|shadow_port|major_version)' supabase/config.toml || true
+          ss -ltnp 2>/dev/null | grep -E ':5[45]3[0-9]{2}' || echo "As portas 543xx e 553xx estão livres."
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
 
       - name: Restaurar a cópia (o comando da documentação do Supabase)
