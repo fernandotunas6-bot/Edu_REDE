@@ -9112,3 +9112,66 @@ async fn o_prefixo_das_series_vem_do_site_sem_colisoes() {
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// Um KanGest novo traz as configurações de outra loja (sinc/modelo.rs): pede-as sozinho enquanto não tem documentos;
+/// só entra o que falta (nada se muda nem se apaga), sem as opções de cada loja; fica na auditoria; e não se pede outra
+/// vez sozinho.
+#[tokio::test]
+async fn um_kangest_novo_traz_as_configuracoes_de_outra_loja() {
+    use crate::sinc::modelo;
+    let (st, pasta) = base_com_admin("modelo-de-outra-loja").await;
+    assert!(!modelo::deve_pedir(&st).await.unwrap(), "sem ligação, não se pede");
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-28T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    assert!(modelo::deve_pedir(&st).await.unwrap(), "um KanGest sem documentos pede-as sozinho");
+    let nu: String = sqlx::query_scalar("SELECT descricao FROM modos_pagamento WHERE codigo = 'NU'").fetch_one(&st.pool).await.unwrap();
+    let dados = json!({
+        "config": { "vendas.modelo_teste": "1", "fe.ativo": "1", "email.servidor": "smtp.outra.ao", "logo.grande": "(ficheiro com 900000 bytes)" },
+        "tabelas": {
+            "modos_pagamento": [{ "codigo": "NU", "descricao": "Outro nome", "ativo": 1, "ordem": 0 }, { "codigo": "XP", "descricao": "Express", "ativo": 1, "ordem": 9 }],
+            "taxas_iva": [{ "id": 77, "codigo": "ESP", "descricao": "Especial", "percentagem": 5.0, "ativo": 1 }],
+            "familias": [{ "id": 50, "descricao": "Bíblias de Estudo" }],
+            "subfamilias": [{ "id": 51, "familia_id": 50, "descricao": "Capa dura" }],
+            "unidades": [{ "id": 3, "descricao": "Caixa de 12", "abreviatura": "CX12" }],
+        },
+    });
+    let r = modelo::concluir(&st, &json!({ "posto": "Huambo", "dados": dados })).await.unwrap();
+    assert_eq!(r["modos_pagamento"], 1, "{r}");
+    assert_eq!(r["taxas_iva"], 1, "{r}");
+    assert_eq!(r["familias"], 1, "{r}");
+    assert_eq!(r["subfamilias"], 1, "{r}");
+    assert_eq!(r["unidades"], 1, "{r}");
+    assert_eq!(r["config"], 1, "só a opção que não é de cada loja: {r}");
+    // o que já estava não mudou
+    let nu_depois: String = sqlx::query_scalar("SELECT descricao FROM modos_pagamento WHERE codigo = 'NU'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(nu_depois, nu);
+    let fe: Option<String> = sqlx::query_scalar("SELECT valor FROM config WHERE chave = 'email.servidor'").fetch_optional(&st.pool).await.unwrap();
+    assert!(fe.is_none(), "o email é de cada loja");
+    let sub: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM subfamilias s JOIN familias f ON f.id = s.familia_id WHERE f.descricao = 'Bíblias de Estudo' AND s.descricao = 'Capa dura'")
+        .fetch_one(&st.pool)
+        .await
+        .unwrap();
+    assert_eq!(sub, 1, "a subfamília ficou na família certa daqui");
+    let auditoria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'CONFIG_MODELO'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(auditoria, 1);
+    // outra vez: nada entra, e já não se pede sozinho
+    let r2 = modelo::aplicar(&st, &dados).await.unwrap();
+    assert!(r2.as_object().unwrap().values().all(|v| v == 0), "{r2}");
+    assert!(!modelo::deve_pedir(&st).await.unwrap());
+    let e = rpc(&st, "sinc.modelo", Value::Null).await;
+    assert_eq!(e["origem"], "Huambo", "{e}");
+    // sem modelo no site: guarda porquê
+    sqlx::query("UPDATE sinc_ligacao SET modelo_pedido = 1 WHERE id = 1").execute(&st.pool).await.unwrap();
+    let r3 = modelo::concluir(&st, &json!({ "erro": "Nenhum outro posto está escolhido como modelo." })).await.unwrap();
+    assert!(r3["erro"].as_str().unwrap().contains("modelo"));
+    assert!(!modelo::deve_pedir(&st).await.unwrap());
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}

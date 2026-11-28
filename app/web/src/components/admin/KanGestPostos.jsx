@@ -258,6 +258,7 @@ export default function KanGestPostos({ lojas = [] }) {
                   </div>
                 )}
                 {p.estado !== 'revogado' && <SeriesDoPosto key={`${p.id}-${p.serie_prefixo || ''}`} p={p} onGuardado={carregar} />}
+                {p.estado !== 'revogado' && <ModeloDoPosto p={p} postos={postos} onGuardado={carregar} />}
                 {p.estado !== 'revogado' && <EnderecoDoPosto key={`${p.id}-${p.endereco_web || ''}`} p={p} onGuardado={carregar} />}
                 {p.estado !== 'revogado' && p.store_id && (
                   <EncomendasDoPosto
@@ -299,6 +300,44 @@ export default function KanGestPostos({ lojas = [] }) {
         </Button>
       </form>
     </section>
+  );
+}
+
+/**
+ * De onde vêm as configurações iniciais do KanGest deste posto (migração 20261128140000; sinc/modelo.rs): um KanGest
+ * novo traz sozinho, uma vez, as do posto escolhido, só o que lhe falta. Automático: o posto que manda no catálogo.
+ */
+export function ModeloDoPosto({ p, postos = [], onGuardado }) {
+  const [aGuardar, setAGuardar] = useState(false);
+  const outros = postos.filter((x) => x.id !== p.id && x.estado === 'activo');
+  const catalogo = outros.find((x) => x.manda_catalogo);
+  async function escolher(valor) {
+    setAGuardar(true);
+    try {
+      await kangestPostoConfigurar(p.id, { modelo_posto_id: valor || null });
+      toast.success(valor ? 'O KanGest deste posto traz as configurações do posto escolhido.' : 'Volta ao automático (o posto que manda no catálogo).');
+      onGuardado?.();
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível guardar.');
+    } finally {
+      setAGuardar(false);
+    }
+  }
+  if (!outros.length) return null;
+  return (
+    <label className="flex w-full flex-wrap items-center gap-2 text-xs">
+      <Settings2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <span className="text-muted-foreground">Configurações iniciais (só o que falta no KanGest novo):</span>
+      <select
+        className="h-7 rounded-md border bg-background px-2"
+        value={p.modelo_posto_id || ''}
+        disabled={aGuardar}
+        onChange={(e) => escolher(e.target.value)}
+      >
+        <option value="">{catalogo ? `Automático: ${catalogo.nome}` : 'Automático (o posto que manda no catálogo)'}</option>
+        {outros.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+      </select>
+    </label>
   );
 }
 
