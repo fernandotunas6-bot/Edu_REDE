@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { Store } from 'lucide-react';
 import { getPhysicalStores } from '@/api/PlatformApi';
 import { cidadeDaLoja, juntarNomes, provinciasServidas } from '@/lib/stores';
-import { lojasComProduto, marcasDosProdutos } from '@/lib/storeStock';
+import { lojasComProduto, marcasDosProdutos, quantidadesDosProdutos, textoDaQuantidade } from '@/lib/storeStock';
 
 /** «Lubango (Huíla, Namibe e Cunene)»; «Huambo», quando a loja só serve a sua própria terra. */
 export function lojaComZonas(loja) {
@@ -20,7 +20,9 @@ export function lojaComZonas(loja) {
  * Na página do produto: as lojas que marcaram «temos» neste produto (painel → Disponibilidade nas
  * lojas; migração lojas_donas_dos_dados), com as províncias que cada uma serve — para o cliente
  * saber de que loja compra. Sem nenhuma marcada (ou antes de as lojas marcarem) fica a linha de
- * sempre. «Não temos» e «por marcar» não aparecem: o cliente vê só onde há.
+ * sempre. «Não temos» e «por marcar» não aparecem: o cliente vê só onde há. Quando a loja sabe
+ * quantos tem (o KanGest dela, migração 20261128160000), aparece o número, até «mais de 20», e
+ * uma loja com 0 sai da lista, mesmo que tenha marcado «temos».
  */
 export default function StoreAvailability({ bookId }) {
   const [lojas, setLojas] = useState([]);
@@ -29,8 +31,18 @@ export default function StoreAvailability({ bookId }) {
     if (!bookId) return undefined;
     let vivo = true;
     setLojas([]);
-    Promise.all([marcasDosProdutos([bookId]), getPhysicalStores()])
-      .then(([marcas, todas]) => { if (vivo) setLojas(lojasComProduto(marcas, todas || [])); })
+    Promise.all([marcasDosProdutos([bookId]), quantidadesDosProdutos([bookId]), getPhysicalStores()])
+      .then(([marcas, quantidades, todas]) => {
+        if (!vivo) return;
+        const porLoja = new Map((quantidades || []).filter((d) => d.book_id === String(bookId)).map((d) => [d.store_id, d]));
+        // com a quantidade conhecida: as que têm mais de 0; sem ela, as que marcaram «temos»
+        const comMarca = new Set(lojasComProduto(marcas, todas || []).map((l) => l.id));
+        const lista = (todas || []).filter((l) => {
+          const d = porLoja.get(l.id);
+          return d && d.quantidade !== null && d.quantidade !== undefined ? d.quantidade > 0 : comMarca.has(l.id);
+        });
+        setLojas(lista.map((l) => ({ loja: l, quantos: textoDaQuantidade(porLoja.get(l.id)) })));
+      })
       .catch(() => { /* sem a informação, fica a linha de sempre */ });
     return () => { vivo = false; };
   }, [bookId]);
@@ -41,7 +53,7 @@ export default function StoreAvailability({ bookId }) {
       {lojas.length > 0 ? (
         <span>
           <strong className="font-medium text-foreground">Disponível nas lojas:</strong>{' '}
-          <span className="text-muted-foreground">{lojas.map(lojaComZonas).join(' · ')}.</span>{' '}
+          <span className="text-muted-foreground">{lojas.map(({ loja, quantos }) => (quantos ? `${lojaComZonas(loja)} (${quantos})` : lojaComZonas(loja))).join(' · ')}.</span>{' '}
           <Link to="/lojas" className="text-primary underline underline-offset-2 hover:no-underline">Ver moradas</Link>
         </span>
       ) : (

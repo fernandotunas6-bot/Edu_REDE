@@ -31,7 +31,7 @@ import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel
 import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
 import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
-import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos } from '@/lib/storeStock';
+import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos, quantidadesDosProdutos } from '@/lib/storeStock';
 import { juntarNomes, lojaQueServe, provinciasServidas } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { isPaidUpfront, paymentMethodsFor, paymentMoment } from '@/lib/paymentMethods';
@@ -322,17 +322,21 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   );
   const idsLevantar = itensLevantar.map((i) => i.bookId).join(',');
   const [marcasLevantamento, setMarcasLevantamento] = useState([]);
+  // e as quantidades de cada loja (o KanGest dela): uma loja com 3 não serve um levantamento de 5
+  const [quantidadesLevantamento, setQuantidadesLevantamento] = useState([]);
   useEffect(() => {
-    if (shipping !== 'pickup' || !idsLevantar) { setMarcasLevantamento([]); return undefined; }
+    if (shipping !== 'pickup' || !idsLevantar) { setMarcasLevantamento([]); setQuantidadesLevantamento([]); return undefined; }
     let vivo = true;
-    marcasDosProdutos(idsLevantar.split(',')).then((m) => { if (vivo) setMarcasLevantamento(m); });
+    const ids = idsLevantar.split(',');
+    marcasDosProdutos(ids).then((m) => { if (vivo) setMarcasLevantamento(m); });
+    quantidadesDosProdutos(ids).then((q) => { if (vivo) setQuantidadesLevantamento(q); });
     return () => { vivo = false; };
   }, [shipping, idsLevantar]);
   const levantamento = useMemo(
-    () => levantamentoPorLoja(physicalStores, marcasLevantamento, itensLevantar),
-    [physicalStores, marcasLevantamento, itensLevantar],
+    () => levantamentoPorLoja(physicalStores, marcasLevantamento, itensLevantar, quantidadesLevantamento),
+    [physicalStores, marcasLevantamento, itensLevantar, quantidadesLevantamento],
   );
-  const nenhumaLojaServe = physicalStores.length > 0 && marcasLevantamento.length > 0
+  const nenhumaLojaServe = physicalStores.length > 0 && (marcasLevantamento.length > 0 || quantidadesLevantamento.length > 0)
     && physicalStores.every((st) => levantamento.get(st.id)?.podeEscolher === false);
   // A loja da compra, para o cliente saber de onde compra: a do levantamento, ou a que serve a
   // província de entrega (a mesma regra com que a base de dados grava orders.store_id).
@@ -874,7 +878,10 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                                     {store.address && <span className="block text-xs text-muted-foreground">{store.address}</span>}
                                     {store.hours && <span className="block text-xs text-muted-foreground">{store.hours}</span>}
                                     {store.service_provinces?.length > 0 && <span className="block text-xs text-muted-foreground">Serve {juntarNomes(provinciasServidas(store))}</span>}
-                                    {fora && <span className="block text-xs font-medium text-destructive">Não tem: {titleList(disp.faltam)}</span>}
+                                    {fora && disp.faltam.length > 0 && <span className="block text-xs font-medium text-destructive">Não tem: {titleList(disp.faltam)}</span>}
+                                    {fora && disp.curtos?.map((c) => (
+                                      <span key={c.title} className="block text-xs font-medium text-destructive">Só tem {c.tem} de «{c.title}» (pediu {c.pedido})</span>
+                                    ))}
                                     {!fora && disp?.temTudo && <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">Tem todos os livros</span>}
                                   </span>
                                 </Label>
