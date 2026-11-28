@@ -17,9 +17,12 @@
 //! Antes de instalar é feita uma cópia de segurança da base, verificada (`copias/kangest-antes-de-<versão>.db`): é a
 //! que se oferece se a verificação depois da actualização encontrar problemas (services/verificacao.rs).
 //!
-//! Sem origem escrita, usa-se a oficial da edição. As actualizações procuram-se sozinhas de 6 em 6 horas no computador
-//! que guarda a base (`iniciar`), e avisa-se no computador quando há versão nova; descarregar e instalar continuam à
-//! mão, em Sobre o KanGest. A procura sozinha desliga-se no mesmo ecrã.
+//! Sem origem escrita, usa-se a oficial da edição; se ela não responder (o domínio .ao em baixo), a mesma publicação no
+//! endereço da Cloudflare sem o domínio (`ORIGEM_DE_RECURSO`, a opção C da análise de 28/11). As actualizações
+//! procuram-se sozinhas de 6 em 6 horas no computador que guarda a base (`iniciar`). Com uma versão nova, descarrega-se
+//! e confere-se sozinha (o SHA-256 e a assinatura) e avisa-se no computador: fica pronta a instalar com um clique, em
+//! Sobre o KanGest, onde a procura e o descarregar sozinhos se desligam. Instalar fica sempre à mão: um instalador que
+//! falhe a meio de um dia de vendas pára a caixa.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -37,6 +40,10 @@ pub const MANIFESTO: &str = "kangest-atualizacao.json";
 /// Origem oficial das actualizações da edição da livraria. Nunca a do KanGest oficial: as versões dele não servem a
 /// esta edição (outro identificador, outra base, a ligação à livraria).
 pub const ORIGEM_OFICIAL: &str = "https://livrariaadventista.ao/kangest/actualizacoes";
+/// A mesma publicação da origem oficial, no endereço da Cloudflare Pages sem o domínio .ao: serve quando o domínio não
+/// responde. O manifesto e os pacotes são os mesmos e conferem-se pelo mesmo SHA-256 e pela mesma assinatura, por isso
+/// uma cópia noutro sítio não instala nada que a livraria não tenha assinado.
+pub const ORIGEM_DE_RECURSO: &str = "https://livraria-editora-adventista-ben.pages.dev/kangest/actualizacoes";
 /// As origens do KanGest oficial (as releases do GitHub e o site dele). Uma configuração copiada do oficial que as
 /// tenha gravadas passa a usar a da edição, para nunca instalar por cima a versão genérica.
 const ORIGENS_DO_OFICIAL: [&str; 2] = ["https://github.com/fernandotunas6-bot/KanGest/releases", "https://kangest.pages.dev"];
@@ -72,11 +79,18 @@ pub struct Config {
     /// A última versão nova de que se avisou no computador (avisa-se uma vez por versão).
     #[serde(default)]
     pub avisada: Option<String>,
+    /// Descarregar e conferir sozinho a versão nova que a procura encontrar (`None`: sim, por omissão).
+    #[serde(default)]
+    pub descarregar: Option<bool>,
 }
 
 impl Config {
     pub fn procura_sozinho(&self) -> bool {
         self.automatica != Some(false)
+    }
+
+    pub fn descarrega_sozinho(&self) -> bool {
+        self.procura_sozinho() && self.descarregar != Some(false)
     }
 }
 
@@ -154,10 +168,28 @@ struct Manifesto {
     pacotes: std::collections::HashMap<String, Pacote>,
 }
 
+/// As origens a tentar, por ordem: a efectiva e, quando é a oficial, a de recurso.
+pub fn origens(fonte: &str) -> Vec<String> {
+    let f = fonte_efectiva(fonte);
+    if f == ORIGEM_OFICIAL {
+        vec![f, ORIGEM_DE_RECURSO.to_string()]
+    } else {
+        vec![f]
+    }
+}
+
+/// O manifesto da primeira origem que responde, e a base dos pacotes dessa origem (descarregam-se do mesmo sítio).
 fn obter_manifesto(fonte: &str) -> AppResult<(Manifesto, String)> {
-    let (url, base) = localizar(&fonte_efectiva(fonte));
-    let m: Manifesto = serde_json::from_slice(&ler_origem(&url)?).map_err(|e| AppError::msg(format!("O ficheiro {MANIFESTO} é inválido: {e}")))?;
-    Ok((m, base))
+    let mut erro = None;
+    for o in origens(fonte) {
+        let (url, base) = localizar(&o);
+        let lido = ler_origem(&url).and_then(|b| serde_json::from_slice::<Manifesto>(&b).map_err(|e| AppError::msg(format!("O ficheiro {MANIFESTO} é inválido: {e}"))));
+        match lido {
+            Ok(m) => return Ok((m, base)),
+            Err(e) => erro = Some(e),
+        }
+    }
+    Err(erro.unwrap_or_else(|| AppError::msg("Sem origem de actualizações.")))
 }
 
 fn juntar(base: &str, ficheiro: &str) -> String {
@@ -223,6 +255,9 @@ fn chave_efectiva(c: &Config) -> Option<String> {
 pub async fn estado(st: &AppState) -> AppResult<Value> {
     st.sessao()?;
     let c = ler_cfg(&st.pasta_dados);
+    let nova = c.disponivel.clone().filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")));
+    // a versão nova já descarregada e conferida pela procura sozinha: pronta a instalar
+    let descarregada = nova.as_deref().and_then(|v| ja_descarregado(&pasta(st), v).map(|f| json!({ "ficheiro": f.display().to_string(), "versao": v })));
     Ok(json!({
         "versao_atual": env!("CARGO_PKG_VERSION"),
         "plataforma": plataforma(),
@@ -234,8 +269,11 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         "chave_embutida": crate::produtor::chave_actualizacoes().is_some(),
         "ultima_verificacao": c.ultima_verificacao,
         "automatica": c.procura_sozinho(),
+        "descarregar": c.descarrega_sozinho(),
         // a versão nova que a última procura encontrou (deixa de contar depois de instalada)
-        "disponivel": c.disponivel.filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION"))),
+        "disponivel": nova,
+        "descarregada": descarregada,
+        "origem_de_recurso": ORIGEM_DE_RECURSO,
         // a procura sozinha corre no computador que guarda a base, não nos postos em rede
         "posto_cliente": crate::rede::config().cliente(),
     }))
@@ -243,16 +281,25 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
 
 #[derive(Deserialize)]
 pub struct AutomaticaIn {
-    ligada: bool,
+    #[serde(default)]
+    ligada: Option<bool>,
+    /// Descarregar sozinho a versão nova (sem valor: fica como está).
+    #[serde(default)]
+    descarregar: Option<bool>,
 }
 
-/// Liga ou desliga a procura sozinha de actualizações neste computador (a manual fica sempre).
+/// Liga ou desliga a procura sozinha de actualizações neste computador, e o descarregar sozinho (a manual fica sempre).
 pub async fn automatica(st: &AppState, a: AutomaticaIn) -> AppResult<Value> {
     st.exigir_perm("sistema.atualizacoes")?;
     let mut c = ler_cfg(&st.pasta_dados);
-    c.automatica = Some(a.ligada);
+    if let Some(l) = a.ligada {
+        c.automatica = Some(l);
+    }
+    if let Some(d) = a.descarregar {
+        c.descarregar = Some(d);
+    }
     gravar_cfg(&st.pasta_dados, &c)?;
-    Ok(json!({ "automatica": c.procura_sozinho() }))
+    Ok(json!({ "automatica": c.procura_sozinho(), "descarregar": c.descarrega_sozinho() }))
 }
 
 #[derive(Deserialize)]
@@ -308,35 +355,49 @@ pub async fn descarregar(st: &AppState) -> AppResult<Value> {
     st.exigir_perm("sistema.atualizacoes")?;
     let c = ler_cfg(&st.pasta_dados);
     let destino_dir = pasta(st);
-    let (ficheiro, versao) = tokio::task::spawn_blocking(move || -> AppResult<(PathBuf, String)> {
-        let (m, base) = obter_manifesto(&c.fonte)?;
-        if !mais_recente(&m.versao, env!("CARGO_PKG_VERSION")) {
-            return Err(AppError::msg(format!("Já tem a versão mais recente ({}).", env!("CARGO_PKG_VERSION"))));
-        }
-        let p = m.pacotes.get(&plataforma()).ok_or_else(|| AppError::msg(format!("A versão {} não tem pacote para este sistema ({}).", m.versao, plataforma())))?;
-        let dados = ler_origem(&juntar(&base, &p.ficheiro))?;
-        if sha256_hex(&dados) != p.sha256.trim().to_ascii_lowercase() {
-            return Err(AppError::msg("O pacote descarregado não confere com o SHA-256 do manifesto: actualização recusada."));
-        }
-        if let Some(chave) = chave_efectiva(&c) {
-            let a = p.assinatura.as_deref().filter(|a| !a.trim().is_empty()).ok_or_else(|| AppError::msg("O pacote não está assinado e esta instalação exige assinatura."))?;
-            verificar_assinatura(&chave, a, &dados)?;
-        }
-        std::fs::create_dir_all(&destino_dir).map_err(|e| AppError::msg(e.to_string()))?;
-        let nome = Path::new(&p.ficheiro).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "kangest-instalador".into());
-        let destino = destino_dir.join(nome);
-        std::fs::write(&destino, &dados).map_err(|e| AppError::msg(format!("Não foi possível gravar {}: {e}", destino.display())))?;
-        // o SHA-256 conferido fica ao lado: antes de abrir o instalador volta a conferir-se; e a versão, para o nome da
-        // cópia de antes de instalar
-        std::fs::write(conferido(&destino), sha256_hex(&dados)).map_err(|e| AppError::msg(e.to_string()))?;
-        std::fs::write(ao_lado(&destino, ".versao"), &m.versao).map_err(|e| AppError::msg(e.to_string()))?;
-        Ok((destino, m.versao))
-    })
-    .await
-    .map_err(|e| AppError::msg(e.to_string()))??;
+    let (ficheiro, versao) = tokio::task::spawn_blocking(move || descarregar_pacote(&c, &destino_dir)).await.map_err(|e| AppError::msg(e.to_string()))??;
     // cópia de segurança logo ao descarregar (e outra, mais recente, ao instalar)
     let copia = copia_antes(st, &versao).await?;
     Ok(json!({ "ficheiro": ficheiro.display().to_string(), "versao": versao, "copia": copia }))
+}
+
+/// Descarrega e confere o pacote da versão nova para este sistema (o SHA-256 do manifesto e, com chave, a assinatura),
+/// para a pasta das actualizações. Devolve o ficheiro e a versão.
+fn descarregar_pacote(c: &Config, destino_dir: &Path) -> AppResult<(PathBuf, String)> {
+    let (m, base) = obter_manifesto(&c.fonte)?;
+    if !mais_recente(&m.versao, env!("CARGO_PKG_VERSION")) {
+        return Err(AppError::msg(format!("Já tem a versão mais recente ({}).", env!("CARGO_PKG_VERSION"))));
+    }
+    let p = m.pacotes.get(&plataforma()).ok_or_else(|| AppError::msg(format!("A versão {} não tem pacote para este sistema ({}).", m.versao, plataforma())))?;
+    let dados = ler_origem(&juntar(&base, &p.ficheiro))?;
+    if sha256_hex(&dados) != p.sha256.trim().to_ascii_lowercase() {
+        return Err(AppError::msg("O pacote descarregado não confere com o SHA-256 do manifesto: actualização recusada."));
+    }
+    if let Some(chave) = chave_efectiva(c) {
+        let a = p.assinatura.as_deref().filter(|a| !a.trim().is_empty()).ok_or_else(|| AppError::msg("O pacote não está assinado e esta instalação exige assinatura."))?;
+        verificar_assinatura(&chave, a, &dados)?;
+    }
+    std::fs::create_dir_all(destino_dir).map_err(|e| AppError::msg(e.to_string()))?;
+    let nome = Path::new(&p.ficheiro).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "kangest-instalador".into());
+    let destino = destino_dir.join(nome);
+    std::fs::write(&destino, &dados).map_err(|e| AppError::msg(format!("Não foi possível gravar {}: {e}", destino.display())))?;
+    // o SHA-256 conferido fica ao lado: antes de abrir o instalador volta a conferir-se; e a versão, para o nome da
+    // cópia de antes de instalar
+    std::fs::write(conferido(&destino), sha256_hex(&dados)).map_err(|e| AppError::msg(e.to_string()))?;
+    std::fs::write(ao_lado(&destino, ".versao"), &m.versao).map_err(|e| AppError::msg(e.to_string()))?;
+    Ok((destino, m.versao))
+}
+
+/// O pacote já descarregado e conferido da versão `versao`, se houver (o `.versao` e o `.sha256` ao lado, e o SHA-256
+/// ainda igual).
+pub(crate) fn ja_descarregado(destino_dir: &Path, versao: &str) -> Option<PathBuf> {
+    std::fs::read_dir(destino_dir).ok()?.filter_map(|e| e.ok().map(|e| e.path())).find(|f| {
+        let ext = f.extension().and_then(|x| x.to_str()).unwrap_or_default();
+        ext != "versao"
+            && ext != "sha256"
+            && std::fs::read_to_string(ao_lado(f, ".versao")).is_ok_and(|v| v.trim() == versao)
+            && std::fs::read_to_string(conferido(f)).is_ok_and(|h| std::fs::read(f).is_ok_and(|d| sha256_hex(&d) == h.trim()))
+    })
 }
 
 /// A cópia de antes da actualização, verificada como as automáticas, em `copias/kangest-antes-de-<versão>.db`. Num
@@ -421,12 +482,24 @@ pub(crate) async fn procurar_sozinho(dir: &Path) -> AppResult<Option<String>> {
         c.avisada = c.disponivel.clone();
     }
     gravar_cfg(dir, &c)?;
+    // descarrega-se e confere-se já, para ficar pronta a instalar com um clique; se falhar (sem rede, sem espaço), fica
+    // o botão de descarregar à mão, e tenta-se na volta seguinte
+    let pasta_pacotes = dir.join("atualizacoes");
+    let mut pronta = c.disponivel.as_deref().and_then(|v| ja_descarregado(&pasta_pacotes, v)).is_some();
+    if c.disponivel.is_some() && !pronta && c.descarrega_sozinho() {
+        let (cfg, destino) = (c.clone(), pasta_pacotes);
+        match tokio::task::spawn_blocking(move || descarregar_pacote(&cfg, &destino)).await.map_err(|e| AppError::msg(e.to_string()))? {
+            Ok(_) => pronta = true,
+            Err(e) => eprintln!("Descarregar a actualização sozinho: {e}"),
+        }
+    }
     if avisar {
-        crate::nativo::notificar(
-            "actualizacao-nova",
-            "Há uma versão nova do KanGest Livraria",
-            &format!("A versão {} está publicada. Descarregue-a e instale-a em Sobre o KanGest → Actualizações.", m.versao),
-        );
+        let texto = if pronta {
+            format!("A versão {} já está descarregada e conferida. Instale-a em Sobre o KanGest → Actualizações.", m.versao)
+        } else {
+            format!("A versão {} está publicada. Descarregue-a e instale-a em Sobre o KanGest → Actualizações.", m.versao)
+        };
+        crate::nativo::notificar("actualizacao-nova", "Há uma versão nova do KanGest Livraria", &texto);
     }
     Ok(c.disponivel)
 }
@@ -463,6 +536,31 @@ fn caminho_windows(p: &str) -> String {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn a_origem_oficial_tem_a_de_recurso_e_uma_escrita_nao() {
+        assert_eq!(origens(""), vec![ORIGEM_OFICIAL.to_string(), ORIGEM_DE_RECURSO.to_string()]);
+        assert_eq!(origens("https://github.com/fernandotunas6-bot/KanGest/releases"), vec![ORIGEM_OFICIAL.to_string(), ORIGEM_DE_RECURSO.to_string()]);
+        assert_eq!(origens(r"\\SERVIDOR\KanGest"), vec![r"\\SERVIDOR\KanGest".to_string()]);
+        assert!(ORIGEM_DE_RECURSO.starts_with("https://") && !ORIGEM_DE_RECURSO.contains("livrariaadventista.ao"));
+    }
+
+    #[test]
+    fn so_conta_como_descarregado_o_pacote_conferido_da_mesma_versao() {
+        let d = std::env::temp_dir().join(format!("kangest-ja-descarregado-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("KanGest_9.9.9.bin");
+        std::fs::write(&f, b"pacote").unwrap();
+        std::fs::write(ao_lado(&f, ".versao"), "9.9.9").unwrap();
+        assert!(ja_descarregado(&d, "9.9.9").is_none(), "sem o SHA-256 conferido, não");
+        std::fs::write(conferido(&f), sha256_hex(b"pacote")).unwrap();
+        assert_eq!(ja_descarregado(&d, "9.9.9").as_deref(), Some(f.as_path()));
+        assert!(ja_descarregado(&d, "9.9.8").is_none(), "outra versão, não");
+        std::fs::write(&f, b"trocado").unwrap();
+        assert!(ja_descarregado(&d, "9.9.9").is_none(), "alterado depois de conferido, não");
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn caminhos_verbatim_do_windows() {

@@ -86,16 +86,27 @@ fn rota_do_painel(url: &tauri::Url) -> String {
 }
 
 /// O retorno da entrada com o Google (`kangest://auth?e=<estado>&code=<código>`, ou `&erro=…`), vindo da página
-/// `/kangest/entrar` do site. Não faz nada sozinho: o ecrã de entrada recebe-o e pede a sessão
-/// (`auth.google_concluir`), que só sai com uma entrada começada neste computador e com o mesmo estado.
+/// `/kangest/entrar` do site ou directamente do Auth (sinc/entrada.rs, `retorno_directo`). Não faz nada sozinho: o ecrã
+/// de entrada recebe-o e pede a sessão (`auth.google_concluir`), que só sai com uma entrada começada neste computador e
+/// com o mesmo estado.
 pub fn retorno_google(url: &tauri::Url) -> Option<serde_json::Value> {
     if url.scheme() != "kangest" || url.host_str() != Some("auth") {
         return None;
     }
-    let par = |k: &str| url.query_pairs().find(|(n, _)| n == k).map(|(_, v)| v.chars().take(300).collect::<String>());
+    // o Auth, no retorno directo, escreve o erro à maneira dele (`error_description`), às vezes depois do «#»
+    let fragmento = url.fragment().and_then(|f| tauri::Url::parse(&format!("kangest://fragmento?{f}")).ok());
+    let par = |k: &str| {
+        url.query_pairs()
+            .chain(fragmento.iter().flat_map(|f| f.query_pairs()))
+            .find(|(n, _)| n == k)
+            .map(|(_, v)| v.chars().take(300).collect::<String>())
+    };
     let estado = par("e").filter(|e| crate::sinc::entrada::estado_valido(e))?;
     let code = par("code").filter(|c| !c.is_empty() && c.chars().all(|x| x.is_ascii_alphanumeric() || "-_.".contains(x)));
-    let erro = par("erro").map(|e| e.chars().filter(|c| !c.is_control()).take(200).collect::<String>());
+    let erro = par("erro")
+        .or_else(|| par("error_description"))
+        .or_else(|| par("error"))
+        .map(|e| e.chars().filter(|c| !c.is_control()).take(200).collect::<String>());
     Some(serde_json::json!({ "estado": estado, "code": code, "erro": erro }))
 }
 
@@ -173,6 +184,10 @@ mod testes {
             Some(serde_json::json!({ "estado": e, "code": "0b4c1a6e-1234-4f00-9abc-1234567890ab", "erro": null }))
         );
         assert_eq!(r(&format!("kangest://auth?e={e}&erro=Acesso%20negado")).unwrap()["erro"], "Acesso negado");
+        // o retorno directo do Auth: o erro vem como `error_description`, na pergunta ou depois do «#»
+        assert_eq!(r(&format!("kangest://auth?e={e}&error=access_denied&error_description=Acesso+negado")).unwrap()["erro"], "Acesso negado");
+        assert_eq!(r(&format!("kangest://auth?e={e}#error=access_denied&error_description=O+link+expirou")).unwrap()["erro"], "O link expirou");
+        assert_eq!(r(&format!("kangest://auth?e={e}#error=server_error")).unwrap()["erro"], "server_error");
         // um código com caracteres estranhos não passa; sem estado, ou com outro destino, não é retorno do Google
         assert_eq!(r(&format!("kangest://auth?e={e}&code=a%20b")).unwrap()["code"], serde_json::Value::Null);
         assert_eq!(r("kangest://auth?code=abc"), None);

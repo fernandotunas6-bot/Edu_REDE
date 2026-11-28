@@ -124,6 +124,16 @@ fn ligar(u: &Url, espera: Duration) -> AppResult<(Box<dyn Fluxo>, Option<crate::
 
 /// Pedido HTTP. Segue até 5 redireccionamentos (só em GET). `cabecalhos` sem Host/Content-Length.
 pub fn pedido(metodo: &str, url: &str, cabecalhos: &[(&str, String)], corpo: Option<&[u8]>, espera: Duration) -> AppResult<Resposta> {
+    executar(metodo, url, cabecalhos, corpo, espera, true).map(|(r, _)| r)
+}
+
+/// Um GET que não segue o redireccionamento: o estado e o destino (`Location`) que o servidor deu. Serve para saber para
+/// onde um servidor mandaria o navegador, sem lá ir (sinc/entrada.rs, o retorno da entrada com o Google).
+pub fn destino_do_redireccionamento(url: &str, cabecalhos: &[(&str, String)], espera: Duration) -> AppResult<(u16, Option<String>)> {
+    executar("GET", url, cabecalhos, None, espera, false).map(|(r, local)| (r.estado, local))
+}
+
+fn executar(metodo: &str, url: &str, cabecalhos: &[(&str, String)], corpo: Option<&[u8]>, espera: Duration, seguir: bool) -> AppResult<(Resposta, Option<String>)> {
     let mut atual = url.to_string();
     for _ in 0..6 {
         let u = partir(&atual)?;
@@ -189,9 +199,9 @@ pub fn pedido(metodo: &str, url: &str, cabecalhos: &[(&str, String)], corpo: Opt
                 }
             }
         }
-        if matches!(estado, 301 | 302 | 303 | 307 | 308) && metodo == "GET" {
-            if let Some(l) = local {
-                atual = if l.starts_with("http") { l } else { format!("{}://{}:{}{}", if u.https { "https" } else { "http" }, u.host, u.porta, l) };
+        if seguir && matches!(estado, 301 | 302 | 303 | 307 | 308) && metodo == "GET" {
+            if let Some(l) = &local {
+                atual = if l.starts_with("http") { l.clone() } else { format!("{}://{}:{}{}", if u.https { "https" } else { "http" }, u.host, u.porta, l) };
                 continue;
             }
         }
@@ -200,7 +210,7 @@ pub fn pedido(metodo: &str, url: &str, cabecalhos: &[(&str, String)], corpo: Opt
         } else if let Some(t) = tamanho {
             corpo_r.truncate(t);
         }
-        return Ok(Resposta { estado, corpo: corpo_r });
+        return Ok((Resposta { estado, corpo: corpo_r }, local));
     }
     Err(AppError::msg("Demasiados redireccionamentos."))
 }
@@ -274,6 +284,17 @@ mod testes {
             }
         });
         (porta, vistos)
+    }
+
+    /// O pedido que não segue o redireccionamento: o estado e o destino, mesmo com um esquema que não é http (o retorno
+    /// do KanGest, sinc/entrada.rs), e um pedido só.
+    #[test]
+    fn o_destino_do_redireccionamento_sem_la_ir() {
+        let (porta, vistos) = proxy_falso(|_| "HTTP/1.1 303 See Other\r\nLocation: kangest://auth?e=abc#error=x\r\nContent-Length: 0\r\n\r\n".into());
+        let (estado, destino) = destino_do_redireccionamento(&format!("http://127.0.0.1:{porta}/auth/v1/verify"), &[("apikey", "k".into())], Duration::from_secs(5)).unwrap();
+        assert_eq!((estado, destino.as_deref()), (303, Some("kangest://auth?e=abc#error=x")));
+        assert_eq!(vistos.lock().unwrap().len(), 1, "um pedido só: não foi atrás do destino");
+        assert!(vistos.lock().unwrap()[0].contains("apikey: k\r\n"));
     }
 
     /// Pedidos pelo proxy: http em forma absoluta com a autorização; https por CONNECT; 407 explicado.

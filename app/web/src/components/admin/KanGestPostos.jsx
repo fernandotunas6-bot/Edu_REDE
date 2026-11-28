@@ -237,7 +237,8 @@ export default function KanGestPostos({ lojas = [] }) {
                     : ''}
                   {p.importados ? ` · ${p.importados} do histórico do KIGEST` : ''}
                   {' '}· última sincronização {dataHora(p.ultima_sinc)}
-                  {p.versao_programa ? ` · ${p.versao_programa}` : ''}
+                  {/* a versão que o posto diz ter em cada volta; a do emparelhamento só se não houver outra */}
+                  {(p.estado_computador?.versao || p.versao_programa) ? ` · ${p.estado_computador?.versao || p.versao_programa}` : ''}
                 </p>
                 {p.ultimo_erro && <p className="w-full text-xs text-estado-erro">{p.ultimo_erro}</p>}
                 {p.estado !== 'revogado' && <Computador p={p} />}
