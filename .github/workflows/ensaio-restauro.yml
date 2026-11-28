@@ -123,8 +123,12 @@ jobs:
             echo "| Tabela | Linhas |"
             echo "|---|---:|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for t in stock_books orders profiles physical_stores kangest_postos stock_movimentos staff_members; do
-            n=$(psql "$DB" -At -c "select count(*) from public.$t")
+          linhas() {
+            if [ "$(psql "$DB" -At -c "select to_regclass('public.$1') is not null")" = "t" ]; then psql "$DB" -At -c "select count(*) from public.$1"
+            else echo "— (ainda não existia)"; fi
+          }
+          for t in stock_books orders profiles physical_stores staff_members kangest_postos stock_movimentos; do
+            n=$(linhas "$t")
             echo "| $t | $n |" >> "$GITHUB_STEP_SUMMARY"
             echo "$t: $n"
           done
@@ -163,6 +167,15 @@ jobs:
             echo
             echo "Migrações aplicadas sobre a cópia: $aplicadas."
             [ -f "$RUNNER_TEMP/aplicadas.md" ] && cat "$RUNNER_TEMP/aplicadas.md"
+            echo
+            echo "Depois das migrações:"
+            echo
+            echo "| Tabela | Linhas |"
+            echo "|---|---:|"
+            for t in stock_books orders profiles physical_stores kangest_postos stock_movimentos; do
+              echo "| $t | $(psql "$DB" -At -c "select count(*) from public.$t") |"
+            done
+            echo "| (tabelas públicas sem RLS) | $(psql "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public' and not rowsecurity") |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Arrumar
