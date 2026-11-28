@@ -34,6 +34,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { codigoSugerido, codigoValido, lojaComOMesmoNome, soLetras } from '@/lib/lojasCodigos';
+import { kangestPostos } from '@/api/PlatformApi';
+import KanGestDaLoja from '@/components/admin/KanGestDaLoja';
 
 const ANGOLA_PROVINCES = ANGOLA_PROVINCES_2024;
 
@@ -88,6 +90,13 @@ export default function StoresTab() {
   const [status, setStatus] = useState('all');
   const [mapsPaste, setMapsPaste] = useState('');
   const [locating, setLocating] = useState(false);
+
+  // os postos do KanGest de cada loja (no cartão da loja: KanGestDaLoja); sem acesso ou sem rede, os cartões ficam sem eles
+  const [kangest, setKangest] = useState(null);
+  const carregarPostos = useCallback(() => {
+    kangestPostos().then((r) => setKangest(r)).catch(() => setKangest(null));
+  }, []);
+  useEffect(() => { carregarPostos(); }, [carregarPostos]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -458,6 +467,7 @@ export default function StoresTab() {
                   <a href={mapsUrl(s)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
                     <ExternalLink className="h-3 w-3" /> Abrir no mapa
                   </a>
+                  {kangest && <KanGestDaLoja loja={s} postos={kangest.postos || []} configurado={kangest.configurado !== false} onMudou={carregarPostos} />}
                   <div className="mt-auto pt-3 border-t border-border grid grid-cols-2 gap-2">
                     <label className="flex items-center gap-2 text-xs font-medium">
                       <Switch checked={!!s.active} disabled={busyId === s.id} onCheckedChange={(v) => quickUpdate(s, { active: v }, v ? 'Loja visível no site' : 'Loja escondida do site')} />

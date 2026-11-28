@@ -192,7 +192,9 @@ recusa, e a loja desactiva-se em vez de se apagar. Conta como «dados»:
      «Código da loja» mostra o código que a loja vai ter;
    - **à mão:** escreve-se outro (2 a 6 letras ou algarismos, a começar por uma letra), sempre único;
    - um nome ou um código repetido é avisado antes de gravar, e a base recusa-o na mesma.
-2. **Em *Sistema → Ligação ao KanGest → Postos*, cria-se o posto** com o nome e a loja:
+2. **No cartão da loja, em *Lojas*, «Criar o posto do KanGest»** (ou em *Sistema → Ligação ao KanGest → Postos*, com o
+   nome e a loja). O cartão mostra também os postos da loja, o prefixo das séries de cada um e a última sincronização, e
+   o código para ligar o KanGest aparece logo:
    - **o prefixo das séries sai sozinho:** o código da loja para o primeiro posto (HUA), e HUA2, HUA3 para os seguintes;
    - **à mão:** muda-se no cartão do posto, sempre para um prefixo livre.
 3. **No KanGest da loja, liga-se ao site** (com a conta do site ou com o código do posto). Na primeira volta, o KanGest
