@@ -107,6 +107,29 @@ export function levantamentoPorLoja(lojas, marcas, itens, quantidades = []) {
     }
     resultado.set(loja.id, { faltam, curtos, temTudo, podeEscolher: faltam.length === 0 && curtos.length === 0 });
   }
+  // A transferência entre lojas (migração 20261128170000, decisão do dono de 28/11): o que falta numa loja vem das
+  // outras, se elas o tiverem (pelas quantidades conhecidas). A loja volta a poder escolher-se, com o aviso.
+  for (const loja of lojas || []) {
+    const r = resultado.get(loja.id);
+    if (r.podeEscolher) continue;
+    const vem = [];
+    let chega = true;
+    for (const i of itens) {
+      const pedido = Number(i.quantity) || 1;
+      const curto = r.curtos.find((c) => c.title === i.title);
+      const falta = curto ? curto.pedido - curto.tem : r.faltam.includes(i.title) ? pedido : 0;
+      if (!falta) continue;
+      let outras = 0;
+      for (const [lojaId, q] of quantos) {
+        if (lojaId === loja.id) continue;
+        const d = q.get(i.bookId);
+        if (d && d.tem > 0) outras += d.tem;
+      }
+      if (outras >= falta) vem.push({ title: i.title, quantidade: falta });
+      else chega = false;
+    }
+    if (chega && vem.length) resultado.set(loja.id, { ...r, podeEscolher: true, porTransferencia: vem });
+  }
   return resultado;
 }
 

@@ -96,16 +96,22 @@ describe('levantamentoPorLoja', () => {
       { store_id: 'lub', book_id: 'gc', quantidade: 12, mais_de_20: false },
       { store_id: 'hua', book_id: 'gc', quantidade: 3, mais_de_20: false },
     ];
-    it('a loja com 3 não serve um levantamento de 5, e diz quantos tem', () => {
+    it('a loja com 3 não serve sozinha um levantamento de 5: os 2 que faltam vêm por transferência', () => {
       expect(levantamentoPorLoja(lojas, [], gc, q).get('hua')).toEqual({
-        faltam: [], curtos: [{ title: 'O Grande Conflito', tem: 3, pedido: 5 }], temTudo: false, podeEscolher: false,
+        faltam: [], curtos: [{ title: 'O Grande Conflito', tem: 3, pedido: 5 }], temTudo: false, podeEscolher: true,
+        porTransferencia: [{ title: 'O Grande Conflito', quantidade: 2 }],
       });
+    });
+    it('quando nem as lojas juntas chegam, não se pode escolher', () => {
+      const muitos = [{ bookId: 'gc', title: 'O Grande Conflito', quantity: 40 }];
+      const semMais = q.map((d) => ({ ...d, quantidade: d.store_id === 'cat' ? 20 : d.quantidade, mais_de_20: false }));
+      expect(levantamentoPorLoja(lojas, [], muitos, semMais).get('hua')).toMatchObject({ podeEscolher: false });
     });
     it('as que têm o suficiente (12, e «mais de 20») têm tudo', () => {
       const r = levantamentoPorLoja(lojas, [], gc, q);
       expect([r.get('lub').temTudo, r.get('cat').temTudo]).toEqual([true, true]);
     });
-    it('a quantidade conhecida vale por cima da marca, e 0 é «não tem»', () => {
+    it('a quantidade conhecida vale por cima da marca, e 0 é «não tem» (sem outra loja que o tenha)', () => {
       const r = levantamentoPorLoja(lojas, [{ store_id: 'hua', book_id: 'gc', available: true }], gc,
         [{ store_id: 'hua', book_id: 'gc', quantidade: 0, mais_de_20: false }]);
       expect(r.get('hua')).toMatchObject({ faltam: ['O Grande Conflito'], podeEscolher: false });

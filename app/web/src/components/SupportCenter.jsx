@@ -86,6 +86,8 @@ const NOTIFICATION_KINDS = {
   security: 'Segurança',
   // Do vigia do sistema: postos parados, emails que não saem, tarefas que falham, o site em baixo.
   sistema: 'Sistema',
+  // Os livros que uma loja manda a outra para uma encomenda (docs/STOCK-POR-LOJA.md).
+  stock_transfer: 'Transferência entre lojas',
   order: 'Encomenda',
   payment: 'Pagamento',
   delivery: 'Entrega',
