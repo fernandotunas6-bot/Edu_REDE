@@ -32,6 +32,7 @@ pub mod fichas;
 pub mod financeiro;
 pub mod livro;
 pub mod loja;
+pub mod modelo;
 pub mod pagamentos;
 pub mod pessoa;
 pub mod produtos;
@@ -416,6 +417,11 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     if let Some(f) = &foto {
         dados["fotos"] = json!([f.item]);
     }
+    // as configurações de outra loja, num KanGest novo ou a pedido (modelo.rs): pede-se, e a resposta trá-las
+    let pedir_modelo = modelo::deve_pedir(st).await.unwrap_or(false);
+    if pedir_modelo {
+        dados["pedir_modelo"] = json!(true);
+    }
     match enviar(l, &dados).await {
         Ok(r) => {
             // o painel pediu o fim de alguma: termina-se primeiro, antes de tudo o resto
@@ -442,6 +448,11 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if let Some((resumo, _)) = &config {
                 if let Err(e) = configuracoes::concluir(pool, resumo, &r["configuracoes"], agora).await {
                     eprintln!("Configurações para o site: a resposta não se registou ({e}).");
+                }
+            }
+            if pedir_modelo {
+                if let Err(e) = modelo::concluir(st, &r["modelo_configuracoes"]).await {
+                    eprintln!("Configurações de outra loja: não ficaram aplicadas ({e}).");
                 }
             }
             // a versão mínima do KanGest que o site aceita (versao.rs)
@@ -953,6 +964,9 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         // o prefixo das séries que o site deu (series.rs)
         "series" => series::estado(st).await,
         "series.usar_do_site" => series::usar_do_site(st).await,
+        // as configurações de outra loja (modelo.rs)
+        "modelo" => modelo::estado(st).await,
+        "modelo.pedir" => modelo::pedir(st).await,
         _ => Err(AppError::msg(format!("Método desconhecido: sinc.{metodo}"))),
     }
 }

@@ -155,6 +155,76 @@ type Loja = { id: string; name: string; province?: string | null };
  * sem ir ao painel nem copiar códigos. O site cria o posto e emparelha-o no mesmo pedido (src-tauri/src/sinc/mod.rs,
  * `ligar_com_a_conta`); a sessão só serve para isso e não se guarda.
  */
+interface EstadoModelo {
+  ligada: boolean;
+  pedido?: boolean;
+  em?: string | null;
+  origem?: string;
+  resultado?: Record<string, number> & { erro?: string };
+}
+
+const NOMES_DO_MODELO: Record<string, string> = {
+  modos_pagamento: "modos de pagamento", moedas: "moedas", prazos_pagamento: "prazos", motivos_isencao: "isenções", tipos_custo: "tipos de custo",
+  retencoes: "retenções", unidades: "unidades", centros_custo: "centros de custo", taxas_iva: "taxas de IVA", familias: "famílias",
+  subfamilias: "subfamílias", config: "opções",
+};
+
+/**
+ * As configurações de outra loja (sinc/modelo.rs): um KanGest novo traz sozinho, uma vez, as do posto que o site
+ * escolheu como modelo; depois, com «Trazer as configurações». Só entra o que falta: nada se muda nem se apaga, e o que
+ * é de cada loja (a facturação electrónica, o email, a rede, a impressão) não vem.
+ */
+function ConfiguracoesDeOutraLoja() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["sinc-modelo"], queryFn: () => call<EstadoModelo>("sinc.modelo") });
+  const [aTrazer, setATrazer] = useState(false);
+  const m = q.data;
+  if (!m?.ligada) return null;
+  async function trazer() {
+    setATrazer(true);
+    try {
+      const r = await call<EstadoModelo>("sinc.modelo.pedir");
+      qc.setQueryData(["sinc-modelo"], r);
+      if (r.resultado?.erro) toast.error(r.resultado.erro);
+      else if (r.pedido) toast.info("Fica pedido: as configurações chegam na próxima volta com Internet.");
+      else toast.success(`Configurações trazidas de «${r.origem}».`);
+      qc.invalidateQueries({ queryKey: ["tabelas"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setATrazer(false);
+    }
+  }
+  const entradas = Object.entries(m.resultado ?? {}).filter(([k, v]) => k !== "erro" && typeof v === "number" && v > 0);
+  return (
+    <Card>
+      <div className="space-y-2 px-5 py-4">
+        <h2 className="text-[15px] font-semibold text-ink">Configurações das outras lojas</h2>
+        <p className="text-[13px] text-ink-3">
+          Traz do site as configurações de outra loja (o modelo escolhido no painel): os modos de pagamento, as moedas, as taxas, as
+          famílias, as unidades e as opções. Só entra o que falta aqui: nada se muda nem se apaga. O que é de cada loja (a facturação
+          electrónica, o email, a rede, a impressão) não vem.
+        </p>
+        {m.em && (
+          <p className="text-[13px]">
+            {m.resultado?.erro ? (
+              <span className="text-danger">A {dataHora(m.em)}: {m.resultado.erro}</span>
+            ) : (
+              <>
+                Trazidas de <b>{m.origem}</b> a {dataHora(m.em)}:{" "}
+                {entradas.length ? entradas.map(([k, v]) => `${v} ${NOMES_DO_MODELO[k] ?? k}`).join(", ") : "já estava tudo"}.
+              </>
+            )}
+          </p>
+        )}
+        <Button size="sm" variant="secondary" loading={aTrazer} onClick={trazer} disabled={m.pedido}>
+          {m.pedido ? "Pedido: chega na próxima volta" : "Trazer as configurações"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 interface EstadoSeries {
   site: string;
   diferentes: number;
@@ -463,6 +533,7 @@ export default function LigacaoLivraria() {
           </Card>
 
           <SeriesDaRede />
+          <ConfiguracoesDeOutraLoja />
 
           {e.erros.length > 0 && (
             <Card>

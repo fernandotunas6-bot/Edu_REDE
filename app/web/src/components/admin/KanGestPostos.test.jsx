@@ -16,7 +16,7 @@ vi.mock('@/api/PlatformApi', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { EnderecoDoPosto, LivroDoPosto, LivroDoSite, SeriesDoPosto, SessoesDoPosto } = await import('./KanGestPostos');
+const { EnderecoDoPosto, LivroDoPosto, LivroDoSite, ModeloDoPosto, SeriesDoPosto, SessoesDoPosto } = await import('./KanGestPostos');
 const api = await import('@/api/PlatformApi');
 
 let root;
@@ -183,5 +183,26 @@ describe('o prefixo das séries de cada posto', () => {
     await flush();
     expect(api.kangestPostoConfigurar).toHaveBeenCalledWith('p1', { serie_prefixo: 'HUA2' });
     expect(guardado).toHaveBeenCalled();
+  });
+});
+
+describe('de onde vêm as configurações iniciais de um posto', () => {
+  it('o automático diz qual é o posto do catálogo, e escolher outro guarda-o', async () => {
+    api.kangestPostoConfigurar.mockReset();
+    api.kangestPostoConfigurar.mockResolvedValue({});
+    const postos = [
+      { id: 'p1', nome: 'Huambo', estado: 'activo', manda_catalogo: true },
+      { id: 'p2', nome: 'Lubango', estado: 'activo' },
+      { id: 'p3', nome: 'Velho', estado: 'revogado' },
+    ];
+    await mount(<ModeloDoPosto p={{ id: 'p2' }} postos={postos} onGuardado={vi.fn()} />);
+    const select = host.querySelector('select');
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Automático: Huambo', 'Huambo']);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'p1');
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+    expect(api.kangestPostoConfigurar).toHaveBeenCalledWith('p2', { modelo_posto_id: 'p1' });
   });
 });
