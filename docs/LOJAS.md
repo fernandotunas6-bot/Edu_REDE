@@ -251,3 +251,17 @@ Fica na auditoria (`CONFIG_MODELO`), e o ecrã mostra de onde vieram e o que ent
   - o «N» espera pelo botão;
   - o posto desta máquina usa logo o prefixo novo.
 - **Site:** `lojasCodigos.test.js` e o campo do prefixo em `KanGestPostos.test.jsx`.
+
+### No Início do painel
+
+O «Precisa de atenção» do Início junta o que precisa de atenção nas lojas (`GET /admin/inicio/lojas`,
+`lib/lojasAttention.js`). Cada pessoa vê só o que lhe cabe:
+- **quem gere as configurações:**
+  - as séries repetidas entre postos, como aviso crítico;
+  - os postos do KanGest sem sincronizar há mais de um dia;
+  - os postos com erro na última volta;
+- **quem vê os relatórios** (todas as lojas) **e o gerente** com «Painel da sua loja» (só a sua):
+  - os fechos de caixa com diferença nos últimos 7 dias, com o maior;
+  - as dívidas vencidas.
+
+Cada aviso abre a vista certa: a ligação ao KanGest, ou o Balcão das lojas nos fechos ou nas dívidas.

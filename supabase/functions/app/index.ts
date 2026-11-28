@@ -3440,6 +3440,50 @@ async function lojasDaPessoa(auth: Auth, verTudo = ["view_reports", "edit_report
 
 const SEM_LOJA = "A sua ficha de funcionário não tem loja: peça a quem gere o pessoal para a indicar.";
 
+// O que precisa de atenção nas lojas, para o Início do painel (lib/lojasAttention.js). Cada pessoa recebe só o que vê:
+// - quem gere as configurações: as séries repetidas entre postos (os números repetem-se para a AGT), os postos sem
+//   sincronizar há mais de um dia e os postos com erro;
+// - quem vê os relatórios (todas as lojas) e o gerente com «Painel da sua loja» (só a sua): os fechos de caixa com
+//   diferença nos últimos 7 dias e as dívidas vencidas.
+route("GET", "/admin/inicio/lojas", permissao("manage_settings", "view_reports", "edit_reports", "view_store_dashboard"), async ({ auth }) => {
+  const resposta: Row = {};
+  const { data: todas } = await db.from("physical_stores").select("id, name");
+  const nomeDaLoja = new Map((todas || []).map((l: Row) => [l.id, l.name]));
+  if (can(auth, "manage_settings")) {
+    const { data: colisoes } = await db.rpc("kangest_series_em_colisao");
+    resposta.series_repetidas = colisoes || [];
+    const { data: postos } = await db.from("kangest_postos").select("nome, store_id, ultima_sinc, ultimo_erro").eq("estado", "activo");
+    const umDia = Date.now() - 24 * 3600_000;
+    resposta.postos_parados = (postos || [])
+      .filter((p: Row) => !p.ultima_sinc || Date.parse(p.ultima_sinc) < umDia)
+      .map((p: Row) => ({ nome: p.nome, loja: nomeDaLoja.get(p.store_id) ?? null, ultima_sinc: p.ultima_sinc }));
+    resposta.postos_com_erro = (postos || []).filter((p: Row) => p.ultimo_erro).map((p: Row) => ({ nome: p.nome, erro: String(p.ultimo_erro).slice(0, 200) }));
+  }
+  const lojas = await lojasDaPessoa(auth);
+  if (lojas === null || lojas.length) {
+    const seteDias = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+    let fq = db.from("kangest_fechos").select("store_id, numero_z, posto, fechada_em, numerario_esperado, valor_contado").gte("fechada_em", seteDias)
+      .order("fechada_em", { ascending: false }).limit(200);
+    if (lojas) fq = fq.in("store_id", lojas);
+    const { data: fechos } = await fq;
+    resposta.fechos_com_diferenca = (fechos || [])
+      .map((f: Row) => ({ ...f, diferenca: Number(f.valor_contado ?? 0) - Number(f.numerario_esperado ?? 0), loja: nomeDaLoja.get(f.store_id) ?? null }))
+      .filter((f: Row) => f.valor_contado != null && f.diferenca !== 0);
+    const hoje = new Date().toISOString().slice(0, 10);
+    const vencidas: Row[] = [];
+    for (const l of lojas ?? [null]) {
+      const { data } = await db.rpc("dividas_por_loja", { p_loja: l });
+      for (const d of data || []) if (d.vencimento && String(d.vencimento).slice(0, 10) < hoje) vencidas.push(d);
+    }
+    resposta.dividas_vencidas = {
+      quantidade: vencidas.length,
+      total: vencidas.reduce((s, d) => s + Number(d.pendente || 0), 0),
+      lojas: [...new Set(vencidas.map((d) => nomeDaLoja.get(d.store_id) ?? "Sem loja"))],
+    };
+  }
+  return json(resposta);
+});
+
 route("GET", "/admin/kangest/documentos", permissao("view_reports", "edit_reports", "view_store_dashboard"), async ({ url, auth }) => {
   const lojasProprias = await lojasDaPessoa(auth);
   if (lojasProprias && !lojasProprias.length) throw new HttpError(403, SEM_LOJA);

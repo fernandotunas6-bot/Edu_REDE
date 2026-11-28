@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, orderItemTitle, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -35,6 +35,7 @@ import { adminPermissions, buildAdminNav, findView, resolveSection, resolveView 
 import { useAdminLayout } from '@/hooks/useAdminLayout';
 import { useSignal } from '@/hooks/useSignal';
 import { useEditoraAttention } from '@/hooks/useEditoraAttention';
+import { useLojasAttention } from '@/hooks/useLojasAttention';
 import { mergeOrders, newestUpdated } from '@/lib/ordersSync';
 import { loadStaffRoleName } from '@/lib/staffRolesApi';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
@@ -543,6 +544,9 @@ const AdminPage = () => {
   // A Editora e as finanças (lib/editoraAttention.js): etapas atrasadas ao lado da Produção e
   // salários de meses fechados por pagar ao lado dos Funcionários; os avisos vão para o Início.
   const editora = useEditoraAttention(perms, { enabled: access === 'allow' });
+  // e o que precisa de atenção nas lojas (os postos do KanGest, os fechos, as dívidas; cada pessoa só o que vê)
+  const avisosDasLojas = useLojasAttention(perms, { enabled: access === 'allow' });
+  const avisosExtra = useMemo(() => [...editora.items, ...avisosDasLojas], [editora.items, avisosDasLojas]);
   const nav = buildAdminNav(perms, {
     orders: { count: pendingCount, tone: 'info' },
     books: { count: lowStockBooks.length, tone: 'warning' },
@@ -652,7 +656,7 @@ const AdminPage = () => {
                 orders={orders}
                 books={books}
                 lowStockBooks={lowStockBooks}
-                extraAttention={editora.items}
+                extraAttention={avisosExtra}
                 loading={loading}
                 onNavigate={goToSection}
                 onOpenOrders={openOrders}
