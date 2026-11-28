@@ -76,6 +76,11 @@ await q(`select public.kangest_posto_revogar($1)`, [p2]);
 const p5 = await posto('Namibe 3', namibe.id);
 check('o prefixo de um posto revogado nunca se reutiliza', (await prefixo(p5)) === 'NAM3', await prefixo(p5));
 
+// --- o modelo das configurações de um posto (20261128140000) -----------------------------------------------------
+await recusa('um posto não é o modelo de si próprio', () => q(`update public.kangest_postos set modelo_posto_id = id where id = $1`, [p3]), /modelo_check/);
+await q(`update public.kangest_postos set modelo_posto_id = $2 where id = $1`, [p3, p1]);
+check('outro posto como modelo', (await q(`select modelo_posto_id from public.kangest_postos where id = $1`, [p3]))[0].modelo_posto_id === p1);
+
 // --- a loja com dados não se apaga --------------------------------------------------------------------------------
 await recusa('uma loja com postos do KanGest não se apaga', () => q(`delete from public.physical_stores where id = $1`, [namibe.id]), /postos do KanGest.*Desactive-a/);
 const vazia = await loja(admin, 'Livraria — Teste vazia', 'Namibe');

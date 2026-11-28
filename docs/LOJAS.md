@@ -215,6 +215,29 @@ lojas» mostra o aviso e o botão **«Usar o prefixo do site»**:
 **No painel, o aviso das séries repetidas** (`kangest_series_em_colisao`) mostra no topo dos postos as séries emitidas
 por mais de um posto. Sem o histórico do KIGEST, porque cada loja tinha o seu.
 
+### Um KanGest novo configurado como os das outras lojas
+
+O site guarda a fotografia das configurações de cada posto (§23 de `KANGEST-SINCRONIZACAO.md`). Um KanGest novo traz a
+de outro posto (`sinc/modelo.rs`, migrações 0082 do KanGest e 20261128140000).
+
+**O que traz:** só o que lhe falta. Nada se muda nem se apaga.
+- **Pelo código:** os modos de pagamento, as moedas, os prazos, as isenções, os tipos de custo e as retenções.
+- **Pelo nome:** as unidades, as famílias e as subfamílias, e os centros de custo.
+- **Pela taxa e pelo código:** as taxas de IVA.
+- **As opções:** as que ainda não existem.
+- **Nunca vem o que é de cada loja:** a facturação electrónica, o email, a rede, a licença, as cópias, a ligação ao
+  site, a impressão, o posto e a balança. Os segredos também não, porque a fotografia já não os tem.
+
+**De que posto vem:**
+- **Automático:** o posto que manda no catálogo.
+- **Manual:** no painel, no cartão do posto, «Configurações iniciais».
+
+**Quando:**
+- **Automático:** um KanGest ainda sem documentos feitos nele pede-as uma vez, na primeira volta.
+- **Manual:** «Trazer as configurações», em *Ligação à livraria* no KanGest.
+
+Fica na auditoria (`CONFIG_MODELO`), e o ecrã mostra de onde vieram e o que entrou.
+
 ### O que se testa
 
 - **PGlite `lojas-novas`:**

@@ -3273,7 +3273,7 @@ const authParaPostos = () => {
 
 route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => {
   const { data, error } = await db.from("kangest_postos")
-    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em, endereco_web, serie_prefixo")
+    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em, endereco_web, serie_prefixo, modelo_posto_id")
     .order("criado_em", { ascending: true });
   if (error) throw new Error(error.message);
   const postos = [];
@@ -3704,6 +3704,18 @@ route("POST", "/admin/kangest/postos/configurar", permissao("manage_settings"), 
     if (r.error) throw bad(r.error.message);
     data = { ...data, ...r.data };
   }
+  // o posto de onde vêm as configurações iniciais deste (migração 20261128140000); vazio: o que manda no catálogo
+  if ("modelo_posto_id" in body) {
+    const modelo = typeof body.modelo_posto_id === "string" && body.modelo_posto_id ? body.modelo_posto_id : null;
+    if (modelo && (!uuidValido(modelo) || modelo === id)) throw bad("Escolha outro posto como modelo.");
+    if (modelo) {
+      const { data: m } = await db.from("kangest_postos").select("id").eq("id", modelo).maybeSingle();
+      if (!m) throw bad("Esse posto não existe.");
+    }
+    const { error } = await db.from("kangest_postos").update({ modelo_posto_id: modelo }).eq("id", id);
+    if (error) throw bad(error.message);
+    data = { ...data, modelo_posto_id: modelo };
+  }
   // o prefixo das séries, à mão (sempre único: a base recusa o de outro posto)
   if ("serie_prefixo" in body) {
     const prefixo = typeof body.serie_prefixo === "string" ? body.serie_prefixo.trim().toUpperCase() : "";
@@ -3915,6 +3927,26 @@ async function completarCapas(novidades: unknown): Promise<void> {
   }
 }
 
+/**
+ * As configurações que um KanGest novo traz de outro posto (sinc/modelo.rs; migração 20261128140000): a última
+ * fotografia do posto escolhido como modelo, ou, sem escolha, do que manda no catálogo. Os segredos já não estão na
+ * fotografia. Sem modelo, diz porquê.
+ */
+async function modeloDeConfiguracoes(p: Row): Promise<Row> {
+  let origem = (p.modelo_posto_id as string | null) || null;
+  if (!origem) {
+    const { data } = await db.from("kangest_postos").select("id").eq("manda_catalogo", true).neq("id", p.id).limit(1).maybeSingle();
+    origem = data?.id ?? null;
+  }
+  if (!origem || origem === p.id) return { erro: "Nenhum outro posto está escolhido como modelo: escolha-o no painel do site (Postos do KanGest)." };
+  const [{ data: po }, { data: c }] = await Promise.all([
+    db.from("kangest_postos").select("nome").eq("id", origem).maybeSingle(),
+    db.from("kangest_configuracoes").select("resumo, dados, recebido_em").eq("posto_id", origem).order("recebido_em", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (!c) return { erro: `O posto «${po?.nome ?? "modelo"}» ainda não guardou as configurações no site.` };
+  return { posto: po?.nome ?? "", resumo: c.resumo, recebido_em: c.recebido_em, dados: c.dados };
+}
+
 route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Livraria (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
   const chaves = chavesSinc();
   const cifra = await cifraDadosKanGest();
@@ -3927,7 +3959,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   if (!uuidValido(posto) || !nonceValido(nonce) || !assinatura) throw new HttpError(401, "Pedido sem assinatura válida.");
   if (!horaValida(hora)) throw new HttpError(401, "A hora deste computador difere mais de 5 minutos da hora certa: acerte o relógio.");
   const { data: p } = await db.from("kangest_postos")
-    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, serie_prefixo")
+    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, serie_prefixo, modelo_posto_id")
     .eq("id", posto).maybeSingle();
   if (!p || p.estado !== "activo" || !p.chave_publica) throw new HttpError(401, "Este posto não está ligado (ou foi revogado): emparelhe-o outra vez no painel.");
   if (!await assinaturaPostoValida(p.chave_publica, mensagemAssinada(posto, hora, nonce, await resumoSinc(raw)), assinatura)) {
@@ -4094,6 +4126,8 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   return json(await selarResposta(aberto.chaveResposta, nonce, {
     resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes, registos,
     configuracoes,
+    // as configurações de outro posto, só quando o KanGest as pede (um KanGest novo, ou «Trazer as configurações»)
+    modelo_configuracoes: aberto.dados?.pedir_modelo === true ? await modeloDeConfiguracoes(p) : undefined,
     // a versão mínima do KanGest (fase E): abaixo dela, o KanGest avisa e só lê (sinc/versao.rs)
     kangest_min_version: (Deno.env.get("KANGEST_MIN_VERSION") || "").trim() || null,
     site, auth: authParaPostos(), tempo_real: { topico: p.topico ?? null },
