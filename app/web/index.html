@@ -2,6 +2,10 @@
 <html lang="pt">
 	<head>
 		<meta charset="UTF-8" />
+		<!-- A ligação ao Supabase (os dados e as capas) abre-se já, em paralelo com o código: de Angola, abrir uma ligação
+		     segura até lá custa cerca de 1,2 s (análise de 28/11). Duas, porque os pedidos de dados vão com CORS e as imagens não. -->
+		<link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+		<link rel="preconnect" href="%VITE_SUPABASE_URL%" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
