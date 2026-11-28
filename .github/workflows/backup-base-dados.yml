@@ -66,6 +66,15 @@ jobs:
             echo "$f.sql: $size bytes"
             [ "$size" -gt 100 ] || { echo "::error::$f.sql veio vazio"; exit 1; }
           done
+          # A lista das migrações aplicadas, para o ensaio do restauro saber quais faltam (ensaio-restauro.yml). Se falhar,
+          # a cópia sai na mesma: o ensaio usa então a hora da cópia.
+          if supabase db dump --linked -f "backup-$stamp/migracoes.sql" --data-only --use-copy --schema supabase_migrations; then
+            awk '/^COPY .*schema_migrations/ {dentro=1; next} /^\\\.$/ {dentro=0} dentro {split($0, c, "\t"); print c[1]}' \
+              "backup-$stamp/migracoes.sql" > "backup-$stamp/migracoes.txt"
+            echo "migracoes.txt: $(wc -l < "backup-$stamp/migracoes.txt") migrações"
+          else
+            echo "::warning::Sem a lista das migrações nesta cópia."
+          fi
           ( cd "backup-$stamp" && sha256sum *.sql > SHA256SUMS )
 
       - name: Comprimir e cifrar

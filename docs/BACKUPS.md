@@ -59,6 +59,19 @@ psql "$URL_PROJECTO_NOVO" -c "SET session_replication_role = replica" -f data.sq
 Depois de restaurar, conferir: número de livros, encomendas e utilizadores contra a produção;
 entrar com uma conta de teste; abrir o painel. Registar a data e o resultado aqui em baixo.
 
+## O ensaio automático (desde 28/11)
+
+`.github/workflows/ensaio-restauro.yml` restaura a cópia mais recente num Supabase local, dentro do runner, e:
+- confere o que voltou (livros, encomendas, perfis, lojas, postos, e o RLS em todas as tabelas);
+- aplica por cima as migrações que a produção ainda não tinha na hora da cópia e as do PR.
+
+Isto é o staging sobre os dados reais: uma migração que falhe com os dados da produção falha aqui, antes do merge.
+
+- **Quando corre:** ao domingo às 05:00 UTC (depois da cópia), à mão, e em cada PR que mexa em `supabase/migrations/`.
+- **O que fica:** só os números vão para o resumo da execução; a cópia aberta apaga-se no fim.
+- **Que migrações faltam:** a cópia semanal guarda a lista das aplicadas (`migracoes.txt`, desde 29/11). Numa cópia
+  antiga, contam as de versão até à hora da cópia.
+
 ## Testes de restauro
 
 | Data | Backup | Resultado |
