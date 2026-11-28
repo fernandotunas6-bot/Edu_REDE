@@ -882,6 +882,11 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                                     {fora && disp.curtos?.map((c) => (
                                       <span key={c.title} className="block text-xs font-medium text-destructive">Só tem {c.tem} de «{c.title}» (pediu {c.pedido})</span>
                                     ))}
+                                    {!fora && disp?.porTransferencia?.length > 0 && (
+                                      <span className="block text-xs font-medium text-estado-aviso">
+                                        Vêm de outra loja: {disp.porTransferencia.map((v) => `${v.quantidade} × «${v.title}»`).join(', ')}. Chega uns dias mais tarde.
+                                      </span>
+                                    )}
                                     {!fora && disp?.temTudo && <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">Tem todos os livros</span>}
                                   </span>
                                 </Label>

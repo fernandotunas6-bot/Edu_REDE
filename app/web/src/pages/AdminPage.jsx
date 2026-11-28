@@ -19,6 +19,7 @@ import { ordersWithBookQuery } from '@/lib/bookOrders';
 import { setOrderDeliveryStatus } from '@/api/PlatformApi';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
 import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
+import OrderTransfers from '@/components/admin/OrderTransfers';
 import CourierShare from '@/components/delivery/CourierShare';
 import DeliveredPaymentDialog from '@/components/admin/DeliveredPaymentDialog';
 import { deliveryNeedsPayment, moneySummary } from '@/lib/payments';
@@ -1423,6 +1424,8 @@ const AdminPage = () => {
                             />
                             {/* Os documentos do KanGest desta encomenda: NE, FR, anulação e nota de crédito (docs/KANGEST.md). */}
                             <Suspense fallback={null}><OrderKanGest orderId={o.id} loja={o.pickup_store || null} podeRepetir={isAdmin || hasPermission('manage_settings')} podeAbrir={isAdmin || hasPermission('kangest_caixa') || hasPermission('kangest_gestor')} /></Suspense>
+                            {/* Os livros que vêm de outra loja para esta encomenda (migração 20261128170000; docs/STOCK-POR-LOJA.md). */}
+                            <OrderTransfers orderId={o.id} />
                             {/* Entrega ao domicílio: o colportor mais próximo (migração entregas_por_colportor). */}
                             {['delivery', 'express'].includes(o.shipping_method) && (
                               <OrderColporteurDelivery order={o} onChanged={loadAll} />
