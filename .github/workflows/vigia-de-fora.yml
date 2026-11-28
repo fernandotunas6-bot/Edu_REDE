@@ -1,0 +1,76 @@
+# Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+# © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+# O vigia de fora (análise crítica de 28/11: «ninguém é avisado quando algo falha»).
+#
+# O vigia do sistema corre dentro da base (migração 20261128150000_vigia_do_sistema) e não se pode avisar a si mesmo
+# se o próprio Supabase cair. Este fluxo confere de fora, de 6 em 6 horas, o site, a Core API e o Auth. Se algum não
+# responder depois de três tentativas, abre um issue com a etiqueta «vigia», e o GitHub avisa quem segue o
+# repositório. Quando tudo volta a responder, fecha-o. Cada volta gasta cerca de um minuto do GitHub Actions.
+name: Vigia de fora
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigia-de-fora
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # a chave pública do site (não é segredo: vai em todas as páginas)
+      CHAVE_PUBLICA: sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-
+    steps:
+      - name: Conferir o site, a Core API e o Auth
+        id: conferir
+        run: |
+          set -u
+          falhas=""
+          conferir() {
+            local nome="$1" url="$2" cabecalho="${3:-}" codigo=""
+            for tentativa in 1 2 3; do
+              if [ -n "$cabecalho" ]; then
+                codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "$cabecalho" "$url" || true)
+              else
+                codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              fi
+              [ "$codigo" = "200" ] && { echo "✓ $nome ($url)"; return 0; }
+              sleep 20
+            done
+            echo "✘ $nome ($url): $codigo"
+            falhas="${falhas}- **${nome}**: \`${url}\` respondeu ${codigo:-nada} (três tentativas)\n"
+          }
+          conferir "Site" "https://livrariaadventista.ao/version.json"
+          conferir "Core API" "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app/api/v1/system/info"
+          conferir "Auth" "https://bggqkjjqbjhbjsckzopj.supabase.co/auth/v1/health" "apikey: $CHAVE_PUBLICA"
+          printf '%b' "$falhas" > falhas.md
+          if [ -s falhas.md ]; then echo "falhou=sim" >> "$GITHUB_OUTPUT"; else echo "falhou=nao" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Abrir ou actualizar o issue
+        if: steps.conferir.outputs.falhou == 'sim'
+        run: |
+          gh label create vigia --repo "$GITHUB_REPOSITORY" --color B3261E --description "O vigia de fora: algo não responde" 2>/dev/null || true
+          aberto=$(gh issue list --repo "$GITHUB_REPOSITORY" --label vigia --state open --json number -q '.[0].number')
+          corpo=$(printf 'O vigia de fora (%s) encontrou:\n\n%s\nO KanGest continua a vender sem o site; as encomendas online e a sincronização esperam. Este issue fecha-se sozinho quando tudo voltar a responder.\n' "$(date -u '+%d/%m/%Y %H:%M UTC')" "$(cat falhas.md)")
+          if [ -n "$aberto" ]; then
+            gh issue comment "$aberto" --repo "$GITHUB_REPOSITORY" --body "$corpo"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --label vigia --title "Vigia: o site ou o servidor não responde" --body "$corpo"
+          fi
+
+      - name: Fechar o issue quando tudo responde
+        if: steps.conferir.outputs.falhou == 'nao'
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label vigia --state open --json number -q '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Tudo volta a responder ($(date -u '+%d/%m/%Y %H:%M UTC'))."
+          done

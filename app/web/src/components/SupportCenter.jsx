@@ -41,6 +41,7 @@ import {
   sendSupportMessage,
   updateSupportThread,
 } from '@/lib/supportApi';
+import { seccaoDoAvisoDoSistema } from '@/lib/avisosDoSistema';
 
 // Avisos da colportagem para a equipa → a vista da Colportagem onde se tratam.
 const COLPORTEUR_NOTICE_VIEW = { colporteur_application: 'candidaturas', colporteur_report: 'relatorios' };
@@ -83,6 +84,8 @@ function authorOf(message, thread) {
 const NOTIFICATION_KINDS = {
   // Do registo de segurança (alterações a pagamentos, permissões, contactos…).
   security: 'Segurança',
+  // Do vigia do sistema: postos parados, emails que não saem, tarefas que falham, o site em baixo.
+  sistema: 'Sistema',
   order: 'Encomenda',
   payment: 'Pagamento',
   delivery: 'Entrega',
@@ -293,6 +296,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
       // ao separador Segurança do painel. Nunca traz encomenda.
       if (staff && notification.kind === 'security' && !notification.order_id) {
         navigate('/admin?tab=seguranca');
+        return;
+      }
+      // Aviso do vigia do sistema: à secção onde se resolve (lib/avisosDoSistema.js).
+      if (staff && notification.kind === 'sistema') {
+        navigate(`/admin?tab=${seccaoDoAvisoDoSistema(notification.title)}`);
         return;
       }
       // Preparar os livros, ou entrega que ficou com a equipa: o quadro das entregas mostra as duas.
