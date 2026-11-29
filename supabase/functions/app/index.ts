@@ -53,6 +53,7 @@ import {
   staffAlertLetter,
   supportReplyLetter,
   supportNoticeLetter,
+  restockLetter,
   weeklyReportLetter,
   testLetter,
   welcomeLetter,
@@ -4605,6 +4606,50 @@ route("POST", "/admin/colportores/entregas/retirar", permissaoCom("Sem permissã
 });
 
 /**
+ * «Avise-me quando chegar» (migração avise_me_quando_chegar): o aviso no sino foi escrito pela base de dados
+ * (customer_notifications, tipo 'reposicao') quando o livro voltou a estar à venda; aqui vão o email (o modelo
+ * «O livro que pediu chegou», editável no painel) e o push, uma vez cada. Sem fornecedor de email, fica o push e o sino.
+ */
+async function dispatchRestockNotifications(limit = 50) {
+  const { data: pending, error } = await db.from("customer_notifications")
+    .select("id, customer_id, title, body, href, created_at")
+    .is("dispatched_at", null).eq("kind", "reposicao").order("created_at", { ascending: true }).limit(limit);
+  if (error) {
+    console.log("dispatchRestockNotifications:", error.message);
+    return { pending: 0, sent: 0 };
+  }
+  if (!pending?.length) return { pending: 0, sent: 0 };
+  const settings = await getSettings();
+  const brand = emailBrand(settings);
+  const site = String(brand.siteUrl || "").replace(/\/$/, "");
+  let sent = 0;
+  for (const n of pending as Row[]) {
+    const { data: claimed } = await db.from("customer_notifications").update({ dispatched_at: nowISO() })
+      .eq("id", n.id).is("dispatched_at", null).select("id");
+    if (!claimed?.length) continue;
+    let ok = false;
+    try {
+      // só caminhos do próprio site, como no sino
+      const href = /^\/(?!\/)/.test(String(n.href || "")) ? String(n.href) : "/shop";
+      const { data: person } = await db.from("profiles").select("name, email").eq("id", n.customer_id).maybeSingle();
+      if (person?.email) {
+        const titulo = String(n.title || "").replace(/^Chegou:\s*/, "");
+        ok = await sendLetter(settings, person.email, restockLetter(brand, person.name || "", { title: titulo, url: site ? `${site}${href}` : "" }),
+          { context: "reposicao", customer_name: person.name || "", dedupe: `cust:${n.id}:email` });
+      }
+      const pushed = await sendUserPush(String(n.customer_id), settings, {
+        title: n.title || "O livro que pediu chegou", body: clipText(n.body || "", 160), url: href,
+      });
+      ok = ok || pushed > 0;
+    } catch (err) {
+      console.log("aviso de reposição:", (err as Error)?.message || err);
+    }
+    if (ok) sent++;
+  }
+  return { pending: pending.length, sent };
+}
+
+/**
  * Avisos aos colportores (entrega oferecida, livros entregues, entrega retirada ou cancelada):
  * WhatsApp para o telefone dele e push para a conta, a qualquer hora — a oferta tem prazo. O
  * aviso dentro do site foi escrito pela base de dados (customer_notifications, tipo
@@ -5427,14 +5472,14 @@ route("POST", "/cron/staff-dispatch", segredo("x-queue-token do agendador (EMAIL
   if (!await checkRateLimit("cron-staff-dispatch", ip, 60)) throw tooMany("Demasiados pedidos.");
   const given = (req.headers.get("x-queue-token") || "").trim();
   if (!secretsMatch(given, expected)) throw new HttpError(401, "Token inválido.");
-  const [staff, customers, community, colporteurs, releases] = await Promise.all([
+  const [staff, customers, community, colporteurs, releases, restock] = await Promise.all([
     dispatchStaffNotifications(), dispatchCustomerSupportNotifications(), dispatchCommunityNotifications(),
-    dispatchColporteurNotifications(), dispatchReleasePush(),
+    dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(),
   ]);
-  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending) {
-    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases }));
+  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending) {
+    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock }));
   }
-  return json({ ...staff, customers, community, colporteurs, releases });
+  return json({ ...staff, customers, community, colporteurs, releases, restock });
 });
 
 const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delivery", "support", "urgent"];

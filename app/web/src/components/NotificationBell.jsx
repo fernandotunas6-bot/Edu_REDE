@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, Headset, Loader2, MessagesSquare } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Headset, Loader2, MessagesSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,7 +28,7 @@ export function NotificationList({ items, loading, onOpen, className }) {
   return (
     <ul className={cn('divide-y divide-border', className)}>
       {items.map((n) => {
-        const Icon = n.kind === 'community' ? MessagesSquare : Headset;
+        const Icon = n.kind === 'community' ? MessagesSquare : n.kind === 'reposicao' ? BellRing : Headset;
         const href = safeHref(n.href);
         const content = (
           <>
