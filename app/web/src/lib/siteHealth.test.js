@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { errorWhere, formatMetric, pageName, rating, vitalsTable } from './siteHealth';
+import { conselho, errorWhere, formatMetric, pageName, partesDaCausa, rating, vitalsTable } from './siteHealth';
 
 describe('rating', () => {
   it('usa os limiares da Google para o p75', () => {
@@ -53,4 +53,24 @@ it('pageName e errorWhere', () => {
   expect(pageName('/outra')).toBe('/outra');
   expect(errorWhere({ source: 'https://livrariaadventista.ao/assets/index-abc.js', line: 1, col: 2048 })).toBe('/assets/index-abc.js:1:2048');
   expect(errorWhere({})).toBe('');
+});
+
+describe('a causa de cada métrica', () => {
+  it('as partes pela ordem da métrica, só as que têm tempo', () => {
+    expect(partesDaCausa('LCP', { desenho: 4800, ttfb: 700, atraso: 0, descarga: 800, outra: 9 })).toEqual([
+      { chave: 'ttfb', nome: 'Resposta do servidor', ms: 700 },
+      { chave: 'descarga', nome: 'Descarga do ficheiro', ms: 800 },
+      { chave: 'desenho', nome: 'Até desenhar', ms: 4800 },
+    ]);
+    expect(partesDaCausa('CLS', { x: 1 })).toEqual([]);
+    expect(partesDaCausa('LCP', null)).toEqual([]);
+  });
+
+  it('o conselho vem da parte que mais pesa', () => {
+    expect(conselho('LCP', { ttfb: 700, desenho: 4800 })).toMatch(/esperou pelo código/);
+    expect(conselho('LCP', { ttfb: 700, descarga: 3000, desenho: 400 })).toMatch(/imagem mais pequena/);
+    expect(conselho('INP', { espera: 20, processamento: 600, apresentacao: 80 })).toMatch(/código que reage/);
+    expect(conselho('CLS', {})).toMatch(/Reservar o espaço/);
+    expect(conselho('LCP', {})).toBe('');
+  });
 });

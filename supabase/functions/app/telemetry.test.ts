@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from "vitest";
-import { MAX_EVENTS, cleanPage, cleanTelemetry, withoutQueries } from "./telemetry.ts";
+import { MAX_EVENTS, cleanCause, cleanPage, cleanTelemetry, withoutQueries } from "./telemetry.ts";
 
 describe("cleanPage", () => {
   it("tira ids e parâmetros: agrupa por página e não diz quem visitou", () => {
@@ -64,5 +64,30 @@ describe("cleanTelemetry", () => {
   it(`no máximo ${MAX_EVENTS} por pedido`, () => {
     const events = Array.from({ length: 50 }, () => ({ kind: "vital", name: "FCP", value: 1000 }));
     expect(cleanTelemetry({ events })).toHaveLength(MAX_EVENTS);
+  });
+});
+
+describe("cleanCause", () => {
+  it("guarda o elemento, o tipo, o momento e as partes conhecidas de cada métrica", () => {
+    expect(cleanCause("INP", {
+      target: "button.guardar", tipo: "pointer", momento: "complete",
+      partes: { espera: 20.4, processamento: 600, apresentacao: 64, outra: 5 },
+    })).toEqual({ target: "button.guardar", tipo: "pointer", momento: "complete", partes: { espera: 20, processamento: 600, apresentacao: 64 } });
+    expect(cleanCause("LCP", { target: "img.capa", partes: { ttfb: 800, desenho: 4886 }, tipo: "pointer", momento: "complete" }))
+      .toEqual({ target: "img.capa", partes: { ttfb: 800, desenho: 4886 } });
+  });
+
+  it("deita fora o que não conhece, valores impossíveis e textos longos", () => {
+    expect(cleanCause("INP", { tipo: "voz", momento: "x", partes: { espera: -1, processamento: "600", apresentacao: 1e9 } })).toEqual({});
+    expect(cleanCause("LCP", null)).toEqual({});
+    expect(cleanCause("LCP", [1, 2])).toEqual({});
+    expect(cleanCause("CLS", { partes: { ttfb: 5 } })).toEqual({});
+    expect(cleanCause("LCP", { target: "x".repeat(500) }).target).toHaveLength(120);
+    expect(cleanCause("LCP", { target: "a\u0000b" }).target).toBe("a b");
+  });
+
+  it("chega ao evento limpo", () => {
+    const [ev] = cleanTelemetry({ events: [{ kind: "vital", name: "LCP", value: 6700, page: "/admin", device: "desktop", detail: { target: "img.capa", partes: { ttfb: 800 }, url: "https://x/y?token=z" } }] });
+    expect(ev.detail).toEqual({ target: "img.capa", partes: { ttfb: 800 } });
   });
 });
