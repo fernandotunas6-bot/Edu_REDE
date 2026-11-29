@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  contagens, estadoDe, filtrarProdutos, itensParaLevantar, levantamentoPorLoja, lojasComProduto, produtoComStock,
+  contagens, estadoDe, filtrarProdutos, haQuantosDias, itensParaLevantar, lerQuantidade, levantamentoPorLoja,
+  lojasComProduto, produtoComStock, temVariantes, textoDaContagem,
 } from './storeStock';
 
 const marcas = new Map([['a', true], ['b', false]]);
@@ -133,5 +134,45 @@ describe('itensParaLevantar', () => {
     ];
     const itens = itensParaLevantar(cart, { isDigital: (i) => i.variant.digital === true });
     expect(itens).toEqual([{ bookId: 'a', title: 'Livro A', quantity: 1 }, { bookId: 't', title: 'T-shirt', quantity: 2 }]);
+  });
+});
+
+describe('a quantidade à mão', () => {
+  it('lê o que se escreve: vazio apaga, um inteiro grava, o resto não', () => {
+    expect(lerQuantidade('')).toBeNull();
+    expect(lerQuantidade('  ')).toBeNull();
+    expect(lerQuantidade('12')).toBe(12);
+    expect(lerQuantidade(' 0 ')).toBe(0);
+    expect(lerQuantidade('1 200')).toBe(1200);
+    expect(lerQuantidade('-1')).toBeUndefined();
+    expect(lerQuantidade('2,5')).toBeUndefined();
+    expect(lerQuantidade('muitos')).toBeUndefined();
+    expect(lerQuantidade('100001')).toBeUndefined();
+  });
+
+  it('os produtos com tamanhos ou edições não a levam', () => {
+    expect(temVariantes({ versions: [{ name: 'M' }] })).toBe(true);
+    expect(temVariantes({ versions: [] })).toBe(false);
+    expect(temVariantes({})).toBe(false);
+  });
+
+  const agora = new Date('2026-11-28T12:00:00Z').getTime();
+  it('diz há quantos dias', () => {
+    expect(haQuantosDias('2026-11-28T08:00:00Z', agora)).toBe('hoje');
+    expect(haQuantosDias('2026-11-27T08:00:00Z', agora)).toBe('ontem');
+    expect(haQuantosDias('2026-11-25T08:00:00Z', agora)).toBe('há 3 dias');
+    expect(haQuantosDias('não é data', agora)).toBe('');
+  });
+
+  it('o texto do painel: do KanGest, contados, o que fica à venda e o prazo', () => {
+    expect(textoDaContagem(null)).toBe('');
+    expect(textoDaContagem({ origem: 'kangest', aVenda: 12, contado: 3 }, agora)).toBe('Do KanGest: 12 à venda no site');
+    expect(textoDaContagem({ origem: 'contagem', aVenda: 5, contado: 5, contadoEm: '2026-11-28T08:00:00Z', valida: true }, agora))
+      .toBe('Contados 5 hoje');
+    expect(textoDaContagem({ origem: 'contagem', aVenda: 3, contado: 5, contadoEm: '2026-11-25T08:00:00Z', valida: true }, agora))
+      .toBe('Contados 5 há 3 dias · 3 à venda no site');
+    expect(textoDaContagem({ origem: null, aVenda: null, contado: 1, contadoEm: '2026-11-10T08:00:00Z', valida: false }, agora))
+      .toBe('Contado 1 há 18 dias: já não conta (passou o prazo). Conte de novo.');
+    expect(textoDaContagem({ origem: 'marca', aVenda: 0, contado: null }, agora)).toBe('');
   });
 });
