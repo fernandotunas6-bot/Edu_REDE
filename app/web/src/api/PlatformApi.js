@@ -335,6 +335,33 @@ export const kangestPostos = () => pb.send('/admin/kangest/postos', { method: 'G
 export const sistemaSaude = () => pb.send('/api/v1/system/health', { method: 'GET' });
 /** Onde o livro de stock do posto não bate certo com a fotografia que ele mandou (KANGEST ONE, B1). */
 export const kangestPostoLivro = (id) => pb.send(`/admin/kangest/postos/livro?id=${encodeURIComponent(id)}`, { method: 'GET' });
+/** As configurações que o posto guardou na base central: as versões e a fotografia de uma (a mais recente, sem `versao`). */
+export const kangestPostoConfiguracoes = (id, versao) =>
+  pb.send(`/admin/kangest/postos/configuracoes?id=${encodeURIComponent(id)}${versao ? `&versao=${encodeURIComponent(versao)}` : ''}`, { method: 'GET' });
+/**
+ * Os documentos do KanGest na base central (GET /admin/kangest/documentos): por período, posto, loja, tipo, estado e
+ * pesquisa (n.º do documento ou NIF), 50 de cada vez, com o nome do cliente já decifrado.
+ */
+export const kangestDocumentos = (filtros = {}) => {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtros)) if (v !== '' && v != null) q.set(k, String(v));
+  const s = q.toString();
+  return pb.send(`/admin/kangest/documentos${s ? `?${s}` : ''}`, { method: 'GET' });
+};
+/**
+ * As fichas do balcão (GET /admin/kangest/fichas): `tipo` entidade, artigo ou utilizador; a procura, a classe (C ou F),
+ * só as activas e a página. O gerente de uma loja recebe só as dos postos da sua.
+ */
+export const kangestFichas = (filtros = {}) => {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtros)) if (v !== '' && v != null && v !== false) q.set(k, v === true ? '1' : String(v));
+  return pb.send(`/admin/kangest/fichas?${q.toString()}`, { method: 'GET' });
+};
+/** Uma ficha do balcão, com os contactos decifrados e, num cliente, os seus documentos. */
+export const kangestFicha = (posto, tipo, chave) =>
+  pb.send(`/admin/kangest/fichas/ver?posto=${encodeURIComponent(posto)}&tipo=${encodeURIComponent(tipo)}&chave=${encodeURIComponent(chave)}`, { method: 'GET' });
+/** Um documento do KanGest completo, para o mostrar como o KanGest o imprime (o talão e o A4). */
+export const kangestDocumento = (id) => pb.send(`/admin/kangest/documentos/ver?id=${encodeURIComponent(id)}`, { method: 'GET' });
 /** Cria um posto e devolve o código de emparelhamento (uso único, 10 minutos). */
 export const kangestPostoCriar = ({ nome, store_id }) => pb.send('/admin/kangest/postos', { method: 'POST', body: { nome, store_id } });
 /** Outro código para o posto (computador novo, chave perdida ou rodar a chave): a chave actual deixa de valer. */
@@ -345,5 +372,9 @@ export const kangestPostoRevogar = (id) => pb.send('/admin/kangest/postos/revoga
 export const kangestSessaoTerminar = (posto, sessao) => pb.send('/admin/kangest/sessoes/revogar', { method: 'POST', body: { posto, sessao } });
 /** Os interruptores do posto: `{ stock_online?, manda_catalogo? }` (só um posto manda no catálogo). */
 export const kangestPostoConfigurar = (id, opcoes) => pb.send('/admin/kangest/postos/configurar', { method: 'POST', body: { id, ...opcoes } });
+/** O que precisa de atenção nas lojas, para o Início: os postos, as séries repetidas, os fechos com diferença e as dívidas. */
+export const kangestInicioLojas = () => pb.send('/admin/inicio/lojas', { method: 'GET' });
+/** Os KanGest servidores das lojas com o modo web (o endereço da rede da loja), para «Abrir no KanGest» no painel. */
+export const kangestEnderecosWeb = () => pb.send('/kangest/enderecos-web', { method: 'GET' });
 /** As dívidas por loja (o balcão dos postos e as encomendas do site), com os nomes dos clientes; só quem vê os relatórios. */
 export const relatorioDividas = (loja = '') => pb.send(`/admin/relatorios/dividas${loja ? `?loja=${encodeURIComponent(loja)}` : ''}`, { method: 'GET' });

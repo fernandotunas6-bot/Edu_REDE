@@ -102,6 +102,13 @@ verificar() {
     if [ "${volta%/}" = "${esperado%/}" ]; then echo "  ✓ $destino → $volta"
     else echo "  ✘ $destino → $volta (esperado $esperado)"; falhas=$((falhas + 1)); fi
   done
+  # o retorno directo da entrada com o Google no KanGest (sinc/entrada.rs, `retorno_directo`): o Auth tem de o aceitar
+  local kangest
+  kangest=$(curl -s -o /dev/null -D - -H "apikey: $KEY" \
+    "$AUTH/verify?token=invalido&type=magiclink&redirect_to=kangest://auth?e=verificacao-do-script" \
+    | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}' | cut -d'#' -f1)
+  if [ "$kangest" = "kangest://auth?e=verificacao-do-script" ]; then echo "  ✓ kangest://auth → o KanGest (a entrada com o Google sem a página do site)"
+  else echo "  ✘ kangest://auth → $kangest (esperado o KanGest; a entrada com o Google passa pela página do site)"; falhas=$((falhas + 1)); fi
   local google
   google=$(curl -s -o /dev/null -w "%{redirect_url}" -H "apikey: $KEY" \
     "$AUTH/authorize?provider=google&redirect_to=https://livrariaadventista.ao/profile")

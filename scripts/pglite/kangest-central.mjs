@@ -208,6 +208,18 @@ const resumoFin = (await como('authenticated', admin, `select public.kangest_fin
 check('o resumo financeiro: sem o anulado, por loja e por centro de custo', resumoFin.total.entradas === 0 && resumoFin.total.saidas === 120000 && resumoFin.anulados === 1
   && resumoFin.lojas.length === 1 && resumoFin.categorias.some((c) => c.categoria === 'Despesas'), resumoFin);
 await recusa('o resumo financeiro: só quem lê os pagamentos', () => como('authenticated', '00000000-0000-4000-8000-0000000000ff', `select public.kangest_financeiro('2026-11-01', '2026-11-30')`), /Sem acesso/);
+// o gerente de uma loja vê o dinheiro da sua (20261128120000), como no resto do painel
+const gerenteFin = (await q(`insert into auth.users (email, email_confirmed_at) values ('g-fin@x.ao', now()) returning id`))[0].id;
+await q(`update public.profiles set role = 'manager', permissions = '{"view_store_dashboard": true}'::jsonb where id = $1`, [gerenteFin]);
+const finDe = async (u) => (await como('authenticated', u, `select public.kangest_financeiro('2026-11-01', '2026-11-30') r`))[0].r;
+await recusa('o dinheiro: o gerente sem loja na ficha não vê nada', () => finDe(gerenteFin), /Sem acesso/);
+const [ficha] = await q(`insert into public.staff_members (full_name, profile_id, store_id) values ('Gerente do Lubango', $1, $2) returning id`, [gerenteFin, outraLoja.id]);
+const doLubango = await finDe(gerenteFin);
+check('o dinheiro: o gerente de outra loja não vê o desta', doLubango.so_as_suas === true && doLubango.total.saidas === 0 && doLubango.lojas.length === 0 && doLubango.anulados === 0, doLubango);
+await q(`update public.staff_members set store_id = $2 where id = $1`, [ficha.id, loja.id]);
+const doHuambo = await finDe(gerenteFin);
+check('o dinheiro: o gerente vê o da sua loja', doHuambo.total.saidas === 120000 && doHuambo.lojas.length === 1 && doHuambo.anulados === 1, doHuambo);
+check('o dinheiro: quem lê os pagamentos continua a ver todas', (await finDe(admin)).so_as_suas === false);
 
 // --- tempo real (20261125120000): o tópico secreto de cada posto e o sinal sem dados --------------------------------
 const topico = async (id) => (await q(`select topico from public.kangest_postos where id = $1`, [id]))[0].topico;
@@ -233,7 +245,7 @@ const emparelhado = async (nome, loja_id, resumo, byte) => {
   await q(`select public.kangest_emparelhar($1, $2, '1.4.5')`, [resumo, Buffer.alloc(32, byte).toString('base64')]);
   return id;
 };
-const [lojaA] = await q(`insert into public.physical_stores (name, province, address, active) values ('Livraria — Lubango', 'Huíla', 'Lubango', true) returning id`);
+const [lojaA] = await q(`insert into public.physical_stores (name, province, address, active) values ('Livraria — Lubango (Mapunda)', 'Huíla', 'Mapunda', true) returning id`);
 const [lojaB] = await q(`insert into public.physical_stores (name, province, address, active) values ('Livraria — Bié', 'Bié', 'Cuíto', true) returning id`);
 const [livroS] = await q(`insert into public.stock_books (title, price, stock, active, kigest_ref) values ('Caminho a Cristo', 2500, 9, true, 'LIV-STK') returning id`);
 const pA = await emparelhado('Loja do Lubango', lojaA.id, 'resumo-stk-a', 11);
@@ -339,6 +351,24 @@ check('promoções: mudada no painel, passa a ser do painel', r[0].estado === 'f
 await q(`update public.stock_books set sale_price = null where id = $1`, [livroS.id]);
 r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 10, inicio: '2026-12-10', fim: '2026-12-01' }]);
 check('promoções: a que acaba antes de começar é recusada, sem estragar o lote', r[0].estado === 'recusada' && (await promoDe(livroS.id)).sp === null, r);
+// as fichas do posto (20261127160000): o estado de agora, uma ficha estragada não leva as outras
+const fichas = async (p, itens) => (await q(`select public.kangest_registos_receber($1, $2::jsonb) r`, [p, JSON.stringify(itens)]))[0].r;
+r = await fichas(pA, [
+  { registo: 'entidade', chave: 7, dados: { nome: 'Igreja Central', tipo: 'C' }, pessoais_cifrado: 'v1:xyz' },
+  { registo: 'artigo', chave: 3, dados: { referencia: 'LIV-1', preco1: 100 } },
+  { registo: 'utilizador', chave: 'x', dados: {} },
+  { registo: 'outra', chave: 1, dados: {} },
+]);
+check('fichas: as boas entram e as estragadas vão para os erros', r.recebidos === 2 && r.erros.length === 2, r);
+r = await fichas(pA, [{ registo: 'artigo', chave: 3, dados: { referencia: 'LIV-1', preco1: 200 } }]);
+const [art] = await q(`select dados->>'preco1' p from public.kangest_registos where posto_id = $1 and tipo = 'artigo' and chave = 3`, [pA]);
+check('fichas: a mesma ficha fica com o estado de agora', r.recebidos === 1 && art?.p === '200', art);
+const [ent] = await q(`select pessoais_cifrado c, dados->>'nome' n from public.kangest_registos where posto_id = $1 and tipo = 'entidade'`, [pA]);
+check('fichas: os dados pessoais ficam cifrados à parte', ent?.c === 'v1:xyz' && ent?.n === 'Igreja Central', ent);
+await recusa('fichas: as contas não executam', () => como('authenticated', admin, `select public.kangest_registos_receber('${pA}'::uuid, '[]'::jsonb)`), /permission denied/);
+const [clienteFichas] = await q(`insert into auth.users (email, email_confirmed_at) values ('cliente-fichas@x.ao', now()) returning id`);
+check('fichas: um cliente não as vê', (await como('authenticated', clienteFichas.id, `select * from public.kangest_registos`)).length === 0);
+check('fichas: a equipa com «Gerir configurações» vê-as', (await como('authenticated', admin, `select * from public.kangest_registos`)).length === 2);
 await recusa('promoções: as contas não executam', () => como('authenticated', admin, `select public.kangest_promocoes_do_posto('${pA}'::uuid, '[]'::jsonb)`), /permission denied/);
 c = await conf(pB, null, true);
 check('configurar: só um posto manda no catálogo', c.manda_catalogo === true && (await q(`select manda_catalogo from public.kangest_postos where id = $1`, [pA]))[0].manda_catalogo === false);

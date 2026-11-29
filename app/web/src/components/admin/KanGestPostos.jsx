@@ -3,9 +3,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, BookOpenCheck, Copy, Cpu, KeyRound, Link2, LogOut, Plus, ShieldCheck, ShieldOff, UserRound } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, Copy, Cpu, Download, Globe, Hash, KeyRound, Link2, LogOut, Plus, Settings2, ShieldCheck, ShieldOff, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { kangestPostoCodigo, kangestPostoConfigurar, kangestPostoCriar, kangestPostoLivro, kangestPostoRevogar, kangestPostos, kangestSessaoTerminar } from '@/api/PlatformApi';
+import {
+  kangestPostoCodigo, kangestPostoConfiguracoes, kangestPostoConfigurar, kangestPostoCriar, kangestPostoLivro, kangestPostoRevogar, kangestPostos,
+  kangestSessaoTerminar,
+} from '@/api/PlatformApi';
+import { resumoDasConfiguracoes } from '@/lib/kangestConfiguracoes';
+import { enderecoManualValido } from '@/lib/kangestServidor';
 import { cn } from '@/lib/utils';
 import { problemasDoComputador, tamanho } from '@/lib/kangestComputadores';
 
@@ -17,7 +22,7 @@ const ESTADOS = {
 const dataHora = (v) => (v ? new Date(v).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) : '—');
 
 /** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Livraria (Livraria → Ligação ao site). */
-function CodigoNovo({ codigo, endereco, expira, onFechar }) {
+export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
   const copiar = (txt) => navigator.clipboard?.writeText(txt).then(() => toast.success('Copiado.'), () => toast.error('Não foi possível copiar.'));
   return (
     <div className="rounded-xl border border-estado-ok/40 bg-estado-ok-fundo p-4 text-sm" role="status">
@@ -171,6 +176,17 @@ export default function KanGestPostos({ lojas = [] }) {
         <span className="text-xs text-muted-foreground">as facturas da loja, já assinadas, chegam à base central cifradas e assinadas</span>
       </div>
       <LivroDoSite resumo={estado.livro_site} />
+      {(estado.colisoes || []).length > 0 && (
+        <div className="space-y-1 rounded-xl border border-estado-erro/30 bg-estado-erro-fundo p-3 text-sm text-estado-erro" role="alert">
+          <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0" />Séries repetidas entre postos: os números repetem-se para a AGT</p>
+          {estado.colisoes.map((c) => (
+            <p key={`${c.tipo_codigo}-${c.serie}`} className="text-xs">
+              {c.tipo_codigo} {c.serie}: {(c.postos || []).join(' e ')} ({c.documentos} documento(s)).
+            </p>
+          ))}
+          <p className="text-xs">Em cada KanGest, em «Ligação à livraria», carregue em «Usar o prefixo do site». Os documentos novos saem cada um com a sua série.</p>
+        </div>
+      )}
       {!estado.configurado && (
         <p className="flex items-start gap-2 rounded-xl border border-estado-aviso/40 bg-estado-aviso-fundo p-3 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-estado-aviso" />
@@ -215,13 +231,20 @@ export default function KanGestPostos({ lojas = [] }) {
                 </span>
                 <p className="w-full text-xs text-muted-foreground">
                   {p.estado === 'activo' ? <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-estado-ok" /> : <Link2 className="mr-1 inline h-3.5 w-3.5" />}
-                  {p.documentos} documento(s) recebido(s) · última sincronização {dataHora(p.ultima_sinc)}
-                  {p.versao_programa ? ` · ${p.versao_programa}` : ''}
+                  {p.documentos} documento(s) recebido(s)
+                  {p.fichas && (p.fichas.entidade || p.fichas.artigo || p.fichas.utilizador)
+                    ? ` · fichas: ${p.fichas.entidade || 0} cliente(s) e fornecedor(es), ${p.fichas.artigo || 0} artigo(s), ${p.fichas.utilizador || 0} utilizador(es)`
+                    : ''}
+                  {p.importados ? ` · ${p.importados} do histórico do KIGEST` : ''}
+                  {' '}· última sincronização {dataHora(p.ultima_sinc)}
+                  {/* a versão que o posto diz ter em cada volta; a do emparelhamento só se não houver outra */}
+                  {(p.estado_computador?.versao || p.versao_programa) ? ` · ${p.estado_computador?.versao || p.versao_programa}` : ''}
                 </p>
                 {p.ultimo_erro && <p className="w-full text-xs text-estado-erro">{p.ultimo_erro}</p>}
                 {p.estado !== 'revogado' && <Computador p={p} />}
                 {p.estado !== 'revogado' && <SessoesDoPosto p={p} onTerminada={carregar} />}
                 {p.estado === 'activo' && <LivroDoPosto p={p} />}
+                {p.estado !== 'revogado' && <ConfiguracoesDoPosto p={p} />}
                 {p.estado !== 'revogado' && (
                   <div className="flex w-full flex-wrap gap-x-5 gap-y-1 text-xs">
                     <label className="inline-flex items-center gap-1.5">
@@ -235,6 +258,9 @@ export default function KanGestPostos({ lojas = [] }) {
                     {!p.store_id && !p.stock_online && <span className="text-muted-foreground">Sem loja e sem contar para o site: o stock dele não é usado.</span>}
                   </div>
                 )}
+                {p.estado !== 'revogado' && <SeriesDoPosto key={`${p.id}-${p.serie_prefixo || ''}`} p={p} onGuardado={carregar} />}
+                {p.estado !== 'revogado' && <ModeloDoPosto p={p} postos={postos} onGuardado={carregar} />}
+                {p.estado !== 'revogado' && <EnderecoDoPosto key={`${p.id}-${p.endereco_web || ''}`} p={p} onGuardado={carregar} />}
                 {p.estado !== 'revogado' && p.store_id && (
                   <EncomendasDoPosto
                     key={`${p.id}-${p.emitir_encomendas}-${p.artigo_portes}-${p.artigo_generico}-${(p.pagamentos || {})['*'] || ''}`}
@@ -275,6 +301,139 @@ export default function KanGestPostos({ lojas = [] }) {
         </Button>
       </form>
     </section>
+  );
+}
+
+/**
+ * De onde vêm as configurações iniciais do KanGest deste posto (migração 20261128140000; sinc/modelo.rs): um KanGest
+ * novo traz sozinho, uma vez, as do posto escolhido, só o que lhe falta. Automático: o posto que manda no catálogo.
+ */
+export function ModeloDoPosto({ p, postos = [], onGuardado }) {
+  const [aGuardar, setAGuardar] = useState(false);
+  const outros = postos.filter((x) => x.id !== p.id && x.estado === 'activo');
+  const catalogo = outros.find((x) => x.manda_catalogo);
+  async function escolher(valor) {
+    setAGuardar(true);
+    try {
+      await kangestPostoConfigurar(p.id, { modelo_posto_id: valor || null });
+      toast.success(valor ? 'O KanGest deste posto traz as configurações do posto escolhido.' : 'Volta ao automático (o posto que manda no catálogo).');
+      onGuardado?.();
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível guardar.');
+    } finally {
+      setAGuardar(false);
+    }
+  }
+  if (!outros.length) return null;
+  return (
+    <label className="flex w-full flex-wrap items-center gap-2 text-xs">
+      <Settings2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <span className="text-muted-foreground">Configurações iniciais (só o que falta no KanGest novo):</span>
+      <select
+        className="h-7 rounded-md border bg-background px-2"
+        value={p.modelo_posto_id || ''}
+        disabled={aGuardar}
+        onChange={(e) => escolher(e.target.value)}
+      >
+        <option value="">{catalogo ? `Automático: ${catalogo.nome}` : 'Automático (o posto que manda no catálogo)'}</option>
+        {outros.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * O prefixo das séries do posto, único em toda a rede (migração 20261128130000): o KanGest dele emite FR HUA2026/1, e
+ * duas lojas com o mesmo NIF nunca repetem os números. Automático ao criar o posto (o código da loja, HUA2 no
+ * segundo…); à mão, outro livre. Um prefixo nunca se reutiliza, nem o de um posto revogado.
+ */
+export function SeriesDoPosto({ p, onGuardado }) {
+  const [valor, setValor] = useState(p.serie_prefixo || '');
+  const [aGuardar, setAGuardar] = useState(false);
+  const limpo = valor.trim().toUpperCase();
+  const valido = /^[A-Z0-9]{1,8}$/.test(limpo);
+  const mudou = limpo !== (p.serie_prefixo || '');
+  async function guardar(ev) {
+    ev.preventDefault();
+    if (!valido || !mudou) return;
+    setAGuardar(true);
+    try {
+      await kangestPostoConfigurar(p.id, { serie_prefixo: limpo });
+      toast.success(`O posto passa a ter o prefixo ${limpo}: o KanGest dele usa-o a partir da próxima volta.`);
+      onGuardado?.();
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível guardar.');
+    } finally {
+      setAGuardar(false);
+    }
+  }
+  return (
+    <form onSubmit={guardar} className="flex w-full flex-wrap items-center gap-2 text-xs">
+      <Hash className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <span className="text-muted-foreground">
+        Séries dos documentos: <strong>FR {p.serie_prefixo || '…'}{new Date().getFullYear()}/1</strong> (prefixo único na rede)
+      </span>
+      <label className="sr-only" htmlFor={`prefixo-${p.id}`}>Prefixo das séries</label>
+      <input
+        id={`prefixo-${p.id}`}
+        className={cn('h-7 w-24 rounded-md border bg-background px-2 uppercase', !valido && 'border-destructive')}
+        value={valor}
+        maxLength={8}
+        onChange={(e) => setValor(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+        aria-invalid={!valido}
+      />
+      <Button size="sm" variant="outline" className="h-7" type="submit" disabled={!mudou || !valido || aGuardar}>Guardar</Button>
+      {!valido && <span className="text-destructive">1 a 8 letras ou algarismos</span>}
+    </form>
+  );
+}
+
+/**
+ * O endereço do KanGest na rede da loja, por onde «Abrir no KanGest» abre os ecrãs sem a ligação kangest:// (migração
+ * 20261128110000). Automático: o que o KanGest servidor diz (com o modo web ligado). Ao lado, escreve-se outro à mão
+ * (um nome da rede da loja, outra porta); vazio volta ao automático.
+ */
+export function EnderecoDoPosto({ p, onGuardado }) {
+  const automatico = p.estado_computador?.endereco_web || '';
+  const [valor, setValor] = useState(p.endereco_web || '');
+  const [aGuardar, setAGuardar] = useState(false);
+  const mudou = valor.trim().replace(/\/+$/, '') !== (p.endereco_web || '');
+  const valido = !valor.trim() || enderecoManualValido(valor);
+  async function guardar(ev) {
+    ev.preventDefault();
+    if (!valido) return;
+    setAGuardar(true);
+    try {
+      await kangestPostoConfigurar(p.id, { endereco_web: valor.trim() });
+      toast.success(valor.trim() ? 'Endereço do KanGest guardado.' : 'Volta ao endereço que o KanGest diz.');
+      onGuardado?.();
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível guardar.');
+    } finally {
+      setAGuardar(false);
+    }
+  }
+  return (
+    <form onSubmit={guardar} className="flex w-full flex-wrap items-center gap-2 text-xs">
+      <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <span className="text-muted-foreground">
+        Abrir no KanGest pela loja:{' '}
+        {p.endereco_web ? <strong>{p.endereco_web}</strong> : automatico ? <strong>{automatico}</strong> : 'sem servidor (abre o programa deste computador)'}
+        {!p.endereco_web && automatico ? ' (automático)' : ''}
+      </span>
+      <label className="sr-only" htmlFor={`endereco-${p.id}`}>Endereço do KanGest na rede da loja</label>
+      <input
+        id={`endereco-${p.id}`}
+        className={cn('h-7 w-56 rounded-md border bg-background px-2', !valido && 'border-destructive')}
+        placeholder={automatico || 'http://192.168.1.10:7799'}
+        value={valor}
+        maxLength={100}
+        onChange={(e) => setValor(e.target.value)}
+        aria-invalid={!valido}
+      />
+      <Button size="sm" variant="outline" className="h-7" type="submit" disabled={!mudou || !valido || aGuardar}>Guardar</Button>
+      {!valido && <span className="text-destructive">Escreva como http://192.168.1.10:7799</span>}
+    </form>
   );
 }
 
@@ -401,6 +560,76 @@ export function SessoesDoPosto({ p, onTerminada }) {
             ))}
           </ul>
         </details>
+      )}
+    </div>
+  );
+}
+
+/**
+ * As configurações que o posto guardou na base central (pedido do dono a 27/11; sinc/configuracoes.rs): quando chegou a
+ * última, o que tem, as versões anteriores e a descarga da fotografia (sem segredos: o posto e o servidor tiram-nos).
+ */
+export function ConfiguracoesDoPosto({ p }) {
+  const [aberto, setAberto] = useState(null);
+  const [aVer, setAVer] = useState(false);
+  const c = p.configuracoes;
+
+  async function ver(versao) {
+    setAVer(true);
+    try {
+      setAberto(await kangestPostoConfiguracoes(p.id, versao));
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível ler as configurações.');
+    } finally {
+      setAVer(false);
+    }
+  }
+
+  function descarregar() {
+    if (!aberto?.dados) return;
+    const blob = new Blob([JSON.stringify(aberto.dados, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `kangest-configuracoes-${(p.nome || 'posto').replace(/[^\w-]+/g, '-')}-${String(aberto.versao?.recebido_em || '').slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const resumo = aberto?.dados ? resumoDasConfiguracoes(aberto.dados) : null;
+  return (
+    <div className="w-full space-y-1 text-xs">
+      <p className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+        <Settings2 className="h-3.5 w-3.5" />
+        {c ? <span>Configurações guardadas no site a {dataHora(c.recebido_em)}</span> : <span>Configurações: ainda não chegaram (o KanGest 1.4.11 manda-as na volta seguinte).</span>}
+        {c && (
+          <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={() => (aberto ? setAberto(null) : ver())} disabled={aVer}>
+            {aberto ? 'Fechar' : aVer ? 'A abrir…' : 'Ver'}
+          </button>
+        )}
+      </p>
+      {aberto && (
+        <div className="space-y-2 rounded-lg border bg-muted/20 p-2">
+          {resumo && (
+            <ul className="grid gap-x-4 gap-y-0.5 sm:grid-cols-2">
+              {resumo.map((r) => <li key={r.rotulo}><span className="text-muted-foreground">{r.rotulo}:</span> {r.valor}</li>)}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor={`cfg-versao-${p.id}`}>Versão</label>
+            <select
+              id={`cfg-versao-${p.id}`}
+              className="h-7 rounded-md border bg-background px-2"
+              value={aberto.versao?.id || ''}
+              onChange={(e) => ver(Number(e.target.value))}
+            >
+              {(aberto.versoes || []).map((v) => <option key={v.id} value={v.id}>{dataHora(v.recebido_em)}</option>)}
+            </select>
+            <Button size="sm" variant="outline" className="h-7" onClick={descarregar}>
+              <Download className="mr-1 h-3.5 w-3.5" />Descarregar (JSON)
+            </Button>
+            <span className="text-muted-foreground">{(aberto.versoes || []).length} versão(ões) guardada(s), sem senhas nem chaves.</span>
+          </div>
+        </div>
       )}
     </div>
   );

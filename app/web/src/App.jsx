@@ -27,6 +27,7 @@ import { useAfterLoad } from '@/hooks/useAfterLoad';
 import { captureReferral } from '@/lib/colporteurReferral';
 import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
+import { moduloOuNada } from '@/lib/carregarOpcional';
 
 const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('@/pages/ShopPage.jsx'));
@@ -64,13 +65,17 @@ const ColporteurVerifyPage = lazy(() => import('@/pages/ColporteurVerifyPage.jsx
 const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
+const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
+const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
 
-const PwaInstallBanner = lazy(() => import('@/components/PwaInstallBanner.jsx'));
+// Os extras: se o código de um não chegar (uma publicação nova com a página aberta), não aparece,
+// em vez de deitar a página abaixo (lib/carregarOpcional.js).
+const PwaInstallBanner = lazy(() => moduloOuNada(() => import('@/components/PwaInstallBanner.jsx')));
 // "Nova versão disponível — Actualizar" e "App actualizada" (lib/appVersion.js).
-const AppUpdateNotice = lazy(() => import('@/components/AppUpdateNotice.jsx'));
+const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUpdateNotice.jsx')));
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
-const NativeAppBridge = lazy(() => import('@/components/NativeAppBridge.jsx'));
-const LivrariaAssistant = lazy(() => import('@/components/LivrariaAssistant.jsx'));
+const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
+const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
 
 function PageLoader() {
   return (
@@ -203,6 +208,29 @@ function StaffScriptPolicy() {
   return null;
 }
 
+/**
+ * Os extras ficam fora do limite de erro das páginas (RouteErrorBoundary): um erro num deles não
+ * pode levar a página consigo. Fica sem esse extra até à próxima visita, e o erro fica na consola.
+ */
+class ExtrasSemDerrubarAPagina extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { falhou: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Um extra da página falhou e ficou de fora:', error);
+  }
+
+  render() {
+    return this.state.falhou ? null : this.props.children;
+  }
+}
+
 function GlobalWidgets() {
   const { pathname } = useLocation();
   // O Painel de Gestão (e a TV da sede) ocupa o ecrã todo: sem o assistente, a barra de baixo nem os avisos da app.
@@ -310,6 +338,7 @@ function App() {
               <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
               <Route path="/rastreio" element={<Navigate to="/track" replace />} />
+              <Route path="/rastrear" element={<Navigate to="/track" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/perfil" element={<Navigate to="/profile" replace />} />
 
@@ -321,6 +350,10 @@ function App() {
               <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
               <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
               <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
+
+              {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
+              <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />
+              <Route path="/kangest/entrar-com-o-site" element={<KanGestEntrarComOSitePage />} />
 
               <Route path="/admin" element={<StaffMfaGate><AdminPage /></StaffMfaGate>} />
               <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
@@ -338,7 +371,9 @@ function App() {
         <Toaster />
         <MfaGate />
         <StaffScriptPolicy />
-        <GlobalWidgets />
+        <ExtrasSemDerrubarAPagina>
+          <GlobalWidgets />
+        </ExtrasSemDerrubarAPagina>
         </AuthDialogProvider>
       </Router>
     </CartProvider>

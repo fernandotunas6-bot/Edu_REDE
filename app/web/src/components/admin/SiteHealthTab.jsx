@@ -2,11 +2,14 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Activity, Bug, Loader2, Monitor, RefreshCw, Smartphone } from 'lucide-react';
+import { Activity, Bug, Monitor, RefreshCw, Smartphone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
-import { METRICS, errorWhere, formatMetric, pageName, rating, vitalsTable } from '@/lib/siteHealth';
+import {
+  METRICS, MOMENTOS, TIPOS, conselho, errorWhere, formatMetric, pageName, partesDaCausa, rating, vitalsTable,
+} from '@/lib/siteHealth';
 import SaudeEcossistema from '@/components/admin/SaudeEcossistema';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 const RATING_STYLE = {
   good: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
@@ -23,19 +26,116 @@ const when = (iso) => {
 // A função ainda não existe: a migração saude_do_site não foi aplicada.
 const missingFunction = (e) => e?.code === 'PGRST202' || /could not find the function/i.test(e?.message || '');
 
-function MetricCell({ name, metric }) {
+function MetricCell({ name, metric, selected, onSelect }) {
   if (!metric) return <td className="px-3 py-2 text-center text-muted-foreground">—</td>;
   const r = rating(name, metric.p75);
   return (
     <td className="px-3 py-2 text-center">
-      <span
-        className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ring-inset ${RATING_STYLE[r] || ''}`}
-        title={`p75 ${formatMetric(name, metric.p75)} · mediana ${formatMetric(name, metric.median)} · ${metric.samples} medições`}
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        aria-label={`${formatMetric(name, metric.p75)}: ver o que pesa`}
+        className={`rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'ring-2 ring-primary' : ''}`}
       >
-        {formatMetric(name, metric.p75)}
-        <span className="sr-only"> ({RATING_LABEL[r]}; mediana {formatMetric(name, metric.median)}; {metric.samples} medições)</span>
-      </span>
+        <span
+          className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ring-inset ${RATING_STYLE[r] || ''}`}
+          title={`p75 ${formatMetric(name, metric.p75)} · mediana ${formatMetric(name, metric.median)} · ${metric.samples} medições · carregue para ver o que pesa`}
+        >
+          {formatMetric(name, metric.p75)}
+          <span className="sr-only"> ({RATING_LABEL[r]}; mediana {formatMetric(name, metric.median)}; {metric.samples} medições)</span>
+        </span>
+      </button>
     </td>
+  );
+}
+
+const CORES_DAS_PARTES = ['bg-sky-500', 'bg-amber-500', 'bg-violet-500', 'bg-rose-500', 'bg-emerald-500'];
+
+/**
+ * O que pesa numa métrica de uma página: as medições juntas pelo elemento (public.site_health_causas), com as partes
+ * do tempo numa barra e o conselho para a parte maior. As medições de antes de 29/11 não trazem a causa.
+ */
+function CausasDaMetrica({ days, device, page, name, onClose }) {
+  const [linhas, setLinhas] = useState(null);
+  const [aviso, setAviso] = useState('');
+  const metrica = METRICS.find((m) => m.name === name);
+
+  useEffect(() => {
+    let vivo = true;
+    setLinhas(null);
+    setAviso('');
+    supabase.rpc('site_health_causas', { p_days: days, p_page: page, p_device: device, p_name: name }).then(({ data, error }) => {
+      if (!vivo) return;
+      if (error) {
+        setAviso(missingFunction(error)
+          ? 'A causa de cada métrica ainda não está nesta base de dados: falta aplicar a migração 20261129090000_saude_com_a_causa.'
+          : error.message || 'Não foi possível ver o que pesa.');
+        setLinhas([]);
+        return;
+      }
+      setLinhas(data || []);
+    });
+    return () => { vivo = false; };
+  }, [days, device, page, name]);
+
+  return (
+    <section aria-labelledby="saude-causas" className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <h4 id="saude-causas" className="text-sm font-semibold">
+          O que pesa: {metrica?.label || name} em {pageName(page)}, {device === 'mobile' ? 'no telemóvel' : 'no computador'}
+        </h4>
+        <Button variant="ghost" size="sm" className="h-8" onClick={onClose} aria-label="Fechar o que pesa">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+      {aviso && <p className="text-sm text-muted-foreground">{aviso}</p>}
+      {linhas === null ? (
+        <AreaCarregando texto="A juntar as medições…" />
+      ) : !linhas.length ? (
+        !aviso && <p className="text-sm text-muted-foreground">Sem medições desta métrica neste período.</p>
+      ) : (
+        <ol className="space-y-3">
+          {linhas.map((l) => {
+            const partes = partesDaCausa(name, l.partes);
+            const total = partes.reduce((s, p) => s + p.ms, 0);
+            const dica = conselho(name, l.partes);
+            const extra = [TIPOS[l.tipo], MOMENTOS[l.momento]].filter(Boolean).join(' · ');
+            return (
+              <li key={l.alvo || '-'} className="space-y-1.5 rounded-lg border p-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="min-w-0 flex-1 break-all font-mono text-xs">
+                    {l.alvo || <span className="font-sans italic text-muted-foreground">sem elemento (medições de antes de 29/11)</span>}
+                  </p>
+                  <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    p75 <strong className="text-foreground">{formatMetric(name, Number(l.p75))}</strong> · {l.amostras} {Number(l.amostras) === 1 ? 'medição' : 'medições'}
+                  </p>
+                </div>
+                {extra && <p className="text-xs text-muted-foreground">{extra}</p>}
+                {total > 0 && (
+                  <>
+                    <div className="flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      {partes.map((p, i) => (
+                        <div key={p.chave} className={CORES_DAS_PARTES[i % CORES_DAS_PARTES.length]} style={{ width: `${(p.ms / total) * 100}%` }} />
+                      ))}
+                    </div>
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Partes do tempo (medianas)">
+                      {partes.map((p, i) => (
+                        <li key={p.chave} className="flex items-center gap-1.5">
+                          <span className={`inline-block h-2 w-2 rounded-full ${CORES_DAS_PARTES[i % CORES_DAS_PARTES.length]}`} aria-hidden="true" />
+                          {p.nome}: <span className="tabular-nums">{formatMetric(name, p.ms)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {dica && (total > 0 || (name === 'CLS' && l.alvo)) && <p className="text-xs">{dica}</p>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -54,6 +154,7 @@ export default function SiteHealthTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState(false);
+  const [causa, setCausa] = useState(null);
   const daysId = useId();
 
   const load = useCallback(async () => {
@@ -78,6 +179,7 @@ export default function SiteHealthTab() {
   }, [days]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setCausa(null); }, [device, days]);
 
   const table = useMemo(() => vitalsTable(vitals, device), [vitals, device]);
   const hasOther = useMemo(() => vitals.some((r) => r.device !== device), [vitals, device]);
@@ -92,7 +194,8 @@ export default function SiteHealthTab() {
             <span>
               Medido nos telemóveis e computadores de quem visita a loja. Cada número é o <strong>p75</strong>: três em cada
               quatro visitas foram tão rápidas ou mais. Verde está bem, âmbar precisa de melhorar, vermelho está mal (os
-              limites da Google). Passe o rato por cima para ver a mediana e quantas medições há.
+              limites da Google). Passe o rato por cima para ver a mediana e quantas medições há, e carregue num número para
+              ver o que pesa: o elemento e onde vai o tempo.
             </span>
           </p>
           <p className="mt-1 pl-6">Sem dados pessoais; guarda-se 30 dias.</p>
@@ -126,7 +229,7 @@ export default function SiteHealthTab() {
       {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
 
       {loading && !vitals.length && !errors.length ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="A carregar" /></div>
+        <AreaCarregando texto="A medir a saúde do site…" />
       ) : !missing && !error && (
         <>
           <section aria-labelledby="saude-velocidade" className="space-y-3">
@@ -175,13 +278,24 @@ export default function SiteHealthTab() {
                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">{row.page}</span>
                           )}
                         </th>
-                        {METRICS.map((m) => <MetricCell key={m.name} name={m.name} metric={row.metrics[m.name]} />)}
+                        {METRICS.map((m) => (
+                          <MetricCell
+                            key={m.name}
+                            name={m.name}
+                            metric={row.metrics[m.name]}
+                            selected={causa?.page === row.page && causa?.name === m.name}
+                            onSelect={() => setCausa((c) => (c?.page === row.page && c?.name === m.name ? null : { page: row.page, name: m.name }))}
+                          />
+                        ))}
                         <td className="px-3 py-2 text-right tabular-nums">{row.visits}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+            {causa && (
+              <CausasDaMetrica days={days} device={device} page={causa.page} name={causa.name} onClose={() => setCausa(null)} />
             )}
           </section>
 

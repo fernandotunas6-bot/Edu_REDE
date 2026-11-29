@@ -31,6 +31,7 @@ import { formatAngolaPhone, localDigits } from '@/lib/angolaPhone';
 import { clearSecret, loadSecretStatus, secretsForSave, withoutSecrets } from '@/lib/siteSecrets';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FLOATING_PAGES, hiddenPages } from '@/lib/floatingButtons';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 /**
  * Campo de palavra-passe ou chave. Com a migração `segredos_fora_da_api` o valor guardado
@@ -122,6 +123,8 @@ const empty = {
   unpaid_cancel_days: 0,
   // Migração cancelar_nao_confirmadas: encomendas na entrega que ninguém confirmou.
   unconfirmed_cancel_days: 0,
+  // Migração quantidade_a_mao: dias em que uma contagem à mão do stock de uma loja conta no site.
+  store_count_valid_days: 14,
   chat_ai_daily_limit: 500,
   // Migração relatorio_de_pagamentos.
   unpaid_orders_per_contact: 3,
@@ -193,6 +196,7 @@ export default function SettingsTab() {
   // Colunas da migração 20261106050000: antes dela, enviá-las partia a gravação das definições.
   const [hasNewRules, setHasNewRules] = useState(false);
   const [hasUnconfirmedRule, setHasUnconfirmedRule] = useState(false);
+  const [hasStoreCountRule, setHasStoreCountRule] = useState(false);
   const [hasPaymentRules, setHasPaymentRules] = useState(false);
   // Colunas da migração 20261106180000 (páginas sem os botões flutuantes).
   const [hasFloating, setHasFloating] = useState(false);
@@ -219,6 +223,7 @@ export default function SettingsTab() {
         setHasAboutTeam(hasColumn(r, 'about_team'));
         setHasNewRules(hasColumn(r, 'unpaid_cancel_days'));
         setHasUnconfirmedRule(hasColumn(r, 'unconfirmed_cancel_days'));
+        setHasStoreCountRule(hasColumn(r, 'store_count_valid_days'));
         setHasPaymentRules(hasColumn(r, 'unpaid_orders_per_contact'));
         setHasFloating(hasColumn(r, 'chat_hidden_on'));
         setHadLogoFile(!!r.logo);
@@ -282,6 +287,7 @@ export default function SettingsTab() {
           receipt_per_order_per_minute: r.receipt_per_order_per_minute ?? empty.receipt_per_order_per_minute,
           unpaid_cancel_days: r.unpaid_cancel_days ?? empty.unpaid_cancel_days,
           unconfirmed_cancel_days: r.unconfirmed_cancel_days ?? empty.unconfirmed_cancel_days,
+          store_count_valid_days: r.store_count_valid_days ?? empty.store_count_valid_days,
           chat_ai_daily_limit: r.chat_ai_daily_limit ?? empty.chat_ai_daily_limit,
           unpaid_orders_per_contact: r.unpaid_orders_per_contact ?? empty.unpaid_orders_per_contact,
           company_legal_name: r.company_legal_name || '',
@@ -456,6 +462,9 @@ export default function SettingsTab() {
         [hasUnconfirmedRule, {
           unconfirmed_cancel_days: clampInt(form.unconfirmed_cancel_days, 0, 60, 0),
         }],
+        [hasStoreCountRule, {
+          store_count_valid_days: clampInt(form.store_count_valid_days, 1, 90, 14),
+        }],
         [hasPaymentRules, {
           unpaid_orders_per_contact: clampInt(form.unpaid_orders_per_contact, 0, 20, 3),
           company_legal_name: String(form.company_legal_name || '').trim().slice(0, 160),
@@ -523,7 +532,7 @@ export default function SettingsTab() {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (
@@ -1050,6 +1059,17 @@ export default function SettingsTab() {
                 Pagamento na entrega ou no balcão, sem nada pago, que ninguém da equipa viu nem preparou. Cada encomenda reserva o
                 stock: sem este prazo, uma encomenda que ninguém trata tira livros da loja para sempre. O stock volta ao catálogo e o
                 cliente e a equipa são avisados. 0 = nunca.
+              </p>
+            </div>
+          )}
+          {hasStoreCountRule && (
+            <div className="space-y-2">
+              <Label htmlFor="prazo-da-contagem">Uma contagem à mão do stock de uma loja conta durante (dias)</Label>
+              <Input id="prazo-da-contagem" type="number" min={1} max={90} value={form.store_count_valid_days} onChange={(e) => set('store_count_valid_days', e.target.value)} />
+              <p className="text-xs text-muted-foreground">
+                Para as lojas sem o KanGest, que escrevem em «Disponibilidade nas lojas» quantos podem vender. O site desconta o que
+                vende dessa loja, mas não o que o balcão vende: passado este prazo sem contar de novo, a loja volta a «não se sabe»,
+                e nada se recusa por um número velho. 14 por omissão.
               </p>
             </div>
           )}

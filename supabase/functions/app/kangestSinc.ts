@@ -274,6 +274,66 @@ export const MAX_RESUMO_FECHO = 200_000;
 const inteiro = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
 const texto = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const numero = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const lista = (v: unknown, max: number): Row[] =>
+  (Array.isArray(v) ? v.slice(0, max) : []).map((x) => (x && typeof x === "object" && !Array.isArray(x) ? x as Row : {}));
+
+/** Os modos de pagamento de um documento (um talão tem um ou dois; isto só trava o absurdo). */
+export const MAX_PAGAMENTOS = 20;
+
+/**
+ * O que o site precisa para mostrar um documento como o KanGest o imprime, no talão e no A4 (sinc/mod.rs,
+ * `impressao_do_documento`; pedido do dono a 27/11: «visualizar os recibos igual ao do KanGest»):
+ * - o tipo, o desconto, o que se entregou, o troco e a moeda;
+ * - o que se pagou com cada modo;
+ * - os documentos que um recibo liquida;
+ * - a unidade, a isenção e o lote de cada linha;
+ * - o n.º do certificado.
+ *
+ * Só os campos conhecidos, com os tamanhos limitados. Sem os dados do cliente (seguem cifrados, à parte). Um posto
+ * antigo não a manda: o documento mostra-se sem os pagamentos.
+ */
+export function limparImpressao(v: unknown): Row {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const i = v as Row;
+  const talvez = (x: unknown) => (x == null || x === "" ? null : numero(x));
+  return {
+    tipo_desc: texto(i.tipo_desc, 80),
+    classe: texto(i.classe, 20),
+    prefixo_extenso: texto(i.prefixo_extenso, 40),
+    texto_rodape: texto(i.texto_rodape, 300),
+    total_bruto: inteiro(i.total_bruto),
+    total_desconto: inteiro(i.total_desconto),
+    total_retencao: inteiro(i.total_retencao),
+    valor_entregue: inteiro(i.valor_entregue),
+    troco: inteiro(i.troco),
+    moeda: texto(i.moeda, 3).toUpperCase(),
+    cambio: talvez(i.cambio),
+    total_moeda: talvez(i.total_moeda),
+    motivo: texto(i.motivo, 300),
+    certificado: texto(i.certificado, 40),
+    pagamentos: lista(i.pagamentos, MAX_PAGAMENTOS).map((p) => ({
+      modo_codigo: texto(p.modo_codigo, 10),
+      descricao: texto(p.descricao, 80),
+      valor: inteiro(p.valor),
+      moeda: texto(p.moeda, 3).toUpperCase(),
+      valor_moeda: talvez(p.valor_moeda),
+      cambio: talvez(p.cambio),
+    })),
+    liquidacoes: lista(i.liquidacoes, MAX_LINHAS).map((l) => ({
+      numero_doc: texto(l.numero_doc, 60),
+      data_emissao: texto(l.data_emissao, 10),
+      total: inteiro(l.total),
+      valor: inteiro(l.valor),
+    })),
+    linhas: lista(i.linhas, MAX_LINHAS).map((l) => ({
+      linha: inteiro(l.linha),
+      unidade: texto(l.unidade, 12),
+      motivo_isencao: texto(l.motivo_isencao, 10),
+      lote: texto(l.lote, 40),
+      validade: texto(l.validade, 10),
+    })),
+  };
+}
 
 /**
  * O lote como entra na base (public.kangest_receber): só os campos conhecidos, com os tamanhos limitados e os dados
@@ -414,6 +474,8 @@ export async function prepararLote(lote: unknown, cifra: CifraDados): Promise<Ro
         ...(typeof d.vencimento === "string" && /^\d{4}-\d{2}-\d{2}/.test(d.vencimento) ? { vencimento: d.vencimento.slice(0, 10) } : {}),
         ...(d.valor_pendente != null ? { valor_pendente: inteiro(d.valor_pendente) } : {}),
         ...(d.doc_origem != null ? { doc_origem: texto(d.doc_origem, 60) } : {}),
+        // o histórico importado do KIGEST (0080 do KanGest): fora da cadeia do KanGest e, nos relatórios, sem contar a dobrar
+        ...(d.importado === 1 || d.importado === true ? { importado: true } : {}),
       },
       linhas: linhas.map((l: Row) => ({
         linha: inteiro(l.linha),
@@ -427,6 +489,7 @@ export async function prepararLote(lote: unknown, cifra: CifraDados): Promise<Ro
         valor_iva: inteiro(l.valor_iva),
         total: inteiro(l.total),
       })),
+      impressao: limparImpressao(item.impressao),
     });
   }
   return out;
@@ -466,6 +529,23 @@ const VERIFICACOES = ["ok", "avisos", "graves"] as const;
  * mostrar por posto (KanGestPostos.jsx). Só uma lista fechada de campos, com os tipos e os limites conferidos: números e
  * marcas do computador, nunca dados pessoais nem da loja. O que não for um objecto dá `null` (não se grava nada).
  */
+/**
+ * O endereço do modo web do KanGest servidor da loja (sinc/estado.rs, `endereco_web`; pedido do dono a 27/11: abrir os
+ * ecrãs do KanGest a partir do site «pelo servidor da loja», sem a ligação kangest://). Só um endereço da rede da loja:
+ * `http(s)://` com um IPv4 privado (10.x, 172.16–31.x, 192.168.x) e a porta. Um posto não consegue assim mandar a
+ * equipa para outro sítio da Internet. Outra coisa dá `null`.
+ */
+export function enderecoWebDaLoja(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 60) return null;
+  const m = /^(https?):\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})\/?$/.exec(v.trim());
+  if (!m) return null;
+  const [a, b, c, d] = [m[2], m[3], m[4], m[5]].map(Number);
+  const porta = Number(m[6]);
+  if ([a, b, c, d].some((x) => x > 255) || porta < 1 || porta > 65535) return null;
+  const privado = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  return privado ? `${m[1]}://${a}.${b}.${c}.${d}:${porta}` : null;
+}
+
 export function limparEstadoComputador(e: unknown): Record<string, unknown> | null {
   if (!e || typeof e !== "object" || Array.isArray(e)) return null;
   const v = e as Record<string, unknown>;
@@ -489,6 +569,7 @@ export function limparEstadoComputador(e: unknown): Record<string, unknown> | nu
     verificacao: umDe(v.verificacao, VERIFICACOES),
     bandeja: marca(v.bandeja),
     acordado: marca(v.acordado),
+    endereco_web: enderecoWebDaLoja(v.endereco_web),
   };
   for (const k of Object.keys(limpo)) if (limpo[k] === null) delete limpo[k];
   return limpo;
@@ -537,6 +618,55 @@ export function limparSessoesKanGest(l: unknown): Record<string, unknown>[] | nu
 // ------------------------------------------------------------------ o livro único de stock (KANGEST ONE, B1)
 
 const MAX_LIVRO = 2000;
+
+/**
+ * O que se escreveu na pesquisa dos documentos do KanGest no painel: um NIF (procura-se pelo índice cego, sem decifrar
+ * nada) ou parte do número do documento («FR», «K2026/15»). Outra coisa não procura.
+ */
+export function pesquisaDeDocumentos(q: unknown): { nif: string } | { numero: string } | null {
+  const s = String(q ?? "").trim();
+  if (!s) return null;
+  const nif = s.replace(/[\s.-]/g, "").toUpperCase();
+  if (/^\d{9,10}$/.test(nif) || /^\d{9}[A-Z]{2}\d{3}$/.test(nif)) return { nif };
+  // só letras, algarismos, espaço, «/» e «-»: entra num filtro ilike sem caracteres especiais
+  const numero = s.replace(/\s+/g, " ").slice(0, 40);
+  return /^[\p{L}\d /-]+$/u.test(numero) ? { numero } : null;
+}
+
+/**
+ * Os contactos de uma ficha de cliente ou fornecedor do KanGest (o NIF, os telefones, o email, a morada, a pessoa de
+ * contacto e as observações), decifrados para o painel. Sem a chave, ou se não abrir, `null`: a ficha mostra-se sem eles.
+ */
+export async function pessoaisDaEntidade(cifra: CifraDados | null, cifrado: unknown): Promise<Record<string, unknown> | null> {
+  if (!cifra || typeof cifrado !== "string" || !cifrado) return null;
+  try {
+    const v = JSON.parse(await decifrarCampo(cifra, cifrado));
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const out: Record<string, unknown> = {};
+    for (const k of PESSOAIS_DA_ENTIDADE) if (k in v) out[k] = v[k];
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** O cliente de um documento do KanGest, decifrado para o painel. Um campo que não abra fica «(cifrado)». */
+export async function clienteDoDocumento(
+  cifra: CifraDados | null,
+  d: { consumidor_final?: boolean; entidade_nome_cifrado?: string; entidade_nif_cifrado?: string },
+): Promise<{ nome: string; nif: string }> {
+  if (d.consumidor_final !== false) return { nome: "Consumidor final", nif: "999999999" };
+  const abrir = async (v?: string) => {
+    if (!v) return "";
+    if (!cifra) return "(cifrado)";
+    try {
+      return await decifrarCampo(cifra, v);
+    } catch {
+      return "(cifrado)";
+    }
+  };
+  return { nome: await abrir(d.entidade_nome_cifrado), nif: await abrir(d.entidade_nif_cifrado) };
+}
 
 /** O tamanho máximo de uma fotografia do KanGest para o site, já descodificada (a do KanGest tem até 800 px). */
 export const MAX_FOTO_BYTES = 750_000;
@@ -748,4 +878,88 @@ export function limparLivroStock(x: unknown): { epoca: string; aberturas: Record
   // a época da abertura (a mesma em todas as aberturas dela): letras, algarismos e pouco mais
   const epoca = typeof v.epoca === "string" && /^[0-9A-Za-z:.+_-]{1,40}$/.test(v.epoca) ? v.epoca : "";
   return { epoca, aberturas, movimentos };
+}
+
+/** As fichas que o KanGest manda numa volta (sinc/registos.rs, `LOTE` = 100; o site aceita até 200). */
+export const MAX_REGISTOS = 200;
+/** O tamanho máximo dos dados de uma ficha, em texto. */
+const MAX_DADOS_REGISTO = 20_000;
+/** Os dados pessoais de uma entidade, que se guardam cifrados (a mesma chave do NIF dos documentos). */
+export const PESSOAIS_DA_ENTIDADE = ["nif", "telefone", "telefone2", "email", "endereco", "pessoa_contacto", "observacoes"];
+/** Nomes de campos que nunca entram na base, mesmo que um KanGest os mande por engano. */
+const CAMPO_PROIBIDO = /hash|segredo|totp|pin|senha|password|token|recuperacao/i;
+
+/** Uma ficha pronta para `kangest_registos_receber`. */
+export interface RegistoKanGest {
+  registo: "entidade" | "artigo" | "utilizador";
+  chave: number;
+  dados: Record<string, unknown>;
+  pessoais_cifrado: string;
+}
+
+/**
+ * As fichas do KanGest (entidades, artigos completos, utilizadores; sinc/registos.rs; docs/KANGEST-SINCRONIZACAO.md
+ * §22), limpas: só os três tipos, o número inteiro, os dados num objecto razoável, sem campos de senhas ou segredos, e,
+ * numa entidade, os dados pessoais cifrados à parte. Sem fichas (um KanGest antigo), `null`.
+ */
+export async function prepararRegistos(x: unknown, cifra: CifraDados): Promise<RegistoKanGest[] | null> {
+  if (!Array.isArray(x) || !x.length) return null;
+  const out: RegistoKanGest[] = [];
+  for (const item of x.slice(0, MAX_REGISTOS)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const v = item as Record<string, unknown>;
+    const registo = v.registo;
+    if (registo !== "entidade" && registo !== "artigo" && registo !== "utilizador") continue;
+    const chave = typeof v.chave === "number" && Number.isSafeInteger(v.chave) && v.chave > 0 ? v.chave : 0;
+    if (!chave || !v.dados || typeof v.dados !== "object" || Array.isArray(v.dados)) continue;
+    if (JSON.stringify(v.dados).length > MAX_DADOS_REGISTO) continue;
+    const dados: Record<string, unknown> = {};
+    for (const [k, valor] of Object.entries(v.dados as Record<string, unknown>)) {
+      if (!CAMPO_PROIBIDO.test(k)) dados[k] = valor;
+    }
+    let pessoais_cifrado = "";
+    if (registo === "entidade") {
+      const pessoais: Record<string, unknown> = {};
+      for (const k of PESSOAIS_DA_ENTIDADE) {
+        if (k in dados) {
+          if (dados[k] !== null && dados[k] !== "") pessoais[k] = dados[k];
+          delete dados[k];
+        }
+      }
+      pessoais_cifrado = Object.keys(pessoais).length ? await cifrarCampo(cifra, JSON.stringify(pessoais)) : "";
+    }
+    out.push({ registo, chave, dados, pessoais_cifrado });
+  }
+  return out.length ? out : null;
+}
+
+/** O tamanho máximo da fotografia das configurações de um posto (sinc/configuracoes.rs, `MAX_FOTOGRAFIA`, com folga). */
+export const MAX_CONFIGURACOES = 400_000;
+
+/** Tira, a qualquer profundidade, as chaves com cara de segredo (o posto já as tirou; aqui é por cautela). */
+function semSegredos(v: unknown, profundidade = 0): unknown {
+  if (profundidade > 8) return null;
+  if (Array.isArray(v)) return v.map((x) => semSegredos(x, profundidade + 1));
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (!CAMPO_PROIBIDO.test(k)) out[k] = semSegredos(x, profundidade + 1);
+    }
+    return out;
+  }
+  return v;
+}
+
+/**
+ * As configurações de um posto (pedido do dono a 27/11: «permita que as configurações sejam guardadas no banco de
+ * dados»; sinc/configuracoes.rs): o resumo SHA-256 e a fotografia, sem segredos. `null` se não tiver a forma certa ou
+ * passar do tamanho.
+ */
+export function limparConfiguracoes(x: unknown): { resumo: string; dados: Record<string, unknown> } | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const v = x as Record<string, unknown>;
+  const resumo = typeof v.resumo === "string" && /^[0-9a-f]{64}$/.test(v.resumo) ? v.resumo : "";
+  if (!resumo || !v.dados || typeof v.dados !== "object" || Array.isArray(v.dados)) return null;
+  if (JSON.stringify(v.dados).length > MAX_CONFIGURACOES) return null;
+  return { resumo, dados: semSegredos(v.dados) as Record<string, unknown> };
 }

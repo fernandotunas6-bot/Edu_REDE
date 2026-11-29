@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import BrandLogo from '@/components/BrandLogo';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
 import AdminUserMenu from '@/components/admin/shell/AdminUserMenu';
+import { BarraDeActividade } from '@/components/ui/carregando';
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
@@ -80,6 +81,8 @@ export default function AdminTopBar({
     // começa por baixo da hora e da bateria; a barra ganha essa altura por cima dos 56 px, e o botão
     // do menu e o perfil deixam de ficar tapados (e impossíveis de tocar).
     <header className="safe-top sticky top-0 z-40 box-content flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-sm supports-backdrop-filter:bg-background/85 sm:px-4 lg:px-6">
+      {/* a barra fina dos carregamentos, por cima da linha de baixo (components/ui/carregando.jsx) */}
+      <BarraDeActividade className="absolute inset-x-0 -bottom-px" />
       {showTrigger && <SidebarTrigger className="h-9 w-9 shrink-0" title="Mostrar ou esconder o menu (Ctrl+B)" />}
       {showBrand && (
         <div className="flex shrink-0 items-center gap-2">

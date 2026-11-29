@@ -10,7 +10,7 @@ import { data, hojeISO, kz, qtd } from "@/lib/format";
 import type { Lote } from "@/lib/types";
 import { imprimir } from "@/lib/print";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Empty, Input, PageHeader, Select, Stat, Table, Td, Th, cn, useOrdenacao } from "@/components/ui";
+import { Badge, Button, Card, Empty, Input, PageHeader, Select, Stat, Table, Td, Th, cn, useOrdenacao, BlocoCarregando } from "@/components/ui";
 import { PrintPortal } from "@/components/DocumentoPrint";
 
 const FILTROS = [
@@ -152,10 +152,12 @@ export default function Lotes() {
             <input type="checkbox" checked={comStock} onChange={(e) => setComStock(e.target.checked)} /> Só com stock
           </label>
         </div>
-        {!linhas.length ? (
+        {lista.isLoading ? (
+          <BlocoCarregando linhas={5} />
+        ) : !linhas.length ? (
           <Empty
             icon={<Layers className="size-6" />}
-            title={lista.isLoading ? "A carregar…" : "Sem lotes"}
+            title="Sem lotes"
             text="Os lotes são criados nas entradas de artigos com controlo de lotes (compras, documentos de stock e inventário)."
           />
         ) : (

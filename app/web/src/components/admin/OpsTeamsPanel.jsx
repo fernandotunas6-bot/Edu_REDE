@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import {
   DUTIES, DUTY_LABELS, WEEK_DAYS, deleteTeam, loadRouting, loadTeams, saveOpsHours, saveTeam, sendTeamTest, setTeamMembers,
 } from '@/lib/opsApi';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const EMPTY_TEAM = {
   name: '', store_id: '', duties: [], escalation_minutes: 30, notify_email: true, notify_whatsapp: false, notify_push: true, active: true,
@@ -213,7 +214,7 @@ export default function OpsTeamsPanel({ canEdit = false }) {
   };
 
   if (error) return <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>;
-  if (!data) return <div className="flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  if (!data) return <SeccaoCarregando />;
 
   const storeName = (id) => data.stores.find((s) => s.id === id)?.name || 'Loja';
 

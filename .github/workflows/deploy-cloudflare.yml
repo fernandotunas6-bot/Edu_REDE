@@ -15,6 +15,8 @@ jobs:
     permissions:
       contents: read
       deployments: write
+      # ler o artefacto da publicação anterior (os ficheiros que ficam, em baixo)
+      actions: read
     steps:
       - name: Confirmar segredos e variáveis
         env:
@@ -106,6 +108,31 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || 'https://livrariaadventista.ao' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+      # Os ficheiros das publicações anteriores ficam (análise crítica de 28/11): 23 dos 25 erros de 14 dias eram código
+      # que já não existia, pedido por páginas abertas antes de uma publicação. Os nomes levam o resumo do conteúdo, por
+      # isso um antigo nunca tapa um novo; ficam os de até 7 dias (scripts/assets-anteriores.mjs).
+      - name: Juntar os ficheiros das publicações anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          anterior=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-cloudflare.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$anterior" ] && gh run download "$anterior" --repo "$GITHUB_REPOSITORY" -n assets-anteriores -D .assets-anteriores 2>/dev/null; then
+            echo "Os ficheiros da publicação $anterior."
+          else
+            echo "Sem os ficheiros da publicação anterior: esta começa a lista."
+            mkdir -p .assets-anteriores
+          fi
+          node scripts/assets-anteriores.mjs dist/app/web/assets .assets-anteriores assets-proximas 7 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar os ficheiros desta publicação para a seguinte
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets-anteriores
+          # sem ponto no nome: o upload-artifact ignora as pastas escondidas (a publicação de 28/11 parou aqui)
+          path: assets-proximas
+          retention-days: 10
+          if-no-files-found: error
 
       # Cria o projecto no Cloudflare Pages na primeira vez; se já existir, não faz nada.
       # O wrangler tem a versão fixa, como as acções (fixadas por SHA): este passo corre com o token

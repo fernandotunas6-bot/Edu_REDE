@@ -102,6 +102,49 @@ Regras:
 - **Os elementos antigos** (o `CodeChip`, a `Pill`) passam para os estados quando forem tocados, no mesmo commit que
   muda esta secção.
 
+## 7b. A forma dos controlos (a revisão do estilo de 27/11, escolhas do dono)
+
+O dono escolheu as cinco propostas da revisão do estilo do site, a 27/11. Valem para o site público e são a mesma
+linguagem do KanGest.
+
+| O quê | Regra | Onde |
+|---|---|---|
+| **Acções** (botões e ligações que fazem alguma coisa) | Os cantos dos campos: `rounded-md`, como o `Button` e o `Input`. Nunca em pílula. | o `Button` por omissão; o cabeçalho, a faixa do Início, a pesquisa, «Entrar» e «Criar conta», o «Carregar mais» |
+| **Filtros** | Em pílula, sempre com o mesmo componente: `FilterChip` (`components/ui/filter-chip.jsx`), que diz o estado no `aria-pressed`. | os géneros da Loja, as províncias das Lojas |
+| **Etiquetas** (contagens, descontos, sugestões, selos) | Em pílula. | as que já existem |
+| **Rótulos pequenos** (os grupos dos filtros, dos menus e das listas) | O utilitário `rotulo`: a letra do texto, a 13 px, em meio-negrito, sem maiúsculas nem espaçamento. A letra dos títulos fica só nos títulos. | os filtros da Loja, o menu grande, o menu da conta, as Lojas e a sua galeria, o rodapé, as Coleções, os documentos legais |
+| **Botão do chat** | 44 px no telemóvel (o mínimo para o dedo) e 40 px no computador. Recolhe-se enquanto a página desce e volta quando pára ou sobe (`useRecolherAoDescer`). | `LivrariaAssistant` |
+| **Faixa com livros** | Na Loja, os livros ficam à direita, longe do texto (`PageBannerSlider` com `livrosADireita`). No computador, a imagem ocupa a parte da direita e desvanece para a cor da faixa; o véu é mais escuro do lado do texto (`veuDoLadoDoTexto`). | a Loja |
+
+A comunidade tem a sua própria linguagem editorial (as cores `editorial-*` e os botões em pílula) e ficou fora desta
+revisão.
+
+## 7c. Os carregamentos (pedido do dono de 28/11)
+
+O dono pediu «carregamentos internos e pequenos». Depois do arranque, nada tapa o ecrã inteiro: o menu, a barra do
+topo e o cabeçalho da secção ficam, e espera só a parte que ainda não tem os dados. A mesma linguagem nos dois lados.
+
+| O quê | Quando | Site (`components/ui/carregando.jsx`) | KanGest |
+|---|---|---|---|
+| **A barra fina** | uma secção ou um ecrã a abrir, os dados a chegar pela primeira vez, uma gravação; só depois de 250 ms, e fica pelo menos 350 ms | `BarraDeActividade`, na barra do topo do painel | `BarraDeActividade` (`components/Carregamentos.tsx`), por baixo do cabeçalho |
+| **A forma do que vem** | uma secção, uma lista ou um cartão inteiro sem dados | `SeccaoCarregando` (marca a barra) | `PaginaCarregando` (marca a barra), `LinhasCarregando`, `BlocoCarregando` |
+| **A roda pequena e a frase** | uma parte de uma secção, um campo, uma conversa | `AreaCarregando`, `Carregando` | `Carregando` (`components/ui`) |
+| **O botão a trabalhar** | a acção que a pessoa carregou | o `Loader2` de 16 px dentro do botão | `Button loading` |
+
+Regras:
+- **A animação da barra é partilhada:** `marca-actividade` em [`packages/marca/tokens.css`](../packages/marca/tokens.css),
+  na cor do texto do elemento (o petróleo no site, o verde-azulado no KanGest). Com `prefers-reduced-motion`, fica
+  parada e a meio tom.
+- **O que se actualiza por trás não se mostra:** com os dados já no ecrã, uma sondagem ou uma volta da sincronização não
+  acende a barra. No KanGest, a barra conta só as perguntas do react-query ainda sem dados (`status === "pending"`) e as
+  `useMutation`; no site, só as esperas marcadas com `marcarActividade` (`lib/actividade.js`).
+- **Nunca uma roda de 32 ou 40 px ao centro** de uma secção: nem `h-8 w-8` nem `h-10 w-10` com `py-20`.
+- **A barra fica fora dos leitores de ecrã** (`aria-hidden`); a frase do `Carregando` tem `role="status"` e é o que se
+  ouve.
+- **No KanGest, os ecrãs carregam-se quando se abrem** (`lib/carregavel.ts`), e depois da entrada antecipam-se um a um
+  com o programa parado. Ficam no arranque a entrada, a configuração inicial, a caixa e o painel.
+- **Um erro num ecrã do KanGest fica nesse ecrã** (`LimiteDoEcra`), com «Tentar outra vez».
+
 ## 8. Ficha de produto
 
 Ordem, de cima para baixo, no telemóvel e no computador:
@@ -126,7 +169,7 @@ A capa mostra-se **inteira**: `aspect-[3/4]` com `object-contain`, em todos os t
 
 ### Botões flutuantes
 
-O assistente (chat) e o "Voltar ao topo" não aparecem em todas as páginas. A regra está em `lib/floatingButtons.js` (`isFloatingHidden`), e a escolha é do painel: Configurações → Assistente IA → **Botões flutuantes**, com uma caixa por página para cada botão (marcado = aparece). Por omissão ficam fora da ficha do produto, da encomenda feita e do rastreio, e de entrar e recuperar a palavra-passe, onde tapavam os botões de compra, os avisos de stock e o formulário de pagamento. O regresso ao topo ao mudar de página acontece sempre; só o botão é que se esconde.
+O botão do chat recolhe-se enquanto a página desce (§7b). O assistente (chat) e o "Voltar ao topo" não aparecem em todas as páginas. A regra está em `lib/floatingButtons.js` (`isFloatingHidden`), e a escolha é do painel: Configurações → Assistente IA → **Botões flutuantes**, com uma caixa por página para cada botão (marcado = aparece). Por omissão ficam fora da ficha do produto, da encomenda feita e do rastreio, e de entrar e recuperar a palavra-passe, onde tapavam os botões de compra, os avisos de stock e o formulário de pagamento. O regresso ao topo ao mudar de página acontece sempre; só o botão é que se esconde.
 
 ### Comunidade
 

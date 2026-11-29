@@ -40,11 +40,12 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { call, NA_APP } from "@/lib/api";
+import { call } from "@/lib/api";
 import { kz, pct, qtd } from "@/lib/format";
 import { useKz } from "@/lib/privacidade";
-import { navegador } from "@/lib/navegador";
-import { cn } from "@/components/ui";
+import { abrirLigacao, abrirNoSite } from "@/lib/site";
+import { rotaInterna } from "@/lib/ligacoesInternas";
+import { Carregando, cn } from "@/components/ui";
 import { useSession } from "@/store/session";
 
 // ------------------------------------------------------------------ o estado do painel
@@ -171,16 +172,6 @@ function haQuanto(q: string | null) {
   if (min < 24 * 60) return `há ${Math.round(min / 60)} h`;
   if (min < 48 * 60) return "ontem";
   return new Date(t).toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" });
-}
-
-/** Abre uma página do painel do site no navegador do KanGest (ou numa janela, no modo web). */
-async function abrirNoSite(url: string) {
-  try {
-    if (NA_APP) await navegador("abrir", { texto: url });
-    else window.open(url, "_blank", "noopener");
-  } catch (x) {
-    toast.error((x as Error).message);
-  }
 }
 
 const ORIGEM: Record<Aviso["origem"], string> = { kangest: "KanGest", loja: "Loja online", site: "Equipa do site" };
@@ -370,6 +361,7 @@ function ListaAvisos({ avisos, site, carregando }: { avisos: Aviso[]; site?: Avi
   const qc = useQueryClient();
   const nav = useNavigate();
   const fechar = useAjuda((s) => s.fechar);
+  const abrirSeparador = useAjuda((s) => s.abrir);
   const porLer = avisos.filter((a) => !a.lido);
   async function marcar(ids: string[]) {
     if (!ids.length) return;
@@ -386,8 +378,20 @@ function ListaAvisos({ avisos, site, carregando }: { avisos: Aviso[]; site?: Avi
     if (a.destino) {
       nav(a.destino);
       fechar();
-    } else if (a.site) void abrirNoSite(a.site);
+    } else if (a.site)
+      // o mesmo endereço do painel, no ecrã do KanGest que faz o mesmo (lib/ligacoesInternas.ts); só o que não existe
+      // aqui vai ao site
+      abrirLigacao(
+        a.site,
+        (rota) => {
+          nav(rota);
+          fechar();
+        },
+        abrirSeparador,
+      );
   }
+  /** Resolve-se aqui (no KanGest) ou só no painel do site. */
+  const resolveAqui = (a: Aviso) => !!a.destino || (!!a.site && !!rotaInterna(a.site));
   return (
     <div className="flex h-full flex-col">
       {porLer.length > 0 && (
@@ -399,7 +403,11 @@ function ListaAvisos({ avisos, site, carregando }: { avisos: Aviso[]; site?: Avi
         </div>
       )}
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-        {carregando && <li className="p-6 text-center text-[13px] text-ink-3">A carregar…</li>}
+        {carregando && (
+          <li className="p-6 text-center">
+            <Carregando texto="A carregar os avisos…" />
+          </li>
+        )}
         {!carregando && avisos.length === 0 && (
           <li className="flex flex-col items-center gap-2 p-8 text-center">
             <span className="grid size-12 place-items-center rounded-full bg-ok-50 text-ok">
@@ -430,7 +438,7 @@ function ListaAvisos({ avisos, site, carregando }: { avisos: Aviso[]; site?: Avi
                     </span>
                     {(a.destino || a.site) && (
                       <button onClick={() => abrirAviso(a)} className="flex items-center gap-1 font-medium text-brand hover:underline">
-                        {a.destino ? (
+                        {resolveAqui(a) ? (
                           <>
                             Resolver <ArrowRight className="size-3.5" />
                           </>
@@ -506,7 +514,12 @@ function Atendimento({ dados, carregando, site }: { dados?: Conversas; carregand
   const nav = useNavigate();
   const fechar = useAjuda((s) => s.fechar);
   if (aberta) return <ConversaAberta c={aberta} site={site} onVoltar={() => setAberta(null)} />;
-  if (carregando) return <p className="p-6 text-center text-[13px] text-ink-3">A pedir ao site…</p>;
+  if (carregando)
+    return (
+      <p className="p-6 text-center">
+        <Carregando texto="A pedir as conversas ao site…" />
+      </p>
+    );
   if (!dados?.ligado)
     return (
       <div className="space-y-3 p-5 text-[13px] text-ink-2">
@@ -640,7 +653,11 @@ function ConversaAberta({ c, site, onVoltar }: { c: Conversa; site: string; onVo
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-bg p-3">
-        {mensagens.isLoading && <p className="text-center text-[13px] text-ink-3">A carregar…</p>}
+        {mensagens.isLoading && (
+          <p className="text-center">
+            <Carregando texto="A carregar a conversa…" />
+          </p>
+        )}
         {mensagens.isError && <p className="text-center text-[13px] text-danger">{(mensagens.error as Error).message}</p>}
         {(mensagens.data ?? []).map((m) => (
           <div key={m.id} className={cn("w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-[13.5px]", estilo[m.author_kind] ?? estilo.customer)}>

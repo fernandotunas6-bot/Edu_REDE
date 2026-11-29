@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { capaDoArtigo } from "@/lib/capaGerada";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -46,8 +47,9 @@ import { bip, camaraDisponivel, useLeitor } from "@/lib/leitor";
 import { BotaoCamara, CodigoDesconhecido } from "@/components/Leitor";
 import type { Artigo, CaixaResumo, DocCompleto, DocResumo, Entidade, Lote, PostoOpcoes } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Badge, Button, Field, Input, Modal, cn } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, cn, Carregando } from "@/components/ui";
 import DocumentoModal, { ImpressaoAutomatica } from "@/components/DocumentoModal";
+import { formatoDoDocumento } from "@/lib/print";
 import { PinModal, Segmento, TecladoModal, TextoModal } from "@/components/PosDialogs";
 import { Logo } from "@/components/Logo";
 import { bloquearSessao } from "@/components/Sessao";
@@ -238,6 +240,8 @@ export default function Pos() {
   const [pedirCupao, setPedirCupao] = useState(false);
   const [docEmitido, setDocEmitido] = useState<number | null>(null);
   const [impressaoAuto, setImpressaoAuto] = useState<number | null>(null);
+  // o modo de impressão do último documento emitido (o do tipo de documento, ou o do posto)
+  const [formatoEmitido, setFormatoEmitido] = useState<"ticket" | "a4">(opcoes.formato === "a4" ? "a4" : "ticket");
   const buscaRef = useRef<HTMLInputElement>(null);
   const q = useDebounce(busca, 200);
   // equipamento: venda acabada mostrada no visor, ecrã inteiro e teclado no ecrã (terminais tácteis)
@@ -777,14 +781,20 @@ export default function Pos() {
     qc.invalidateQueries({ queryKey: ["artigos"] });
     const id = d.documento.id;
     const imprime = opcoes.imprimir_auto && d.documento.total >= (opcoes.valor_minimo_impressao || 0);
+    // o modo de impressão deste tipo de documento (a FR no talão, a factura em A4…), ou o do posto
+    const formato = formatoDoDocumento(opcoes, d.documento.tipo_codigo);
+    setFormatoEmitido(formato);
     if (opcoes.mostrar_opcoes_impressao) {
       setDocEmitido(id);
-    } else if (termica) {
+    } else if (termica && formato === "ticket") {
       // ESC/POS: o talão (e a gaveta) saem directamente, sem diálogo do sistema
       const chamada = imprime ? call("impressao.talao", { id, vias: opcoes.vias }) : call("impressao.gaveta", { documento_id: id });
       chamada.catch((e) => toast.error((e as Error).message));
-    } else if (imprime) {
-      setImpressaoAuto(id);
+    } else {
+      // um tipo em A4 num posto com a térmica directa: a folha sai pelo diálogo do sistema, e a gaveta abre na mesma
+      // (o servidor só a abre quando o documento leva numerário, como no talão)
+      if (termica) call("impressao.gaveta", { documento_id: id }).catch((e) => toast.error((e as Error).message));
+      if (imprime) setImpressaoAuto(id);
     }
   }
 
@@ -1144,7 +1154,9 @@ export default function Pos() {
                       {semStock && <span className="absolute right-2 top-2 z-[1] rounded-md bg-danger-50 px-1.5 py-0.5 text-[10.5px] font-medium text-danger">Sem stock</span>}
                       <span className="flex min-w-0 items-start gap-2">
                         <span className="line-clamp-2 min-w-0 flex-1 text-[13.5px] font-medium leading-snug">{a.descricao}</span>
-                        {miniaturas[a.id] && <img src={miniaturas[a.id]} alt="" className={cn("size-11 shrink-0 rounded-lg object-cover", semStock && "opacity-50")} loading="lazy" />}
+                        {(miniaturas[a.id] || capaDoArtigo(a)) && (
+                          <img src={miniaturas[a.id] || capaDoArtigo(a) || ""} alt="" className={cn("h-12 w-9 shrink-0 rounded-md object-cover", semStock && "opacity-50")} loading="lazy" />
+                        )}
                       </span>
                       <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-3">
                         <span className="truncate">{resumoAtributos(a, ramo) || a.referencia}</span>
@@ -1675,9 +1687,9 @@ export default function Pos() {
         />
       )}
 
-      <DocumentoModal id={docEmitido} formatoInicial={opcoes.formato} onClose={() => { setDocEmitido(null); focar(); }} />
+      <DocumentoModal id={docEmitido} formatoInicial={formatoEmitido} onClose={() => { setDocEmitido(null); focar(); }} />
       {impressaoAuto && (
-        <ImpressaoAutomatica id={impressaoAuto} formato={opcoes.formato} vias={opcoes.vias} onDone={() => setImpressaoAuto(null)} />
+        <ImpressaoAutomatica id={impressaoAuto} formato={formatoEmitido} vias={formatoEmitido === opcoes.formato ? opcoes.vias : 0} onDone={() => setImpressaoAuto(null)} />
       )}
     </div>
   );
@@ -2290,7 +2302,11 @@ function LoteModal({
           <div className="font-medium">Automático</div>
           <div className="text-[12.5px] text-ink-3">Sai primeiro o lote com a validade mais próxima</div>
         </button>
-        {lotes.isLoading && <p className="py-4 text-center text-ink-3">A carregar…</p>}
+        {lotes.isLoading && (
+          <p className="py-4 text-center">
+            <Carregando texto="A carregar os lotes…" />
+          </p>
+        )}
         {lotes.data?.length === 0 && <p className="py-4 text-center text-ink-3">Sem lotes com stock neste armazém.</p>}
         {lotes.data?.map((l) => {
           const curto = l.quantidade < quantidade;

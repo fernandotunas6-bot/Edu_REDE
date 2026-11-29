@@ -69,7 +69,8 @@ import {
 } from "./kangest.ts";
 import {
   aadDoPedido, abrirPedido, assinaturaValida as assinaturaPostoValida, codigoEmparelhamento, dividasParaOPainel, horaValida, lerChavesSinc, lerCifraDados,
-  limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparSessoesKanGest,
+  limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparSessoesKanGest,
+  clienteDoDocumento, consumidorFinal, enderecoWebDaLoja, indiceCego, pesquisaDeDocumentos, pessoaisDaEntidade, prepararRegistos,
   MAX_DOCUMENTOS, mensagemAssinada, nonceValido, normalizarCodigo, prepararLote, selarResposta, sha256Hex as resumoSinc, uuidValido,
   type CifraDados, type FotoKanGest,
 } from "./kangestSinc.ts";
@@ -79,6 +80,10 @@ import { deadlineFrom, jwtClaims, mfaPending } from "./mfa.ts";
 import { canalDeEnvio, emailEntrega, planearCanais } from "./campaigns.ts";
 import { LEGACY_PAYMENT_LABELS, deliveryAddressLine, paymentLabel } from "./orderFields.ts";
 import { type Auth, PERMISSION_KEYS, can, isStaff } from "./permissions.ts";
+import {
+  codigoDeEntrada, codigoValido, desafioPkce, desafioValido, destinoNoSite, enderecoDeAbertura, estadoValido, iguais,
+  verificadorValido,
+} from "./kangestEntrada.ts";
 import {
   type AcessoAberto, type AcessoComSessao, type Access, equipa, permissao, permissaoCom, publica, recusa, segredo, sessao,
 } from "./access.ts";
@@ -3268,7 +3273,7 @@ const authParaPostos = () => {
 
 route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => {
   const { data, error } = await db.from("kangest_postos")
-    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em")
+    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em, endereco_web, serie_prefixo, modelo_posto_id")
     .order("criado_em", { ascending: true });
   if (error) throw new Error(error.message);
   const postos = [];
@@ -3279,7 +3284,20 @@ route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => 
       const { count } = await q;
       return count ?? 0;
     };
-    postos.push({ ...p, documentos: await conta(false), partidas: await conta(true), sessoes: [] as Row[], livro: null as Row | null });
+    // as fichas que o posto mandou (entidades, artigos completos, utilizadores; 20261127160000)
+    const fichas: Record<string, number> = {};
+    for (const tipo of ["entidade", "artigo", "utilizador"]) {
+      const { count } = await db.from("kangest_registos").select("chave", { count: "exact", head: true }).eq("posto_id", p.id).eq("tipo", tipo);
+      fichas[tipo] = count ?? 0;
+    }
+    // as configurações guardadas (20261127180000): quando chegou a última e o histórico importado do KIGEST
+    const { data: cfg } = await db.from("kangest_configuracoes").select("id, recebido_em").eq("posto_id", p.id)
+      .order("recebido_em", { ascending: false }).limit(1).maybeSingle();
+    const { count: importados } = await db.from("kangest_documentos").select("id", { count: "exact", head: true }).eq("posto_id", p.id).eq("importado", true);
+    postos.push({
+      ...p, documentos: await conta(false), partidas: await conta(true), fichas, importados: importados ?? 0,
+      configuracoes: cfg ? { id: cfg.id, recebido_em: cfg.recebido_em } : null, sessoes: [] as Row[], livro: null as Row | null,
+    });
   }
   // o livro único de stock (KANGEST ONE, B1): os movimentos e as diferenças com a fotografia, por posto
   const { data: livros, error: eLivros } = await db.rpc("stock_livro_resumo");
@@ -3303,10 +3321,29 @@ route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => 
   if (eSite) console.error("KanGest: reservas do site no livro de stock", eSite.message);
   const r = (site || [])[0];
   const livroSite = r ? { reservas_abertas: Number(r.reservas_abertas), unidades: Number(r.unidades), encomendas: Number(r.encomendas) } : null;
-  return json({ configurado: await sincConfigurada(), endereco: `${SUPABASE_URL}/functions/v1/app`, postos, livro_site: livroSite });
+  // as séries emitidas por mais de um posto (os números repetem-se entre lojas; migração 20261128130000)
+  const { data: colisoes, error: eCol } = await db.rpc("kangest_series_em_colisao");
+  if (eCol) console.error("KanGest: séries repetidas", eCol.message);
+  return json({ configurado: await sincConfigurada(), endereco: `${SUPABASE_URL}/functions/v1/app`, postos, livro_site: livroSite, colisoes: colisoes || [] });
 });
 
 // Onde o livro de stock de um posto não bate certo com a fotografia que ele mandou (KANGEST ONE, B1): até 200 linhas.
+// As configurações que um posto guardou (20261127180000): as versões (as 50 últimas) e a fotografia de uma delas (a mais
+// recente, sem `versao`). Só quem gere as configurações; a fotografia já vem sem segredos.
+route("GET", "/admin/kangest/postos/configuracoes", permissao("manage_settings"), async ({ url }) => {
+  const id = url.searchParams.get("id") || "";
+  if (!uuidValido(id)) throw bad("Indique o posto.");
+  const { data: versoes, error } = await db.from("kangest_configuracoes").select("id, resumo, recebido_em").eq("posto_id", id)
+    .order("recebido_em", { ascending: false }).limit(50);
+  if (error) throw new Error(error.message);
+  const pedida = Number(url.searchParams.get("versao") || 0);
+  const escolhida = (versoes || []).find((v) => v.id === pedida) || (versoes || [])[0];
+  if (!escolhida) return json({ versoes: [], versao: null, dados: null });
+  const { data: f, error: eF } = await db.from("kangest_configuracoes").select("dados").eq("id", escolhida.id).maybeSingle();
+  if (eF) throw new Error(eF.message);
+  return json({ versoes: versoes || [], versao: escolhida, dados: f?.dados ?? null });
+});
+
 route("GET", "/admin/kangest/postos/livro", permissao("manage_settings"), async ({ url }) => {
   const id = url.searchParams.get("id") || "";
   if (!uuidValido(id)) throw bad("Indique o posto.");
@@ -3365,15 +3402,295 @@ route("POST", "/admin/kangest/postos/revogar", permissao("manage_settings"), asy
 
 // As dívidas por loja (migração 20261125170000): as facturas a crédito do balcão e as encomendas entregues ou pagas em
 // parte. Os nomes dos clientes do balcão chegam cifrados e só se decifram aqui, para quem vê os relatórios.
-route("GET", "/admin/relatorios/dividas", permissao("view_reports", "edit_reports"), async ({ url }) => {
+// O gerente de uma loja («Painel da sua loja») vê as da sua, como no resto do painel (pedido do dono a 28/11).
+route("GET", "/admin/relatorios/dividas", permissao("view_reports", "edit_reports", "view_store_dashboard"), async ({ url, auth }) => {
   const loja = (url.searchParams.get("loja") || "").trim();
-  const { data, error } = await db.rpc("dividas_por_loja", { p_loja: loja || null });
+  const lojasProprias = await lojasDaPessoa(auth);
+  if (lojasProprias && !lojasProprias.length) throw new HttpError(403, SEM_LOJA);
+  // todas (quem vê os relatórios), ou cada uma das lojas do gerente (a pedida, se for dele)
+  const pedidas = lojasProprias ? (loja ? lojasProprias.filter((l) => l === loja) : lojasProprias) : [loja || null];
+  const linhas: Row[] = [];
+  for (const l of pedidas) {
+    const { data, error } = await db.rpc("dividas_por_loja", { p_loja: l });
+    if (error) throw new Error(error.message);
+    linhas.push(...(data || []));
+  }
+  return json({ dividas: await dividasParaOPainel(linhas, await cifraDadosKanGest()), so_as_suas: !!lojasProprias });
+});
+
+// Os documentos do KanGest no painel, como o KanGest os imprime (migração 20261128100000; pedido do dono a 27/11:
+// «implementar o estilo de recibos do KanGest na livraria, e a lógica de visualizar os recibos igual à do KanGest»).
+// A lista e o documento são de quem vê os relatórios, como as dívidas: os nomes e os NIF dos clientes chegam cifrados e
+// só se decifram aqui. A pesquisa por NIF usa o índice cego, sem decifrar nada.
+const DOCUMENTOS_POR_PAGINA = 50;
+const dataDoFiltro = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : "");
+
+/**
+ * As lojas que a pessoa administra, com a regra da base (private.painel_ve_tudo e painel_lojas_proprias): quem vê os
+ * relatórios de vendas vê todas (`null`); o gerente com «Painel da sua loja» só as da sua ficha de funcionário (uma
+ * ficha de quem saiu não conta); os outros, nenhuma. Cada loja administra-se como no resto do painel.
+ */
+async function lojasDaPessoa(auth: Auth, verTudo = ["view_reports", "edit_reports"]): Promise<string[] | null> {
+  if (verTudo.some((k) => can(auth, k))) return null;
+  if (!auth || !can(auth, "view_store_dashboard")) return [];
+  const { data, error } = await db.from("staff_members").select("store_id").eq("profile_id", auth.id).neq("status", "saiu").not("store_id", "is", null);
   if (error) throw new Error(error.message);
-  return json({ dividas: await dividasParaOPainel(data || [], await cifraDadosKanGest()) });
+  return [...new Set((data || []).map((x: Row) => String(x.store_id)))];
+}
+
+const SEM_LOJA = "A sua ficha de funcionário não tem loja: peça a quem gere o pessoal para a indicar.";
+
+// O que precisa de atenção nas lojas, para o Início do painel (lib/lojasAttention.js). Cada pessoa recebe só o que vê:
+// - quem gere as configurações: as séries repetidas entre postos (os números repetem-se para a AGT), os postos sem
+//   sincronizar há mais de um dia e os postos com erro;
+// - quem vê os relatórios (todas as lojas) e o gerente com «Painel da sua loja» (só a sua): os fechos de caixa com
+//   diferença nos últimos 7 dias e as dívidas vencidas.
+route("GET", "/admin/inicio/lojas", permissao("manage_settings", "view_reports", "edit_reports", "view_store_dashboard"), async ({ auth }) => {
+  const resposta: Row = {};
+  const { data: todas } = await db.from("physical_stores").select("id, name");
+  const nomeDaLoja = new Map((todas || []).map((l: Row) => [l.id, l.name]));
+  if (can(auth, "manage_settings")) {
+    const { data: colisoes } = await db.rpc("kangest_series_em_colisao");
+    resposta.series_repetidas = colisoes || [];
+    const { data: postos } = await db.from("kangest_postos").select("nome, store_id, ultima_sinc, ultimo_erro").eq("estado", "activo");
+    const umDia = Date.now() - 24 * 3600_000;
+    resposta.postos_parados = (postos || [])
+      .filter((p: Row) => !p.ultima_sinc || Date.parse(p.ultima_sinc) < umDia)
+      .map((p: Row) => ({ nome: p.nome, loja: nomeDaLoja.get(p.store_id) ?? null, ultima_sinc: p.ultima_sinc }));
+    resposta.postos_com_erro = (postos || []).filter((p: Row) => p.ultimo_erro).map((p: Row) => ({ nome: p.nome, erro: String(p.ultimo_erro).slice(0, 200) }));
+  }
+  const lojas = await lojasDaPessoa(auth);
+  if (lojas === null || lojas.length) {
+    const seteDias = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+    let fq = db.from("kangest_fechos").select("store_id, numero_z, posto, fechada_em, numerario_esperado, valor_contado").gte("fechada_em", seteDias)
+      .order("fechada_em", { ascending: false }).limit(200);
+    if (lojas) fq = fq.in("store_id", lojas);
+    const { data: fechos } = await fq;
+    resposta.fechos_com_diferenca = (fechos || [])
+      .map((f: Row) => ({ ...f, diferenca: Number(f.valor_contado ?? 0) - Number(f.numerario_esperado ?? 0), loja: nomeDaLoja.get(f.store_id) ?? null }))
+      .filter((f: Row) => f.valor_contado != null && f.diferenca !== 0);
+    const hoje = new Date().toISOString().slice(0, 10);
+    const vencidas: Row[] = [];
+    for (const l of lojas ?? [null]) {
+      const { data } = await db.rpc("dividas_por_loja", { p_loja: l });
+      for (const d of data || []) if (d.vencimento && String(d.vencimento).slice(0, 10) < hoje) vencidas.push(d);
+    }
+    resposta.dividas_vencidas = {
+      quantidade: vencidas.length,
+      total: vencidas.reduce((s, d) => s + Number(d.pendente || 0), 0),
+      lojas: [...new Set(vencidas.map((d) => nomeDaLoja.get(d.store_id) ?? "Sem loja"))],
+    };
+  }
+  return json(resposta);
+});
+
+route("GET", "/admin/kangest/documentos", permissao("view_reports", "edit_reports", "view_store_dashboard"), async ({ url, auth }) => {
+  const lojasProprias = await lojasDaPessoa(auth);
+  if (lojasProprias && !lojasProprias.length) throw new HttpError(403, SEM_LOJA);
+  const s = url.searchParams;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const ate = dataDoFiltro(s.get("ate")) || hoje;
+  const de = dataDoFiltro(s.get("de")) || new Date(Date.parse(ate) - 30 * 86_400_000).toISOString().slice(0, 10);
+  if (de > ate) throw bad("A data inicial é depois da final.");
+  if (Date.parse(ate) - Date.parse(de) > 400 * 86_400_000) throw bad("O período tem no máximo 400 dias.");
+  const pagina = Math.min(1000, Math.max(0, Math.floor(Number(s.get("pagina")) || 0)));
+  const cifra = await cifraDadosKanGest();
+  let q = db.from("kangest_documentos")
+    .select("id, posto_id, tipo_codigo, serie, numero, numero_doc, data_emissao, data_hora, store_id, consumidor_final, entidade_nome_cifrado, total, estado, cadeia, importado, canal, operador, tipo_desc:impressao->>tipo_desc", { count: "exact" })
+    .gte("data_emissao", de).lte("data_emissao", ate)
+    .order("data_hora", { ascending: false }).order("id", { ascending: false })
+    .range(pagina * DOCUMENTOS_POR_PAGINA, pagina * DOCUMENTOS_POR_PAGINA + DOCUMENTOS_POR_PAGINA - 1);
+  const posto = s.get("posto") || "";
+  if (uuidValido(posto)) q = q.eq("posto_id", posto);
+  const loja = cleanText(s.get("loja"), 60);
+  if (loja) q = q.eq("store_id", loja);
+  // o gerente de uma loja: só as suas
+  if (lojasProprias) q = q.in("store_id", lojasProprias);
+  const tipo = cleanText(s.get("tipo"), 4).toUpperCase();
+  if (/^[A-Z]{2,3}$/.test(tipo)) q = q.eq("tipo_codigo", tipo);
+  const estado = s.get("estado") || "";
+  if (["N", "A", "F"].includes(estado)) q = q.eq("estado", estado);
+  const procura = pesquisaDeDocumentos(s.get("q"));
+  if (procura && "nif" in procura) {
+    // sem a chave dos dados não há índice: a pesquisa por NIF não encontra nada
+    q = q.eq("entidade_nif_indice", cifra ? await indiceCego(cifra, procura.nif) : "-");
+  } else if (procura) {
+    q = q.ilike("numero_doc", `%${procura.numero}%`);
+  }
+  const { data, error, count } = await q;
+  if (error) throw new Error(error.message);
+  const documentos = await Promise.all((data || []).map(async (d: Row) => {
+    const { entidade_nome_cifrado: _nome, ...resto } = d;
+    const cliente = await clienteDoDocumento(cifra, { consumidor_final: d.consumidor_final, entidade_nome_cifrado: d.entidade_nome_cifrado });
+    return { ...resto, cliente: cliente.nome };
+  }));
+  return json({ documentos, total: count ?? documentos.length, pagina, por_pagina: DOCUMENTOS_POR_PAGINA, de, ate });
+});
+
+route("GET", "/admin/kangest/documentos/ver", permissao("view_reports", "edit_reports", "view_store_dashboard"), async ({ url, auth }) => {
+  const id = Number(url.searchParams.get("id"));
+  if (!Number.isSafeInteger(id) || id <= 0) throw bad("Indique o documento.");
+  const { data: d, error } = await db.from("kangest_documentos").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  // o gerente de uma loja só abre os da sua (o de outra loja é como se não existisse)
+  const lojasProprias = await lojasDaPessoa(auth);
+  if (!d || (lojasProprias && !lojasProprias.includes(String(d.store_id)))) throw new HttpError(404, "Documento não encontrado.");
+  const [linhas, posto, loja, config, derivados, origem] = await Promise.all([
+    db.from("kangest_documento_linhas")
+      .select("linha, referencia, descricao, quantidade, preco_unitario, desconto_pct, taxa_iva_pct, valor_liquido, valor_iva, total")
+      .eq("documento", id).order("linha"),
+    db.from("kangest_postos").select("id, nome").eq("id", d.posto_id).maybeSingle(),
+    d.store_id ? db.from("physical_stores").select("id, name").eq("id", d.store_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    // a empresa e os tipos de documento como estão no KanGest do posto (a última fotografia das configurações)
+    db.from("kangest_configuracoes").select("empresa:dados->empresa, tipos:dados->tabelas->tipos_documento, recebido_em")
+      .eq("posto_id", d.posto_id).order("recebido_em", { ascending: false }).limit(1).maybeSingle(),
+    // o que saiu deste documento (uma nota de crédito, a factura de uma proforma)
+    d.numero_doc
+      ? db.from("kangest_documentos").select("id, tipo_codigo, numero_doc, data_emissao, total, estado")
+        .eq("posto_id", d.posto_id).eq("doc_origem", d.numero_doc).order("data_hora").limit(20)
+      : Promise.resolve({ data: [], error: null }),
+    d.doc_origem
+      ? db.from("kangest_documentos").select("id, tipo_codigo, numero_doc").eq("posto_id", d.posto_id).eq("numero_doc", d.doc_origem).limit(1).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  for (const r of [linhas, posto, loja, config, derivados, origem]) if (r.error) throw new Error(r.error.message);
+  const cliente = await clienteDoDocumento(await cifraDadosKanGest(), d);
+  const { entidade_nome_cifrado: _n, entidade_nif_cifrado: _f, entidade_nif_indice: _i, hash: _h, hash_anterior: _a, ...documento } = d;
+  const empresa = (config.data as Row | null)?.empresa;
+  const tipos = (config.data as Row | null)?.tipos;
+  const tipo = Array.isArray(tipos) ? tipos.find((t: Row) => t?.codigo === d.tipo_codigo) ?? null : null;
+  let bancos: unknown = empresa?.bancos;
+  if (typeof bancos === "string") {
+    try { bancos = JSON.parse(bancos); } catch { bancos = []; }
+  }
+  return json({
+    documento: { ...documento, entidade_nome: cliente.nome, entidade_nif: cliente.nif },
+    linhas: linhas.data || [],
+    empresa: empresa && typeof empresa === "object" ? { ...empresa, bancos: Array.isArray(bancos) ? bancos : [] } : null,
+    tipo: tipo ? { descricao: tipo.descricao, classe: tipo.classe, prefixo_extenso: tipo.prefixo_extenso, texto_rodape: tipo.texto_rodape, formato: tipo.formato } : null,
+    posto: posto.data,
+    loja: loja.data,
+    origem: origem.data,
+    derivados: derivados.data || [],
+  });
+});
+
+// As fichas do balcão que os postos mandam (kangest_registos, migração 20261127160000): os clientes e fornecedores, os
+// artigos completos e os utilizadores de cada KanGest. Quem vê cada tipo:
+// - os clientes e fornecedores: quem gere as configurações ou os utilizadores e clientes;
+// - os artigos: quem gere as configurações ou o catálogo;
+// - os utilizadores: quem gere as configurações.
+// O gerente de uma loja («Painel da sua loja») vê os três, só dos postos da sua loja, como no resto do painel. Os
+// contactos dos clientes chegam cifrados e só se decifram aqui, na ficha.
+const VEEM_TUDO: Record<string, string[]> = {
+  entidade: ["manage_settings", "manage_users"],
+  artigo: ["manage_settings", "manage_catalog"],
+  utilizador: ["manage_settings"],
+};
+const POR_PAGINA_FICHAS = 50;
+
+/** Os postos que a pessoa vê num tipo de ficha: todos (`null`) ou os das suas lojas. */
+async function postosDasFichas(auth: Auth, tipo: string): Promise<Row[] | null> {
+  const lojas = await lojasDaPessoa(auth, VEEM_TUDO[tipo] ?? []);
+  if (lojas === null) return null;
+  if (!lojas.length) throw new HttpError(403, can(auth, "view_store_dashboard") ? SEM_LOJA : "Sem permissão para ver estas fichas.");
+  const { data, error } = await db.from("kangest_postos").select("id").in("store_id", lojas);
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+route("GET", "/admin/kangest/fichas", permissao("manage_settings", "manage_users", "manage_catalog", "view_store_dashboard"), async ({ url, auth }) => {
+  const s = url.searchParams;
+  const tipo = s.get("tipo") || "";
+  if (!(tipo in VEEM_TUDO)) throw bad("Indique o tipo de ficha.");
+  const postos = await postosDasFichas(auth, tipo);
+  const pagina = Math.min(1000, Math.max(0, Math.floor(Number(s.get("pagina")) || 0)));
+  let q = db.from("kangest_registos").select("posto_id, chave, dados, recebido_em", { count: "exact" }).eq("tipo", tipo)
+    .order("recebido_em", { ascending: false }).order("chave", { ascending: false })
+    .range(pagina * POR_PAGINA_FICHAS, pagina * POR_PAGINA_FICHAS + POR_PAGINA_FICHAS - 1);
+  if (postos) q = q.in("posto_id", postos.map((p) => p.id));
+  const posto = s.get("posto") || "";
+  if (uuidValido(posto)) q = q.eq("posto_id", posto);
+  // clientes (C) ou fornecedores (F)
+  const classe = s.get("classe") || "";
+  if (tipo === "entidade" && (classe === "C" || classe === "F")) q = q.eq("dados->>tipo", classe);
+  if (s.get("activos") === "1") q = q.in("dados->>ativo", ["1", "true"]);
+  // a procura: o nome; nos artigos, também a referência e o código de barras (só letras, algarismos, espaço, «/» e «-»)
+  const procura = cleanText(s.get("q"), 40).replace(/\s+/g, " ").trim();
+  if (procura && /^[\p{L}\d /-]+$/u.test(procura)) {
+    q = tipo === "artigo"
+      ? q.or(`dados->>descricao.ilike.*${procura}*,dados->>referencia.ilike.*${procura}*,dados->>codigo_barras.ilike.*${procura}*`)
+      : q.ilike("dados->>nome", `%${procura}%`);
+  }
+  const { data, error, count } = await q;
+  if (error) throw new Error(error.message);
+  // o nome do posto e a loja de cada ficha
+  const ids = [...new Set((data || []).map((f: Row) => f.posto_id))];
+  const { data: ps } = ids.length ? await db.from("kangest_postos").select("id, nome, store_id").in("id", ids) : { data: [] };
+  const doPosto = new Map((ps || []).map((p: Row) => [p.id, p]));
+  const fichas = (data || []).map((f: Row) => ({ ...f, posto: doPosto.get(f.posto_id)?.nome ?? "", store_id: doPosto.get(f.posto_id)?.store_id ?? null }));
+  return json({ fichas, total: count ?? 0, pagina, por_pagina: POR_PAGINA_FICHAS });
+});
+
+route("GET", "/admin/kangest/fichas/ver", permissao("manage_settings", "manage_users", "manage_catalog", "view_store_dashboard"), async ({ url, auth }) => {
+  const s = url.searchParams;
+  const tipo = s.get("tipo") || "";
+  const posto = s.get("posto") || "";
+  const chave = Number(s.get("chave"));
+  if (!(tipo in VEEM_TUDO) || !uuidValido(posto) || !Number.isSafeInteger(chave) || chave <= 0) throw bad("Indique a ficha.");
+  const postos = await postosDasFichas(auth, tipo);
+  if (postos && !postos.some((p) => p.id === posto)) throw new HttpError(404, "Ficha não encontrada.");
+  const { data: r, error } = await db.from("kangest_registos").select("posto_id, tipo, chave, dados, pessoais_cifrado, recebido_em")
+    .eq("posto_id", posto).eq("tipo", tipo).eq("chave", chave).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!r) throw new HttpError(404, "Ficha não encontrada.");
+  const { data: p } = await db.from("kangest_postos").select("nome, store_id").eq("id", posto).maybeSingle();
+  const resposta: Row = { tipo, chave, posto: { id: posto, nome: p?.nome ?? "", store_id: p?.store_id ?? null }, dados: r.dados, recebido_em: r.recebido_em };
+  if (tipo === "entidade") {
+    // os contactos (cifrados à parte) e os documentos deste cliente nas lojas que a pessoa vê, pelo índice cego do NIF
+    const cifra = await cifraDadosKanGest();
+    const pessoais = await pessoaisDaEntidade(cifra, r.pessoais_cifrado);
+    resposta.pessoais = pessoais;
+    const nif = typeof pessoais?.nif === "string" ? pessoais.nif : "";
+    if (cifra && nif && !consumidorFinal(nif)) {
+      let dq = db.from("kangest_documentos")
+        .select("id, tipo_codigo, numero_doc, data_emissao, total, estado, valor_pendente, store_id", { count: "exact" })
+        .eq("entidade_nif_indice", await indiceCego(cifra, nif))
+        .order("data_emissao", { ascending: false }).order("id", { ascending: false }).limit(50);
+      const lojas = await lojasDaPessoa(auth, VEEM_TUDO.entidade);
+      if (lojas) dq = dq.in("store_id", lojas);
+      const { data: docs, count } = await dq;
+      resposta.documentos = docs || [];
+      resposta.documentos_total = count ?? 0;
+      resposta.em_divida = (docs || []).filter((d: Row) => d.estado !== "A").reduce((t: number, d: Row) => t + (Number(d.valor_pendente) || 0), 0);
+    }
+  }
+  return json(resposta);
 });
 
 // Os dois interruptores do posto (migração 20261125140000): o stock dele conta para o stock à venda no site, e os
 // preços e os artigos novos vêm dele (só um posto). Um campo que não venha fica como está.
+/** O endereço escrito à mão no painel: http(s), um IP ou um nome da rede da loja e a porta (a mesma regra da base). */
+const ENDERECO_WEB_MANUAL = /^https?:\/\/[A-Za-z0-9.-]{1,80}(:[0-9]{1,5})?$/;
+
+// Os endereços dos KanGest servidores das lojas (migração 20261128110000): «Abrir no KanGest» no painel abre o ecrã
+// por eles, sem a ligação kangest://. O manual do painel vale por cima do que o posto diz. Para quem abre o KanGest.
+route("GET", "/kangest/enderecos-web", permissaoCom("Só quem tem acesso ao KanGest o abre a partir do painel.", "kangest_caixa", "kangest_gestor", "manage_orders"), async () => {
+  const { data, error } = await db.from("kangest_postos")
+    .select("id, nome, store_id, emitir_encomendas, endereco_web, estado_computador")
+    .eq("estado", "activo");
+  if (error) throw new Error(error.message);
+  // o nome da loja também: as encomendas guardam a loja de levantamento pelo nome (orders.pickup_store)
+  const { data: lojas } = await db.from("physical_stores").select("id, name");
+  const nomeDaLoja = new Map((lojas || []).map((l: Row) => [l.id, l.name]));
+  const postos = (data || []).map((p: Row) => ({
+    posto_id: p.id, nome: p.nome, store_id: p.store_id, loja: nomeDaLoja.get(p.store_id) ?? "", emitir_encomendas: p.emitir_encomendas === true,
+    endereco: (p.endereco_web as string) || enderecoWebDaLoja(p.estado_computador?.endereco_web) || "",
+    manual: !!p.endereco_web,
+  })).filter((p) => p.endereco);
+  return json({ postos });
+});
+
 route("POST", "/admin/kangest/postos/configurar", permissao("manage_settings"), async ({ body }) => {
   const id = String(body.id ?? "");
   if (!uuidValido(id)) throw bad("Indique o posto.");
@@ -3386,6 +3703,34 @@ route("POST", "/admin/kangest/postos/configurar", permissao("manage_settings"), 
     });
     if (r.error) throw bad(r.error.message);
     data = { ...data, ...r.data };
+  }
+  // o posto de onde vêm as configurações iniciais deste (migração 20261128140000); vazio: o que manda no catálogo
+  if ("modelo_posto_id" in body) {
+    const modelo = typeof body.modelo_posto_id === "string" && body.modelo_posto_id ? body.modelo_posto_id : null;
+    if (modelo && (!uuidValido(modelo) || modelo === id)) throw bad("Escolha outro posto como modelo.");
+    if (modelo) {
+      const { data: m } = await db.from("kangest_postos").select("id").eq("id", modelo).maybeSingle();
+      if (!m) throw bad("Esse posto não existe.");
+    }
+    const { error } = await db.from("kangest_postos").update({ modelo_posto_id: modelo }).eq("id", id);
+    if (error) throw bad(error.message);
+    data = { ...data, modelo_posto_id: modelo };
+  }
+  // o prefixo das séries, à mão (sempre único: a base recusa o de outro posto)
+  if ("serie_prefixo" in body) {
+    const prefixo = typeof body.serie_prefixo === "string" ? body.serie_prefixo.trim().toUpperCase() : "";
+    if (!/^[A-Z0-9]{1,8}$/.test(prefixo)) throw bad("O prefixo das séries tem 1 a 8 letras ou algarismos (por exemplo HUA ou HUA2).");
+    const { error } = await db.from("kangest_postos").update({ serie_prefixo: prefixo }).eq("id", id);
+    if (error) throw bad(error.message);
+    data = { ...data, serie_prefixo: prefixo };
+  }
+  // o endereço do KanGest na rede da loja, à mão (vazio: o que o posto diz), para «Abrir no KanGest» no painel
+  if ("endereco_web" in body) {
+    const endereco = typeof body.endereco_web === "string" ? body.endereco_web.trim().replace(/\/+$/, "") : "";
+    if (endereco && !ENDERECO_WEB_MANUAL.test(endereco)) throw bad("Escreva o endereço como http://192.168.1.10:7799 (o IP ou o nome do servidor da loja e a porta).");
+    const { error } = await db.from("kangest_postos").update({ endereco_web: endereco }).eq("id", id);
+    if (error) throw bad(error.message);
+    data = { ...data, endereco_web: endereco };
   }
   // os documentos das encomendas online (§11): o interruptor, os artigos dos portes e genérico e o modo de pagamento
   if (["emitir_encomendas", "artigo_portes", "artigo_generico", "modo_pagamento"].some((k) => k in body)) {
@@ -3413,6 +3758,110 @@ route("POST", "/kangest/emparelhar", segredo("código de emparelhamento de uso �
     posto: data, centro: { kid: chaves[0].kid, chave_publica: chaves[0].publica }, auth: authParaPostos(),
     tempo_real: { topico: (data as Row)?.topico ?? null }, hora: Math.floor(Date.now() / 1000),
   });
+});
+
+// A ligação automática (pedido do dono a 27/11, «quero que a ligação seja automática»): em vez de criar o posto no
+// painel e copiar o código, quem tem «Gerir configurações» liga o KanGest com a sua conta do site. O KanGest pergunta
+// aqui o Auth (o endereço e a chave pública, que não são segredo), entra com a pessoa (e os dois passos, se os tem) e
+// manda a sua chave pública; o posto nasce e fica emparelhado no mesmo pedido. A sessão da pessoa só serve para isto.
+route("GET", "/kangest/auth", publica("o endereço e a chave pública do Auth do site, que já vão no próprio site; para o KanGest por ligar"), async () => {
+  const auth = authParaPostos();
+  if (!auth || !chavesSinc().length) return json({ message: "Rota não encontrada." }, 404);
+  return json({ auth });
+});
+
+route("POST", "/kangest/ligar-com-a-conta", permissao("manage_settings"), async ({ body, auth, ip }) => {
+  if (!await sincConfigurada()) throw new HttpError(503, SINC_POR_CONFIGURAR);
+  if (!await checkRateLimit("kangest-ligar-conta", ip, 10)) throw tooMany("Demasiadas tentativas. Espere um minuto.");
+  const chaves = chavesSinc();
+  const loja = String(body.store_id ?? "").trim();
+  let nomeLoja = "";
+  if (loja) {
+    const { data: s } = await db.from("physical_stores").select("id, name").eq("id", loja).maybeSingle();
+    if (!s) throw bad("Essa loja não existe.");
+    nomeLoja = String(s.name ?? "");
+  }
+  const nome = (String(body.nome ?? "").trim() || (nomeLoja ? `KanGest — ${nomeLoja}` : "KanGest")).slice(0, 80);
+  const resumo = await resumoSinc(normalizarCodigo(codigoEmparelhamento()));
+  const { error: eCriar } = await db.rpc("kangest_posto_criar", {
+    p_nome: nome, p_store_id: loja || null, p_codigo_resumo: resumo, p_criado_por: auth.id,
+  });
+  if (eCriar) throw new Error(eCriar.message);
+  const { data, error } = await db.rpc("kangest_emparelhar", {
+    p_codigo_resumo: resumo, p_chave_publica: String(body.chave_publica ?? ""), p_versao: String(body.versao ?? ""),
+  });
+  if (error) throw bad(error.message);
+  console.log("KanGest: posto ligado com a conta de", auth.id, "—", nome);
+  return json({
+    posto: data, centro: { kid: chaves[0].kid, chave_publica: chaves[0].publica }, auth: authParaPostos(),
+    tempo_real: { topico: (data as Row)?.topico ?? null }, hora: Math.floor(Date.now() / 1000),
+  });
+});
+
+// A entrada nos dois sentidos (pedido do dono a 27/11: «o login deve funcionar para os dois»; kangestEntrada.ts).
+
+/**
+ * Um resumo de link de entrada (magic link) para a conta: o que o navegador troca por uma sessão nova
+ * (`verifyOtp({ token_hash })`). Não manda email (é o `admin.generateLink`). A sessão que dá é de um só passo (aal1):
+ * quem tem os dois passos escreve o código no painel, como em qualquer entrada.
+ */
+async function resumoDeEntrada(email: string): Promise<string> {
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
+  const resumo = data?.properties?.hashed_token;
+  if (error || !resumo) throw new Error(error?.message || "O Auth não deu o link de entrada.");
+  return resumo;
+}
+
+// Do KanGest para o site: a pessoa que entrou no KanGest com a conta do site abre uma página do painel já com a sessão,
+// sem escrever a senha outra vez. Só quem tem acesso ao KanGest, só para os destinos permitidos e só para a própria
+// conta (o email da sessão, nunca um vindo do pedido). O resumo vai no fragmento do endereço, que não chega a nenhum
+// servidor.
+route("POST", "/kangest/abrir-no-site", permissaoCom("Só quem tem acesso ao KanGest abre o painel a partir dele.", "kangest_caixa", "kangest_gestor"), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-abrir-no-site", auth.id, 20)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  const destino = destinoNoSite(body.destino);
+  if (!destino) throw bad("Essa página do site não se abre a partir do KanGest.");
+  if (!auth.email) throw bad("A conta não tem email.");
+  const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  const url = enderecoDeAbertura(site, await resumoDeEntrada(auth.email), destino);
+  return json({ url });
+});
+
+// Do site para o KanGest («Entrar com o site»), 1.º passo: a página /kangest/entrar-com-o-site, com a sessão da pessoa e
+// depois de ela confirmar, pede um código de uso único preso ao desafio PKCE que o KanGest gerou. O código volta ao
+// KanGest pela ligação kangest://auth; na base só fica o resumo, por dois minutos.
+route("POST", "/kangest/entrar-com-o-site/codigo", permissaoCom("Esta conta não tem acesso ao KanGest (Caixa ou Gestor): peça-o a quem gere os utilizadores.", "kangest_caixa", "kangest_gestor"), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-entrar-codigo", auth.id, 10)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  if (!estadoValido(body.estado) || !desafioValido(body.desafio)) {
+    throw bad("Este pedido de entrada não veio do KanGest: volte ao KanGest e carregue outra vez em «Entrar com a sessão do site».");
+  }
+  const codigo = codigoDeEntrada();
+  const { error } = await db.rpc("kangest_entrada_criar", {
+    p_user: auth.id, p_codigo_resumo: await resumoSinc(codigo), p_desafio: body.desafio, p_estado: body.estado,
+  });
+  if (error) throw bad(error.message);
+  return json({ codigo });
+});
+
+// 2.º passo: o KanGest troca o código pelo resumo de um link de entrada da conta, que troca no Auth por uma sessão
+// própria (só em memória). Prova-se com o verificador PKCE, que nunca saiu do KanGest: quem apanhar o código na ligação
+// não o consegue usar. O código gasta-se na primeira tentativa, certa ou errada.
+route("POST", "/kangest/entrar-com-o-site/trocar", segredo("código de uso único (dois minutos, só o resumo na base) preso ao desafio PKCE do KanGest; o verificador confere-se no handler; limite de pedidos"), async ({ body, ip }) => {
+  if (!await checkRateLimit("kangest-entrar-trocar", ip, 20)) throw tooMany("Demasiadas tentativas. Espere um minuto.");
+  if (!codigoValido(body.codigo) || !verificadorValido(body.verificador) || !estadoValido(body.estado)) {
+    throw new HttpError(401, "O código de entrada não é válido: carregue outra vez em «Entrar com a sessão do site».");
+  }
+  const { data, error } = await db.rpc("kangest_entrada_usar", { p_codigo_resumo: await resumoSinc(String(body.codigo)) });
+  if (error) throw new Error(error.message);
+  if (!data) throw new HttpError(401, "O código de entrada já foi usado ou passou o prazo: carregue outra vez em «Entrar com a sessão do site».");
+  const e = data as Row;
+  if (!iguais(String(e.estado ?? ""), String(body.estado)) || !iguais(String(e.desafio ?? ""), await desafioPkce(String(body.verificador)))) {
+    console.log("KanGest: código de entrada com o verificador ou o estado errados (gasto).");
+    throw new HttpError(401, "Este código de entrada não foi pedido por este KanGest: carregue outra vez em «Entrar com a sessão do site».");
+  }
+  const { data: u, error: eU } = await db.auth.admin.getUserById(String(e.user_id));
+  const email = u?.user?.email;
+  if (eU || !email) throw new HttpError(401, "A conta já não existe.");
+  return json({ token_hash: await resumoDeEntrada(email) });
 });
 
 /**
@@ -3478,6 +3927,26 @@ async function completarCapas(novidades: unknown): Promise<void> {
   }
 }
 
+/**
+ * As configurações que um KanGest novo traz de outro posto (sinc/modelo.rs; migração 20261128140000): a última
+ * fotografia do posto escolhido como modelo, ou, sem escolha, do que manda no catálogo. Os segredos já não estão na
+ * fotografia. Sem modelo, diz porquê.
+ */
+async function modeloDeConfiguracoes(p: Row): Promise<Row> {
+  let origem = (p.modelo_posto_id as string | null) || null;
+  if (!origem) {
+    const { data } = await db.from("kangest_postos").select("id").eq("manda_catalogo", true).neq("id", p.id).limit(1).maybeSingle();
+    origem = data?.id ?? null;
+  }
+  if (!origem || origem === p.id) return { erro: "Nenhum outro posto está escolhido como modelo: escolha-o no painel do site (Postos do KanGest)." };
+  const [{ data: po }, { data: c }] = await Promise.all([
+    db.from("kangest_postos").select("nome").eq("id", origem).maybeSingle(),
+    db.from("kangest_configuracoes").select("resumo, dados, recebido_em").eq("posto_id", origem).order("recebido_em", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (!c) return { erro: `O posto «${po?.nome ?? "modelo"}» ainda não guardou as configurações no site.` };
+  return { posto: po?.nome ?? "", resumo: c.resumo, recebido_em: c.recebido_em, dados: c.dados };
+}
+
 route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Livraria (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
   const chaves = chavesSinc();
   const cifra = await cifraDadosKanGest();
@@ -3490,7 +3959,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   if (!uuidValido(posto) || !nonceValido(nonce) || !assinatura) throw new HttpError(401, "Pedido sem assinatura válida.");
   if (!horaValida(hora)) throw new HttpError(401, "A hora deste computador difere mais de 5 minutos da hora certa: acerte o relógio.");
   const { data: p } = await db.from("kangest_postos")
-    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo")
+    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, serie_prefixo, modelo_posto_id")
     .eq("id", posto).maybeSingle();
   if (!p || p.estado !== "activo" || !p.chave_publica) throw new HttpError(401, "Este posto não está ligado (ou foi revogado): emparelhe-o outra vez no painel.");
   if (!await assinaturaPostoValida(p.chave_publica, mensagemAssinada(posto, hora, nonce, await resumoSinc(raw)), assinatura)) {
@@ -3508,7 +3977,12 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   // o estado do computador (espaço, cópias, AGT…): só os campos da lista, para o painel (KanGestPostos.jsx)
   const estadoComputador = limparEstadoComputador(aberto.dados?.estado);
   if (estadoComputador) {
-    await db.from("kangest_postos").update({ estado_computador: estadoComputador, estado_em: new Date().toISOString() }).eq("id", posto);
+    // a versão que corre agora: a do emparelhamento ficava em versao_programa para sempre, e o painel mostrava a 1.4.7 de
+    // um posto que já estava na 1.4.10 (análise de 28/11)
+    const versao = typeof estadoComputador.versao === "string" && estadoComputador.versao ? estadoComputador.versao : null;
+    await db.from("kangest_postos")
+      .update({ estado_computador: estadoComputador, estado_em: new Date().toISOString(), ...(versao ? { versao_programa: versao } : {}) })
+      .eq("id", posto);
   }
   // as sessões abertas (KANGEST ONE, A3: quem, perfil, aparelho; nunca tokens): o painel vê-as e termina-as, e a
   // resposta leva as que o painel pediu para terminar. Nunca impede a sincronização das facturas e do stock.
@@ -3598,6 +4072,37 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
       } else promocoes = data;
     }
   }
+  // as fichas do posto (entidades, artigos completos, utilizadores; sinc/registos.rs): os dados pessoais das entidades
+  // seguem cifrados; nunca impedem o resto da volta (o que falhar volta nos erros e o posto tenta outra vez)
+  let registos: unknown = null;
+  if (Array.isArray(aberto.dados?.registos) && aberto.dados.registos.length) {
+    try {
+      const fichas = await prepararRegistos(aberto.dados.registos, cifra);
+      if (fichas) {
+        const { data, error } = await db.rpc("kangest_registos_receber", { p_posto: posto, p_itens: fichas });
+        if (error) throw new Error(error.message);
+        registos = data;
+      } else registos = { recebidos: 0, erros: [] };
+    } catch (e) {
+      console.error("KanGest: as fichas do posto", posto, (e as Error).message);
+      const erro = (e as Error).message.slice(0, 300);
+      registos = { recebidos: 0, erros: (aberto.dados.registos as Row[]).slice(0, 200).map((r) => ({ registo: r?.registo, chave: r?.chave, erro })) };
+    }
+  }
+  // as configurações do posto (sinc/configuracoes.rs): uma fotografia sem segredos, guardada como versão; nunca impedem
+  // o resto da volta (sem «guardadas», o posto manda outra vez mais tarde)
+  let configuracoes: unknown = null;
+  if (aberto.dados?.configuracoes) {
+    const c = limparConfiguracoes(aberto.dados.configuracoes);
+    if (!c) configuracoes = { guardadas: false, erro: "As configurações não vieram na forma certa ou são grandes demais." };
+    else {
+      const { data, error } = await db.rpc("kangest_configuracoes_receber", { p_posto: posto, p_resumo: c.resumo, p_dados: c.dados });
+      if (error) {
+        console.error("KanGest: as configurações do posto", posto, error.message);
+        configuracoes = { guardadas: false, erro: error.message.slice(0, 300) };
+      } else configuracoes = data;
+    }
+  }
   // As novidades para a cópia local do KanGest (Livraria → Loja online): as encomendas da loja do posto e o catálogo,
   // só o que mudou desde os cursores que o posto mandou (public.kangest_novidades; docs/KANGEST-SINCRONIZACAO.md §7).
   let novidades = null;
@@ -3621,14 +4126,20 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
       console.error("KanGest: tarefas do posto", posto, (e as Error).message);
     }
   }
-  const { data: loja } = p.store_id ? await db.from("physical_stores").select("name").eq("id", p.store_id).maybeSingle() : { data: null };
+  const { data: loja } = p.store_id ? await db.from("physical_stores").select("name, codigo").eq("id", p.store_id).maybeSingle() : { data: null };
   const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
   return json(await selarResposta(aberto.chaveResposta, nonce, {
-    resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes,
+    resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes, registos,
+    configuracoes,
+    // as configurações de outro posto, só quando o KanGest as pede (um KanGest novo, ou «Trazer as configurações»)
+    modelo_configuracoes: aberto.dados?.pedir_modelo === true ? await modeloDeConfiguracoes(p) : undefined,
     // a versão mínima do KanGest (fase E): abaixo dela, o KanGest avisa e só lê (sinc/versao.rs)
     kangest_min_version: (Deno.env.get("KANGEST_MIN_VERSION") || "").trim() || null,
     site, auth: authParaPostos(), tempo_real: { topico: p.topico ?? null },
-    posto: { id: p.id, nome: p.nome, loja: loja?.name ?? null }, hora: Math.floor(Date.now() / 1000),
+    // o prefixo das séries deste posto, único na rede (migração 20261128130000): o KanGest usa-o nas séries automáticas
+    // (sinc/series.rs), para duas lojas nunca emitirem os mesmos números
+    posto: { id: p.id, nome: p.nome, loja: loja?.name ?? null, codigo_loja: loja?.codigo || null, serie_prefixo: p.serie_prefixo || null },
+    hora: Math.floor(Date.now() / 1000),
   }));
 });
 

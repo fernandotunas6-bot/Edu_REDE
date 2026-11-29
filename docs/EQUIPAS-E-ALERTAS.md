@@ -110,3 +110,33 @@ aparecem com **Fora do prazo**. Mudar a prioridade recalcula os prazos.
 - Envio e vigilância: `runOrderWatch` e `dispatchStaffNotifications` em `supabase/functions/app/index.ts`;
   rotas `/admin/ops/routing` e `/admin/ops/test`
 - Painel: `admin/OpsTeamsPanel.jsx`, `admin/StaffAlertBar.jsx`, `admin/OrderWatchPanel.jsx`, `lib/opsApi.js`
+
+## O vigia do sistema (28/11)
+
+A análise crítica de 28/11 encontrou o ponto fraco: «ninguém é avisado quando algo falha». Os avisos das encomendas e
+da segurança já existiam; faltavam os da operação.
+
+**Dentro da base** (`private.vigia_do_sistema`, migração `20261128150000`, de 15 em 15 minutos), os administradores
+recebem um aviso do tipo `sistema` (no sino e pelos canais dos avisos à equipa) quando:
+
+| Condição | Quantas vezes |
+|---|---|
+| Um posto do KanGest activo não sincroniza há mais de 24 h | uma por posto e por dia |
+| A última volta de um posto deu erro | uma por erro e por dia |
+| Há emails que esgotaram as tentativas nas últimas 24 h | uma por dia |
+| Uma tarefa agendada falhou na última hora | uma por tarefa e por dia |
+| O site registou 5 ou mais erros na última hora | uma em cada 6 h |
+| O site não respondeu em duas verificações seguidas (pelo `pg_net`) | uma em cada 3 h |
+
+- O título começa pela área («KanGest:», «Site:», «Email:», «Tarefa agendada:»). No painel, o aviso leva à secção onde
+  se resolve (`lib/avisosDoSistema.js`).
+- Corre-se à mão com `select private.vigia_do_sistema();`, que diz quantos avisos deu.
+- O cenário `scripts/pglite/vigia.mjs` prova cada condição, a repetição e quem recebe.
+
+**De fora** (`.github/workflows/vigia-de-fora.yml`, de 6 em 6 horas):
+- confere o site, a Core API e o Auth;
+- se algum não responder depois de três tentativas, abre um issue com a etiqueta `vigia`, e o GitHub avisa quem segue o
+  repositório;
+- fecha o issue quando tudo volta a responder.
+
+Serve para quando é o próprio Supabase que cai, e a base não se pode avisar a si mesma.

@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Eye, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { EyeOff, Eye, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { deletePost, isMissingTable, loadModerationQueue, restorePost, setHidden } from '@/lib/communityApi';
@@ -13,6 +13,7 @@ import BlockedDomainsPanel from '@/components/admin/BlockedDomainsPanel';
 import { ClubsPanel, PostsPanel, TopicsPanel } from '@/components/admin/CommunityStaffPanels';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import ReaderLevelsPanel from '@/components/admin/ReaderLevelsPanel';
+import { AreaCarregando } from '@/components/ui/carregando';
 
 /**
  * Moderação da comunidade: publicações denunciadas ou ocultas. À terceira denúncia a base de
@@ -71,7 +72,7 @@ function ReportsPanel({ onMissing }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <AreaCarregando />
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhuma publicação denunciada.</p>
       ) : (

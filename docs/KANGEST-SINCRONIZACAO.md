@@ -116,6 +116,8 @@ A assinatura RSA de cada documento (`agt.rs`) não se confere aqui: fica para o 
 | `POST /admin/kangest/postos/revogar` | `manage_settings` | Revoga o posto |
 | `POST /admin/kangest/sessoes/revogar` | `manage_settings` | `{posto, sessao}`: pede o fim de uma sessão aberta no KanGest (§14) |
 | `GET /admin/kangest/postos/livro?id=` | `manage_settings` | Onde o livro de stock do posto não bate certo com a fotografia (§15) |
+| `GET /kangest/auth` | pública | O endereço e a chave pública do Auth do site, para a ligação automática de um KanGest por ligar |
+| `POST /kangest/ligar-com-a-conta` | `manage_settings` (a sessão da pessoa) | Cria o posto e emparelha-o no mesmo pedido, com a chave pública do KanGest: a ligação automática (1.4.11) |
 | `POST /kangest/emparelhar` | o código de uso único (10 por minuto e por IP) | `{codigo, chave_publica, versao}` → o posto e a chave pública do centro |
 | `POST /kangest/sinc` | a assinatura Ed25519 do posto (240 por minuto e por IP) | O lote selado → a resposta selada |
 
@@ -611,3 +613,200 @@ de segurança, com aviso. Com a fonte «livro», cada linha nova do livro recalc
    painel, sem stock negativo.
 
 Teste: `scripts/pglite/stock-livro-b3.mjs`, com as duas fontes, o registo de segurança e a recusa de fora.
+
+## 22. As fichas para a base central (KANGEST ONE, «enviar todos os dados»)
+
+- **O que já seguia:** os documentos (as vendas, as facturas de compra, os recibos e as guias, com as linhas), o stock,
+  o catálogo e os preços, os fechos de caixa, a tesouraria e o livro de stock.
+- **O que passa a seguir** (KanGest 1.4.11, migração 0079, `sinc/registos.rs`):
+  - as entidades (os clientes e os fornecedores; o «Consumidor Final» não);
+  - os artigos com todos os campos (a família, os custos, os quatro preços, os mínimos, os dados do ramo e o stock
+    total);
+  - os utilizadores e as permissões, nunca as senhas, os PIN nem os segredos dos dois passos.
+- **A fila:**
+  - os gatilhos marcam a ficha em `sinc_registos`, na mesma transacção que a muda e só com a ligação activa;
+  - sem Internet, a ficha espera aí;
+  - cada volta leva até 100 fichas, no campo `registos`, com o estado de agora;
+  - ao ligar, seguem todas uma vez.
+- **O site** (`prepararRegistos` e `public.kangest_registos_receber`, 20261127160000):
+  - só aceita os três tipos;
+  - tira qualquer campo de senha ou de segredo;
+  - cifra os dados pessoais das entidades, com a mesma chave do NIF dos documentos (`pessoais_cifrado`: o NIF, os
+    telefones, o email, a morada, a pessoa de contacto e as observações);
+  - guarda o estado de agora em `public.kangest_registos`, que só a equipa com «Gerir configurações» lê.
+- **A resposta** (`registos`): `{ recebidos, erros: [{ registo, chave, erro }] }`. O que foi aceite sai da fila, se não
+  mudou entretanto. O recusado espera cada vez mais, e um site sem resposta conta como erro.
+- **No painel,** cada posto mostra quantas fichas chegaram de cada tipo.
+
+## 23. Tudo na base central: o histórico do KIGEST e as configurações (27/11)
+
+Pedido do dono: «migrar todos os dados actuais da loja Huambo, se o domínio estiver cadastrado, como é o caso do
+livrariaadventista.ao, para o banco de dados e guardar lá: recibos, livros, vendas, fecho, clientes, configurações
+todas… e permita que as configurações sejam guardadas no banco de dados».
+
+**O que segue ao ligar o KanGest ao site** (`guardar_ligacao`, uma vez; depois, pelas filas):
+
+| O quê | Como | Desde |
+|---|---|---|
+| Vendas, recibos, notas, compras e guias feitas no KanGest | `sinc_saida` (documentos) | 1.4.x |
+| **O histórico importado do KIGEST** | `sinc_saida`, marcado `importado` | **1.4.11 (0080)** |
+| Fechos de caixa | `sinc_fechos` | 1.4.8 |
+| Tesouraria | `sinc_financeiro` — **toda** (antes, só o último ano) | **1.4.11 (0080)** |
+| Stock e preços | `sinc_catalogo` | 1.4.x |
+| Clientes, fornecedores, artigos completos, utilizadores | `sinc_registos` (§22) | 1.4.11 (0079) |
+| **As configurações** | fotografia em `sinc_ligacao` | **1.4.11 (0080)** |
+
+**O histórico importado do KIGEST** (`documentos.importado = 1` no KanGest):
+- chega a `kangest_documentos` com `importado = true` e `cadeia = 'importada'`. Tem a assinatura do KIGEST, por isso não
+  se confere na cadeia do KanGest nem aparece como «partida»;
+- nos relatórios (as vendas ao vivo e o total do mês), só conta num mês que a ligação antiga do KIGEST
+  (`kangest_vendas` sem «posto:», desligada a 25/11) não tenha já: assim, nenhum mês conta duas vezes;
+- uma importação feita depois de ligar segue sozinha (`trg_sinc_documento_importado`), e também o que falta pagar de uma
+  factura importada (`trg_sinc_pendente_importado`).
+
+**As configurações** (`sinc/configuracoes.rs` → `kangest_configuracoes`, migração 20261127180000):
+- **o que levam:** a empresa (com o logótipo até 200 KB), as chaves da `config` e as tabelas de referência (armazéns,
+  séries, famílias, taxas de IVA, modos de pagamento, moedas, unidades, prazos, isenções, retenções, centros de custo,
+  tipos de documento, perfis, postos, contas, cupões, comissões, regras de aprovação e de promoção, modelos de
+  relatório);
+- **nunca levam:**
+  - os segredos (`segredos::CHAVES`, as senhas, os PIN, os tokens, as chaves privadas e as da AGT);
+  - o que é interno (a licença, o selo da auditoria);
+  - o que muda a cada venda (o último número e o último hash das séries, as utilizações dos cupões).
+
+  O servidor volta a tirar, a qualquer profundidade, as chaves com cara de segredo (`limparConfiguracoes`);
+- **quando seguem:** só quando a fotografia muda (o resumo SHA-256 é outro). Sem Internet, ou com erro, esperam cada
+  vez mais;
+- **no site:** ficam as últimas 50 versões por posto, que só quem tem «Gerir configurações» lê. No painel
+  (Configurações → KanGest → Postos), «Ver» mostra o resumo e as versões, e «Descarregar (JSON)» guarda a fotografia,
+  para comparar ou repor num computador novo.
+
+
+## 24. Os documentos do KanGest no painel, como o KanGest os imprime (28/11)
+
+Pedido do dono (27/11): «implementar o estilo de recibos do KanGest na livraria, e a lógica de visualizar os recibos
+igual à do KanGest».
+
+**Onde:** no painel, Relatórios → **Documentos do KanGest** (`?tab=documentos-kangest`), para quem vê os relatórios de
+vendas («Ver relatórios» ou «Editar relatórios de vendas»). É a mesma regra das dívidas, porque os nomes dos clientes se
+decifram.
+
+**Como no ecrã Documentos do KanGest:**
+- **a lista** filtra pelo período, pela loja, pelo tipo, pelo estado e pelo n.º do documento ou o NIF. O NIF procura-se
+  pelo índice cego, sem decifrar nada. As marcas na lista são «Anulado», «Do KIGEST» e «Assinatura por conferir»;
+- **abrir um documento** mostra-o como sai da impressora da loja:
+  - o **talão de 80 mm** ou o **A4**, com o mesmo desenho do KanGest (`KanGestRecibo.jsx`, copiado de
+    `DocumentoPrint.tsx`). O formato escolhido fica lembrado no navegador;
+  - a **2.ª via**: «2.ª via em conformidade com o original» e «Reimpresso por … em …»;
+  - «Imprimir 2.ª via» manda só o documento para a impressora, com a folha certa (80 mm ou A4), ou guarda-o em PDF;
+  - o documento de origem e os que saíram dele (uma nota de crédito, por exemplo) abrem-se a partir do documento.
+
+**De onde vêm os dados:**
+
+| No impresso | Na base central |
+|---|---|
+| O documento, as linhas e os totais | `kangest_documentos`, `kangest_documento_linhas` |
+| O cliente (o nome e o NIF) | cifrados no documento; a Edge Function decifra-os só para o painel |
+| O tipo, o desconto, os pagamentos, o troco, as liquidações de um recibo, a unidade e a isenção das linhas, o certificado | `kangest_documentos.impressao` (**1.4.11**; migração 20261128100000) |
+| A empresa (o nome, o NIF, a morada, o logótipo, o rodapé, os bancos) e os tipos de documento | a última fotografia das configurações do posto (§23) |
+
+**A impressão** (`sinc/mod.rs`, `impressao_do_documento` → `limparImpressao` → `kangest_receber`):
+- segue com cada documento, sem os dados do cliente nem as observações livres;
+- não faz parte do documento assinado. Um documento que chegou de um posto anterior à 1.4.11 mostra-se sem os
+  pagamentos, com um aviso. Se o posto o mandar outra vez, a impressão completa-se. O resto do documento continua sem
+  se alterar.
+
+**As rotas:** `GET /admin/kangest/documentos` (a lista, 50 de cada vez) e `GET /admin/kangest/documentos/ver?id=` (o
+documento completo).
+
+**Cada loja administra-se como no resto do painel** (pedido do dono a 28/11: «permitir que cada loja seja administrada
+como já está»):
+- quem tem `view_reports` ou `edit_reports` vê todas as lojas;
+- o gerente com «Painel da sua loja» (`view_store_dashboard`) vê só as lojas da sua ficha de funcionário. É a mesma
+  regra de `private.painel_lojas_proprias`, e no servidor é `lojasDaPessoa`. Um documento de outra loja dá 404;
+- os fechos de caixa estão na mesma secção (a vista «Fechos de caixa»), com a regra que já tinham na base.
+
+**O balcão das lojas** (28/11): a secção chama-se agora *Relatórios → Balcão das lojas* e tem quatro vistas, todas com
+a regra de cada loja:
+
+| Vista | Todas as lojas | Só a sua loja |
+|---|---|---|
+| Documentos | «Ver relatórios» ou «Editar relatórios de vendas» | o gerente com «Painel da sua loja» |
+| Fechos de caixa | os mesmos | o gerente da loja |
+| Dívidas: as facturas a crédito do balcão e as encomendas do site; as vencidas primeiro | os mesmos | o gerente da loja (`GET /admin/relatorios/dividas`) |
+| Dinheiro: a tesouraria do KanGest | quem lê os pagamentos | o gerente da loja (`kangest_financeiro`, migração 20261128120000) |
+
+## 25. Abrir o KanGest a partir do painel pelo servidor da loja (28/11)
+
+Pedido do dono (27/11): «links… abrir sem protocolo com rotas permitidas», com a escolha «Pelo servidor da loja».
+
+**O problema:** a ligação `kangest://` faz o navegador perguntar sempre se pode abrir o programa, e só funciona no
+computador onde o KanGest está instalado.
+
+**Automático:**
+- o KanGest **servidor** da loja, com o **modo web** ligado e a correr, diz o seu endereço na rede da loja em cada volta
+  (`estado_computador.endereco_web`, `sinc/estado.rs`). Diz só um IPv4 privado, por exemplo `http://192.168.1.10:7799`.
+  O site volta a conferir (`enderecoWebDaLoja`): um endereço público nunca entra, para um posto não poder mandar a
+  equipa para outro sítio;
+- «Abrir no KanGest», na encomenda do painel, abre esse endereço num separador novo, com a rota no endereço e a marca
+  `origem=site`: `http://192.168.1.10:7799/#/loja-online?encomenda=LA-1&origem=site`;
+- o posto escolhe-se assim (`postoParaAbrir`): o que emite as encomendas da loja de levantamento, depois um que emita
+  encomendas, depois o da loja.
+
+**Manual, ao lado:**
+- **no painel:** em *Postos do KanGest Livraria*, cada posto tem «Abrir no KanGest pela loja», onde se escreve outro
+  endereço, como um nome da rede da loja ou outra porta (`kangest_postos.endereco_web`, migração 20261128110000). Vale
+  por cima do automático, e vazio volta ao automático;
+- **na encomenda:** «no programa» continua a abrir o KanGest deste computador pela ligação `kangest://`. Sem servidor,
+  é a única.
+
+**As rotas permitidas** são as mesmas das ligações `kangest://` (`ligacoes.rs`):
+- a encomenda na Loja online;
+- a Loja online, filtrada;
+- a ajuda.
+
+O KanGest no navegador confere-as outra vez (`src/lib/ligacoesWeb.ts`): uma rota marcada `origem=site` que não esteja
+na lista vai para o início, e a marca sai do endereço. Uma ligação só leva a um ecrã e nunca faz nada sozinha. O
+navegador precisa da chave de rede uma vez (o ecrã «Ligar ao servidor») e a pessoa entra como sempre.
+
+**A rota:** `GET /kangest/enderecos-web`, para quem tem «KanGest: caixa», «KanGest: gestor» ou gere as encomendas.
+Devolve os postos activos com o endereço, o da loja e se emitem as encomendas.
+
+## 26. As fichas do balcão no painel (28/11)
+
+**O que mostra:** as fichas que o KanGest de cada loja manda para a base central (§22, `kangest_registos`): os clientes
+e os fornecedores, os artigos completos e os utilizadores. Estão no painel em *Clientes → Fichas do balcão*
+(`KanGestFichas.jsx`), com três vistas. Só se lêem: mudam-se no KanGest e chegam na volta seguinte.
+
+**Quem vê cada vista:**
+
+| Vista | Todas as lojas | Só a sua loja |
+|---|---|---|
+| Clientes e fornecedores | «Gerir configurações» ou «Utilizadores e clientes» | o gerente com «Painel da sua loja» |
+| Artigos | «Gerir configurações» ou «Catálogo» | o gerente com «Painel da sua loja» |
+| Utilizadores | «Gerir configurações» | o gerente com «Painel da sua loja» |
+
+O gerente vê as fichas dos postos das lojas da sua ficha de funcionário, com a mesma regra dos documentos (§24).
+
+**A ficha de um cliente:**
+- os contactos (o NIF, os telefones, o email, a morada, a pessoa de contacto e as observações) chegam cifrados e só se
+  decifram no servidor, ao abrir a ficha (`pessoaisDaEntidade`);
+- traz os documentos desse cliente nas lojas que a pessoa vê, ligados pelo índice cego do NIF, e o que está em dívida.
+  Cada documento abre-se como o KanGest o imprime.
+
+**As rotas:**
+- `GET /admin/kangest/fichas?tipo=entidade|artigo|utilizador`, com a procura, os clientes ou os fornecedores, só as
+  activas e a página;
+- `GET /admin/kangest/fichas/ver?posto=&tipo=&chave=`.
+
+## 27. As séries de cada posto, únicas na rede (28/11)
+
+Cada posto tem um prefixo de séries único em toda a rede (`kangest_postos.serie_prefixo`, migração 20261128130000), e o
+site manda-o em cada volta (`posto.serie_prefixo` na resposta selada). O KanGest (`sinc/series.rs`, migração 0081)
+procede assim:
+- guarda o prefixo em `sinc_ligacao.serie_prefixo_site`;
+- põe-no sozinho nos postos sem prefixo, com a auditoria `SERIE_PREFIXO`;
+- num posto com outro prefixo, mostra o aviso e o botão «Usar o prefixo do site».
+
+O painel avisa das séries emitidas por mais de um posto (`kangest_series_em_colisao`). O módulo completo está em
+`docs/LOJAS.md` («Criar lojas novas sem colisões»).

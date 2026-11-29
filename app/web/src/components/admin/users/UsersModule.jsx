@@ -22,12 +22,14 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { listUsers, listAllUsers, setUserSuspended, sendAccessLink, deleteUser, endUserSessions, resetUserMfa } from '@/lib/usersApi';
+import PoliticaDoisPassos from '@/components/admin/users/PoliticaDoisPassos';
 import UserFormDialog from './UserFormDialog';
 import UserDetailSheet from './UserDetailSheet';
 import { CodeChip, PersonAvatar, Pill, ROLE_BADGE, accountState, formatDate, formatKz } from './userFormat';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
 import StaffRolesPanel from './StaffRolesPanel';
+import { Carregando } from '@/components/ui/carregando';
 
 const PER_PAGE = 20;
 
@@ -391,6 +393,9 @@ export default function UsersModule() {
         </div>
       </div>
 
+      {/* a verificação em dois passos da equipa: opcional ou obrigatória (só administradores) */}
+      {isAdmin && <PoliticaDoisPassos />}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <SummaryCard icon={Users} label="Clientes com conta" value={s.customers} tone="bg-slate-500/10 text-slate-700 dark:text-slate-300" />
         <SummaryCard icon={ShoppingBag} label="Compraram sem conta" value={s.guests} tone="bg-amber-500/10 text-amber-700 dark:text-amber-300" />
@@ -432,7 +437,7 @@ export default function UsersModule() {
           </TableHeader>
           <TableBody>
             {loading && data.items.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin inline text-muted-foreground" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Carregando texto="A carregar as contas…" /></TableCell></TableRow>
             ) : data.items.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">Nenhum resultado.</TableCell></TableRow>
             ) : data.items.map((u) => {

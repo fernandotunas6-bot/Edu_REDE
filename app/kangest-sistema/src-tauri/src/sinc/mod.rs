@@ -23,6 +23,7 @@ pub mod avisos;
 pub mod capas;
 pub mod catalogo;
 pub mod cifra;
+pub mod configuracoes;
 pub mod encomendas;
 pub mod entrada;
 pub mod estado;
@@ -31,11 +32,14 @@ pub mod fichas;
 pub mod financeiro;
 pub mod livro;
 pub mod loja;
+pub mod modelo;
 pub mod pagamentos;
 pub mod pessoa;
 pub mod produtos;
 pub mod promocoes;
+pub mod registos;
 pub mod saude;
+pub mod series;
 pub mod sessoes;
 pub mod tempo_real;
 pub mod versao;
@@ -158,14 +162,14 @@ async fn post(url: String, cabecalhos: Vec<(&'static str, String)>, corpo: Vec<u
 // A fila e o lote
 // ---------------------------------------------------------------------------------------------------------------
 
-/// Põe na fila todos os documentos deste KanGest que ainda não seguiram (os importados do KIGEST ficam de fora, como
-/// nos avisos). O centro ignora os que já tiver.
+/// Põe na fila todos os documentos deste KanGest que ainda não seguiram, também o histórico importado do KIGEST (pedido
+/// do dono a 27/11: «migrar todos os dados actuais da loja»; segue marcado como importado). O centro ignora os que já
+/// tiver.
 pub async fn enfileirar_tudo(pool: &SqlitePool) -> AppResult<i64> {
     let r = sqlx::query(
         "INSERT INTO sinc_saida (documento_id, operacao)
          SELECT d.id, 'emitido' FROM documentos d
-          WHERE d.importado = 0
-            AND NOT EXISTS (SELECT 1 FROM sinc_saida s WHERE s.documento_id = d.id AND s.operacao = 'emitido')
+          WHERE NOT EXISTS (SELECT 1 FROM sinc_saida s WHERE s.documento_id = d.id AND s.operacao = 'emitido')
           ORDER BY d.id",
     )
     .execute(pool)
@@ -179,7 +183,7 @@ pub async fn item_do_documento(pool: &SqlitePool, id: i64) -> AppResult<Option<V
     let Some(d) = sqlx::query(
         "SELECT d.id, d.tipo_codigo, t.grupo, d.serie, d.numero, d.numero_doc, d.data_emissao, d.data_hora, d.entidade_nif,
                 d.entidade_nome, d.total_liquido, d.total_iva, d.total, d.estado, d.motivo_anulacao, d.referencia, d.hash,
-                d.hash_controlo, d.hash_versao, d.armazem_id,
+                d.hash_controlo, d.hash_versao, d.armazem_id, d.importado,
                 COALESCE((SELECT a.hash FROM documentos a
                            WHERE a.tipo_codigo = d.tipo_codigo AND a.serie = d.serie AND a.numero = d.numero - 1), '') AS hash_anterior,
                 -- para os relatórios do site (1.4.5): de onde veio a venda, quem a fez, o vencimento, o que falta
@@ -205,7 +209,62 @@ pub async fn item_do_documento(pool: &SqlitePool, id: i64) -> AppResult<Option<V
         id,
     )
     .await?;
-    Ok(Some(json!({ "tipo": "documento", "documento": db::row_json(&d), "linhas": linhas })))
+    let impressao = impressao_do_documento(pool, id).await?;
+    Ok(Some(json!({ "tipo": "documento", "documento": db::row_json(&d), "linhas": linhas, "impressao": impressao })))
+}
+
+/// O que o site precisa para mostrar o documento como o KanGest o imprime, no talão e no A4 (pedido do dono a 27/11:
+/// «implementar o estilo de recibos do KanGest na livraria… visualizar os recibos igual ao do KanGest»):
+/// - o nome e a classe do tipo de documento;
+/// - o desconto, o que se entregou, o troco e a moeda;
+/// - o que se pagou com cada modo de pagamento;
+/// - num recibo, os documentos que liquida;
+/// - em cada linha, a unidade, a isenção e o lote;
+/// - o n.º do certificado com que foi processado (o do KanGest, ou o do KIGEST no histórico importado).
+///
+/// Não leva os dados do cliente (seguem cifrados, à parte) nem as observações livres.
+pub async fn impressao_do_documento(pool: &SqlitePool, id: i64) -> AppResult<Value> {
+    let cabecalho = db::query_json_bind(
+        pool,
+        "SELECT t.descricao AS tipo_desc, t.classe, t.prefixo_extenso, t.texto_rodape, d.total_bruto, d.total_desconto,
+                d.total_retencao, d.valor_entregue, d.troco, d.moeda, d.cambio, d.total_moeda, d.motivo, d.importado
+           FROM documentos d JOIN tipos_documento t ON t.codigo = d.tipo_codigo WHERE d.id = ?",
+        id,
+    )
+    .await?;
+    let mut i = cabecalho.as_array().and_then(|l| l.first().cloned()).unwrap_or_else(|| json!({}));
+    let importado = i["importado"].as_i64() == Some(1);
+    let certificado = if importado {
+        sqlx::query_scalar::<_, String>("SELECT valor FROM config WHERE chave = 'agt.certificado_anterior'")
+            .fetch_optional(pool)
+            .await?
+            .unwrap_or_default()
+    } else {
+        crate::agt::certificado(pool).await?
+    };
+    i["certificado"] = json!(certificado.trim());
+    i["pagamentos"] = db::query_json_bind(
+        pool,
+        "SELECT p.modo_codigo, COALESCE(m.descricao, p.modo_codigo) AS descricao, p.valor, p.moeda, p.valor_moeda, p.cambio
+           FROM documento_pagamentos p LEFT JOIN modos_pagamento m ON m.codigo = p.modo_codigo
+          WHERE p.documento_id = ? ORDER BY p.id",
+        id,
+    )
+    .await?;
+    i["liquidacoes"] = db::query_json_bind(
+        pool,
+        "SELECT d.numero_doc, d.data_emissao, d.total, r.valor FROM recibo_documentos r
+           JOIN documentos d ON d.id = r.documento_id WHERE r.recibo_id = ? ORDER BY d.data_emissao, d.id",
+        id,
+    )
+    .await?;
+    i["linhas"] = db::query_json_bind(
+        pool,
+        "SELECT linha, unidade, motivo_isencao, lote, validade FROM documento_linhas WHERE documento_id = ? ORDER BY linha",
+        id,
+    )
+    .await?;
+    Ok(i)
 }
 
 enum Falha {
@@ -286,6 +345,8 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     }
     // o catálogo que mudou (stock, preço, artigos), no mesmo pedido
     let (cat_pendentes, cat_itens) = catalogo::devidos(pool, agora, catalogo::LOTE).await?;
+    // as fichas (entidades, artigos completos, utilizadores; registos.rs): no campo `registos` do pedido
+    let (reg_pendentes, reg_itens) = registos::devidos(pool, agora, registos::LOTE).await?;
     lote.extend(cat_itens);
     // os fechos de caixa arquivados, para a cópia no site (sem os nomes dos clientes)
     let (fechos_pendentes, fechos_itens) = fechos::devidos(pool, agora, fechos::LOTE).await?;
@@ -324,6 +385,22 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     if !promos.is_empty() {
         dados["promocoes"] = Value::Array(promos.iter().map(|p| p.item.clone()).collect());
     }
+    if !reg_itens.is_empty() {
+        dados["registos"] = Value::Array(reg_itens);
+    }
+    // as configurações (configuracoes.rs), só quando mudaram e se o pedido ainda as levar dentro do limite do site. Nunca
+    // impedem o resto da volta.
+    let config = configuracoes::para_enviar(pool, agora).await.unwrap_or_else(|e| {
+        eprintln!("Configurações para o site: ficam para a volta seguinte ({e}).");
+        None
+    });
+    let config = config.filter(|(_, f)| {
+        let pedido = serde_json::to_string(&dados).map(|t| t.len()).unwrap_or(usize::MAX);
+        pedido.saturating_add(serde_json::to_string(f).map_or(usize::MAX, |t| t.len())) <= capas::MAX_PEDIDO
+    });
+    if let Some((resumo, f)) = &config {
+        dados["configuracoes"] = json!({ "resumo": resumo, "dados": f });
+    }
     // uma fotografia de um artigo para o produto do site sem capa (capas.rs), se o pedido ainda a levar dentro do limite
     // do site. Nunca impede o resto da volta.
     let foto = match capas::para_o_site(pool, agora).await {
@@ -339,6 +416,11 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     });
     if let Some(f) = &foto {
         dados["fotos"] = json!([f.item]);
+    }
+    // as configurações de outra loja, num KanGest novo ou a pedido (modelo.rs): pede-se, e a resposta trá-las
+    let pedir_modelo = modelo::deve_pedir(st).await.unwrap_or(false);
+    if pedir_modelo {
+        dados["pedir_modelo"] = json!(true);
     }
     match enviar(l, &dados).await {
         Ok(r) => {
@@ -363,9 +445,22 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     eprintln!("Promoções para o site: a resposta não se registou ({e}).");
                 }
             }
+            if let Some((resumo, _)) = &config {
+                if let Err(e) = configuracoes::concluir(pool, resumo, &r["configuracoes"], agora).await {
+                    eprintln!("Configurações para o site: a resposta não se registou ({e}).");
+                }
+            }
+            if pedir_modelo {
+                if let Err(e) = modelo::concluir(st, &r["modelo_configuracoes"]).await {
+                    eprintln!("Configurações de outra loja: não ficaram aplicadas ({e}).");
+                }
+            }
             // a versão mínima do KanGest que o site aceita (versao.rs)
             versao::guardar(pool, r["kangest_min_version"].as_str()).await?;
             catalogo::concluir(pool, &cat_pendentes, &catalogo::erros_do_resultado(&r["resultado"]), agora).await?;
+            if !reg_pendentes.is_empty() {
+                registos::concluir(pool, &reg_pendentes, &r["registos"], agora).await?;
+            }
             fechos::concluir(pool, &fechos_pendentes, &fechos::erros_do_resultado(&r["resultado"]), agora).await?;
             financeiro::concluir(pool, &fin_pendentes, &financeiro::erros_do_resultado(&r["resultado"]), agora).await?;
             encomendas::marcar_enviados(pool, &tarefas_feitas).await?;
@@ -407,6 +502,10 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             .bind(r["tempo_real"]["topico"].as_str())
             .execute(pool)
             .await?;
+            // o prefixo das séries deste posto, único na rede (series.rs): nos postos sem prefixo, sozinho
+            if let Err(e) = series::aplicar(st, &r["posto"]).await {
+                eprintln!("KanGest: o prefixo das séries do site não ficou aplicado ({e}).");
+            }
             // as encomendas novas (não na primeira cópia, que traz todas de uma vez) avisam no computador da loja
             let primeira = cursores["encomendas"].as_object().is_none_or(|o| o.is_empty());
             let novas = if primeira { Vec::new() } else { loja::encomendas_novas(pool, &r["novidades"]).await? };
@@ -434,6 +533,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                 resultado: r["resultado"].clone(),
                 continuar: fila.len() as i64 == LOTE
                     || cat_pendentes.len() as i64 == catalogo::LOTE
+                    || reg_pendentes.len() as i64 == registos::LOTE
                     || fechos_pendentes.len() as i64 == fechos::LOTE
                     || fin_pendentes.len() as i64 == financeiro::LOTE
                     || por_seguir > 0
@@ -458,6 +558,10 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     .await?;
             }
             catalogo::adiar(pool, &cat_pendentes, agora).await?;
+            registos::adiar(pool, &reg_pendentes, agora, "O site recusou o pedido.").await?;
+            if config.is_some() {
+                configuracoes::adiar(pool, agora, "O site recusou o pedido.").await?;
+            }
             anotar_erro(pool, &m).await?;
             Ok(Volta::Falhou(m))
         }
@@ -497,6 +601,7 @@ async fn ciclo_com(st: &AppState, forcar: bool) -> AppResult<Value> {
             .fetch_one(pool)
             .await?
             + catalogo::devidos_agora(pool, agora_s()).await?
+            + registos::devidos_agora(pool, agora_s()).await?
             + encomendas::por_enviar(pool).await?;
         if devidos == 0 && !pessoa::ha_comandos(pool).await? && agora_s() - ULTIMA_SONDAGEM.load(Ordering::Relaxed) < SONDAGEM {
             return Ok(json!({ "ligada": true, "enviados": 0, "em_espera": true }));
@@ -576,6 +681,12 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
     if r.estado != 200 {
         return Err(AppError::msg(mensagem_do_site(&v, r.estado)));
     }
+    guardar_ligacao(st, &url, &semente, &v).await
+}
+
+/// Guarda a ligação que o site deu (o posto, a chave do centro e o Auth) e põe tudo na fila: o mesmo para o código do
+/// painel e para a ligação com a conta do site.
+async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value) -> AppResult<Value> {
     let (Some(posto_id), Some(kid), Some(centro)) = (v["posto"]["id"].as_str(), v["centro"]["kid"].as_str(), v["centro"]["chave_publica"].as_str()) else {
         return Err(AppError::msg("O site respondeu sem o posto ou sem a chave do centro."));
     };
@@ -594,7 +705,7 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
            chave_assinatura = excluded.chave_assinatura, centro_kid = excluded.centro_kid, centro_chave = excluded.centro_chave, ativa = 1,
            emparelhado_em = excluded.emparelhado_em, ultimo_erro = ''",
     )
-    .bind(&url)
+    .bind(url)
     .bind(posto_id)
     .bind(v["posto"]["nome"].as_str().unwrap_or_default())
     .bind(v["posto"]["loja"].as_str().unwrap_or_default())
@@ -620,8 +731,13 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
         fechos::apagar(&st.pool).await?;
         financeiro::apagar(&st.pool).await?;
         livro::apagar(&st.pool).await?;
+        registos::apagar(&st.pool).await?;
     }
+    // as configurações seguem na primeira volta (também ao ligar outra vez ao mesmo posto)
+    configuracoes::repetir(&st.pool).await?;
     enfileirar_tudo(&st.pool).await?;
+    // as fichas (entidades, artigos completos, utilizadores) seguem todas uma vez
+    registos::enfileirar_tudo(&st.pool).await?;
     // os fechos de caixa arquivados também seguem (o site guarda uma cópia)
     fechos::enfileirar_tudo(&st.pool).await?;
     // os movimentos da tesouraria (o ERP central: financeiro.rs), os do último ano
@@ -634,6 +750,128 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
         e["aviso"] = json!("A hora deste computador está diferente da hora certa: acerte o relógio, senão o site recusa os envios.");
     }
     Ok(e)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A ligação automática com a conta do site (pedido do dono a 27/11)
+// ---------------------------------------------------------------------------------------------------------------
+
+/// O site da livraria (a Edge Function) que um KanGest por ligar conhece: o da compilação (`KANGEST_SITE_PADRAO`) ou o da
+/// produção. Não é segredo: é o mesmo endereço que o painel mostra.
+pub const SITE_PADRAO: &str = match option_env!("KANGEST_SITE_PADRAO") {
+    Some(s) => s,
+    None => "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app",
+};
+
+#[derive(Deserialize, Default)]
+struct SiteIn {
+    #[serde(default)]
+    url: Option<String>,
+}
+
+/// O Auth do site (o endereço e a chave pública), pela rota pública `/kangest/auth`.
+async fn auth_do_site(url: &str) -> AppResult<(String, String)> {
+    let (estado, v) = pessoa::pedido("GET", format!("{url}/kangest/auth"), vec![("Accept", "application/json".to_string())], None)
+        .await
+        .map_err(|e| AppError::msg(format!("Sem ligação ao site: {}", e.texto())))?;
+    match (v["auth"]["url"].as_str(), v["auth"]["apikey"].as_str()) {
+        (Some(u), Some(k)) if estado == 200 && u.starts_with("http") && !k.is_empty() => Ok((u.trim_end_matches('/').to_string(), k.to_string())),
+        _ => Err(AppError::msg("O site ainda não tem a ligação automática: ligue com o código do painel (em baixo).")),
+    }
+}
+
+/// Para o ecrã da ligação automática: o site (o de omissão ou o escrito) e as lojas dele, para escolher a desta.
+async fn ligar_inicio(st: &AppState, i: SiteIn) -> AppResult<Value> {
+    st.exigir_perm(PERMISSAO)?;
+    let url = normalizar_url(i.url.as_deref().filter(|u| !u.trim().is_empty()).unwrap_or(SITE_PADRAO))?;
+    let (auth_url, apikey) = auth_do_site(&url).await?;
+    let lojas = match pessoa::pedido(
+        "GET",
+        format!("{auth_url}/rest/v1/physical_stores?select=id,name,province&active=eq.true&order=name"),
+        pessoa::cabecalhos(&apikey, None),
+        None,
+    )
+    .await
+    {
+        Ok((200, l)) if l.is_array() => l,
+        _ => json!([]),
+    };
+    Ok(json!({ "url": url, "lojas": lojas }))
+}
+
+#[derive(Deserialize)]
+struct ComContaIn {
+    #[serde(default)]
+    url: Option<String>,
+    email: String,
+    senha: String,
+    /// o código dos dois passos, na segunda volta
+    #[serde(default)]
+    codigo: Option<String>,
+    #[serde(default)]
+    store_id: Option<String>,
+    #[serde(default)]
+    nome: Option<String>,
+}
+
+/// Liga este KanGest com a conta do site de quem tem «Gerir configurações»: entra no Auth do site (com os dois passos,
+/// se os tem), e o site cria o posto e emparelha-o no mesmo pedido, com a chave pública que se gera aqui. A sessão da
+/// pessoa serve só para este pedido e nunca se guarda.
+async fn ligar_com_a_conta(st: &AppState, i: ComContaIn) -> AppResult<Value> {
+    st.exigir_perm(PERMISSAO)?;
+    let url = normalizar_url(i.url.as_deref().filter(|u| !u.trim().is_empty()).unwrap_or(SITE_PADRAO))?;
+    let email = i.email.trim().to_lowercase();
+    if !email.contains('@') || i.senha.is_empty() {
+        return Err(AppError::msg("Escreva o email e a senha da sua conta do site."));
+    }
+    let (auth_url, apikey) = auth_do_site(&url).await?;
+    let pedir = |metodo: &'static str, caminho: String, token: Option<String>, corpo: Value| {
+        let apikey = apikey.clone();
+        let auth_url = auth_url.clone();
+        async move {
+            pessoa::pedido(metodo, format!("{auth_url}{caminho}"), pessoa::cabecalhos(&apikey, token.as_deref()), Some(corpo))
+                .await
+                .map_err(|e| AppError::msg(format!("Sem ligação ao site: {}", e.texto())))
+        }
+    };
+    let (estado, v) = pedir("POST", "/auth/v1/token?grant_type=password".into(), None, json!({ "email": email, "password": i.senha })).await?;
+    let Some(mut token) = v["access_token"].as_str().filter(|_| estado == 200).map(str::to_string) else {
+        return Err(AppError::msg(pessoa::mensagem(&v, estado)));
+    };
+    // com os dois passos, a sessão só serve depois do código (aal2), como no painel
+    if let Some(factor) = entrada::factor_totp(&v) {
+        let codigo: String = i.codigo.unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
+        if codigo.len() != 6 {
+            return Ok(json!({ "dois_passos": true }));
+        }
+        let (estado, d) = pedir("POST", format!("/auth/v1/factors/{factor}/challenge"), Some(token.clone()), json!({})).await?;
+        let Some(desafio) = d["id"].as_str().filter(|_| estado == 200).map(str::to_string) else {
+            return Err(AppError::msg(pessoa::mensagem(&d, estado)));
+        };
+        let (estado, t) = pedir("POST", format!("/auth/v1/factors/{factor}/verify"), Some(token.clone()), json!({ "challenge_id": desafio, "code": codigo })).await?;
+        match t["access_token"].as_str().filter(|_| estado == 200) {
+            Some(novo) => token = novo.to_string(),
+            None => return Err(AppError::msg(pessoa::mensagem(&t, estado))),
+        }
+    }
+    let semente = cifra::nova_semente()?;
+    let corpo = serde_json::to_vec(&json!({
+        "chave_publica": cifra::chave_publica(&semente)?,
+        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "store_id": i.store_id.unwrap_or_default(),
+        "nome": i.nome.unwrap_or_default(),
+    }))?;
+    let cabecalhos = vec![
+        ("Content-Type", "application/json".to_string()),
+        ("Accept", "application/json".to_string()),
+        ("Authorization", format!("Bearer {token}")),
+    ];
+    let r = post(format!("{url}/kangest/ligar-com-a-conta"), cabecalhos, corpo).await.map_err(|e| AppError::msg(format!("Sem ligação ao site: {e}")))?;
+    let v: Value = serde_json::from_slice(&r.corpo).unwrap_or(Value::Null);
+    if r.estado != 200 {
+        return Err(AppError::msg(mensagem_do_site(&v, r.estado)));
+    }
+    guardar_ligacao(st, &url, &semente, &v).await
 }
 
 async fn estado(st: &AppState) -> AppResult<Value> {
@@ -661,6 +899,8 @@ async fn estado(st: &AppState) -> AppResult<Value> {
         "feitos": conta("feito"),
         "erros": erros,
         "catalogo": catalogo::contagem(&st.pool).await?,
+        "registos": registos::contagem(&st.pool).await?,
+        "configuracoes": configuracoes::estado(&st.pool).await?,
         "livro": livro::contagem(&st.pool).await?,
         "intervalo": INTERVALO,
     }))
@@ -678,6 +918,8 @@ async fn repetir(st: &AppState) -> AppResult<Value> {
     st.exigir_perm(PERMISSAO)?;
     sqlx::query("UPDATE sinc_saida SET estado = 'pendente', tentativas = 0, proximo_em = 0 WHERE estado = 'erro'").execute(&st.pool).await?;
     catalogo::repetir(&st.pool).await?;
+    registos::repetir(&st.pool).await?;
+    configuracoes::repetir(&st.pool).await?;
     estado(st).await
 }
 
@@ -696,6 +938,7 @@ async fn desligar(st: &AppState) -> AppResult<Value> {
     financeiro::apagar(&st.pool).await?;
     // o livro de stock abre outra vez na ligação seguinte (só o que faltar entra no livro do site)
     livro::apagar(&st.pool).await?;
+    registos::apagar(&st.pool).await?;
     // sem ligação, a versão mínima do site deixa de valer
     versao::guardar(&st.pool, None).await?;
     // a cópia da Loja online tem dados de clientes, e as sessões do site são das pessoas: sem ligação, não ficam
@@ -709,12 +952,21 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
     match metodo {
         "estado" => estado(st).await,
         "emparelhar" => emparelhar(st, serde_json::from_value(params)?).await,
+        // a ligação automática com a conta do site
+        "ligar_inicio" => ligar_inicio(st, serde_json::from_value(params).unwrap_or_default()).await,
+        "ligar_com_a_conta" => ligar_com_a_conta(st, serde_json::from_value(params)?).await,
         "agora" => agora(st).await,
         "repetir" => repetir(st).await,
         "desligar" => desligar(st).await,
         "encomendas" => encomendas::estado(st).await,
         "encomendas.configurar" => encomendas::configurar(st, serde_json::from_value(params)?).await,
         "encomendas.desligar" => encomendas::desligar(st).await,
+        // o prefixo das séries que o site deu (series.rs)
+        "series" => series::estado(st).await,
+        "series.usar_do_site" => series::usar_do_site(st).await,
+        // as configurações de outra loja (modelo.rs)
+        "modelo" => modelo::estado(st).await,
+        "modelo.pedir" => modelo::pedir(st).await,
         _ => Err(AppError::msg(format!("Método desconhecido: sinc.{metodo}"))),
     }
 }
@@ -722,6 +974,12 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn o_site_por_omissao_e_um_endereco_valido() {
+        let u = normalizar_url(SITE_PADRAO).unwrap();
+        assert!(u.starts_with("https://") && u.ends_with("/functions/v1/app"), "{u}");
+    }
 
     #[test]
     fn tentativas_cada_vez_mais_espacadas_ate_6_horas() {

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { Logo } from "@/components/Logo";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { call, EVENTO_DESLIGADO, ligacaoWeb, MODO_WEB, NA_APP } from "@/lib/api";
@@ -16,65 +16,71 @@ import { useAparencia } from "@/lib/aparencia";
 import type { Cores } from "@/lib/cores";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
-import Tv from "@/pages/Tv";
 import Pos from "@/pages/Pos";
-import Artigos from "@/pages/Artigos";
-import Entidades from "@/pages/Entidades";
-import Documentos from "@/pages/Documentos";
-import QuadroPropostas from "@/pages/QuadroPropostas";
-import NovoDocumento from "@/pages/NovoDocumento";
-import Recibo from "@/pages/Recibo";
-import Stock from "@/pages/Stock";
-import Caixa from "@/pages/Caixa";
-import Relatorios from "@/pages/Relatorios";
-import ConstrutorRelatorios from "@/pages/ConstrutorRelatorios";
-import QualidadeDados from "@/pages/QualidadeDados";
-import FechoPeriodos from "@/pages/FechoPeriodos";
-import ConciliacaoBancaria from "@/pages/ConciliacaoBancaria";
-import RegrasAprovacao from "@/pages/RegrasAprovacao";
 import { AprovacaoPin } from "@/components/AprovacaoPin";
-import Configuracoes from "@/pages/Configuracoes";
-import Tesouraria from "@/pages/Tesouraria";
-import TesourariaConfig from "@/pages/TesourariaConfig";
-import Contas from "@/pages/Contas";
-import Inventario from "@/pages/Inventario";
-import Importar from "@/pages/Importar";
-import Lotes from "@/pages/Lotes";
-import Moedas from "@/pages/Moedas";
-import Series from "@/pages/Series";
-import RelatoriosStock from "@/pages/RelatoriosStock";
-import Rastreio from "@/pages/Rastreio";
-import MapaFornecedor from "@/pages/MapaFornecedor";
-import AvisoVencimento from "@/pages/AvisoVencimento";
-import Estorno from "@/pages/Estorno";
-import Adiantamento from "@/pages/Adiantamento";
-import Etiquetas from "@/pages/Etiquetas";
-import Promocoes from "@/pages/Promocoes";
-import SugestaoEncomendas from "@/pages/SugestaoEncomendas";
-import Contabilidade from "@/pages/Contabilidade";
-import Fidelizacao from "@/pages/Fidelizacao";
-import Sobre from "@/pages/Sobre";
-import Parametrizacao from "@/pages/Parametrizacao";
-import FacturacaoElectronica from "@/pages/FacturacaoElectronica";
-import RecalculoStock from "@/pages/RecalculoStock";
-import Funcionarios from "@/pages/rh/Funcionarios";
-import Salarios from "@/pages/rh/Salarios";
-import FeriasFaltas from "@/pages/rh/Ferias";
-import ConfigRH from "@/pages/rh/ConfigRH";
-import Honorarios from "@/pages/rh/Honorarios";
-import Comissoes from "@/pages/rh/Comissoes";
-import Avencas from "@/pages/Avencas";
-import Escola from "@/pages/Escola";
-import Viaturas from "@/pages/oficina/Viaturas";
-import Ordens from "@/pages/oficina/Ordens";
-import Utilizadores from "@/pages/Utilizadores";
-import Licenca from "@/pages/Licenca";
-import Integracoes from "@/pages/Integracoes";
-import CentroIntegracoes from "@/pages/CentroIntegracoes";
-import Internet from "@/pages/Internet";
-import LigacaoLivraria from "@/pages/LigacaoLivraria";
-import LojaOnline from "@/pages/LojaOnline";
 import { EcraBloqueado, MudarSenhaObrigatoria, usePolitica, useInatividade } from "@/components/Sessao";
+import { PaginaCarregando } from "@/components/Carregamentos";
+import { RotaDoPainel } from "@/components/RotaDoPainel";
+import { anteciparEcras, carregavel } from "@/lib/carregavel";
+
+// os ecrãs carregam-se quando se abrem (lib/carregavel.ts); a entrada, a configuração inicial, a caixa e o painel
+// ficam no arranque, porque são os primeiros que se vêem
+const Tv = carregavel(() => import("@/pages/Tv"));
+const Artigos = carregavel(() => import("@/pages/Artigos"));
+const Entidades = carregavel(() => import("@/pages/Entidades"));
+const Documentos = carregavel(() => import("@/pages/Documentos"));
+const QuadroPropostas = carregavel(() => import("@/pages/QuadroPropostas"));
+const NovoDocumento = carregavel(() => import("@/pages/NovoDocumento"));
+const Recibo = carregavel(() => import("@/pages/Recibo"));
+const Stock = carregavel(() => import("@/pages/Stock"));
+const Caixa = carregavel(() => import("@/pages/Caixa"));
+const Relatorios = carregavel(() => import("@/pages/Relatorios"));
+const ConstrutorRelatorios = carregavel(() => import("@/pages/ConstrutorRelatorios"));
+const QualidadeDados = carregavel(() => import("@/pages/QualidadeDados"));
+const FechoPeriodos = carregavel(() => import("@/pages/FechoPeriodos"));
+const ConciliacaoBancaria = carregavel(() => import("@/pages/ConciliacaoBancaria"));
+const RegrasAprovacao = carregavel(() => import("@/pages/RegrasAprovacao"));
+const Configuracoes = carregavel(() => import("@/pages/Configuracoes"));
+const Tesouraria = carregavel(() => import("@/pages/Tesouraria"));
+const TesourariaConfig = carregavel(() => import("@/pages/TesourariaConfig"));
+const Contas = carregavel(() => import("@/pages/Contas"));
+const Inventario = carregavel(() => import("@/pages/Inventario"));
+const Importar = carregavel(() => import("@/pages/Importar"));
+const Lotes = carregavel(() => import("@/pages/Lotes"));
+const Moedas = carregavel(() => import("@/pages/Moedas"));
+const Series = carregavel(() => import("@/pages/Series"));
+const RelatoriosStock = carregavel(() => import("@/pages/RelatoriosStock"));
+const Rastreio = carregavel(() => import("@/pages/Rastreio"));
+const MapaFornecedor = carregavel(() => import("@/pages/MapaFornecedor"));
+const AvisoVencimento = carregavel(() => import("@/pages/AvisoVencimento"));
+const Estorno = carregavel(() => import("@/pages/Estorno"));
+const Adiantamento = carregavel(() => import("@/pages/Adiantamento"));
+const Etiquetas = carregavel(() => import("@/pages/Etiquetas"));
+const Promocoes = carregavel(() => import("@/pages/Promocoes"));
+const SugestaoEncomendas = carregavel(() => import("@/pages/SugestaoEncomendas"));
+const Contabilidade = carregavel(() => import("@/pages/Contabilidade"));
+const Fidelizacao = carregavel(() => import("@/pages/Fidelizacao"));
+const Sobre = carregavel(() => import("@/pages/Sobre"));
+const Parametrizacao = carregavel(() => import("@/pages/Parametrizacao"));
+const FacturacaoElectronica = carregavel(() => import("@/pages/FacturacaoElectronica"));
+const RecalculoStock = carregavel(() => import("@/pages/RecalculoStock"));
+const Funcionarios = carregavel(() => import("@/pages/rh/Funcionarios"));
+const Salarios = carregavel(() => import("@/pages/rh/Salarios"));
+const FeriasFaltas = carregavel(() => import("@/pages/rh/Ferias"));
+const ConfigRH = carregavel(() => import("@/pages/rh/ConfigRH"));
+const Honorarios = carregavel(() => import("@/pages/rh/Honorarios"));
+const Comissoes = carregavel(() => import("@/pages/rh/Comissoes"));
+const Avencas = carregavel(() => import("@/pages/Avencas"));
+const Escola = carregavel(() => import("@/pages/Escola"));
+const Viaturas = carregavel(() => import("@/pages/oficina/Viaturas"));
+const Ordens = carregavel(() => import("@/pages/oficina/Ordens"));
+const Utilizadores = carregavel(() => import("@/pages/Utilizadores"));
+const Licenca = carregavel(() => import("@/pages/Licenca"));
+const Integracoes = carregavel(() => import("@/pages/Integracoes"));
+const CentroIntegracoes = carregavel(() => import("@/pages/CentroIntegracoes"));
+const Internet = carregavel(() => import("@/pages/Internet"));
+const LigacaoLivraria = carregavel(() => import("@/pages/LigacaoLivraria"));
+const LojaOnline = carregavel(() => import("@/pages/LojaOnline"));
 
 /** Em desenvolvimento, o browser pode falar com um servidor indicado nas variáveis VITE_RPC_*. */
 const PONTE_DEV = import.meta.env.DEV && !!import.meta.env.VITE_RPC_HTTP;
@@ -172,6 +178,9 @@ function Principal() {
   }, [sessao, setSessao]);
   const politica = usePolitica();
   useInatividade(politica.data?.inatividade_min ?? 0, !!sessao && !sessao.bloqueada && !sessao.mudar_senha);
+  // depois da entrada, com o programa parado, os outros ecrãs carregam-se um a um (lib/carregavel.ts)
+  const comSessao = !!sessao && !sessao.bloqueada;
+  useEffect(() => (comSessao ? anteciparEcras() : undefined), [comSessao]);
   const estado = useQuery({
     queryKey: ["setup"],
     queryFn: async () => {
@@ -232,7 +241,18 @@ function Principal() {
     <>
     <Routes>
       <Route path="/pos" element={<Pos />} />
-      <Route path="/tv" element={pode("GESTOR") ? <Tv /> : <Navigate to="/pos" replace />} />
+      <Route
+        path="/tv"
+        element={
+          pode("GESTOR") ? (
+            <Suspense fallback={<div className="p-8"><PaginaCarregando /></div>}>
+              <Tv />
+            </Suspense>
+          ) : (
+            <Navigate to="/pos" replace />
+          )
+        }
+      />
       <Route element={<AppShell />}>
         <Route path="/" element={pode("GESTOR") ? <Dashboard /> : <Navigate to="/pos" replace />} />
         <Route path="/artigos" element={<Artigos />} />
@@ -293,6 +313,9 @@ function Principal() {
         <Route path="/utilizadores" element={<Utilizadores />} />
         <Route path="/aprovacoes" element={<RegrasAprovacao />} />
         <Route path="/licenca" element={<Licenca />} />
+        {/* os endereços do painel do site (/admin?tab=…) abertos aqui, no ecrã do KanGest que faz o mesmo
+            (lib/ligacoesInternas.ts); o que o KanGest não tem abre no painel do site */}
+        <Route path="/painel" element={<RotaDoPainel />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

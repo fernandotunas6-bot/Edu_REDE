@@ -7,6 +7,7 @@ import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { acknowledgeAlert, acknowledgeOrder } from '@/lib/opsApi';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const fmtKz = (v) => `${Number(v || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz`;
 const fmtHours = (h) => (h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`);
@@ -96,7 +97,7 @@ export default function OrderWatchPanel({ onOpenOrder }) {
     }
   };
 
-  if (loading && !data) return <div className="flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  if (loading && !data) return <SeccaoCarregando />;
 
   const summary = data?.summary;
   const labels = data?.stage_labels || {};

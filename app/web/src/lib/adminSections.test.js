@@ -112,7 +112,7 @@ describe('searchSections', () => {
     expect(searchSections(nav, 'colecoes').map((i) => i.id)).toEqual(['collections']);
     expect(searchSections(nav, 'PERMISSOES').map((i) => i.id)).toEqual(expect.arrayContaining(['users', 'seguranca']));
     // o grupo "Relatórios" e a colportagem, que fala de relatórios na descrição
-    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'imagens-videos', 'pagamentos-caixa', 'financas', 'colportagem']);
+    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas', 'colportagem']);
     // o painel ao vivo, pelas palavras de quem o procura
     expect(searchSections(nav, 'ao vivo').map((i) => i.id)).toEqual(['painel-gestao']);
     // a biblioteca de imagens dos vídeos
@@ -120,6 +120,8 @@ describe('searchSections', () => {
     // o relatório conjunto encontra-se pelas palavras de quem o procura
     expect(searchSections(nav, 'consolidado').map((i) => i.id)).toEqual(['relatorios-lojas']);
     expect(searchSections(nav, 'todas as lojas').map((i) => i.id)).toEqual(['relatorios-lojas']);
+    // os recibos e a 2.ª via dos documentos do KanGest
+    expect(searchSections(nav, 'segunda via').map((i) => i.id)).toEqual(['documentos-kangest']);
   });
 
   it('entende as palavras que as pessoas usam para a mesma coisa', () => {
@@ -234,11 +236,11 @@ describe('permissões arrumadas pelas áreas do painel', () => {
 
   it('o que cada permissão abre sai do registo das secções', () => {
     const labels = (key) => sectionsOpenedBy(key).map((s) => s.id);
-    expect(labels('manage_catalog')).toEqual(['books', 'disponibilidade', 'collections', 'slides', 'downloads', 'imagens-videos', 'community']);
+    expect(labels('manage_catalog')).toEqual(['books', 'disponibilidade', 'collections', 'slides', 'downloads', 'imagens-videos', 'community', 'fichas-kangest']);
     // «Stock da loja» abre só a disponibilidade (migração lojas_donas_dos_dados).
     expect(labels('manage_store_stock')).toEqual(['disponibilidade']);
     expect(labels('manage_marketing')).toEqual(['contacts', 'notices']);
-    expect(labels('manage_settings')).toEqual(['stores', 'settings', 'notices', 'versoes', 'saude', 'kangest']);
+    expect(labels('manage_settings')).toEqual(['stores', 'fichas-kangest', 'settings', 'notices', 'versoes', 'saude', 'kangest']);
     expect(labels('manage_settings')).not.toContain('apps');
     // Produção, funcionários e finanças (migrações funcionarios, producao e saidas).
     expect(labels('manage_production')).toEqual(['producao']);
@@ -270,21 +272,21 @@ describe('permissões arrumadas pelas áreas do painel', () => {
 describe('relatórios de vendas: ver e editar', () => {
   it('«Editar relatórios de vendas» abre os dois painéis de vendas e as imagens dos vídeos, sem o caixa nem as finanças', () => {
     const ids = sectionsOpenedBy('edit_reports').map((x) => x.id);
-    expect(ids).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'imagens-videos']);
+    expect(ids).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos']);
     expect(sectionsOpenedBy('edit_reports').every((x) => x.readOnly === false)).toBe(true);
   });
 
   it('«Ver relatórios» abre os painéis de vendas só de leitura, e o caixa', () => {
     const v = sectionsOpenedBy('view_reports');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'imagens-videos', 'pagamentos-caixa']);
+    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa']);
     expect(v.find((x) => x.id === 'imagens-videos').readOnly).toBe(true);
     expect(v.find((x) => x.id === 'relatorios-lojas').readOnly).toBe(true);
     expect(v.find((x) => x.id === 'vendas-huambo').readOnly).toBe(true);
   });
 
-  it('«Painel da sua loja» abre só o Painel de Gestão, de leitura', () => {
+  it('«Painel da sua loja» abre o Painel de Gestão, de leitura, e os documentos e as fichas do KanGest da sua loja', () => {
     const v = sectionsOpenedBy('view_store_dashboard');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao']);
+    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'documentos-kangest', 'fichas-kangest']);
     expect(v[0].readOnly).toBe(true);
   });
 

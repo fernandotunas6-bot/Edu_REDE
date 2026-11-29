@@ -4,10 +4,11 @@
 import { describe, expect, it } from "vitest";
 import {
   isbn13Valido, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparSessoesKanGest, MAX_FOTO_BYTES,
-  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, tipoDaImagem,
+  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
   aadDoPedido, abrirPedido, abrirResposta, assinaturaValida, chavesDaSessao, cifrarAesGcm, cifrarCampo, codigoEmparelhamento,
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
+  clienteDoDocumento, limparImpressao, MAX_PAGAMENTOS, pesquisaDeDocumentos, pessoaisDaEntidade, enderecoWebDaLoja,
 } from "./kangestSinc.ts";
 
 const enc = new TextEncoder();
@@ -276,6 +277,34 @@ describe("prepararLote: os movimentos da tesouraria (o ERP central)", () => {
   });
 });
 
+describe("o histórico importado e as configurações (tudo na base central, 27/11)", () => {
+  it("um documento importado do KIGEST segue marcado; os do KanGest não levam a marca", async () => {
+    const c = await lerCifraDados(paraB64(seq(32, 9)));
+    const doc = (importado: unknown) => ({
+      tipo: "documento",
+      documento: { id: 1, tipo_codigo: "FR", serie: "K", numero: 1, numero_doc: "FR K/1", data_emissao: "2025-03-10", entidade_nif: "999999999", total: 1140, estado: "N", importado },
+      linhas: [],
+    });
+    const [a] = await prepararLote([doc(1)], c!);
+    const [b] = await prepararLote([doc(0)], c!);
+    expect((a.documento as Record<string, unknown>).importado).toBe(true);
+    expect("importado" in (b.documento as Record<string, unknown>)).toBe(false);
+  });
+
+  it("as configurações: o resumo SHA-256, sem segredos a qualquer profundidade, e com tamanho limitado", () => {
+    const resumo = "a".repeat(64);
+    const c = limparConfiguracoes({
+      resumo,
+      dados: { config: { "vendas.precos_com_iva": "1", "email.senha": "x" }, tabelas: { postos: [{ id: 1, opcoes: "{}", api_token: "y" }] } },
+    });
+    expect(c).toEqual({ resumo, dados: { config: { "vendas.precos_com_iva": "1" }, tabelas: { postos: [{ id: 1, opcoes: "{}" }] } } });
+    expect(limparConfiguracoes({ resumo: "abc", dados: {} })).toBeNull();
+    expect(limparConfiguracoes({ resumo, dados: [] })).toBeNull();
+    expect(limparConfiguracoes({ resumo, dados: { x: "y".repeat(MAX_CONFIGURACOES) } })).toBeNull();
+    expect(limparConfiguracoes(null)).toBeNull();
+  });
+});
+
 describe("limparSessoesKanGest (KANGEST ONE, A3)", () => {
   it("passa só os campos da lista, sem tokens, e recusa as chaves inválidas ou repetidas", () => {
     const l = limparSessoesKanGest([
@@ -468,5 +497,118 @@ describe("limparPromocoesKanGest (as promoções do KanGest para os produtos do 
   it(`no máximo ${MAX_PROMOCOES} por volta`, () => {
     const muitas = Array.from({ length: MAX_PROMOCOES + 3 }, (_, i) => ({ artigo_id: i + 1, referencia: `R${i + 1}`, desconto: 5 }));
     expect(limparPromocoesKanGest(muitas)).toHaveLength(MAX_PROMOCOES);
+  });
+});
+
+describe("prepararRegistos (as fichas do KanGest para a base central)", () => {
+  const segredo = Buffer.alloc(32, 7).toString("base64");
+
+  it("sem fichas (um KanGest antigo) é null", async () => {
+    const c = (await lerCifraDados(segredo))!;
+    expect(await prepararRegistos(undefined, c)).toBeNull();
+    expect(await prepararRegistos([], c)).toBeNull();
+  });
+
+  it("cifra os dados pessoais das entidades e deixa o resto em claro", async () => {
+    const c = (await lerCifraDados(segredo))!;
+    const r = (await prepararRegistos([
+      { registo: "entidade", chave: 7, dados: { id: 7, nome: "Igreja Central", tipo: "C", nif: "5000123456", telefone: "923000000", email: "x@y.ao", localidade: "Huambo", endereco: "" } },
+    ], c))!;
+    expect(r).toHaveLength(1);
+    expect(r[0].dados).toEqual({ id: 7, nome: "Igreja Central", tipo: "C", localidade: "Huambo" });
+    expect(JSON.parse(await decifrarCampo(c, r[0].pessoais_cifrado))).toEqual({ nif: "5000123456", telefone: "923000000", email: "x@y.ao" });
+  });
+
+  it("tira as senhas e os segredos de qualquer ficha, e deixa de fora o que não serve", async () => {
+    const c = (await lerCifraDados(segredo))!;
+    const r = (await prepararRegistos([
+      { registo: "utilizador", chave: 2, dados: { nome: "Ana", perfil: "CAIXA", senha_hash: "x", pin_hash: "y", totp_segredo: "z" } },
+      { registo: "artigo", chave: 3, dados: { referencia: "LIV-1", preco1: 100 } },
+      { registo: "outra-coisa", chave: 4, dados: {} },
+      { registo: "artigo", chave: -1, dados: {} },
+      { registo: "artigo", chave: 5, dados: "texto" },
+      { registo: "artigo", chave: 6, dados: { grande: "x".repeat(25_000) } },
+    ], c))!;
+    expect(r.map((x) => [x.registo, x.chave])).toEqual([["utilizador", 2], ["artigo", 3]]);
+    expect(r[0].dados).toEqual({ nome: "Ana", perfil: "CAIXA" });
+    expect(r[0].pessoais_cifrado).toBe("");
+  });
+});
+
+describe("os recibos do KanGest no site, como o KanGest os imprime", () => {
+  const segredo = paraB64(seq(32, 7));
+
+  it("a impressão: só os campos conhecidos, com os tamanhos limitados, e nada do cliente", async () => {
+    const c = (await lerCifraDados(segredo))!;
+    const impressao = {
+      tipo_desc: "Factura/Recibo", classe: "VENDA", total_bruto: 12000, total_desconto: 600, troco: 600, valor_entregue: 12000,
+      moeda: "aoa", cambio: null, certificado: "123/AGT/2024", entidade_nome: "Ana Silva", observacoes: "nota livre",
+      pagamentos: [{ modo_codigo: "NU", descricao: "Numerário", valor: 11400, senha: "x" }, "lixo"],
+      liquidacoes: [{ numero_doc: "FT K2026/2", data_emissao: "2026-11-20T00:00:00", total: 5000, valor: 5000 }],
+      linhas: [{ linha: 1, unidade: "UN", motivo_isencao: "M00", lote: "", validade: null }],
+    };
+    const [d] = await prepararLote([{ tipo: "documento", documento: { id: 1, tipo_codigo: "FR", numero_doc: "FR K2026/1" }, linhas: [], impressao }], c);
+    expect(d.impressao).toMatchObject({ tipo_desc: "Factura/Recibo", classe: "VENDA", total_desconto: 600, troco: 600, moeda: "AOA", cambio: null, certificado: "123/AGT/2024" });
+    expect(d.impressao.pagamentos).toEqual([
+      { modo_codigo: "NU", descricao: "Numerário", valor: 11400, moeda: "", valor_moeda: null, cambio: null },
+      { modo_codigo: "", descricao: "", valor: 0, moeda: "", valor_moeda: null, cambio: null },
+    ]);
+    expect(d.impressao.liquidacoes).toEqual([{ numero_doc: "FT K2026/2", data_emissao: "2026-11-20", total: 5000, valor: 5000 }]);
+    expect(d.impressao.linhas).toEqual([{ linha: 1, unidade: "UN", motivo_isencao: "M00", lote: "", validade: "" }]);
+    expect(JSON.stringify(d.impressao)).not.toContain("Ana Silva");
+    expect(JSON.stringify(d.impressao)).not.toContain("nota livre");
+    // um posto antigo não a manda: fica vazia
+    const [antigo] = await prepararLote([{ tipo: "documento", documento: { id: 2 } }], c);
+    expect(antigo.impressao).toEqual({});
+    expect(limparImpressao([1, 2])).toEqual({});
+    expect(limparImpressao({ pagamentos: Array.from({ length: 50 }, () => ({ valor: 1 })) }).pagamentos).toHaveLength(MAX_PAGAMENTOS);
+  });
+
+  it("a pesquisa: um NIF procura-se pelo índice; o número do documento, por parte", () => {
+    expect(pesquisaDeDocumentos("5000 123 456")).toEqual({ nif: "5000123456" });
+    expect(pesquisaDeDocumentos("004512345la041")).toEqual({ nif: "004512345LA041" });
+    expect(pesquisaDeDocumentos(" FR  K2026/15 ")).toEqual({ numero: "FR K2026/15" });
+    expect(pesquisaDeDocumentos("")).toBeNull();
+    for (const mau of ["a%b", "x,numero_doc.eq.1", "(a)", "_"]) expect(pesquisaDeDocumentos(mau), mau).toBeNull();
+  });
+
+  it("o cliente decifra-se para o painel; o Consumidor final não tem nada a decifrar", async () => {
+    const c = (await lerCifraDados(segredo))!;
+    const nome = await cifrarCampo(c, "Ana Silva");
+    const nif = await cifrarCampo(c, "5000123456");
+    expect(await clienteDoDocumento(c, { consumidor_final: false, entidade_nome_cifrado: nome, entidade_nif_cifrado: nif })).toEqual({ nome: "Ana Silva", nif: "5000123456" });
+    expect(await clienteDoDocumento(c, { consumidor_final: true })).toEqual({ nome: "Consumidor final", nif: "999999999" });
+    const outra = (await lerCifraDados(paraB64(seq(32, 8))))!;
+    expect(await clienteDoDocumento(outra, { consumidor_final: false, entidade_nome_cifrado: nome })).toEqual({ nome: "(cifrado)", nif: "" });
+    expect(await clienteDoDocumento(null, { consumidor_final: false, entidade_nome_cifrado: nome })).toEqual({ nome: "(cifrado)", nif: "" });
+  });
+});
+
+describe("as fichas do balcão no painel", () => {
+  it("os contactos decifram-se só com a chave; sem ela, ou estragados, não aparecem", async () => {
+    const c = (await lerCifraDados(paraB64(seq(32, 7))))!;
+    const cifrado = await cifrarCampo(c, JSON.stringify({ nif: "5000123456", telefone: "923000000", outro: "fora" }));
+    expect(await pessoaisDaEntidade(c, cifrado)).toEqual({ nif: "5000123456", telefone: "923000000" });
+    expect(await pessoaisDaEntidade(null, cifrado)).toBeNull();
+    expect(await pessoaisDaEntidade((await lerCifraDados(paraB64(seq(32, 8))))!, cifrado)).toBeNull();
+    expect(await pessoaisDaEntidade(c, "")).toBeNull();
+    expect(await pessoaisDaEntidade(c, await cifrarCampo(c, "[1,2]"))).toBeNull();
+  });
+});
+
+describe("abrir o KanGest pelo servidor da loja", () => {
+  it("só um endereço da rede da loja: um IPv4 privado e a porta", () => {
+    expect(enderecoWebDaLoja("http://192.168.1.10:7799")).toBe("http://192.168.1.10:7799");
+    expect(enderecoWebDaLoja("http://10.0.0.7:8000/")).toBe("http://10.0.0.7:8000");
+    expect(enderecoWebDaLoja("https://172.20.3.4:7799")).toBe("https://172.20.3.4:7799");
+    for (const mau of ["http://41.63.0.5:7799", "http://172.32.0.1:7799", "http://192.168.1.10", "http://192.168.1.300:7799",
+      "http://192.168.1.10:0", "javascript:alert(1)", "http://mau.example:7799", "http://192.168.1.10:7799/@mau.example", null, 7799]) {
+      expect(enderecoWebDaLoja(mau), String(mau)).toBeNull();
+    }
+  });
+
+  it("o estado do computador leva-o, limpo", () => {
+    expect(limparEstadoComputador({ versao: "1.4.11 Livraria", endereco_web: "http://192.168.1.10:7799" })).toEqual({ versao: "1.4.11 Livraria", endereco_web: "http://192.168.1.10:7799" });
+    expect(limparEstadoComputador({ endereco_web: "http://8.8.8.8:7799" })).toEqual({});
   });
 });

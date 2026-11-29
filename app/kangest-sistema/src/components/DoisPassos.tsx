@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { call } from "@/lib/api";
 import { qrcode, qrSvgPath } from "@/lib/qrcode";
-import { Badge, Button, Field, Input, Modal } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, Carregando } from "@/components/ui";
 
 interface Estado {
   activo: boolean;
@@ -68,7 +68,7 @@ export default function DoisPassos({ onClose }: { onClose: () => void }) {
     <Modal open title="Verificação em dois passos" onClose={onClose} width="max-w-lg">
       <div className="space-y-4 text-[13px] text-ink-2">
         {!e ? (
-          <p>A carregar…</p>
+          <Carregando />
         ) : codigos ? (
           <>
             <p className="flex items-center gap-2 font-medium text-ink">

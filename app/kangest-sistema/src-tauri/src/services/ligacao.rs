@@ -12,7 +12,7 @@ use crate::error::{AppError, AppResult};
 use crate::internet::{self, Config};
 use crate::state::AppState;
 
-/// O site da livraria (para saber se há Internet e se o site responde).
+/// O site da livraria (para saber se o site responde; a Internet confere-se pelo servidor central).
 const SITE: &str = "https://livrariaadventista.ao/";
 const SITE_HOST: &str = "livrariaadventista.ao";
 
@@ -110,7 +110,12 @@ fn testar_tcp(servico: &str, host: &str, porta: u16) -> Value {
 /// Testa, em paralelo, a Internet e cada serviço que o KanGest usa a partir desta máquina.
 pub async fn diagnostico(st: &AppState) -> AppResult<Value> {
     st.sessao()?;
-    let mut urls: Vec<(String, String, bool)> = vec![("Internet (site da livraria)".into(), SITE.into(), false)];
+    // a Internet confere-se pelo servidor central (o Supabase da livraria), de que o KanGest depende; o site é um serviço
+    // como os outros (opção C da análise de 28/11: uma falha do site não parece falta de Internet)
+    let mut urls: Vec<(String, String, bool)> = vec![
+        ("Internet (servidor central da livraria)".into(), format!("{}/", crate::sinc::SITE_PADRAO.trim_end_matches('/')), false),
+        ("Site da livraria".into(), SITE.into(), false),
+    ];
     // a ligação ao site (o centro, pela Edge Function), se este KanGest estiver emparelhado
     let centro: Option<String> = sqlx::query_scalar("SELECT url FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(&st.pool).await?;
     if let Some(u) = centro {
@@ -127,6 +132,10 @@ pub async fn diagnostico(st: &AppState) -> AppResult<Value> {
     if pasta_actualizacoes.is_none() {
         let manifesto = if fonte.ends_with(".json") { fonte.clone() } else { format!("{fonte}/{}", super::atualizacao::MANIFESTO) };
         urls.push(("Actualizações (manifesto)".into(), manifesto, true));
+        // a origem oficial tem a de recurso, sem o domínio .ao (services/atualizacao.rs)
+        if fonte == super::atualizacao::ORIGEM_OFICIAL {
+            urls.push(("Actualizações (origem de recurso)".into(), format!("{}/{}", super::atualizacao::ORIGEM_DE_RECURSO, super::atualizacao::MANIFESTO), true));
+        }
     }
     let fe = super::fe::cfg(&st.pool).await?;
     if fe.ativo {

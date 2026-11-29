@@ -183,6 +183,10 @@ const Header = ({ onCartOpen, pinned = false }) => {
     setActiveSuggestion(-1);
     if (suggestion.tipo === 'livro' && suggestion.id) {
       navigate(`/product/${suggestion.id}`);
+    } else if (suggestion.tipo === 'pagina' && suggestion.rota) {
+      navigate(suggestion.rota);
+    } else if (suggestion.tipo === 'genero') {
+      navigate(`/shop?category=${encodeURIComponent(suggestion.texto)}`);
     } else {
       navigate(`/shop?search=${encodeURIComponent(suggestion.texto)}`);
     }
@@ -446,7 +450,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     setActiveSuggestion(-1);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-full bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
+                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
                 aria-label="Pesquisar livros, autores e coleções"
                 role="combobox"
                 aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
@@ -455,7 +459,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 aria-autocomplete="list"
                 tabIndex={searchOpen ? 0 : -1}
               />
-              <Button type="submit" className="rounded-full bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
+              <Button type="submit" className="rounded-md bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
                 Pesquisar
               </Button>
             </div>
@@ -505,7 +509,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   >
                     <span className="min-w-0 flex-1 truncate font-medium">{suggestion.texto}</span>
                     <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {suggestion.tipo === 'livro' ? 'livro' : suggestion.tipo === 'autor' ? 'autor' : 'editora'}
+                      {({ livro: 'livro', autor: 'autor', editora: 'editora', genero: 'género', pagina: 'página' })[suggestion.tipo] || suggestion.tipo}
                     </span>
                   </button>
                 </li>

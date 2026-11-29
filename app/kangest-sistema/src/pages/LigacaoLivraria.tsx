@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, CloudOff, KeyRound, Link2, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Unplug } from "lucide-react";
 import { call } from "@/lib/api";
 import { dataHora } from "@/lib/format";
-import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, Carregando, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 
 interface ErroFila {
   id: number;
@@ -31,6 +31,10 @@ interface EstadoSinc {
   erros: ErroFila[];
   /** O stock e os artigos que mudaram e ainda não seguiram para o site (sinc/catalogo.rs). */
   catalogo?: { pendentes: number; com_erro: number };
+  /** As fichas (clientes, fornecedores, artigos, utilizadores) por enviar (sinc/registos.rs). */
+  registos?: { pendentes: number; com_erro: number };
+  /** Quando as configurações chegaram ao site da última vez (sinc/configuracoes.rs). */
+  configuracoes?: { guardadas_em: string | null; erro: string };
   intervalo: number;
   aviso?: string;
 }
@@ -144,6 +148,237 @@ function EncomendasOnline() {
   );
 }
 
+type Loja = { id: string; name: string; province?: string | null };
+
+/**
+ * A ligação automática (pedido do dono a 27/11): quem tem «Gerir configurações» no site liga este KanGest com a sua conta,
+ * sem ir ao painel nem copiar códigos. O site cria o posto e emparelha-o no mesmo pedido (src-tauri/src/sinc/mod.rs,
+ * `ligar_com_a_conta`); a sessão só serve para isso e não se guarda.
+ */
+interface EstadoModelo {
+  ligada: boolean;
+  pedido?: boolean;
+  em?: string | null;
+  origem?: string;
+  resultado?: Record<string, number> & { erro?: string };
+}
+
+const NOMES_DO_MODELO: Record<string, string> = {
+  modos_pagamento: "modos de pagamento", moedas: "moedas", prazos_pagamento: "prazos", motivos_isencao: "isenções", tipos_custo: "tipos de custo",
+  retencoes: "retenções", unidades: "unidades", centros_custo: "centros de custo", taxas_iva: "taxas de IVA", familias: "famílias",
+  subfamilias: "subfamílias", config: "opções",
+};
+
+/**
+ * As configurações de outra loja (sinc/modelo.rs): um KanGest novo traz sozinho, uma vez, as do posto que o site
+ * escolheu como modelo; depois, com «Trazer as configurações». Só entra o que falta: nada se muda nem se apaga, e o que
+ * é de cada loja (a facturação electrónica, o email, a rede, a impressão) não vem.
+ */
+function ConfiguracoesDeOutraLoja() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["sinc-modelo"], queryFn: () => call<EstadoModelo>("sinc.modelo") });
+  const [aTrazer, setATrazer] = useState(false);
+  const m = q.data;
+  if (!m?.ligada) return null;
+  async function trazer() {
+    setATrazer(true);
+    try {
+      const r = await call<EstadoModelo>("sinc.modelo.pedir");
+      qc.setQueryData(["sinc-modelo"], r);
+      if (r.resultado?.erro) toast.error(r.resultado.erro);
+      else if (r.pedido) toast.info("Fica pedido: as configurações chegam na próxima volta com Internet.");
+      else toast.success(`Configurações trazidas de «${r.origem}».`);
+      qc.invalidateQueries({ queryKey: ["tabelas"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setATrazer(false);
+    }
+  }
+  const entradas = Object.entries(m.resultado ?? {}).filter(([k, v]) => k !== "erro" && typeof v === "number" && v > 0);
+  return (
+    <Card>
+      <div className="space-y-2 px-5 py-4">
+        <h2 className="text-[15px] font-semibold text-ink">Configurações das outras lojas</h2>
+        <p className="text-[13px] text-ink-3">
+          Traz do site as configurações de outra loja (o modelo escolhido no painel): os modos de pagamento, as moedas, as taxas, as
+          famílias, as unidades e as opções. Só entra o que falta aqui: nada se muda nem se apaga. O que é de cada loja (a facturação
+          electrónica, o email, a rede, a impressão) não vem.
+        </p>
+        {m.em && (
+          <p className="text-[13px]">
+            {m.resultado?.erro ? (
+              <span className="text-danger">A {dataHora(m.em)}: {m.resultado.erro}</span>
+            ) : (
+              <>
+                Trazidas de <b>{m.origem}</b> a {dataHora(m.em)}:{" "}
+                {entradas.length ? entradas.map(([k, v]) => `${v} ${NOMES_DO_MODELO[k] ?? k}`).join(", ") : "já estava tudo"}.
+              </>
+            )}
+          </p>
+        )}
+        <Button size="sm" variant="secondary" loading={aTrazer} onClick={trazer} disabled={m.pedido}>
+          {m.pedido ? "Pedido: chega na próxima volta" : "Trazer as configurações"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+interface EstadoSeries {
+  site: string;
+  diferentes: number;
+  postos: { id: number; descricao: string; serie_prefixo: string; igual: boolean }[];
+}
+
+/**
+ * O prefixo das séries que o site deu a este KanGest (sinc/series.rs): único em toda a rede, para duas lojas nunca
+ * emitirem os mesmos números. Os postos sem prefixo usam-no sozinhos; um posto com outro prefixo (o «N» do KIGEST, um
+ * escolhido à mão) fica até alguém carregar em «Usar o prefixo do site».
+ */
+function SeriesDaRede() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["sinc-series"], queryFn: () => call<EstadoSeries>("sinc.series"), refetchInterval: 60000 });
+  const [aMudar, setAMudar] = useState(false);
+  const s = q.data;
+  if (!s?.site) return null;
+  async function usar() {
+    setAMudar(true);
+    try {
+      const r = await call<{ mudados: number; prefixo: string }>("sinc.series.usar_do_site");
+      toast.success(`As séries automáticas novas saem com ${r.prefixo} (${r.mudados} posto(s) mudado(s)).`);
+      qc.invalidateQueries({ queryKey: ["sinc-series"] });
+      qc.invalidateQueries({ queryKey: ["tabelas"] });
+      qc.invalidateQueries({ queryKey: ["postos"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAMudar(false);
+    }
+  }
+  const ano = new Date().getFullYear();
+  return (
+    <Card>
+      <div className="space-y-2 px-5 py-4">
+        <h2 className="text-[15px] font-semibold text-ink">Séries dos documentos na rede das lojas</h2>
+        <p className="text-[13px] text-ink-3">
+          O site deu a este KanGest o prefixo <b className="text-ink">{s.site}</b>: as séries automáticas saem como FR {s.site}
+          {ano}/1. Assim, duas lojas com o mesmo NIF nunca emitem os mesmos números.
+        </p>
+        <div className="flex flex-wrap gap-2 text-[13px]">
+          {s.postos.map((p) => (
+            <Badge key={p.id} tone={p.igual ? "ok" : "accent"}>
+              {p.descricao}: {p.serie_prefixo || "sem prefixo"}
+            </Badge>
+          ))}
+        </div>
+        {s.diferentes > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-accent-50 px-3 py-2 text-[13px] text-accent-ink">
+            <AlertTriangle className="size-4 shrink-0" />
+            <span className="flex-1">
+              {s.diferentes === 1 ? "Um posto usa" : `${s.diferentes} postos usam`} outro prefixo, que outra loja pode usar também. Os documentos já
+              emitidos ficam como estão; os novos passam a sair com {s.site}.
+            </span>
+            <Button size="sm" loading={aMudar} onClick={usar}>
+              Usar o prefixo do site
+            </Button>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function LigacaoAutomatica({ onLigado }: { onLigado: (r: EstadoSinc) => void }) {
+  const inicio = useQuery({ queryKey: ["sinc", "inicio"], queryFn: () => call<{ url: string; lojas: Loja[] }>("sinc.ligar_inicio"), retry: false });
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [pedirCodigo, setPedirCodigo] = useState(false);
+  const [loja, setLoja] = useState("");
+  const [aLigar, setALigar] = useState(false);
+  const lojas = inicio.data?.lojas ?? [];
+
+  async function ligar(ev: FormEvent) {
+    ev.preventDefault();
+    setALigar(true);
+    try {
+      const r = await call<EstadoSinc | { dois_passos: true }>("sinc.ligar_com_a_conta", {
+        email,
+        senha,
+        store_id: loja,
+        ...(pedirCodigo ? { codigo } : {}),
+      });
+      if ("dois_passos" in r) {
+        setPedirCodigo(true);
+        return;
+      }
+      setSenha("");
+      setCodigo("");
+      onLigado(r);
+      toast.success(`Ligado à livraria como «${r.ligacao?.posto_nome || "posto"}». As facturas começam a seguir.`);
+      if (r.aviso) toast.warning(r.aviso);
+    } catch (x) {
+      toast.error((x as Error).message);
+      setCodigo("");
+    } finally {
+      setALigar(false);
+    }
+  }
+
+  if (inicio.isError) return null;
+  return (
+    <form onSubmit={ligar} className="space-y-4 p-5">
+      <div className="flex items-start gap-3">
+        <Link2 className="mt-0.5 size-5 shrink-0 text-brand" />
+        <div>
+          <p className="font-medium text-ink">Ligar com a conta do site (automático)</p>
+          <p className="text-ink-2">
+            Entre com a conta do site de quem tem «Gerir configurações». O posto desta loja é criado e ligado sozinho, sem
+            ir ao painel nem copiar códigos.
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Email da conta do site">
+          <Input id="sinc-email" type="email" autoComplete="username" value={email} onChange={(x) => setEmail(x.target.value)} />
+        </Field>
+        <Field label="Senha">
+          <Input id="sinc-senha" type="password" autoComplete="current-password" value={senha} onChange={(x) => setSenha(x.target.value)} />
+        </Field>
+      </div>
+      <Field label="A loja deste computador">
+        <Select id="sinc-loja" value={loja} onChange={(x) => setLoja(x.target.value)}>
+          <option value="">{inicio.isLoading ? "A carregar as lojas…" : "Sem loja (só facturas e stock)"}</option>
+          {lojas.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+              {l.province ? ` — ${l.province}` : ""}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {pedirCodigo && (
+        <Field label="Código dos dois passos (a aplicação autenticadora)">
+          <Input
+            id="sinc-2fa"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            value={codigo}
+            onChange={(x) => setCodigo(x.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="font-mono tracking-[0.3em]"
+            placeholder="000000"
+          />
+        </Field>
+      )}
+      <Button type="submit" loading={aLigar} disabled={!email.includes("@") || !senha || (pedirCodigo && codigo.length !== 6)}>
+        <KeyRound className="size-4" /> Ligar automaticamente
+      </Button>
+    </form>
+  );
+}
+
 export default function LigacaoLivraria() {
   const qc = useQueryClient();
   const estado = useQuery({ queryKey: ["sinc"], queryFn: () => call<EstadoSinc>("sinc.estado"), refetchInterval: 15000 });
@@ -196,15 +431,16 @@ export default function LigacaoLivraria() {
       <PageHeader title="Ligação ao site" subtitle="As facturas desta loja seguem para a base central da livraria, assinadas e cifradas" />
       {!e ? (
         <Card className="max-w-3xl">
-          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : "A carregar…"}</div>
+          <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando />}</div>
         </Card>
       ) : !e.ligada || !e.ligacao ? (
         <Card className="max-w-3xl">
-          <form onSubmit={ligar} className="space-y-4 p-5">
+          <LigacaoAutomatica onLigado={pronto} />
+          <form onSubmit={ligar} className="space-y-4 border-t border-line p-5">
             <div className="flex items-start gap-3">
               <Link2 className="mt-0.5 size-5 shrink-0 text-brand" />
               <p className="text-ink-2">
-                No painel do site, em <b>Sistema → Ligação ao KanGest → Postos do KanGest Livraria</b>, crie o posto desta loja.
+                <b>Ou com um código do painel:</b> no painel do site, em <b>Sistema → Ligação ao KanGest → Postos do KanGest Livraria</b>, crie o posto desta loja.
                 O painel mostra o endereço e um código de 8 letras, que serve uma vez durante 10 minutos.
               </p>
             </div>
@@ -284,7 +520,20 @@ export default function LigacaoLivraria() {
                 </div>
               ))}
             </div>
+            {/* tudo na base central (27/11): as fichas e as configurações também seguem, e esperam sem Internet */}
+            <p className="border-t border-line px-5 py-3 text-[13px] text-ink-3">
+              Fichas por enviar (clientes, fornecedores, artigos, utilizadores): <span className="font-medium text-ink">{e.registos?.pendentes ?? 0}</span>
+              {(e.registos?.com_erro ?? 0) > 0 && <span className="text-danger"> ({e.registos?.com_erro} com erro)</span>}
+              {" · "}
+              {e.configuracoes?.guardadas_em
+                ? `Configurações guardadas no site a ${new Date(e.configuracoes.guardadas_em).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" })}`
+                : "Configurações: seguem na próxima volta"}
+              {e.configuracoes?.erro ? <span className="text-danger"> ({e.configuracoes.erro})</span> : null}
+            </p>
           </Card>
+
+          <SeriesDaRede />
+          <ConfiguracoesDeOutraLoja />
 
           {e.erros.length > 0 && (
             <Card>

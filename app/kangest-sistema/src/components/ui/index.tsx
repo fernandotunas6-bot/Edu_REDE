@@ -399,6 +399,20 @@ export function Td({ children, className, ...rest }: TdHTMLAttributes<HTMLTableC
   );
 }
 
+/**
+ * A espera pequena, no sítio onde os dados vão aparecer (SPEC-COMPONENTES §7c): a roda de 12 a 14 px e uma frase curta.
+ * Para listas e cartões inteiros, `LinhasCarregando` e `BlocoCarregando` (a forma do que vem); para um ecrã a abrir, a
+ * barra fina do topo (components/Carregamentos.tsx).
+ */
+export function Carregando({ texto = "A carregar…", tamanho = "md", className }: { texto?: ReactNode; tamanho?: "sm" | "md"; className?: string }) {
+  return (
+    <span role="status" className={cn("inline-flex items-center gap-2 align-middle text-ink-3", tamanho === "sm" ? "text-[12.5px]" : "text-[13px]", className)}>
+      <span aria-hidden className={cn("shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80", tamanho === "sm" ? "size-3" : "size-3.5")} />
+      <span>{texto}</span>
+    </span>
+  );
+}
+
 /** Um bloco a carregar (barras a pulsar), onde depois aparece uma lista ou o seu estado vazio. */
 export function BlocoCarregando({ linhas = 4 }: { linhas?: number }) {
   return (

@@ -1,11 +1,12 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, orderItemTitle, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Loader2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronUp, Phone, MapPin, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronUp, Phone, MapPin, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 import { sanitizeBookPayload } from '@/lib/bookSave';
 import { pbErrorMessage } from '@/lib/mediaSave';
 import BookFormModal from '@/components/admin/BookFormModal';
@@ -18,6 +19,7 @@ import { ordersWithBookQuery } from '@/lib/bookOrders';
 import { setOrderDeliveryStatus } from '@/api/PlatformApi';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
 import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
+import OrderTransfers from '@/components/admin/OrderTransfers';
 import CourierShare from '@/components/delivery/CourierShare';
 import DeliveredPaymentDialog from '@/components/admin/DeliveredPaymentDialog';
 import { deliveryNeedsPayment, moneySummary } from '@/lib/payments';
@@ -35,6 +37,7 @@ import { adminPermissions, buildAdminNav, findView, resolveSection, resolveView 
 import { useAdminLayout } from '@/hooks/useAdminLayout';
 import { useSignal } from '@/hooks/useSignal';
 import { useEditoraAttention } from '@/hooks/useEditoraAttention';
+import { useLojasAttention } from '@/hooks/useLojasAttention';
 import { mergeOrders, newestUpdated } from '@/lib/ordersSync';
 import { loadStaffRoleName } from '@/lib/staffRolesApi';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
@@ -74,6 +77,8 @@ const RelatoriosLojasTab = lazy(() => import('@/components/admin/RelatoriosLojas
 const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage'));
 const OrderKanGest = lazy(() => import('@/components/admin/OrderKanGest'));
 const KanGestTab = lazy(() => import('@/components/admin/KanGestTab'));
+const KanGestDocumentos = lazy(() => import('@/components/admin/KanGestDocumentos'));
+const KanGestFichas = lazy(() => import('@/components/admin/KanGestFichas'));
 const ImagensVideosTab = lazy(() => import('@/components/admin/ImagensVideosTab'));
 const OrderWatchPanel = lazy(() => import('@/components/admin/OrderWatchPanel'));
 const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
@@ -113,6 +118,9 @@ const ORDER_LIST_FIELDS = [
 function AdminSection({ active, value, children }) {
   return active === value ? <SeccaoExpansivel key={value}>{children}</SeccaoExpansivel> : null;
 }
+
+/** Quantos produtos a lista do painel desenha de cada vez («Mostrar mais» junta outros tantos). */
+const LINHAS_DE_CADA_VEZ = 100;
 
 const AdminPage = () => {
   const { user, ready, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
@@ -185,6 +193,10 @@ const AdminPage = () => {
   const canManageCatalog = perms.catalog;
   const canManageOrders = perms.orders;
   const canManageSettings = perms.settings;
+  // Os documentos e os fechos do KanGest: quem vê os relatórios de vendas, todas as lojas; o gerente de uma loja, a sua
+  // (a mesma regra das rotas GET /admin/kangest/documentos). As fichas do balcão: quem as gere, ou o gerente da loja.
+  const canSeeKanGestDocs = perms.salesReports || perms.storeDashboard;
+  const canSeeKanGestFichas = perms.settings || perms.users || perms.catalog || perms.storeDashboard;
   const canManageUsers = perms.users;
   const canManagePayments = perms.payments;
   // Confirmar dinheiro é separado de gerir os métodos (IBAN, links): migração pagamentos_registados.
@@ -390,6 +402,10 @@ const AdminPage = () => {
     }
   };
 
+  // A lista desenha os produtos aos poucos (análise de 28/11: os 357 de uma vez, com as capas, pesavam no INP de 576 ms
+  // do painel). A selecção, as contagens e as acções em massa continuam a contar com todos os filtrados.
+  const [linhasVisiveis, setLinhasVisiveis] = useState(LINHAS_DE_CADA_VEZ);
+  useEffect(() => setLinhasVisiveis(LINHAS_DE_CADA_VEZ), [bookSearch, bookFilter, typeFilter]);
   const filteredBooks = books.filter((b) => {
     if (typeFilter !== 'all' && (b.product_type || 'livro') !== typeFilter) return false;
     if (bookFilter === 'featured' && !b.featured) return false;
@@ -537,6 +553,9 @@ const AdminPage = () => {
   // A Editora e as finanças (lib/editoraAttention.js): etapas atrasadas ao lado da Produção e
   // salários de meses fechados por pagar ao lado dos Funcionários; os avisos vão para o Início.
   const editora = useEditoraAttention(perms, { enabled: access === 'allow' });
+  // e o que precisa de atenção nas lojas (os postos do KanGest, os fechos, as dívidas; cada pessoa só o que vê)
+  const avisosDasLojas = useLojasAttention(perms, { enabled: access === 'allow' });
+  const avisosExtra = useMemo(() => [...editora.items, ...avisosDasLojas], [editora.items, avisosDasLojas]);
   const nav = buildAdminNav(perms, {
     orders: { count: pendingCount, tone: 'info' },
     books: { count: lowStockBooks.length, tone: 'warning' },
@@ -578,7 +597,8 @@ const AdminPage = () => {
     setDuplicatingBook(null);
     setShowBookForm(true);
   };
-  const spinner = <div className="flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  // a espera de uma secção: a forma dela e a barra fina do topo, em vez da roda grande ao centro (SPEC-COMPONENTES §7c)
+  const spinner = <SeccaoCarregando />;
 
   // Acções da secção, à direita do título (o mesmo sítio em todas).
   const sectionActions = activeTab === 'books' && canManageCatalog ? (
@@ -646,7 +666,7 @@ const AdminPage = () => {
                 orders={orders}
                 books={books}
                 lowStockBooks={lowStockBooks}
-                extraAttention={editora.items}
+                extraAttention={avisosExtra}
                 loading={loading}
                 onNavigate={goToSection}
                 onOpenOrders={openOrders}
@@ -846,6 +866,20 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
+            {canSeeKanGestDocs && (
+              <AdminSection active={activeTab} value="documentos-kangest">
+                <Suspense fallback={spinner}>
+                  <KanGestDocumentos />
+                </Suspense>
+              </AdminSection>
+            )}
+            {canSeeKanGestFichas && (
+              <AdminSection active={activeTab} value="fichas-kangest">
+                <Suspense fallback={spinner}>
+                  <KanGestFichas />
+                </Suspense>
+              </AdminSection>
+            )}
             {canManageCatalog && (
               <AdminSection active={activeTab} value="collections">
                 <Suspense fallback={spinner}>
@@ -989,7 +1023,7 @@ const AdminPage = () => {
                             <td colSpan={10} className="p-10 text-center text-muted-foreground">Nenhum produto corresponde à pesquisa.</td>
                           </tr>
                         )}
-                        {filteredBooks.map((b) => (
+                        {filteredBooks.slice(0, linhasVisiveis).map((b) => (
                           <tr key={b.id} className={`hover:bg-muted/30 ${selectedBookIds.includes(b.id) ? 'bg-marca/5' : ''}`}>
                             <td className="pl-4">
                               <Checkbox
@@ -1001,7 +1035,7 @@ const AdminPage = () => {
                             <td className="p-4">
                               <div className="h-12 w-9 rounded overflow-hidden bg-muted border shrink-0">
                                 {b.cover ? (
-                                  <img src={b.cover} alt="" className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
+                                  <img src={b.cover} alt="" width={36} height={48} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
                                 ) : (
                                   <div className="h-full w-full flex items-center justify-center text-muted-foreground/40 text-[10px]">—</div>
                                 )}
@@ -1089,6 +1123,21 @@ const AdminPage = () => {
                             </td>
                           </tr>
                         ))}
+                        {filteredBooks.length > linhasVisiveis && (
+                          <tr>
+                            <td colSpan={10} className="p-4 text-center">
+                              <span className="mr-3 text-sm text-muted-foreground">
+                                A mostrar {linhasVisiveis} de {filteredBooks.length}.
+                              </span>
+                              <Button variant="outline" size="sm" onClick={() => setLinhasVisiveis((n) => n + LINHAS_DE_CADA_VEZ)}>
+                                Mostrar mais {Math.min(LINHAS_DE_CADA_VEZ, filteredBooks.length - linhasVisiveis)}
+                              </Button>
+                              <Button variant="ghost" size="sm" className="ml-1" onClick={() => setLinhasVisiveis(filteredBooks.length)}>
+                                Mostrar todos
+                              </Button>
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -1374,7 +1423,9 @@ const AdminPage = () => {
                               onChanged={loadAll}
                             />
                             {/* Os documentos do KanGest desta encomenda: NE, FR, anulação e nota de crédito (docs/KANGEST.md). */}
-                            <Suspense fallback={null}><OrderKanGest orderId={o.id} podeRepetir={isAdmin || hasPermission('manage_settings')} podeAbrir={isAdmin || hasPermission('kangest_caixa') || hasPermission('kangest_gestor')} /></Suspense>
+                            <Suspense fallback={null}><OrderKanGest orderId={o.id} loja={o.pickup_store || null} podeRepetir={isAdmin || hasPermission('manage_settings')} podeAbrir={isAdmin || hasPermission('kangest_caixa') || hasPermission('kangest_gestor')} /></Suspense>
+                            {/* Os livros que vêm de outra loja para esta encomenda (migração 20261128170000; docs/STOCK-POR-LOJA.md). */}
+                            <OrderTransfers orderId={o.id} />
                             {/* Entrega ao domicílio: o colportor mais próximo (migração entregas_por_colportor). */}
                             {['delivery', 'express'].includes(o.shipping_method) && (
                               <OrderColporteurDelivery order={o} onChanged={loadAll} />

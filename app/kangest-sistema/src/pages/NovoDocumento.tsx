@@ -17,6 +17,7 @@ import { ArtigoPicker, EntidadePicker } from "@/components/Pickers";
 import { bip, useLeitor } from "@/lib/leitor";
 import { useSession } from "@/store/session";
 import type { Serie } from "@/pages/Series";
+import { PaginaCarregando } from "@/components/Carregamentos";
 
 interface L {
   key: string;
@@ -448,7 +449,7 @@ export default function NovoDocumento() {
   }
 
   if (!tipo) {
-    return <div className="py-20 text-center text-ink-3">A carregar…</div>;
+    return <PaginaCarregando />;
   }
 
   return (

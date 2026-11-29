@@ -144,3 +144,126 @@ Em **Catálogo → Disponibilidade nas lojas** cada loja marca os produtos que t
    coordenadas do Lubango e de Catumbela, apagadas a 2026-11-05 por estarem erradas.
 3. **Portal dos colportores num subdomínio** (fase 5), com pedidos de livros à sua loja.
 4. Abrir a loja do Bié quando estiver pronta (ver acima).
+
+## Criar lojas novas sem colisões, no site e no KanGest (28/11)
+
+Pedido do dono: «ter módulos bem organizados e funcionais para criar outras lojas sem riscos de colisão, tanto no KanGest
+como na livraria», e «permitir que cada loja seja administrada como já está». Migração
+`20261128130000_lojas_novas_sem_colisoes.sql`.
+
+**Automático por omissão, com o manual ao lado:** a base de dados decide. O painel e o KanGest avisam antes, para
+ninguém chegar ao erro.
+
+### As peças
+
+| Peça | Onde | O que garante |
+|---|---|---|
+| A loja | `physical_stores` (painel: *Vendas → Lojas*) | o nome e o código são únicos; uma loja com dados não se apaga |
+| O código da loja | `physical_stores.codigo` (HUA, HUI, BIE…) | único; é a base das séries do KanGest da loja |
+| O posto do KanGest | `kangest_postos` (painel: *Sistema → Ligação ao KanGest*) | cada computador da loja que factura, com a sua chave |
+| O prefixo das séries | `kangest_postos.serie_prefixo` (HUA, HUA2…) | único em toda a rede e nunca reutilizado |
+| As séries no KanGest | `postos.serie_prefixo` do KanGest (`sinc/series.rs`) | o KanGest usa o prefixo que o site lhe dá |
+| Quem vê cada loja | `private.painel_lojas_proprias`, `lojasDaPessoa` | o gerente vê a sua loja; quem vê os relatórios vê todas |
+
+### Os riscos que fecha
+
+**As séries dos documentos**, que eram o risco principal:
+- **o problema:** cada KanGest numera as séries automáticas como «prefixo do posto + ano» (`documentos.rs`,
+  `escolher_serie`). Por omissão, o prefixo vem vazio (FR 2026/1); depois de importar o KIGEST, é «N» (FR N2026/1). Duas
+  lojas com o mesmo NIF emitiam os mesmos números, e para a AGT eram documentos repetidos;
+- **a solução:** cada posto tem um prefixo único na rede, e o KanGest usa-o: FR HUA2026/1 no Huambo, FR HUI2026/1 no
+  Lubango.
+
+**Duas lojas com o mesmo nome:** uma loja nova com o nome de outra é recusada. Não contam as maiúsculas, os acentos, os
+espaços nem os sinais.
+
+**Apagar uma loja com dados:** deixava os documentos, os fechos, as encomendas e os funcionários sem loja. Agora a base
+recusa, e a loja desactiva-se em vez de se apagar. Conta como «dados»:
+- os postos do KanGest, os documentos, os fechos e os movimentos de dinheiro;
+- as encomendas;
+- os funcionários;
+- os movimentos de stock.
+
+### Criar uma loja nova, passo a passo
+
+1. **No painel, em *Vendas → Lojas → Nova loja*:**
+   - escreve-se o nome, a província e a morada;
+   - **o código sai sozinho:** as 3 primeiras letras da província (Huambo → HUA). Se já houver, HUA2, HUA3. O campo
+     «Código da loja» mostra o código que a loja vai ter;
+   - **à mão:** escreve-se outro (2 a 6 letras ou algarismos, a começar por uma letra), sempre único;
+   - um nome ou um código repetido é avisado antes de gravar, e a base recusa-o na mesma.
+2. **No cartão da loja, em *Lojas*, «Criar o posto do KanGest»** (ou em *Sistema → Ligação ao KanGest → Postos*, com o
+   nome e a loja). O cartão mostra também os postos da loja, o prefixo das séries de cada um e a última sincronização, e
+   o código para ligar o KanGest aparece logo:
+   - **o prefixo das séries sai sozinho:** o código da loja para o primeiro posto (HUA), e HUA2, HUA3 para os seguintes;
+   - **à mão:** muda-se no cartão do posto, sempre para um prefixo livre.
+3. **No KanGest da loja, liga-se ao site** (com a conta do site ou com o código do posto). Na primeira volta, o KanGest
+   recebe o prefixo, e os postos sem prefixo passam a usá-lo sozinhos. A mudança fica na auditoria (`SERIE_PREFIXO`).
+4. **Os funcionários da loja:** a ficha de funcionário diz a loja de cada pessoa. O gerente, com «Painel da sua loja»,
+   vê só a sua loja:
+   - no Painel de Gestão;
+   - no Balcão das lojas (os documentos, os fechos, as dívidas e o dinheiro);
+   - nas Fichas do balcão.
+
+### Uma loja que já factura (o Huambo)
+
+**Um KanGest que já tem um prefixo** (o «N» do KIGEST, ou um P2 escolhido à mão) **não muda sozinho.** Mudar a série de
+uma loja que já factura é uma decisão. No KanGest, em *Ligação à livraria*, o cartão «Séries dos documentos na rede das
+lojas» mostra o aviso e o botão **«Usar o prefixo do site»**:
+- os documentos já emitidos ficam na série em que saíram;
+- os novos saem com o prefixo do site;
+- a mudança fica na auditoria.
+
+**No painel, o aviso das séries repetidas** (`kangest_series_em_colisao`) mostra no topo dos postos as séries emitidas
+por mais de um posto. Sem o histórico do KIGEST, porque cada loja tinha o seu.
+
+### Um KanGest novo configurado como os das outras lojas
+
+O site guarda a fotografia das configurações de cada posto (§23 de `KANGEST-SINCRONIZACAO.md`). Um KanGest novo traz a
+de outro posto (`sinc/modelo.rs`, migrações 0082 do KanGest e 20261128140000).
+
+**O que traz:** só o que lhe falta. Nada se muda nem se apaga.
+- **Pelo código:** os modos de pagamento, as moedas, os prazos, as isenções, os tipos de custo e as retenções.
+- **Pelo nome:** as unidades, as famílias e as subfamílias, e os centros de custo.
+- **Pela taxa e pelo código:** as taxas de IVA.
+- **As opções:** as que ainda não existem.
+- **Nunca vem o que é de cada loja:** a facturação electrónica, o email, a rede, a licença, as cópias, a ligação ao
+  site, a impressão, o posto e a balança. Os segredos também não, porque a fotografia já não os tem.
+
+**De que posto vem:**
+- **Automático:** o posto que manda no catálogo.
+- **Manual:** no painel, no cartão do posto, «Configurações iniciais».
+
+**Quando:**
+- **Automático:** um KanGest ainda sem documentos feitos nele pede-as uma vez, na primeira volta.
+- **Manual:** «Trazer as configurações», em *Ligação à livraria* no KanGest.
+
+Fica na auditoria (`CONFIG_MODELO`), e o ecrã mostra de onde vieram e o que entrou.
+
+### O que se testa
+
+- **PGlite `lojas-novas`:**
+  - o código automático e à mão, e o nome repetido;
+  - os prefixos dos postos: o segundo posto, outra loja da mesma província, sem loja, e o revogado, que não se
+    reutiliza;
+  - a loja com dados, que não se apaga;
+  - o detector das séries repetidas.
+- **KanGest, `o_prefixo_das_series_vem_do_site_sem_colisoes`:**
+  - o posto sem prefixo muda sozinho, com a auditoria;
+  - o «N» espera pelo botão;
+  - o posto desta máquina usa logo o prefixo novo.
+- **Site:** `lojasCodigos.test.js` e o campo do prefixo em `KanGestPostos.test.jsx`.
+
+### No Início do painel
+
+O «Precisa de atenção» do Início junta o que precisa de atenção nas lojas (`GET /admin/inicio/lojas`,
+`lib/lojasAttention.js`). Cada pessoa vê só o que lhe cabe:
+- **quem gere as configurações:**
+  - as séries repetidas entre postos, como aviso crítico;
+  - os postos do KanGest sem sincronizar há mais de um dia;
+  - os postos com erro na última volta;
+- **quem vê os relatórios** (todas as lojas) **e o gerente** com «Painel da sua loja» (só a sua):
+  - os fechos de caixa com diferença nos últimos 7 dias, com o maior;
+  - as dívidas vencidas.
+
+Cada aviso abre a vista certa: a ligação ao KanGest, ou o Balcão das lojas nos fechos ou nas dívidas.

@@ -231,6 +231,16 @@ async fn fluxo_completo() {
     assert_eq!(cx["numerario_esperado"], 1000000 + 342000 - 114000);
     let fecho = rpc(&st, "caixa.fechar", json!({ "valor_contado": 1228000 })).await;
     assert_eq!(fecho["sessao"]["estado"], "FECHADA");
+    // o relatório completo do Z: por tipo (a nota de crédito abate), por hora e o resumo das vendas, no arquivo e no A4
+    let analise = &fecho["analise"];
+    assert!(
+        analise["por_tipo"].as_array().is_some_and(|l| l.iter().any(|x| x["codigo"] == "NC" && x["total"].as_i64().is_some_and(|v| v < 0))),
+        "{analise}"
+    );
+    assert!(analise["por_hora"].as_array().is_some_and(|l| !l.is_empty()), "{analise}");
+    assert!(analise["resumo"]["vendas"].as_i64().is_some_and(|n| n >= 1), "{analise}");
+    let a4 = rpc(&st, "caixa.fechoFicheiro", json!({ "id": fecho["sessao"]["id"] })).await;
+    assert!(a4["conteudo"].as_str().is_some_and(|h| h.contains("Por tipo de documento") && h.contains("Resumo das vendas")));
     assert!(rpc(&st, "caixa.estado", Value::Null).await.is_null());
 
     // ---- painel e todos os relatórios executam ----
@@ -7283,6 +7293,16 @@ async fn actualizacoes_procuram_se_sozinhas() {
     let e = rpc(&st, "atualizacao.estado", Value::Null).await;
     assert_eq!(e["disponivel"], "9.9.9");
     assert!(e["ultima_verificacao"].is_string());
+    // e descarrega-a sozinha, conferida: fica pronta a instalar com um clique (com a chave do produtor embutida, o pacote
+    // de ensaio não está assinado e fica para o botão de descarregar)
+    assert_eq!(e["descarregar"], true, "descarrega sozinho por omissão");
+    if crate::produtor::chave_actualizacoes().is_none() {
+        assert_eq!(e["descarregada"]["versao"], "9.9.9");
+        assert!(e["descarregada"]["ficheiro"].as_str().unwrap().ends_with("KanGest_9.9.9.bin"));
+    }
+    // o descarregar sozinho desliga-se à parte, e a procura continua
+    assert_eq!(rpc(&st, "atualizacao.automatica", json!({ "descarregar": false })).await["descarregar"], false);
+    assert_eq!(rpc(&st, "atualizacao.estado", Value::Null).await["automatica"], true);
 
     // desligada à mão, não procura mesmo com o intervalo passado
     rpc(&st, "atualizacao.automatica", json!({ "ligada": false })).await;
@@ -7712,7 +7732,7 @@ fn site_falso_para_entrar() -> u16 {
 }
 
 /// Entrar com a conta do site (parte J; src/sinc/entrada.rs, migração 0065): o site confirma a senha e o código dos
-/// dois passos e diz o perfil (Caixa ou Gestor, nunca Administrador); a sessão do site fica para a Loja online; sem
+/// dois passos e diz o perfil (o mesmo papel do site); a sessão do site fica para a Loja online; sem
 /// Internet vale a cópia local até 7 dias, com a mesma senha; a conta ADMIN local entra sempre.
 #[tokio::test]
 async fn entrar_com_a_conta_do_site() {
@@ -7762,7 +7782,7 @@ async fn entrar_com_a_conta_do_site() {
     sqlx::query("UPDATE utilizadores SET conta_site_validada_em = '2026-01-01T00:00:00' WHERE login = 'caixa@x.ao'").execute(&st.pool).await.unwrap();
     assert!(erro("caixa@x.ao", "certa").await.contains("já não vale"));
 
-    // a conta ADMIN local entra sempre; o perfil Administrador nunca veio do site
+    // a conta ADMIN local de recurso entra sempre
     assert_eq!(login("admin", "1234", None).await["perfil"], "ADMIN");
     let lista = rpc(&st, "utilizadores.listar", Value::Null).await;
     let do_site: Vec<(String, String)> = lista
@@ -7918,7 +7938,7 @@ async fn o_estado_do_computador_so_leva_numeros_e_marcas() {
         assert!(
             [
                 "versao", "sistema", "nucleos", "memoria", "espaco_livre", "base_bytes", "ultima_copia", "copia_externa_erro", "modo",
-                "fe_rejeitados", "por_enviar", "verificacao", "bandeja", "acordado",
+                "fe_rejeitados", "por_enviar", "verificacao", "bandeja", "acordado", "endereco_web",
             ]
             .contains(k),
             "campo fora da lista: {k}"
@@ -7928,6 +7948,8 @@ async fn o_estado_do_computador_so_leva_numeros_e_marcas() {
     assert!(e["nucleos"].as_u64().unwrap() >= 1);
     assert!(e["base_bytes"].as_u64().unwrap() > 0, "{e}");
     assert_eq!(e["fe_rejeitados"], 0);
+    // o endereço do modo web só num servidor com o modo web a correr: aqui (sozinho, sem servidor) não vai nenhum
+    assert!(e["endereco_web"].is_null(), "{e}");
     let texto = e.to_string();
     assert!(!texto.contains("Cliente Exemplo") && !texto.contains("5417000099") && !texto.contains(pasta.to_str().unwrap()), "{texto}");
     st.pool.close().await;
@@ -8842,6 +8864,148 @@ async fn as_familias_e_os_generos_do_site() {
     let _ = std::fs::remove_dir_all(&pasta);
 }
 
+/// As fichas para a base central (sinc/registos.rs, migração 0079): os gatilhos marcam a ficha que muda, a volta leva o
+/// estado de agora (nunca as senhas), o que o site aceitou sai da fila e o que recusou espera.
+#[tokio::test]
+async fn as_fichas_para_a_base_central() {
+    use crate::sinc::registos;
+    let (st, pasta) = base_com_admin("fichas-base-central").await;
+    let artigo = rpc(&st, "artigos.guardar", json!({ "descricao": "Livro REG-1", "referencia": "REG-1", "taxa_iva_id": 1, "preco1": 100 })).await["id"].as_i64().unwrap();
+    let entidade: i64 = sqlx::query_scalar("INSERT INTO entidades (tipo, nome, nif, telefone) VALUES ('C', 'Igreja Central', '5000123456', '923000000') RETURNING id")
+        .fetch_one(&st.pool)
+        .await
+        .unwrap();
+    // sem ligação ao site, nada vai para a fila
+    let fila = |pool: sqlx::SqlitePool| async move { sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM sinc_registos").fetch_one(&pool).await.unwrap() };
+    assert_eq!(fila(st.pool.clone()).await, 0);
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-25T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    // com a ligação, a ficha que muda entra pelo gatilho; ao ligar, entram todas
+    sqlx::query("UPDATE entidades SET telefone = '924000000' WHERE id = ?").bind(entidade).execute(&st.pool).await.unwrap();
+    // o `mudou` só tem de existir e subir: o gatilho de `alterado_em` (0025) muda a ficha outra vez dentro do mesmo UPDATE,
+    // e a marca conta as duas
+    let marcada: Option<i64> = sqlx::query_scalar("SELECT mudou FROM sinc_registos WHERE tipo = 'entidade' AND chave = ?").bind(entidade).fetch_optional(&st.pool).await.unwrap();
+    assert!(marcada.is_some_and(|m| m >= 1), "{marcada:?}");
+    registos::enfileirar_tudo(&st.pool).await.unwrap();
+    let agora = 1_800_000_000;
+    let (pendentes, itens) = registos::devidos(&st.pool, agora, registos::LOTE).await.unwrap();
+    let de = |tipo: &str, chave: i64| itens.iter().find(|i| i["registo"] == tipo && i["chave"] == chave).cloned().unwrap();
+    assert_eq!(de("entidade", entidade)["dados"]["telefone"], "924000000");
+    assert_eq!(de("artigo", artigo)["dados"]["referencia"], "REG-1");
+    let utilizador = itens.iter().find(|i| i["registo"] == "utilizador").unwrap();
+    for proibido in ["senha_hash", "pin_hash", "totp_segredo", "totp_recuperacao"] {
+        assert!(utilizador["dados"].get(proibido).is_none(), "{proibido} não pode seguir: {utilizador}");
+    }
+    assert!(!itens.iter().any(|i| i["registo"] == "entidade" && i["chave"] == 1), "o Consumidor Final não segue");
+
+    // o site aceitou tudo menos o artigo: este espera, o resto sai
+    registos::concluir(&st.pool, &pendentes, &json!({ "recebidos": pendentes.len() - 1, "erros": [{ "registo": "artigo", "chave": artigo, "erro": "recusado" }] }), agora)
+        .await
+        .unwrap();
+    let restam: Vec<(String, i64, String)> = sqlx::query_as("SELECT tipo, chave, erro FROM sinc_registos").fetch_all(&st.pool).await.unwrap();
+    assert_eq!(restam, vec![("artigo".to_string(), artigo, "recusado".to_string())]);
+    assert!(registos::devidos(&st.pool, agora, registos::LOTE).await.unwrap().0.is_empty(), "espera antes de ir outra vez");
+    // um site antigo (sem resposta às fichas): conta como erro e espera
+    let (p2, _) = registos::devidos(&st.pool, agora + 3600, registos::LOTE).await.unwrap();
+    registos::concluir(&st.pool, &p2, &Value::Null, agora + 3600).await.unwrap();
+    assert_eq!(fila(st.pool.clone()).await, 1);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// Tudo na base central (pedido do dono a 27/11; migração 0080): o histórico importado do KIGEST segue (marcado), e as
+/// configurações seguem numa fotografia sem segredos, só quando mudam.
+#[tokio::test]
+async fn o_historico_importado_e_as_configuracoes_para_a_base_central() {
+    use crate::sinc::configuracoes;
+    let (st, pasta) = base_com_admin("tudo-na-base-central").await;
+    let admin: i64 = sqlx::query_scalar("SELECT id FROM utilizadores ORDER BY id LIMIT 1").fetch_one(&st.pool).await.unwrap();
+    let importado = |numero: i64| {
+        let pool = st.pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "INSERT INTO documentos (tipo_codigo, serie, numero, numero_doc, data_emissao, data_hora, entidade_nome, entidade_nif, utilizador_id,
+                    estado, total_bruto, total_liquido, total_iva, total, valor_entregue, importado, origem)
+                 VALUES ('FR', 'K', ?1, 'FR K/' || ?1, '2025-03-10', '2025-03-10T10:00:00', 'Consumidor Final', '999999999', ?2,
+                    'N', 1000, 1000, 140, 1140, 1140, 1, 'I') RETURNING id",
+            )
+            .bind(numero)
+            .bind(admin)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        }
+    };
+    // antes de ligar: o histórico do KIGEST já está no computador
+    let antigo = importado(1).await;
+    sqlx::query("INSERT OR REPLACE INTO config (chave, valor) VALUES ('email.senha', 'segredo-que-nao-sai'), ('vendas.precos_com_iva', '1')")
+        .execute(&st.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-25T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    // ao ligar, o histórico importado entra na fila, e o que se importar depois também (pelo gatilho)
+    assert!(crate::sinc::enfileirar_tudo(&st.pool).await.unwrap() >= 1);
+    let novo = importado(2).await;
+    for id in [antigo, novo] {
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sinc_saida WHERE documento_id = ? AND operacao = 'emitido'").bind(id).fetch_one(&st.pool).await.unwrap();
+        assert_eq!(n, 1, "o documento importado {id} na fila uma vez");
+    }
+    // com o que o site precisa para o mostrar como o KanGest o imprime (o tipo, o que se pagou, o certificado do KIGEST)
+    sqlx::query("INSERT INTO documento_pagamentos (documento_id, modo_codigo, valor) VALUES (?, 'NU', 1140)").bind(antigo).execute(&st.pool).await.unwrap();
+    sqlx::query("INSERT OR REPLACE INTO config (chave, valor) VALUES ('agt.certificado_anterior', '123/AGT/2019')").execute(&st.pool).await.unwrap();
+    let item = crate::sinc::item_do_documento(&st.pool, antigo).await.unwrap().unwrap();
+    assert_eq!(item["documento"]["importado"], 1, "{item}");
+    assert_eq!(item["impressao"]["tipo_desc"], "Factura/Recibo", "{item}");
+    assert_eq!(item["impressao"]["classe"], "VENDA");
+    assert_eq!(item["impressao"]["pagamentos"][0]["descricao"], "Numerário");
+    assert_eq!(item["impressao"]["pagamentos"][0]["valor"], 1140);
+    assert_eq!(item["impressao"]["certificado"], "123/AGT/2019");
+    assert!(item["impressao"].get("entidade_nome").is_none(), "o cliente não vai na impressão: {}", item["impressao"]);
+
+    // as configurações: a primeira fotografia segue, sem os segredos e sem o que muda sozinho
+    sqlx::query("INSERT OR IGNORE INTO series (tipo_codigo, serie, ultimo_numero, ultimo_hash) VALUES ('FR', 'CFG', 7, 'h7')").execute(&st.pool).await.unwrap();
+    let agora = 1_800_000_000;
+    let (resumo, f) = configuracoes::para_enviar(&st.pool, agora).await.unwrap().expect("a primeira fotografia");
+    assert_eq!(f["config"]["vendas.precos_com_iva"], "1");
+    assert!(f["config"].get("email.senha").is_none(), "a senha do email não sai: {}", f["config"]);
+    assert!(!f.to_string().contains("segredo-que-nao-sai"));
+    assert!(f["tabelas"]["series"].as_array().unwrap().iter().all(|x| x.get("ultimo_numero").is_none() && x.get("ultimo_hash").is_none()));
+    assert!(f["tabelas"]["taxas_iva"].as_array().is_some_and(|l| !l.is_empty()));
+    // guardada no site: não volta a seguir até mudar
+    configuracoes::concluir(&st.pool, &resumo, &json!({ "guardadas": true }), agora).await.unwrap();
+    assert!(configuracoes::para_enviar(&st.pool, agora).await.unwrap().is_none());
+    // uma venda nova muda o último número da série, mas não a fotografia
+    sqlx::query("UPDATE series SET ultimo_numero = ultimo_numero + 1, ultimo_hash = 'h8', data_ultimo = '2026-11-27' WHERE serie = 'CFG'")
+        .execute(&st.pool)
+        .await
+        .unwrap();
+    assert!(configuracoes::para_enviar(&st.pool, agora).await.unwrap().is_none(), "o último número das séries não conta");
+    // mudou uma configuração: segue outra vez; o site recusou: espera
+    sqlx::query("UPDATE config SET valor = '0' WHERE chave = 'vendas.precos_com_iva'").execute(&st.pool).await.unwrap();
+    let (r2, _) = configuracoes::para_enviar(&st.pool, agora).await.unwrap().expect("a fotografia mudou");
+    assert_ne!(r2, resumo);
+    configuracoes::concluir(&st.pool, &r2, &Value::Null, agora).await.unwrap();
+    assert!(configuracoes::para_enviar(&st.pool, agora).await.unwrap().is_none(), "espera depois do erro");
+    assert!(configuracoes::para_enviar(&st.pool, agora + 3600).await.unwrap().is_some());
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
 /// O sentido contrário das capas (KANGEST ONE, integração total; sinc/capas.rs, migração 0074): a fotografia de um
 /// artigo segue para o produto do site sem capa, uma por volta, e não volta a seguir depois de o site responder, a não ser
 /// que a fotografia mude. Os erros esperam, e o envio desliga-se neste computador.
@@ -8912,6 +9076,112 @@ async fn as_fotos_dos_artigos_para_o_site() {
     sqlx::query("UPDATE artigo_fotos SET imagem = ? WHERE artigo_id = ?").bind(grande).bind(a1).execute(&st.pool).await.unwrap();
     assert_eq!(proxima(agora + 25 * 3600).await, None);
     let _ = (a2, a3);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// O prefixo das séries que o site dá (sinc/series.rs): os postos sem prefixo passam a usá-lo sozinhos, com a
+/// auditoria; um posto com outro prefixo (o «N» do KIGEST) só muda com «Usar o prefixo do site»; e a série automática
+/// nova sai com ele.
+#[tokio::test]
+async fn o_prefixo_das_series_vem_do_site_sem_colisoes() {
+    let (st, pasta) = base_com_admin("series-da-rede").await;
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-28T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    let segundo: i64 = sqlx::query_scalar("INSERT INTO postos (descricao, armazem_id, serie_prefixo) VALUES ('Caixa 2', 1, 'N') RETURNING id").fetch_one(&st.pool).await.unwrap();
+    sqlx::query("UPDATE postos SET serie_prefixo = '' WHERE id = 1").execute(&st.pool).await.unwrap();
+    // um prefixo estragado não faz nada
+    assert_eq!(crate::sinc::series::aplicar(&st, &json!({ "serie_prefixo": "hu a" })).await.unwrap(), 0);
+    // o do site: o posto sem prefixo passa a usá-lo; o do «N» fica, com o aviso
+    assert_eq!(crate::sinc::series::aplicar(&st, &json!({ "serie_prefixo": "HUA" })).await.unwrap(), 1);
+    let prefixo = |id: i64| {
+        let pool = st.pool.clone();
+        async move { sqlx::query_scalar::<_, String>("SELECT serie_prefixo FROM postos WHERE id = ?").bind(id).fetch_one(&pool).await.unwrap() }
+    };
+    assert_eq!(prefixo(1).await, "HUA");
+    assert_eq!(prefixo(segundo).await, "N");
+    let e = rpc(&st, "sinc.series", Value::Null).await;
+    assert_eq!(e["site"], "HUA", "{e}");
+    assert_eq!(e["diferentes"], 1, "{e}");
+    let auditoria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'SERIE_PREFIXO'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(auditoria, 1);
+    // o posto desta máquina já usa o prefixo novo nas séries automáticas (documentos.rs, `escolher_serie`)
+    assert_eq!(st.posto().serie_prefixo, "HUA");
+    // «Usar o prefixo do site»: todos os postos
+    let r = rpc(&st, "sinc.series.usar_do_site", Value::Null).await;
+    assert_eq!(r["mudados"], 1, "{r}");
+    assert_eq!(prefixo(segundo).await, "HUA");
+    assert_eq!(rpc(&st, "sinc.series", Value::Null).await["diferentes"], 0);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// Um KanGest novo traz as configurações de outra loja (sinc/modelo.rs): pede-as sozinho enquanto não tem documentos;
+/// só entra o que falta (nada se muda nem se apaga), sem as opções de cada loja; fica na auditoria; e não se pede outra
+/// vez sozinho.
+#[tokio::test]
+async fn um_kangest_novo_traz_as_configuracoes_de_outra_loja() {
+    use crate::sinc::modelo;
+    let (st, pasta) = base_com_admin("modelo-de-outra-loja").await;
+    assert!(!modelo::deve_pedir(&st).await.unwrap(), "sem ligação, não se pede");
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-28T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    assert!(modelo::deve_pedir(&st).await.unwrap(), "um KanGest sem documentos pede-as sozinho");
+    let nu: String = sqlx::query_scalar("SELECT descricao FROM modos_pagamento WHERE codigo = 'NU'").fetch_one(&st.pool).await.unwrap();
+    let dados = json!({
+        "config": { "vendas.modelo_teste": "1", "fe.ativo": "1", "email.servidor": "smtp.outra.ao", "logo.grande": "(ficheiro com 900000 bytes)" },
+        "tabelas": {
+            "modos_pagamento": [{ "codigo": "NU", "descricao": "Outro nome", "ativo": 1, "ordem": 0 }, { "codigo": "XP", "descricao": "Express", "ativo": 1, "ordem": 9 }],
+            "taxas_iva": [{ "id": 77, "codigo": "ESP", "descricao": "Especial", "percentagem": 5.0, "ativo": 1 }],
+            "familias": [{ "id": 50, "descricao": "Bíblias de Estudo" }],
+            "subfamilias": [{ "id": 51, "familia_id": 50, "descricao": "Capa dura" }],
+            "unidades": [{ "id": 3, "descricao": "Caixa de 12", "abreviatura": "CX12" }],
+        },
+    });
+    let r = modelo::concluir(&st, &json!({ "posto": "Huambo", "dados": dados })).await.unwrap();
+    assert_eq!(r["modos_pagamento"], 1, "{r}");
+    assert_eq!(r["taxas_iva"], 1, "{r}");
+    assert_eq!(r["familias"], 1, "{r}");
+    assert_eq!(r["subfamilias"], 1, "{r}");
+    assert_eq!(r["unidades"], 1, "{r}");
+    assert_eq!(r["config"], 1, "só a opção que não é de cada loja: {r}");
+    // o que já estava não mudou
+    let nu_depois: String = sqlx::query_scalar("SELECT descricao FROM modos_pagamento WHERE codigo = 'NU'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(nu_depois, nu);
+    let fe: Option<String> = sqlx::query_scalar("SELECT valor FROM config WHERE chave = 'email.servidor'").fetch_optional(&st.pool).await.unwrap();
+    assert!(fe.is_none(), "o email é de cada loja");
+    let sub: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM subfamilias s JOIN familias f ON f.id = s.familia_id WHERE f.descricao = 'Bíblias de Estudo' AND s.descricao = 'Capa dura'")
+        .fetch_one(&st.pool)
+        .await
+        .unwrap();
+    assert_eq!(sub, 1, "a subfamília ficou na família certa daqui");
+    let auditoria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'CONFIG_MODELO'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(auditoria, 1);
+    // outra vez: nada entra, e já não se pede sozinho
+    let r2 = modelo::aplicar(&st, &dados).await.unwrap();
+    assert!(r2.as_object().unwrap().values().all(|v| v == 0), "{r2}");
+    assert!(!modelo::deve_pedir(&st).await.unwrap());
+    let e = rpc(&st, "sinc.modelo", Value::Null).await;
+    assert_eq!(e["origem"], "Huambo", "{e}");
+    // sem modelo no site: guarda porquê
+    sqlx::query("UPDATE sinc_ligacao SET modelo_pedido = 1 WHERE id = 1").execute(&st.pool).await.unwrap();
+    let r3 = modelo::concluir(&st, &json!({ "erro": "Nenhum outro posto está escolhido como modelo." })).await.unwrap();
+    assert!(r3["erro"].as_str().unwrap().contains("modelo"));
+    assert!(!modelo::deve_pedir(&st).await.unwrap());
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
