@@ -13,6 +13,10 @@
  * KanGest dela, quando o tem a sincronizar; até 20 (acima disso, «mais de 20»). Uma quantidade
  * conhecida vale por cima da marca: uma loja com 3 não serve um levantamento de 5, e o servidor
  * recusa-o com a loja que tem tudo (docs/STOCK-POR-LOJA.md).
+ *
+ * Uma loja sem o KanGest escreve à mão quantos pode vender (migração 20261128180000,
+ * public.store_stock_contar): o número conta como o do KanGest durante o prazo das regras da loja,
+ * e o site desconta-lhe o que vende dessa loja depois da contagem.
  */
 import { supabase } from '@/lib/supabaseClient';
 import { productOnlyDigital } from '@/lib/digitalEditions';
@@ -149,6 +153,48 @@ export async function quantidadesDosProdutos(bookIds) {
   }
 }
 
+/** Os produtos com tamanhos ou edições não levam quantidade à mão (o servidor recusa-a). */
+export const temVariantes = (p) => Array.isArray(p?.versions) && p.versions.length > 0;
+
+/**
+ * Lê a quantidade escrita à mão: '' apaga a contagem (null); um inteiro de 0 a 100 000 grava-a;
+ * qualquer outra coisa é undefined (não se grava).
+ */
+export function lerQuantidade(texto) {
+  const t = String(texto ?? '').trim().replace(/\s+/g, '');
+  if (!t) return null;
+  if (!/^\d{1,6}$/.test(t)) return undefined;
+  const n = Number(t);
+  return n <= 100000 ? n : undefined;
+}
+
+const DIA = 24 * 60 * 60 * 1000;
+
+/** «hoje», «ontem», «há 3 dias». */
+export function haQuantosDias(quando, agora = Date.now()) {
+  const t = new Date(quando).getTime();
+  if (!Number.isFinite(t)) return '';
+  const dias = Math.floor((agora - t) / DIA);
+  if (dias <= 0) return 'hoje';
+  if (dias === 1) return 'ontem';
+  return `há ${dias} dias`;
+}
+
+/**
+ * O que o painel diz do stock de um produto numa loja (uma linha de public.store_stock_da_loja):
+ * de onde vem o número, quando se contou e quantos ficam à venda no site.
+ */
+export function textoDaContagem(linha, agora = Date.now()) {
+  if (!linha) return '';
+  if (linha.origem === 'kangest') return `Do KanGest: ${linha.aVenda} à venda no site`;
+  if (linha.contado === null || linha.contado === undefined) return '';
+  const quando = haQuantosDias(linha.contadoEm, agora);
+  const contados = `Contado${linha.contado === 1 ? '' : 's'} ${linha.contado} ${quando}`;
+  if (!linha.valida) return `${contados}: já não conta (passou o prazo). Conte de novo.`;
+  if (linha.aVenda === linha.contado) return contados;
+  return `${contados} · ${linha.aVenda} à venda no site`;
+}
+
 /** «3», «mais de 20» ou '' (sem quantidade conhecida), para mostrar ao lado do nome da loja. */
 export function textoDaQuantidade(d) {
   if (!d || d.quantidade === null || d.quantidade === undefined) return '';
@@ -198,6 +244,29 @@ export async function marcasDaLoja(storeId) {
 /** Marca vários produtos numa loja: true = temos, false = não temos, null = por marcar. Devolve quantos mudaram. */
 export async function marcar(storeId, bookIds, available) {
   const { data, error } = await supabase.rpc('store_stock_set', { p_store_id: storeId, p_book_ids: bookIds, p_available: available });
+  if (error) throw new Error(mensagem(error));
+  return Number(data) || 0;
+}
+
+/**
+ * O stock de cada produto de uma loja, como o painel o mostra: Map produto → { aVenda, origem,
+ * contado, contadoEm, valida }. Sem a migração aplicada, devolve um Map vazio e o ecrã fica só
+ * com «temos» e «não temos».
+ */
+export async function quantidadesDaLoja(storeId) {
+  const { data, error } = await supabase.rpc('store_stock_da_loja', { p_store_id: storeId });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return new Map();
+    throw new Error(mensagem(error));
+  }
+  return new Map((data || []).map((r) => [r.produto, {
+    aVenda: r.a_venda, origem: r.origem, contado: r.contado, contadoEm: r.contado_em, valida: !!r.contagem_valida,
+  }]));
+}
+
+/** Grava contagens numa loja: { produto: quantidade } (null apaga a contagem). Devolve quantos mudaram. */
+export async function contar(storeId, contagens) {
+  const { data, error } = await supabase.rpc('store_stock_contar', { p_store_id: storeId, p_contagens: contagens });
   if (error) throw new Error(mensagem(error));
   return Number(data) || 0;
 }
