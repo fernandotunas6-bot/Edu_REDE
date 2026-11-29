@@ -86,6 +86,26 @@ check('os erros agrupam-se pela mensagem', erros.length === 1 && Number(erros[0]
 check('com as páginas onde aconteceram', erros[0] && erros[0].pages.includes('/shop') && erros[0].pages.includes('/product/:id'), erros[0]?.pages);
 check('e a versão da última vez', erros[0] && erros[0].sample?.source === '/assets/index.js', erros[0]?.sample);
 
+// A causa de cada métrica (migração saude_com_a_causa): as medições agrupadas pelo elemento, com a mediana das partes.
+const causa = (name, value, page, device, detail) => ({ ...vital(name, value, page, device), detail });
+await svc(`select public.site_health_record($1::jsonb)`, [JSON.stringify([
+  causa('LCP', 7000, '/admin', 'desktop', { target: 'main>div.grid>img.capa', partes: { ttfb: 800, atraso: 100, descarga: 900, desenho: 5200 } }),
+  causa('LCP', 6000, '/admin', 'desktop', { target: 'main>div.grid>img.capa', partes: { ttfb: 600, atraso: 300, descarga: 700, desenho: 4400 } }),
+  causa('LCP', 2000, '/admin', 'desktop', { target: 'h1.titulo', partes: { ttfb: 500, desenho: 1500 } }),
+  causa('INP', 700, '/admin', 'desktop', { target: 'button.guardar', tipo: 'pointer', momento: 'complete', partes: { espera: 20, processamento: 600, apresentacao: 80 } }),
+])]);
+const causasLcp = await as('authenticated', gestor, `select * from public.site_health_causas(7, '/admin', 'desktop', 'LCP')`);
+const capa = causasLcp.find((r) => r.alvo === 'main>div.grid>img.capa');
+check('as medições juntam-se pelo elemento, o mais frequente primeiro', causasLcp[0]?.alvo === 'main>div.grid>img.capa' && Number(capa?.amostras) === 2, causasLcp);
+check('com a mediana de cada parte do tempo', capa && capa.partes.desenho === 4800 && capa.partes.ttfb === 700 && capa.partes.descarga === 800, capa?.partes);
+check('as medições antigas, sem causa, ficam em «sem elemento» (a de /admin/x é de outra página)', causasLcp.some((r) => r.alvo === '' && Number(r.amostras) === 1), causasLcp);
+const [inp] = await as('authenticated', gestor, `select * from public.site_health_causas(7, '/admin', 'desktop', 'INP')`);
+check('no INP, o que se tocou, como, e quando', inp?.alvo === 'button.guardar' && inp.tipo === 'pointer' && inp.momento === 'complete' && inp.partes.processamento === 600, inp);
+const lojaCausas = await as('authenticated', gestor, `select * from public.site_health_causas(7, '*', 'desktop', 'LCP')`);
+check('«toda a loja» não conta o painel', lojaCausas.length === 1 && Number(lojaCausas[0].amostras) === 1, lojaCausas);
+await raises('quem só gere encomendas não vê as causas', () => as('authenticated', vendas, `select * from public.site_health_causas(7, '/admin', 'desktop', 'LCP')`), /Sem permissão/);
+await raises('o anónimo não vê as causas', () => as('anon', null, `select * from public.site_health_causas()`), /permission denied/);
+
 await raises('quem só gere encomendas não lê', () => as('authenticated', vendas, `select * from public.site_health_vitals(7)`), /Sem permissão/);
 await raises('um cliente não lê os erros', () => as('authenticated', cliente, `select * from public.site_health_errors(7)`), /Sem permissão/);
 await raises('o anónimo não lê', () => as('anon', null, `select * from public.site_health_vitals(7)`), /permission denied/);
