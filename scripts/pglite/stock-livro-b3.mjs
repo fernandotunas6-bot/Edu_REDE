@@ -78,6 +78,8 @@ check('a conferência: a referência bate (7 = 7), com as reservas do site à pa
 const [cliente] = await q(`insert into auth.users (email, email_confirmed_at) values ('cliente@x.ao', now()) returning id`);
 await recusa('um cliente não vê a conferência', () => comoPessoa(cliente.id, `select * from public.stock_livro_conferencia()`), /Sem permissão/);
 await recusa('o anónimo também não', () => como(`select * from public.stock_livro_conferencia()`, 'anon'), /permission denied/);
+check('o painel lê a fonte de hoje («livro»)', (await comoPessoa(gestor.id, `select public.stock_livro_fonte_actual() f`))[0].f === 'livro');
+await recusa('um cliente não lê a fonte', () => comoPessoa(cliente.id, `select public.stock_livro_fonte_actual()`), /Sem permissão/);
 
 // um posto revogado da mesma loja (o caso do HUA2) não conta, nem no disponível nem na loja
 const posto2 = (await q(`select public.kangest_posto_criar('Caixa antiga', $1, 'r-b3-2', null) id`, [loja.id]))[0].id;

@@ -373,3 +373,21 @@ end;
 $$;
 revoke all on function public.stock_livro_conferencia() from public, anon;
 grant execute on function public.stock_livro_conferencia() to authenticated, service_role;
+
+-- De onde sai hoje o stock à venda, para o painel (Sistema → KanGest, «O livro de stock»). Só quem gere as configurações.
+create or replace function public.stock_livro_fonte_actual()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_permission('manage_settings') then
+    raise exception 'Sem permissão para ver a fonte do stock.' using errcode = '42501';
+  end if;
+  return private.stock_livro_fonte();
+end;
+$$;
+revoke all on function public.stock_livro_fonte_actual() from public, anon;
+grant execute on function public.stock_livro_fonte_actual() to authenticated, service_role;
