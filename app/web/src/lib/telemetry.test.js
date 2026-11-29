@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_ERRORS_PER_PAGE, createTelemetry } from './telemetry';
+import { MAX_ERRORS_PER_PAGE, causaDaMetrica, createTelemetry } from './telemetry';
 
 /** Uma janela mínima: o caminho, a largura e os ouvintes que o recolhedor regista. */
 function janela({ path = '/product/abc?x=1', largo = false } = {}) {
@@ -111,5 +111,56 @@ describe('Core Web Vitals', () => {
     for (let i = 0; i < 45; i++) t.reportVital({ name: 'FCP', value: i });
     t.flush({ beacon: true });
     expect(enviados.map((e) => e.events.length)).toEqual([20, 20, 5]);
+  });
+});
+
+describe('a causa de cada métrica', () => {
+  it('o LCP leva o elemento e as quatro partes do tempo, em ms inteiros, sem o endereço da imagem', () => {
+    expect(causaDaMetrica({
+      name: 'LCP',
+      value: 6700,
+      attribution: {
+        target: 'main>div.grid>img.capa', url: 'https://x.supabase.co/storage/capa.jpg?token=segredo',
+        timeToFirstByte: 812.4, resourceLoadDelay: 101, resourceLoadDuration: 900.6, elementRenderDelay: 4886, lcpEntry: {},
+      },
+    })).toEqual({ target: 'main>div.grid>img.capa', partes: { ttfb: 812, atraso: 101, descarga: 901, desenho: 4886 } });
+  });
+
+  it('o INP leva o que se tocou, como, quando, e as três partes', () => {
+    expect(causaDaMetrica({
+      name: 'INP',
+      value: 684,
+      attribution: {
+        interactionTarget: 'button.guardar', interactionType: 'pointer', loadState: 'complete',
+        inputDelay: 20, processingDuration: 600.2, presentationDelay: 64, longAnimationFrameEntries: [{}],
+      },
+    })).toEqual({ target: 'button.guardar', tipo: 'pointer', momento: 'complete', partes: { espera: 20, processamento: 600, apresentacao: 64 } });
+  });
+
+  it('o CLS leva o elemento que mais saltou; o FCP e o TTFB, as partes', () => {
+    expect(causaDaMetrica({ name: 'CLS', value: 0.25, attribution: { largestShiftTarget: 'div.lista', loadState: 'dom-content-loaded' } }))
+      .toEqual({ target: 'div.lista', momento: 'dom-content-loaded' });
+    expect(causaDaMetrica({ name: 'FCP', value: 2900, attribution: { timeToFirstByte: 800, firstByteToFCP: 2100, loadState: 'loading' } }))
+      .toEqual({ momento: 'loading', partes: { ttfb: 800, ate_desenho: 2100 } });
+    expect(causaDaMetrica({ name: 'TTFB', value: 800, attribution: { waitingDuration: 0, cacheDuration: 0, dnsDuration: 120, connectionDuration: 380, requestDuration: 300 } }))
+      .toEqual({ partes: { espera: 0, cache: 0, dns: 120, ligacao: 380, pedido: 300 } });
+  });
+
+  it('sem atribuição, ou com valores estranhos, não inventa nada', () => {
+    expect(causaDaMetrica({ name: 'LCP', value: 1 })).toBeUndefined();
+    expect(causaDaMetrica({ name: 'CLS', value: 0, attribution: {} })).toBeUndefined();
+    expect(causaDaMetrica({ name: 'INP', value: 1, attribution: { interactionType: 'voz', loadState: 'x', inputDelay: -5, processingDuration: Number.NaN } })).toBeUndefined();
+    expect(causaDaMetrica({ name: 'XYZ', value: 1, attribution: { target: 'a' } })).toBeUndefined();
+  });
+
+  it('vai no evento, como `detail`', async () => {
+    const w = janela({ path: '/admin', largo: true });
+    const t = createTelemetry({ win: w, send });
+    const chamadas = {};
+    const falso = Object.fromEntries(['onLCP', 'onINP', 'onCLS', 'onFCP', 'onTTFB'].map((n) => [n, (cb) => { chamadas[n] = cb; }]));
+    await t.startVitals(async () => falso);
+    chamadas.onLCP({ name: 'LCP', value: 6700, attribution: { target: 'img.capa', timeToFirstByte: 800 } });
+    t.flush();
+    expect(enviados[0].events[0]).toMatchObject({ page: '/admin', name: 'LCP', value: 6700, detail: { target: 'img.capa', partes: { ttfb: 800 } } });
   });
 });

@@ -11,6 +11,10 @@
  *
  * Nada que identifique quem visita: só o caminho da página (o servidor tira-lhe os ids), o tipo
  * de aparelho, o tipo de rede e a versão do site. Os erros são poucos por página (5) e sem repetir.
+ *
+ * Cada métrica leva também a causa (`causaDaMetrica`), para se saber o que corrigir: o elemento do
+ * LCP, o que a pessoa tocou no INP e o que saltou no CLS, e as partes do tempo. Até 29/11 só ia o
+ * valor, e o painel dizia «LCP de 6,7 s» sem dizer de quê.
  */
 import { APP_API_URL } from '@/lib/supabaseClient';
 import { CURRENT_VERSION } from '@/lib/appVersion';
@@ -28,6 +32,53 @@ const IGNORED = /^(Script error\.?|ResizeObserver loop|Non-Error promise rejecti
 // por isso o filtro acima não as apanhava pela fonte: em Novembro de 2026 eram 6 dos 38 erros na
 // Saúde do site. Também se olha para a pilha, onde aparece o endereço da extensão.
 const EXTENSION_NOISE = /MetaMask|ethereum|web3/i;
+
+const MOMENTOS = new Set(['loading', 'dom-interactive', 'dom-content-loaded', 'complete']);
+
+/**
+ * A causa de uma métrica, tirada da atribuição do `web-vitals/attribution`:
+ *   - `target`: o elemento (o seletor curto que o web-vitals monta: a etiqueta, o id ou as classes);
+ *   - `tipo`: no INP, toque/clique ('pointer') ou teclado ('keyboard');
+ *   - `momento`: se a página ainda carregava quando aconteceu;
+ *   - `partes`: onde foi o tempo, em ms inteiros.
+ * Nada do texto da página, e nenhum endereço (o da imagem do LCP pode levar um token).
+ * Sem atribuição, `undefined`: a métrica vai só com o valor, como antes.
+ */
+export function causaDaMetrica(metric) {
+  const a = metric?.attribution;
+  if (!a || typeof a !== 'object') return undefined;
+  const ms = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined);
+  const sem = (o) => {
+    const r = Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+    return Object.keys(r).length ? r : undefined;
+  };
+  const alvo = (t) => (typeof t === 'string' ? t.slice(0, 120) : undefined);
+  const momento = MOMENTOS.has(a.loadState) ? a.loadState : undefined;
+  switch (metric.name) {
+    case 'LCP':
+      return sem({
+        target: alvo(a.target),
+        partes: sem({ ttfb: ms(a.timeToFirstByte), atraso: ms(a.resourceLoadDelay), descarga: ms(a.resourceLoadDuration), desenho: ms(a.elementRenderDelay) }),
+      });
+    case 'INP':
+      return sem({
+        target: alvo(a.interactionTarget),
+        tipo: a.interactionType === 'pointer' || a.interactionType === 'keyboard' ? a.interactionType : undefined,
+        momento,
+        partes: sem({ espera: ms(a.inputDelay), processamento: ms(a.processingDuration), apresentacao: ms(a.presentationDelay) }),
+      });
+    case 'CLS':
+      return sem({ target: alvo(a.largestShiftTarget), momento });
+    case 'FCP':
+      return sem({ momento, partes: sem({ ttfb: ms(a.timeToFirstByte), ate_desenho: ms(a.firstByteToFCP) }) });
+    case 'TTFB':
+      return sem({
+        partes: sem({ espera: ms(a.waitingDuration), cache: ms(a.cacheDuration), dns: ms(a.dnsDuration), ligacao: ms(a.connectionDuration), pedido: ms(a.requestDuration) }),
+      });
+    default:
+      return undefined;
+  }
+}
 
 /** Telemóvel ou computador, pela largura (a mesma fronteira do site: 768 px). */
 function deviceOf(win) {
@@ -90,7 +141,8 @@ export function createTelemetry({ win = globalThis.window, send = defaultSend, v
 
   function reportVital(metric) {
     if (!metric || !Number.isFinite(metric.value)) return;
-    queue.push({ ...base(landing), kind: 'vital', name: metric.name, value: metric.value });
+    const detail = causaDaMetrica(metric);
+    queue.push({ ...base(landing), kind: 'vital', name: metric.name, value: metric.value, ...(detail ? { detail } : {}) });
   }
 
   /** Os erros que escapam: `error` (de scripts, não de imagens) e promessas rejeitadas. */
@@ -108,10 +160,11 @@ export function createTelemetry({ win = globalThis.window, send = defaultSend, v
   }
 
   /**
-   * As Core Web Vitals. O `web-vitals` lê o que já aconteceu (observadores com `buffered`), por
-   * isso pode carregar-se depois do load, fora do arranque. Tudo vai ao sair ou esconder a página.
+   * As Core Web Vitals, com a atribuição (`web-vitals/attribution`, cerca de 7 KB a mais, sem
+   * comprimir). O `web-vitals` lê o que já aconteceu (observadores com `buffered`), por isso pode
+   * carregar-se depois do load, fora do arranque. Tudo vai ao sair ou esconder a página.
    */
-  async function startVitals(load = () => import('web-vitals')) {
+  async function startVitals(load = () => import('web-vitals/attribution')) {
     const { onLCP, onINP, onCLS, onFCP, onTTFB } = await load();
     [onLCP, onINP, onCLS, onFCP, onTTFB].forEach((on) => on(reportVital));
     // Na `window` e não no `document`: o evento nasce no `document` e só depois sobe à `window`,
