@@ -14,6 +14,15 @@ export const MAX_EVENTS = 20;
 export const VITALS = ["LCP", "INP", "CLS", "FCP", "TTFB"] as const;
 // Teto de cada métrica: um valor acima é um defeito da medição, não uma visita lenta.
 const VITAL_MAX: Record<string, number> = { LCP: 120_000, INP: 60_000, CLS: 50, FCP: 120_000, TTFB: 120_000 };
+// A causa de cada métrica (lib/telemetry.js, `causaDaMetrica`): as partes do tempo que cada uma pode trazer, em ms.
+export const PARTES: Record<string, readonly string[]> = {
+  LCP: ["ttfb", "atraso", "descarga", "desenho"],
+  INP: ["espera", "processamento", "apresentacao"],
+  CLS: [],
+  FCP: ["ttfb", "ate_desenho"],
+  TTFB: ["espera", "cache", "dns", "ligacao", "pedido"],
+};
+const MOMENTOS = ["loading", "dom-interactive", "dom-content-loaded", "complete"];
 
 const text = (value: unknown, max: number) =>
   String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -36,6 +45,28 @@ export function cleanPage(value: unknown) {
   return `/${[first, ...parts.slice(1).map(() => ":id")].join("/")}`.slice(0, 120);
 }
 
+/**
+ * A causa de uma métrica, só com o que se conhece: o elemento (um seletor, até 120 caracteres), o tipo de interacção,
+ * o momento do carregamento e as partes do tempo desta métrica (inteiros entre 0 e o teto dela). O resto fica de fora.
+ */
+export function cleanCause(name: string, raw: unknown): Row {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const d = raw as Row;
+  const out: Row = {};
+  const target = withoutQueries(text(d.target, 120));
+  if (target) out.target = target;
+  if (name === "INP" && (d.tipo === "pointer" || d.tipo === "keyboard")) out.tipo = d.tipo;
+  if ((name === "INP" || name === "CLS" || name === "FCP") && MOMENTOS.includes(d.momento)) out.momento = d.momento;
+  const partes: Row = {};
+  const vindas = d.partes && typeof d.partes === "object" && !Array.isArray(d.partes) ? d.partes as Row : {};
+  for (const k of PARTES[name] ?? []) {
+    const v = vindas[k];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= VITAL_MAX[name]) partes[k] = Math.round(v);
+  }
+  if (Object.keys(partes).length) out.partes = partes;
+  return out;
+}
+
 function cleanEvent(raw: unknown): Row | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const e = raw as Row;
@@ -50,8 +81,7 @@ function cleanEvent(raw: unknown): Row | null {
     const value = Number(e.value);
     if (!(VITALS as readonly string[]).includes(name)) return null;
     if (!Number.isFinite(value) || value < 0 || value > VITAL_MAX[name]) return null;
-    const target = text(e.detail?.target, 120);
-    return { ...base, kind: "vital", name, value: Math.round(value * 1000) / 1000, detail: target ? { target } : {} };
+    return { ...base, kind: "vital", name, value: Math.round(value * 1000) / 1000, detail: cleanCause(name, e.detail) };
   }
   if (e.kind === "error") {
     const name = withoutQueries(text(e.name, 300));

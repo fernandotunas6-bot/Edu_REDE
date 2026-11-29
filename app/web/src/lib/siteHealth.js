@@ -80,3 +80,56 @@ export function errorWhere(sample) {
   const file = String(sample.source).replace(/^https?:\/\/[^/]+/, '');
   return [file, sample.line, sample.col].filter((x) => x !== undefined && x !== null && x !== '').join(':');
 }
+
+// --- A causa de cada métrica (migração saude_com_a_causa) ------------------------------------
+
+/** As partes do tempo de cada métrica, pela ordem em que acontecem, com o nome no painel (lib/telemetry.js). */
+export const PARTES = {
+  LCP: [['ttfb', 'Resposta do servidor'], ['atraso', 'Até pedir o ficheiro'], ['descarga', 'Descarga do ficheiro'], ['desenho', 'Até desenhar']],
+  INP: [['espera', 'Espera antes de reagir'], ['processamento', 'Código a reagir'], ['apresentacao', 'Até desenhar a resposta']],
+  CLS: [],
+  FCP: [['ttfb', 'Resposta do servidor'], ['ate_desenho', 'Até ao primeiro desenho']],
+  TTFB: [['espera', 'Redireccionamentos e arranque'], ['cache', 'Cache'], ['dns', 'Nome (DNS)'], ['ligacao', 'Ligação'], ['pedido', 'Pedido e resposta']],
+};
+export const MOMENTOS = { loading: 'a carregar', 'dom-interactive': 'a montar a página', 'dom-content-loaded': 'página montada', complete: 'página carregada' };
+export const TIPOS = { pointer: 'toque ou clique', keyboard: 'teclado' };
+
+/** As partes de uma causa com tempo, pela ordem da métrica: [{ chave, nome, ms }]. */
+export function partesDaCausa(name, partes) {
+  return (PARTES[name] || [])
+    .map(([chave, nome]) => ({ chave, nome, ms: Number(partes?.[chave]) }))
+    .filter((p) => Number.isFinite(p.ms) && p.ms > 0);
+}
+
+// O que fazer, pela parte que mais pesa (as recomendações da web.dev para cada parte de cada métrica).
+const CONSELHOS = {
+  LCP: {
+    ttfb: 'O servidor demora a responder: cache, ou menos trabalho antes da primeira resposta.',
+    atraso: 'O ficheiro do elemento só é pedido tarde: pré-carregá-lo (preload, fetchpriority="high"), sem esperar pelo código.',
+    descarga: 'O ficheiro demora a descarregar: imagem mais pequena (WebP ou AVIF, no tamanho em que aparece) ou mais perto.',
+    desenho: 'O elemento já tinha chegado e esperou pelo código: menos JavaScript antes de o mostrar, ou mostrá-lo sem esperar pelos dados.',
+  },
+  INP: {
+    espera: 'O navegador estava ocupado com outro código quando a pessoa tocou: partir as tarefas longas.',
+    processamento: 'O código que reage ao toque é pesado: fazer só o essencial antes de desenhar e adiar o resto.',
+    apresentacao: 'Desenhar a resposta é pesado: menos elementos a mudar de uma vez (listas longas, o ecrã inteiro a redesenhar).',
+  },
+  FCP: {
+    ttfb: 'O servidor demora a responder.',
+    ate_desenho: 'Depois da resposta, a página demora a desenhar: menos CSS e JavaScript a bloquear o arranque.',
+  },
+  TTFB: {
+    espera: 'Redireccionamentos, ou o arranque do service worker.',
+    cache: 'A leitura da cache do navegador.',
+    dns: 'Encontrar o servidor pelo nome (DNS).',
+    ligacao: 'Abrir a ligação segura: longe do servidor ou rede lenta.',
+    pedido: 'O servidor demora a gerar a página.',
+  },
+};
+
+/** A parte que mais pesa e o que fazer; no CLS, reservar o espaço do elemento que salta. */
+export function conselho(name, partes) {
+  if (name === 'CLS') return 'Reservar o espaço do elemento antes de ele aparecer: o tamanho das imagens, e o esqueleto com a altura do que vem.';
+  const maior = partesDaCausa(name, partes).sort((a, b) => b.ms - a.ms)[0];
+  return maior ? CONSELHOS[name]?.[maior.chave] || '' : '';
+}
