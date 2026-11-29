@@ -67,6 +67,35 @@ describe('SiteHealthTab', () => {
     expect(host.textContent).toContain('Nenhum erro neste período.');
   });
 
+  it('carregar numa métrica mostra o que pesa: o elemento, as partes do tempo e o conselho', async () => {
+    rpc.mockImplementation(async (fn) => {
+      if (fn === 'site_health_vitals') return { data: VITALS, error: null };
+      if (fn === 'site_health_causas') {
+        return {
+          data: [
+            { alvo: 'main>div.grid>img.capa', amostras: 9, p75: 6750, partes: { ttfb: 700, descarga: 800, desenho: 4800 }, momento: null, tipo: null },
+            { alvo: '', amostras: 3, p75: 5000, partes: {}, momento: null, tipo: null },
+          ],
+          error: null,
+        };
+      }
+      return { data: [], error: null };
+    });
+    await mount();
+    const lcpInicial = host.querySelectorAll('tbody tr')[1].querySelector('td button');
+    await act(async () => lcpInicial.click());
+    await act(async () => {});
+    expect(rpc).toHaveBeenCalledWith('site_health_causas', { p_days: 7, p_page: '/', p_device: 'mobile', p_name: 'LCP' });
+    expect(host.textContent).toContain('O que pesa: Maior elemento (LCP) em Página inicial, no telemóvel');
+    expect(host.textContent).toContain('main>div.grid>img.capa');
+    expect(host.textContent).toContain('Até desenhar: 4,8 s');
+    expect(host.textContent).toMatch(/esperou pelo código/);
+    expect(host.textContent).toContain('sem elemento (medições de antes de 29/11)');
+    // outro clique no mesmo número fecha
+    await act(async () => lcpInicial.click());
+    expect(host.textContent).not.toContain('O que pesa:');
+  });
+
   it('sem a migração aplicada, diz qual falta', async () => {
     rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.site_health_vitals' } });
     await mount();

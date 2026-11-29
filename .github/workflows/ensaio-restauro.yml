@@ -107,12 +107,16 @@ jobs:
       - name: Restaurar a cópia (o comando da documentação do Supabase)
         run: |
           set -euo pipefail
+          # O registo deste fluxo é público (o repositório está público desde, pelo menos, 29/11): da falha mostra-se só a
+          # linha «ERROR:» do psql, com o valor entre aspas no fim tapado. As linhas DETAIL e CONTEXT, que trazem as
+          # linhas da base («Failing row contains (…)», «COPY …, line 5: …»), nunca saem.
+          erros_sem_dados() { grep -m "$2" -E 'ERROR:' "$1" | sed -E 's/: "[^"]*"$/: "…"/' | cut -c1-240 || true; }
           psql "$DB_ADMIN" --single-transaction --variable ON_ERROR_STOP=1 -q \
             --file "$COPIA/roles.sql" \
             --file "$COPIA/schema.sql" \
             --command 'SET session_replication_role = replica' \
             --file "$COPIA/data.sql" > "$RUNNER_TEMP/restauro.log" 2>&1 \
-            || { echo "::error::O restauro falhou:"; grep -m 20 -i "error" "$RUNNER_TEMP/restauro.log" | cut -c1-300; exit 1; }
+            || { echo "::error::O restauro falhou:"; erros_sem_dados "$RUNNER_TEMP/restauro.log" 20; exit 1; }
           echo "Restaurada."
 
       - name: Conferir o que voltou
@@ -144,6 +148,7 @@ jobs:
       - name: Aplicar as migrações que a cópia ainda não tinha
         run: |
           set -euo pipefail
+          erros_sem_dados() { grep -m "$2" -E 'ERROR:' "$1" | sed -E 's/: "[^"]*"$/: "…"/' | cut -c1-240 || true; }  # ver o passo do restauro
           # As que a produção já tinha: a lista da cópia (migracoes.txt, desde 29/11) ou, numa cópia antiga, as de versão
           # até à hora da cópia.
           if [ -f "$COPIA/migracoes.txt" ]; then
@@ -159,7 +164,7 @@ jobs:
             ja "$v" && continue
             echo "→ $(basename "$f")"
             psql "$DB" --single-transaction --variable ON_ERROR_STOP=1 -q -f "$f" > "$RUNNER_TEMP/migracao.log" 2>&1 \
-              || { echo "::error::A migração $(basename "$f") falhou sobre a cópia da produção:"; grep -m 10 -i "error" "$RUNNER_TEMP/migracao.log" | cut -c1-300; exit 1; }
+              || { echo "::error::A migração $(basename "$f") falhou sobre a cópia da produção:"; erros_sem_dados "$RUNNER_TEMP/migracao.log" 10; exit 1; }
             aplicadas=$((aplicadas + 1))
             echo "- $(basename "$f")" >> "$RUNNER_TEMP/aplicadas.md"
           done
