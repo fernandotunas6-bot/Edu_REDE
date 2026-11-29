@@ -86,12 +86,12 @@ const semRls = (await q(`select c.relname from pg_class c join pg_namespace n on
   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity order by 1`)).map((r) => r.relname);
 check('todas as tabelas públicas têm RLS', semRls.length === 0, semRls);
 
-// 5. Chaves estrangeiras sem índice ------------------------------------------------------------------
+// 5. Chaves estrangeiras sem índice, nas tabelas da aplicação (public e private) ---------------------------------
 const semIndice = (await q(`
   select c.conrelid::regclass::text as tabela, c.conname as chave
   from pg_constraint c
   join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
-  where c.contype = 'f' and n.nspname = 'public'
+  where c.contype = 'f' and n.nspname in ('public', 'private')
     and not exists (
       select 1 from pg_index i
       where i.indrelid = c.conrelid
