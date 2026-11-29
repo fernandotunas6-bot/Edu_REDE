@@ -1,13 +1,15 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Cenários do stock por loja na loja online (migrações 20261128160000_stock_por_loja_na_loja_online e
-// 20261128170000_transferencias_entre_lojas), com o exemplo do dono de 28/11: «O Grande Conflito» com 23 na Catumbela,
+// Cenários do stock por loja na loja online (migrações 20261128160000_stock_por_loja_na_loja_online,
+// 20261128170000_transferencias_entre_lojas e 20261128180000_quantidade_a_mao), com o exemplo do dono de 28/11:
+// «O Grande Conflito» com 23 na Catumbela,
 // 12 no Lubango e 3 no Huambo, e um livro que só uma loja tem.
 //   PGLITE_MODULE=… node scripts/pglite/stock-por-loja.mjs supabase/migrations
 // O que se confere: a quantidade de cada loja (do KanGest, das marcas, ou desconhecida); o levantamento que recebe por
 // transferência o que falta; a entrega que sai da loja que tem tudo ou se junta por transferência na da província; o
-// que só se recusa quando as lojas juntas não chegam; os passos da transferência; o cancelamento; e a mudança à mão.
+// que só se recusa quando as lojas juntas não chegam; os passos da transferência; o cancelamento; a mudança à mão; e a
+// quantidade contada à mão numa loja sem KanGest (o que o site lhe desconta, o prazo, e o KanGest que manda).
 import { freshDb } from './base.mjs';
 
 const dir = process.argv[2];
@@ -149,6 +151,83 @@ check('o Lubango sem sincronizar há 2 dias: não se sabe', (await quanto(lubang
 o = await encomenda({ itens: [[gc, 1]], metodo: 'pickup', levantar: namibe.name });
 await q(`update public.orders set pickup_store = $2 where id = $1`, [o.id, huambo.name]);
 check('a mudança à mão no painel passa', (await q(`select store_id from public.orders where id = $1`, [o.id]))[0].store_id === huambo.id);
+
+// --- a quantidade à mão, numa loja sem KanGest (migração 20261128180000_quantidade_a_mao) --------------------------
+const menongue = await loja('Livraria Adventista — Menongue', 'Cuando Cubango');
+const cc = await livro('Caminho a Cristo', 'CC-1');
+await stock(pCat, catumbela, 'CC-1', 10);
+const contar = (quem, store, contagens) => como(quem, `select public.store_stock_contar($1, $2::jsonb) n`, [store.id, JSON.stringify(contagens)]);
+const daLoja = async (store, book) =>
+  (await como(admin.id, `select * from public.store_stock_da_loja($1)`, [store.id])).find((r) => r.produto === book.id);
+const marca = async (store, book) =>
+  (await q(`select available from public.store_stock where store_id = $1 and book_id = $2`, [store.id, book.id]))[0]?.available;
+
+check('o Menongue, sem KanGest nem contagem: não se sabe', (await quanto(menongue, cc)) === null);
+await recusa('o cliente não conta o stock de uma loja', () => contar(membro.id, menongue, { [cc.id]: 5 }), /Sem permissão/);
+check('a equipa conta 5 no Menongue', (await contar(admin.id, menongue, { [cc.id]: 5 }))[0].n === 1);
+check('o site passa a ver 5, e a marca fica «temos»', (await quanto(menongue, cc)) === 5 && (await marca(menongue, cc)) === true);
+await recusa('o anónimo não lê a contagem', () => anonimo(`select * from public.store_stock_contagem`), /permission denied/);
+await recusa('o anónimo não lê o stock da loja do painel', () => anonimo(`select * from public.store_stock_da_loja($1)`, [menongue.id]), /permission denied/);
+
+o = await encomenda({ itens: [[cc, 2]], metodo: 'pickup', levantar: menongue.name });
+check('levantar 2 no Menongue: entra lá, sem transferências, e ficam 3', o.store_id === menongue.id && (await transferencias(o.id)).length === 0 && (await quanto(menongue, cc)) === 3, o);
+const levantar5 = await encomenda({ itens: [[cc, 5]], metodo: 'pickup', levantar: menongue.name });
+t = await transferencias(levantar5.id);
+check('levantar 5 (tem 3): os 2 que faltam vêm da Catumbela', t.length === 1 && t[0].quantidade === 2 && t[0].de_loja === catumbela.id && t[0].para_loja === menongue.id, t);
+check('… e o Menongue fica com 0 (3 + 2 a chegar − 5)', (await quanto(menongue, cc)) === 0);
+let linha = await daLoja(menongue, cc);
+check('o painel diz: 0 à venda, da contagem de 5, dentro do prazo', linha?.a_venda === 0 && linha.origem === 'contagem' && linha.contado === 5 && linha.contagem_valida === true, linha);
+await q(`update public.orders set status = 'cancelled' where id = $1`, [levantar5.id]);
+check('cancelada a encomenda dos 5, o Menongue volta a 3', (await quanto(menongue, cc)) === 3);
+
+// o prazo: 14 dias por omissão, e a loja muda-o nas regras
+await q(`update public.store_stock_contagem set contado_em = now() - interval '15 days' where store_id = $1`, [menongue.id]);
+check('a contagem de há 15 dias deixa de contar: não se sabe', (await quanto(menongue, cc)) === null);
+linha = await daLoja(menongue, cc);
+check('o painel mostra a contagem velha, fora do prazo', linha?.contado === 5 && linha.contagem_valida === false && linha.origem === null, linha);
+if (!(await q(`select 1 from public.site_settings`)).length) await q(`insert into public.site_settings (site_name) values ('Livraria')`);
+await q(`update public.site_settings set store_count_valid_days = 30`);
+check('com o prazo a 30 dias, volta a contar (5 − 2 vendidos depois)', (await quanto(menongue, cc)) === 3);
+await q(`update public.site_settings set store_count_valid_days = 14`);
+await recusa('o prazo vai de 1 a 90 dias', () => q(`update public.site_settings set store_count_valid_days = 0`), /store_count_valid_days/);
+
+// contar outra vez recomeça o prazo; o que se vendeu antes da contagem já não sai dela
+check('contar 4 de novo', (await contar(admin.id, menongue, { [cc.id]: 4 }))[0].n === 1);
+check('… e o site vê 4 (a venda de antes já estava fora da prateleira)', (await quanto(menongue, cc)) === 4);
+
+// uma loja com contagem também manda livros a outra
+const aa = await livro('Atos dos Apóstolos', 'AA-1');
+await stock(pHua, huambo, 'AA-1', 0);
+await contar(admin.id, menongue, { [aa.id]: 8 });
+o = await encomenda({ itens: [[aa, 3]], metodo: 'pickup', levantar: huambo.name });
+t = await transferencias(o.id);
+check('levantar 3 no Huambo (tem 0): vêm do Menongue, pela contagem', t.length === 1 && t[0].de_loja === menongue.id && t[0].quantidade === 3, t);
+check('o Menongue fica com 5 (8 − 3 a sair)', (await quanto(menongue, aa)) === 5);
+const [trAA] = await q(`select id from public.stock_transferencias where order_id = $1`, [o.id]);
+await como(admin.id, `select public.stock_transferencia_marcar($1, 'enviada')`, [trAA.id]);
+check('enviada, continua com 5', (await quanto(menongue, aa)) === 5);
+await contar(admin.id, menongue, { [aa.id]: 5 });
+check('contados 5 depois de a transferência sair: 5, sem a tirar outra vez', (await quanto(menongue, aa)) === 5);
+
+// zero é «não temos»; «temos», «não temos» e «por marcar» apagam a contagem; null apaga-a e deixa a marca
+await contar(admin.id, menongue, { [cc.id]: 0 });
+check('contar 0 marca «não temos», e o site vê 0', (await marca(menongue, cc)) === false && (await quanto(menongue, cc)) === 0);
+await como(admin.id, `select public.store_stock_set($1, $2, true)`, [menongue.id, [cc.id]]);
+check('marcar «temos» apaga a contagem: não se sabe', (await quanto(menongue, cc)) === null
+  && !(await q(`select 1 from public.store_stock_contagem where store_id = $1 and book_id = $2`, [menongue.id, cc.id])).length);
+check('null apaga a contagem', (await contar(admin.id, menongue, { [aa.id]: null }))[0].n === 1 && (await quanto(menongue, aa)) === null && (await marca(menongue, aa)) === true);
+
+// o que se recusa
+await recusa('uma quantidade negativa', () => contar(admin.id, menongue, { [cc.id]: -1 }), /número inteiro/);
+await recusa('uma quantidade com casas decimais', () => contar(admin.id, menongue, { [cc.id]: 2.5 }), /número inteiro/);
+await recusa('um texto', () => contar(admin.id, menongue, { [cc.id]: 'muitos' }), /número inteiro/);
+const tshirt = (await q(`insert into public.stock_books (title, book_code, price, stock, active, versions) values ('T-shirt', 'TS-1', 5000, 10, true, '[{"name":"M"}]'::jsonb) returning id`))[0];
+await recusa('um produto com tamanhos', () => contar(admin.id, menongue, { [tshirt.id]: 3 }), /tamanhos ou edições/);
+
+// o KanGest manda: com um posto sincronizado, a contagem não conta
+await contar(admin.id, catumbela, { [cc.id]: 1 });
+linha = await daLoja(catumbela, cc);
+check('na Catumbela, com o KanGest, conta o KanGest (10 − 0), não a contagem de 1', linha?.origem === 'kangest' && linha.a_venda === 10 && linha.contado === 1, linha);
 
 // as funções internas não se chamam de fora
 await recusa('o anónimo não lê a quantidade exacta', () => anonimo(`select private.stock_na_loja($1, $2)`, [huambo.id, gc.id]), /permission denied/);

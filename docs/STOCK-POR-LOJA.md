@@ -28,7 +28,7 @@ Com a fase 2 (as transferências, a decisão do dono de 28/11), a tabela fica as
 | Duas pessoas compram o último ao mesmo tempo | 1 no Huambo | O checkout bloqueia os produtos por ordem (`for update`) e desconta o stock total na mesma transacção. Na fase 2, a reserva passa a ser por loja. |
 | A loja vende ao balcão o que o site já vendeu | O KanGest não viu a encomenda | As encomendas que o posto ainda não emitiu contam contra a loja (`kangest_fila`). Na fase 2, o KanGest avisa ao balcão. |
 | O KanGest da loja está sem Internet | Sem sincronizar há 2 dias | Os números dele deixam de contar ao fim de 24 h, e a loja fica como «não se sabe»: nada se recusa por causa de dados velhos. |
-| Uma loja sem KanGest | A Catumbela, hoje | Conta a marca: «não temos» é 0; «temos» ou sem marca é «não se sabe», e nada muda para ela. Na fase 2, a quantidade escreve-se à mão no painel. |
+| Uma loja sem KanGest | A Catumbela, hoje | Escreve à mão quantos pode vender, e o número conta como o do KanGest durante 14 dias (o prazo muda-se nas regras). Sem contagem, conta a marca: «não temos» é 0; «temos» ou sem marca é «não se sabe». |
 | Uma encomenda por pagar | Fica dias por pagar | A regra `unconfirmed_cancel_days` já cancela e devolve o stock. |
 | Tamanhos e edições | Uma T-shirt | Ficam com o stock de sempre (por variante): o KanGest ainda não os manda por loja. |
 | Uma encomenda grande (uma igreja) | 50 exemplares | A equipa trata-a à mão (fase 3: o pedido à editora). |
@@ -57,7 +57,7 @@ No site:
 - **`StoreAvailability`** mostra o número ao lado de cada loja.
 
 **Testes:**
-- PGlite `scripts/pglite/stock-por-loja.mjs` (17 provas, com o exemplo do dono);
+- PGlite `scripts/pglite/stock-por-loja.mjs` (as provas da fase 1, com o exemplo do dono);
 - `lib/storeStock.test.js`.
 
 ## A fase 2, as transferências (feita)
@@ -79,6 +79,29 @@ Migração `20261128170000_transferencias_entre_lojas.sql`:
 - **No carrinho**, uma loja de levantamento sem tudo volta a poder escolher-se quando as outras têm o que falta, com o
   aviso.
 
+## A quantidade à mão (feita)
+
+Migração `20261128180000_quantidade_a_mao.sql`, para as lojas sem o KanGest:
+- **Em «Disponibilidade nas lojas»,** ao lado do «temos» e do «não temos», o campo «Quantos»: escreve-se o que se pode
+  vender (o que está na prateleira, sem o que já está separado para encomendas) e grava-se ao sair do campo; Enter
+  confirma o mesmo número. Por baixo do título, «Contados 5 há 3 dias · 3 à venda no site».
+- **`public.store_stock_contagem`** guarda a contagem. Só as funções a lêem: a `store_stock` é pública, e o número
+  exacto não se publica.
+- **`private.stock_na_loja_e_origem`** dá o número e de onde vem: o KanGest (sincronizado nas últimas 24 h) manda; senão
+  a contagem dentro do prazo, menos o que o site vendeu dessa loja depois dela e o que sai por transferência, mais o que
+  chega por transferência para as encomendas feitas depois dela; senão a marca «não temos» (0). A
+  `private.stock_na_loja` de sempre lê-a, e por isso a página do produto, o carrinho, a escolha da loja e as
+  transferências passam a ver as contagens sem mais mudanças.
+- **O prazo** é `site_settings.store_count_valid_days` (14 dias por omissão, de 1 a 90; Configurações → Regras da loja),
+  porque o balcão vende sem o site saber. Passado o prazo, a loja volta a «não se sabe», e o painel diz «já não conta».
+- **Contar 0 é «não temos».** Marcar «temos», «não temos» ou «por marcar» apaga a contagem: quem marca à mão deixa de
+  dizer quantos.
+- **Os produtos com tamanhos ou edições** não levam quantidade (o servidor recusa-a), como no KanGest.
+- **Na dúvida, o cálculo erra para menos:** uma transferência pedida antes da contagem sai outra vez, e o que chega
+  para uma encomenda já cancelada não entra.
+
+**Testes:** PGlite `scripts/pglite/stock-por-loja.mjs` (56 provas, com as da contagem), `lib/storeStock.test.js`.
+
 ## O que falta da fase 2
 
 1. **A reserva por loja:** o checkout reserva no livro de stock da loja da encomenda (a B3, `stock_livro_por_loja`), e o
@@ -87,7 +110,6 @@ Migração `20261128170000_transferencias_entre_lojas.sql`:
    É automática por omissão, com o número à mão no painel.
 3. **A transferência no KanGest:** a guia de transferência emitida pelo próprio KanGest ao marcar «enviada», e o aviso
    ao cliente com o prazo a mais.
-4. **A quantidade à mão para as lojas sem KanGest:** em «Disponibilidade nas lojas», ao lado do «temos».
 
 ## A fase 3
 
