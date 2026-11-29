@@ -104,8 +104,10 @@ Migração `20261128180000_quantidade_a_mao.sql`, para as lojas sem o KanGest:
 
 ## O que falta da fase 2
 
-1. **A reserva por loja:** o checkout reserva no livro de stock da loja da encomenda (a B3, `stock_livro_por_loja`), e o
-   KanGest dessa loja vê a reserva e avisa ao balcão antes de vender o último exemplar.
+1. **A reserva por loja:** o checkout já reserva no livro de stock da loja da encomenda (B2). Com a B3 (#173,
+   `docs/KANGEST-SINCRONIZACAO.md` §21), o stock de cada loja (`stock_na_loja`) sai desse livro, com a fonte «livro»
+   ligada pelo dono depois da conferência loja a loja (`stock_livro_conferencia`). Falta o KanGest dessa loja ver a
+   reserva e avisar ao balcão antes de vender o último exemplar.
 2. **A margem de segurança por loja:** por exemplo, 1 exemplar que o site não vende, porque o balcão vende sem Internet.
    É automática por omissão, com o número à mão no painel.
 3. **A transferência no KanGest:** a guia de transferência emitida pelo próprio KanGest ao marcar «enviada», e o aviso
