@@ -15,6 +15,21 @@ import { sortProducts } from '@/lib/productSort';
  */
 const HIDDEN_ON_HOME = new Set(['destaques', 'stock', 'catalogo']);
 
+// Quantas prateleiras a página teve da última vez, para o esqueleto ter a altura delas (29/11: a telemetria mostrou
+// saltos de 0,58 e 0,92 na página inicial, no «Mais para si», que ficava logo abaixo de duas filas falsas e era
+// empurrado milhares de píxeis quando chegavam as seis a dez prateleiras; sobretudo com a rede lenta).
+export const PRATELEIRAS_GUARDADAS = 'inicio:prateleiras';
+const PRATELEIRAS_POR_OMISSAO = 6;
+
+export function prateleirasEsperadas(storage = globalThis.localStorage) {
+  try {
+    const n = Number(storage?.getItem(PRATELEIRAS_GUARDADAS));
+    return Number.isInteger(n) && n >= 1 && n <= 12 ? n : PRATELEIRAS_POR_OMISSAO;
+  } catch {
+    return PRATELEIRAS_POR_OMISSAO;
+  }
+}
+
 /** Esqueleto com a mesma forma das filas, para a página não saltar quando os livros chegam. */
 function RailSkeleton() {
   return (
@@ -88,11 +103,26 @@ export default function CatalogShowcase({ onCartOpen }) {
     ];
   }, [products]);
 
+  // guarda o número de prateleiras para o esqueleto da próxima visita
+  useEffect(() => {
+    if (!rails.length) return;
+    try { localStorage.setItem(PRATELEIRAS_GUARDADAS, String(rails.length)); } catch { /* sem localStorage: fica o de omissão */ }
+  }, [rails.length]);
+
   if (loading) {
+    // A mesma forma da montra pronta: o título, os temas e tantas filas como da última vez. Assim, o que vem por baixo
+    // (o «Mais para si», o rodapé) já está fora do ecrã enquanto se espera, e não salta quando os livros chegam.
     return (
-      <section className="bg-background py-4" aria-busy="true" aria-label="A carregar catálogo">
-        <RailSkeleton />
-        <RailSkeleton />
+      <section className="bg-background pt-6 md:pt-10" aria-busy="true" aria-label="A carregar catálogo">
+        <div className="container-custom" aria-hidden="true">
+          <div className="h-8 w-56 rounded bg-muted md:h-9" />
+          <div className="mt-3 flex gap-2 overflow-hidden pb-1">
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-9 w-24 shrink-0 rounded-full bg-muted" />)}
+          </div>
+        </div>
+        <div className="divide-y divide-border/50">
+          {Array.from({ length: prateleirasEsperadas() }, (_, i) => <RailSkeleton key={i} />)}
+        </div>
       </section>
     );
   }
