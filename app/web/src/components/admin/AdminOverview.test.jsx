@@ -9,6 +9,20 @@ import AdminOverview, { upToDateAreas } from './AdminOverview';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// «Vendas de hoje» lê painel_gestao(); aqui basta saber se aparece (VendasDeHoje.test.jsx testa o cartão)
+vi.mock('@/components/gestao/usePainelGestao', () => ({
+  usePainelGestao: () => ({
+    estado: 'ao-vivo',
+    erro: '',
+    dados: {
+      agora: '2026-11-30T20:05:00', ve_tudo: true,
+      resumo: { hoje: 165455, hoje_vendas: 1, mes: 165455, mes_vendas: 1 },
+      lojas: [{ id: 'hua', nome: 'Livraria Adventista — Huambo', hoje: 165455 }],
+      ultimas: [{ quando: '2026-11-30T19:10:47', alvo: 'hua', loja: 'Livraria Adventista — Huambo', canal: 'balcao', numero: 'FR N2026/1', total: 165455, artigos: 6 }],
+    },
+  }),
+}));
+
 let host;
 let root;
 beforeEach(() => {
@@ -68,5 +82,31 @@ describe('Início: a Editora e as finanças', () => {
     expect(upToDateAreas({ orders: true, catalog: true, production: true, finance: true }))
       .toBe('nas encomendas, nos pagamentos, no catálogo, na produção nem nos salários');
     expect(upToDateAreas({})).toBe('');
+  });
+});
+
+describe('Início: as vendas de hoje', () => {
+  const cartao = () => host.querySelector('[data-vendas-hoje]');
+
+  it('quem vê os relatórios vê as vendas ao balcão do KanGest no Início', () => {
+    render({ perms: { salesReports: true } });
+    expect(cartao()).not.toBeNull();
+    expect(cartao().textContent).toContain('FR N2026/1');
+    expect(cartao().textContent).toContain('Huambo');
+  });
+
+  it('o gerente de uma loja também; quem só trata encomendas não', () => {
+    render({ perms: { storeDashboard: true } });
+    expect(cartao()).not.toBeNull();
+    render({ perms: { orders: true } });
+    expect(cartao()).toBeNull();
+  });
+
+  it('os números das encomendas dizem que são só da loja online', () => {
+    render({ perms: { orders: true, reports: true, salesReports: true } });
+    const textos = host.textContent;
+    expect(textos).toContain('Loja online (30 dias)');
+    expect(textos).toContain('Mais vendidos online (30 dias)');
+    expect(textos).toMatch(/Loja online · \S+, até dia \d+/);
   });
 });

@@ -267,15 +267,32 @@ secção a que a pessoa não tem acesso abre o Início. **As permissões no pain
 que protege os dados são as regras da base de dados (RLS) e da Edge Function.**
 
 ## 4. Início — `components/admin/AdminOverview.jsx`
-Para quem entra: saudação e data; **Precisa de atenção** (§4.1); **indicadores** (Por confirmar, Pagamentos a verificar, Por
-enviar, Encomendado nos últimos 30 dias — com o recebido ao lado; chamava-se "Vendas" e somava as
-encomendas por pagar), cada um leva à lista já filtrada; **o mês até hoje** (`lib/managerSummary.js`:
-encomendas, encomendado, recebido e ticket médio, comparados com os mesmos dias do mês anterior,
-e as canceladas) e **Mais vendidos (30 dias)**; **Últimas encomendas** (6,
+Para quem entra: saudação e data; **Precisa de atenção** (§4.1); **Vendas de hoje** (§4.2); **indicadores** (Por confirmar,
+Pagamentos a verificar, Por enviar, Loja online nos últimos 30 dias — com o recebido ao lado; chamava-se "Vendas" e
+somava as encomendas por pagar), cada um leva à lista já filtrada; **a loja online no mês até hoje**
+(`lib/managerSummary.js`: encomendas, encomendado, recebido e ticket médio, comparados com os mesmos dias do mês
+anterior, e as canceladas) e **Mais vendidos online (30 dias)**; **Últimas encomendas** (6,
 cada uma abre a encomenda na lista); **Stock** (os 5 mais urgentes, com "Repor"); **Atalhos**
 (Adicionar produto, Produtos, Atendimento, Produção da Editora, Funcionários, Entradas e saídas,
 Faixa de aviso, Ver a loja). Cada bloco só aparece a quem tem a permissão correspondente, e o
 "Tudo em dia" diz só as áreas que a pessoa vê ("nada atrasado na produção").
+
+### 4.2 Vendas de hoje — `components/admin/VendasDeHoje.jsx` (30/11)
+As vendas ao balcão das lojas (o KanGest) e as da loja online, ao vivo, com os números do Painel de Gestão
+(`public.painel_gestao`, pelo `usePainelGestao`):
+- o total de hoje e o número de vendas, comparados com o mesmo dia da semana passada até à mesma hora;
+- cada loja hoje e o mês até hoje;
+- as últimas vendas (hora, loja, documento, livros e valor), as de ontem marcadas.
+
+Cada venda nova manda o sinal «vendas» (tópico `painel`), e o cartão volta a pedir os números. Sem tempo real, pede-os
+de 30 em 30 segundos.
+
+Vêem-no:
+- quem vê ou edita os relatórios de vendas (`salesReports`): todas as lojas;
+- o gerente de uma loja (`storeDashboard`): só a sua.
+
+Antes, o Início só contava as encomendas do site. Uma venda ao balcão chegava à base uns segundos depois de emitida,
+mas só aparecia no Painel de Gestão e nos documentos do balcão. Os números das encomendas dizem agora «Loja online».
 
 ### 4.1 Precisa de atenção — `lib/adminAttention.js`
 Situações que pioram se ninguém fizer nada, por ordem de urgência, cada uma com "Ver" (a lista já

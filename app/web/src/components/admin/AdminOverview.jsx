@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/api/EcommerceApi';
 import { formatOrderNumber, getOrderStatusColor, getOrderStatusLabel } from '@/lib/orderUtils';
 import { cn } from '@/lib/utils';
+import VendasDeHoje from '@/components/admin/VendasDeHoje';
 
 const kz = (value) => formatCurrency(Math.round((Number(value) || 0) * 100));
 
@@ -172,7 +173,7 @@ function MonthPanel({ orders, onNavigate }) {
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
       <div className="min-w-0 xl:col-span-2">
         <Panel
-          title={s.label}
+          title={`Loja online · ${s.label}`}
           action={(
             <Button variant="ghost" size="sm" className="h-8 text-primary" onClick={() => onNavigate('vendas-huambo')}>
               Relatórios <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -196,7 +197,7 @@ function MonthPanel({ orders, onNavigate }) {
           </p>
         </Panel>
       </div>
-      <Panel title="Mais vendidos (30 dias)">
+      <Panel title="Mais vendidos online (30 dias)">
         {top.length === 0 ? (
           <p className="px-4 py-6 text-center text-sm text-muted-foreground">Ainda sem vendas no período.</p>
         ) : (
@@ -259,6 +260,10 @@ export default function AdminOverview({
 
       <AttentionList items={attention} onAct={act} loading={loading} perms={perms} />
 
+      {/* As vendas de hoje de todas as lojas (o balcão do KanGest) e da loja online, ao vivo; um gerente vê a sua loja.
+          Os números de baixo («Loja online…») são só das encomendas do site. */}
+      {(perms.salesReports || perms.storeDashboard) && <VendasDeHoje onNavigate={onNavigate} />}
+
       {perms.orders && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores">
           <StatCard
@@ -279,7 +284,7 @@ export default function AdminOverview({
           {/* A facturação só para quem tem «Ver relatórios» (o atendimento trata encomendas sem a ver). */}
           {perms.reports && (
             <StatCard
-              icon={CheckCircle2} label="Encomendado (30 dias)" tone="success"
+              icon={CheckCircle2} label="Loja online (30 dias)" tone="success"
               value={loading ? '…' : kz(monthTotal)}
               hint={`${month.length} encomenda${month.length === 1 ? '' : 's'} · ${kz(monthReceived)} recebido${monthReceived === 0 ? '' : 's'}`}
               onClick={() => onNavigate('vendas-huambo')}
