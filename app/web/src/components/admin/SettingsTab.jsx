@@ -120,7 +120,7 @@ const empty = {
   checkout_rate_per_minute: 15,
   track_rate_per_minute: 20,
   receipt_per_order_per_minute: 3,
-  // os valores por omissão da base desde 20261130100000 (antes, 0 = nunca)
+  // os valores por omissão da base desde 20261130110000 (antes, 0 = nunca)
   unpaid_cancel_days: 5,
   // Migração cancelar_nao_confirmadas: encomendas na entrega que ninguém confirmou.
   unconfirmed_cancel_days: 7,

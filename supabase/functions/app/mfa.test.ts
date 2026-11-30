@@ -67,7 +67,7 @@ describe("deadlineFrom", () => {
   });
 });
 
-describe("prazoDaConta — os dois passos só dos administradores (20261130101000)", () => {
+describe("prazoDaConta — os dois passos só dos administradores (20261130111000)", () => {
   const admin = Date.parse("2026-12-14T03:00:00Z");
   const equipa = Date.parse("2026-12-01T08:00:00Z");
   it("lê os dois prazos da base, com infinity = sem prazo", () => {

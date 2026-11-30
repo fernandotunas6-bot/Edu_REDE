@@ -15,7 +15,7 @@ import { getStaffMfaStatus, mfaErrorMessage, setAdminMfaPolicy, setStaffMfaPolic
  * A verificação em dois passos da equipa (só administradores). Dois interruptores, cada um com o seu prazo e no registo
  * de segurança:
  * - a equipa toda (admin e gestor; migração 20261127150000): opcional por decisão do dono (27/11);
- * - só os administradores (20261130101000): obrigatória por omissão desde a análise de 30/11, com 14 dias para a
+ * - só os administradores (20261130111000): obrigatória por omissão desde a análise de 30/11, com 14 dias para a
  *   activarem. Uma palavra-passe de administrador roubada deixa de chegar para abrir o painel.
  */
 export default function PoliticaDoisPassos() {
@@ -34,7 +34,7 @@ export default function PoliticaDoisPassos() {
   }, [carregar]);
 
   if (!estado || typeof estado.obrigatoria !== 'boolean') return null;
-  // antes de 20261130101000 só havia `obrigatoria` (a equipa); depois, `obrigatoria` é «para mim» e a equipa vem à parte
+  // antes de 20261130111000 só havia `obrigatoria` (a equipa); depois, `obrigatoria` é «para mim» e a equipa vem à parte
   const equipa = typeof estado.obrigatoria_equipa === 'boolean' ? estado.obrigatoria_equipa : estado.obrigatoria;
   const temRegraAdmin = typeof estado.obrigatoria_admin === 'boolean';
   // o `enforce_after` é o prazo de quem está a ver (o primeiro dos dois, para um administrador): a equipa tem o seu

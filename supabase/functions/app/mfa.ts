@@ -42,7 +42,7 @@ export function deadlineFrom(value: unknown): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
-/** Os dois prazos da base (`public.staff_mfa_deadlines()`, 20261130101000), já em milissegundos (ver deadlineFrom). */
+/** Os dois prazos da base (`public.staff_mfa_deadlines()`, 20261130111000), já em milissegundos (ver deadlineFrom). */
 export type PrazosDosDoisPassos = { equipa: number | null; admin: number | null };
 
 export function prazosDe(value: unknown): PrazosDosDoisPassos {

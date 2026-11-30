@@ -25,6 +25,6 @@ update public.site_settings set unpaid_cancel_days = 5 where unpaid_cancel_days 
 update public.site_settings set unconfirmed_cancel_days = 7 where unconfirmed_cancel_days = 0;
 
 comment on column public.site_settings.unpaid_cancel_days is
-  'Dias até cancelar uma encomenda paga antes do envio (transferência, Multicaixa) sem pagamento nem referência. 0 = nunca. Por omissão, 5 (20261130100000).';
+  'Dias até cancelar uma encomenda paga antes do envio (transferência, Multicaixa) sem pagamento nem referência. 0 = nunca. Por omissão, 5 (20261130110000).';
 comment on column public.site_settings.unconfirmed_cancel_days is
-  'Dias até cancelar uma encomenda de pagamento no fim que ninguém da equipa confirmou. 0 = nunca. Por omissão, 7 (20261130100000).';
+  'Dias até cancelar uma encomenda de pagamento no fim que ninguém da equipa confirmou. 0 = nunca. Por omissão, 7 (20261130110000).';

@@ -44,7 +44,7 @@ check('o prazo fica a 7 dias da migração', pol?.ok === true, pol);
 // 0. A decisão do dono de 27/11 (20261127150000): opcional, também para a equipa -------------------------
 const [inicio] = await q(`select obrigatoria from private.staff_mfa_policy`);
 check('a migração de 27/11 deixa os dois passos opcionais', inicio?.obrigatoria === false, inicio);
-// aqui prova-se a política da equipa; a dos administradores (20261130101000) tem o cenário dois-passos-administradores
+// aqui prova-se a política da equipa; a dos administradores (20261130111000) tem o cenário dois-passos-administradores
 await q(`update private.staff_mfa_policy set obrigatoria_admin = false`);
 await prazo(`now() - interval '1 minute'`);
 let r = await poderes(admin);

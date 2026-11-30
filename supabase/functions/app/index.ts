@@ -242,7 +242,7 @@ async function staffMfaDeadline(): Promise<number | null> {
 }
 
 /**
- * Os dois prazos (a equipa toda e só os administradores, migração 20261130101000), em cache de um minuto como o de
+ * Os dois prazos (a equipa toda e só os administradores, migração 20261130111000), em cache de um minuto como o de
  * cima. Sem a migração, o prazo da equipa e nenhum para os administradores, como era.
  */
 async function staffMfaPrazos(): Promise<PrazosDosDoisPassos> {

@@ -26,7 +26,7 @@
 alter table private.staff_mfa_policy add column if not exists obrigatoria_admin boolean not null default true;
 alter table private.staff_mfa_policy add column if not exists enforce_after_admin timestamptz not null default (now() + interval '14 days');
 comment on column private.staff_mfa_policy.obrigatoria_admin is
-  'Ligado: os administradores precisam dos dois passos a partir de enforce_after_admin, mesmo com a equipa em opcional (20261130101000).';
+  'Ligado: os administradores precisam dos dois passos a partir de enforce_after_admin, mesmo com a equipa em opcional (20261130111000).';
 comment on column private.staff_mfa_policy.enforce_after_admin is
   'A partir de quando um administrador sem os dois passos vale como um cliente (com obrigatoria_admin ligado).';
 

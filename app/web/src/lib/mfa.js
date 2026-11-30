@@ -86,7 +86,7 @@ export async function setStaffMfaPolicy(obrigatoria, dias = 7) {
 }
 
 /**
- * O mesmo, só para quem tem o papel de administrador (`public.staff_mfa_administradores_definir`, 20261130101000):
+ * O mesmo, só para quem tem o papel de administrador (`public.staff_mfa_administradores_definir`, 20261130111000):
  * ligada por omissão desde 30/11, com 14 dias para a activarem. Fica no registo de segurança.
  */
 export async function setAdminMfaPolicy(obrigatoria, dias = 14) {

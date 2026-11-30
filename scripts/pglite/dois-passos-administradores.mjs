@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Verificação em dois passos obrigatória só para os administradores (migração 20261130101000), com a equipa em opcional:
+// Verificação em dois passos obrigatória só para os administradores (migração 20261130111000), com a equipa em opcional:
 //   PGLITE_MODULE=… node scripts/pglite/dois-passos-administradores.mjs supabase/migrations
 // Instruções em base.mjs.
 import { as, freshDb } from './base.mjs';
