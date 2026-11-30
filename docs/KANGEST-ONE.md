@@ -68,7 +68,7 @@ Restrições de segurança, palavra por palavra:
 | F | o staging antes da produção no `deploy-supabase.yml` (passa à frente sem staging) | #154 | sim; o staging é do dono |
 | B1 | o livro de stock em sombra: as aberturas por época e os movimentos do KanGest (só dos artigos que o livro segue) | #155, #167 | sim (20261126190000); o KanGest na 1.4.9 |
 | B2 | as encomendas do site no livro: reserva no checkout, libertação no cancelamento ou na FR do posto; o resumo do painel conta só as encomendas em curso | #156, #167 | sim (20261126200000); 20261126230000 com o #167 |
-| B3 | o stock à venda passa a sair do livro | — | **por fazer:** espera pelo staging |
+| B3 | o stock à venda passa a sair do livro | #173 (rascunho, desligado; migração 20261127140000) | **por fazer:** espera pelo staging |
 | C1–C3 | a API v1 com as 17 famílias, o contrato OpenAPI, o `Idempotency-Key` e as leituras pelo RLS | #157, #158, #160 | sim (20261126210000) |
 | D | o artigo no site a partir da ficha do artigo, nunca a 0 Kz | #159 | KanGest 1.4.9 |
 | E | a saúde do ecossistema: a API, o painel e o `redact()` | #161 | sim (20261126220000) |
@@ -139,7 +139,7 @@ livrariaadventista.ao/kangest/actualizacoes. Conferido:
 | 3 | B | ✅ (#169) **O alerta de «stock negativo»:** o livro de um posto que fica abaixo de zero tem de aparecer no painel para acerto, e nunca ser uma perda silenciosa | — |
 | 4 | E | ✅ (#170) **O «Servidor central» do KanGest com a saúde do site** (`/api/v1/system/health`), com a conta do site da pessoa. Hoje mostra o estado do lado do KanGest | — |
 | 5 | A | ✅ (ligação com o histórico; o convite por email espera pelo envio de email) **«Ligar a uma conta do site»** no ecrã Utilizadores: o convite por email e, à primeira entrada com essa conta, a conta local fica ligada (com o histórico) | — |
-| 6 | B3 | **O stock à venda a sair do livro:** `stock_por_loja`, a reserva só com disponibilidade (`FOR UPDATE`) e as novidades com o stock do livro | o staging |
+| 6 | B3 | (desligado por omissão: o PR #173; o ensaio sobre a cópia da produção substitui o staging, #205) **O stock à venda a sair do livro:** o disponível e o stock de cada loja (`stock_na_loja`, as transferências e a escolha da loja) pelo livro, com a conferência loja a loja antes de ligar. A 29/11, na produção, o livro bate certo com os postos: 409 referências iguais no Huambo | o dono liga a fonte «livro» |
 | 7 | G | ✅ no site (G3, a revisão de 27/11; SPEC-COMPONENTES §7b). **No KanGest,** as capturas com a 1.4.10 instalada (publicada a 27/11). **Os componentes de todos os dias com a mesma linguagem nos dois lados,** e as capturas antes e depois | a 1.4.10 |
 | 8 | A | ✅ (#183; KanGest 1.4.10) **O Google Login no KanGest:** PKCE pelo navegador do sistema, com o retorno pela página `/kangest/entrar/` do site e a ligação `kangest://auth` | — (o Google já está ligado no Supabase Auth) |
 | 9 | F | **A aceitação contra o staging** (com token) | o staging |
