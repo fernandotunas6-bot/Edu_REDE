@@ -35,10 +35,10 @@ export function formatDeadline(value) {
   return new Date(t).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Luanda' });
 }
 
-function MfaPanel({ onEnabled }) {
+function MfaPanel({ onEnabled, className = '' }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">A carregar…</p>}>
-      <MfaSettings isStaff onEnabled={onEnabled} />
+      <MfaSettings isStaff onEnabled={onEnabled} className={className} />
     </Suspense>
   );
 }
@@ -102,7 +102,7 @@ export default function StaffMfaGate({ children, notice = true }) {
             </p>
           </div>
           {/* Activado o código, a sessão passa a aal2 e o painel abre de raiz, já com os dados. */}
-          <MfaPanel onEnabled={() => window.location.reload()} />
+          <MfaPanel onEnabled={() => window.location.reload()} className="mt-6" />
           <Button type="button" variant="ghost" className="mt-4" onClick={() => logout()}>
             <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
             Sair da conta
@@ -140,14 +140,15 @@ export default function StaffMfaGate({ children, notice = true }) {
         </div>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Verificação em dois passos</DialogTitle>
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+          {/* o título e a explicação estão no próprio cartão: aqui só para os leitores de ecrã */}
+          <DialogHeader className="sr-only">
+            <DialogTitle>Activar a verificação em dois passos</DialogTitle>
             <DialogDescription>
-              Leia o QR com a aplicação autenticadora do telemóvel e escreva o código de 6 algarismos.
+              Instale a aplicação autenticadora, leia o código QR e escreva o código de 6 algarismos.
             </DialogDescription>
           </DialogHeader>
-          <MfaPanel onEnabled={() => { setOpen(false); load(); }} />
+          <MfaPanel onEnabled={() => { setOpen(false); load(); }} className="border-0 p-0 sm:p-0" />
         </DialogContent>
       </Dialog>
     </>
