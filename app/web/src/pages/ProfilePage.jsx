@@ -683,7 +683,9 @@ const ProfilePage = () => {
               </TabsContent>
 
               <TabsContent value="security">
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                  {/* A verificação em dois passos à frente e a toda a largura: a activação precisa de espaço para o QR. */}
+                  <MfaSettings isStaff={canAccessAdmin} className="lg:col-span-2" />
                   <div className="space-y-6">
                     <div className="rounded-xl border bg-card p-6">
                       <h3 className="mb-4 text-lg font-bold">Alterar a palavra-passe</h3>
@@ -709,7 +711,6 @@ const ProfilePage = () => {
                         </Button>
                       </form>
                     </div>
-                    <MfaSettings isStaff={canAccessAdmin} />
                     <div className="rounded-xl border bg-card p-6">
                       <h3 className="mb-1 text-lg font-bold">Sessões abertas</h3>
                       <p className="mb-4 text-sm text-muted-foreground">
