@@ -14,6 +14,7 @@ import { useSession } from "@/store/session";
 import { useLicenca } from "@/lib/licenca";
 import { escolherPasta } from "@/lib/dialogos";
 import { RestaurarCopia } from "@/pages/Configuracoes";
+import { DialogoActualizar, useAviso } from "@/components/AvisoActualizacao";
 
 /**
  * A pasta onde o KanGest grava o que exporta (listas, relatórios, SAF-T, cópias portáteis): por omissão
@@ -317,7 +318,7 @@ interface EstadoAtualizacao {
   /** A chave das actualizações vem com o programa: assinatura obrigatória. */
   chave_embutida?: boolean;
   ultima_verificacao: string | null;
-  /** procurar sozinho de 6 em 6 horas (desliga-se aqui; a procura à mão fica sempre) */
+  /** procurar sozinho ao abrir e de hora a hora (desliga-se aqui; a procura à mão fica sempre) */
   automatica?: boolean;
   /** a versão nova que a última procura (sozinha ou à mão) encontrou */
   disponivel?: string | null;
@@ -348,7 +349,10 @@ function Atualizacoes() {
   const [chave, setChave] = useState("");
   const [v, setV] = useState<Verificacao | null>(null);
   const [baixado, setBaixado] = useState<{ ficheiro: string; versao: string; copia: string | null } | null>(null);
-  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "instalar" | "automatica" | "descarregarSozinho">("");
+  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "automatica" | "descarregarSozinho">("");
+  // «Actualizar agora», o mesmo da faixa do topo (components/AvisoActualizacao.tsx)
+  const aviso = useAviso();
+  const [actualizar, setActualizar] = useState(false);
   // a versão nova: a da verificação à mão ou a que a procura sozinha encontrou
   const nova = v ? (v.disponivel ? v.versao : null) : (estado?.disponivel ?? null);
   // pronta a instalar: descarregada aqui, ou já descarregada e conferida pela procura sozinha
@@ -384,14 +388,6 @@ function Atualizacoes() {
       const r = await call<{ ficheiro: string; versao: string; copia: string | null }>("atualizacao.descarregar");
       setBaixado(r);
       toast.success(`Versão ${r.versao} descarregada e conferida.${r.copia ? " Foi feita uma cópia de segurança da base." : ""}`);
-    });
-  const instalar = () =>
-    executar("instalar", async () => {
-      const r = await call<{ versao: string; copia: string | null }>("atualizacao.instalar", { ficheiro: pronto?.ficheiro });
-      toast.success(
-        `O instalador foi aberto. Feche o KanGest para concluir a instalação.${r?.copia ? " A cópia de segurança de antes da actualização foi feita e verificada." : ""}`,
-        { duration: 12000 },
-      );
     });
   const automatica = (ligada: boolean) =>
     executar("automatica", async () => {
@@ -455,7 +451,7 @@ function Atualizacoes() {
               onChange={(e) => automatica(e.target.checked)}
             />
             <span>
-              Procurar sozinho as versões novas, de 6 em 6 horas, e avisar neste computador
+              Procurar sozinho as versões novas, ao abrir e de hora a hora, e avisar no topo do KanGest
               <span className="block text-[12px] text-ink-3">
                 {estado?.posto_cliente
                   ? "Neste posto em rede procura-se à mão: a procura sozinha corre no computador servidor."
@@ -475,7 +471,8 @@ function Atualizacoes() {
               <span>
                 Descarregar sozinho a versão nova, conferida, e deixá-la pronta a instalar
                 <span className="block text-[12px] text-ink-3">
-                  Instalar fica sempre à mão, aqui: o KanGest faz antes uma cópia da base e verifica-a.
+                  Instalar é um clique, em «Actualizar agora» (no topo ou aqui): o KanGest faz antes uma cópia da base e
+                  verifica-a, fecha, instala e volta a abrir na versão nova.
                   {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação sem o domínio .ao." : ""}
                 </span>
               </span>
@@ -517,8 +514,8 @@ function Atualizacoes() {
               </Button>
             )}
             {admin && pronto && (
-              <Button loading={busy === "instalar"} onClick={instalar}>
-                Instalar {pronto.versao}
+              <Button onClick={() => setActualizar(true)}>
+                <RefreshCw className="size-4" /> Actualizar para a {pronto.versao}
               </Button>
             )}
           </div>
@@ -529,6 +526,21 @@ function Atualizacoes() {
           </p>
         </div>
       </div>
+      {actualizar && pronto && (
+        <DialogoActualizar
+          aviso={{
+            versao_atual: estado?.versao_atual ?? "",
+            notas: v?.notas ?? aviso?.notas ?? null,
+            pode_instalar: admin,
+            reabre_sozinho: aviso?.reabre_sozinho ?? /^(windows|macos)-/.test(estado?.plataforma ?? ""),
+            disponivel: pronto.versao,
+            pronta: true,
+          }}
+          ficheiro={pronto.ficheiro}
+          aberto
+          onFechar={() => setActualizar(false)}
+        />
+      )}
     </Card>
   );
 }

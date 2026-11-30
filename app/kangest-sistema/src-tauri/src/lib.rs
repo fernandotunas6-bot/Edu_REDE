@@ -232,7 +232,7 @@ pub fn run() {
             // Licença e equipa gerida no site: verificadas sozinhas, mesmo sem ninguém com sessão aberta.
             services::licenca::iniciar(estado.clone());
             // a verificação da base depois de uma actualização (só se este arranque a marcou) e a procura de versões
-            // novas de 6 em 6 horas: as duas só avisam, nada se instala nem se restaura sozinho
+            // novas ao abrir e de hora a hora: as duas só avisam, e instalar é um clique («Actualizar agora»)
             services::verificacao::iniciar(estado.clone());
             services::atualizacao::iniciar(estado.clone());
             app.manage(estado);

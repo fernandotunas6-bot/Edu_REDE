@@ -18,6 +18,7 @@ import { AvisoLicenca } from "@/components/AvisoLicenca";
 import { AvisoIdentidade } from "@/components/AvisoIdentidade";
 import { CapasDoSite } from "@/components/CapasDoSite";
 import { EstadoLivraria } from "@/components/EstadoLivraria";
+import { AvisoActualizacao, BotaoActualizar } from "@/components/AvisoActualizacao";
 import { PaletaComandos } from "@/components/Comandos";
 import DocumentoModal from "@/components/DocumentoModal";
 import DoisPassos from "@/components/DoisPassos";
@@ -289,6 +290,8 @@ export default function AppShell() {
 
           {/* os avisos e a ajuda (também a tecla F1): components/Ajuda.tsx */}
           <SinoAvisos />
+          {/* uma versão nova do KanGest: «Actualizar» num clique (components/AvisoActualizacao.tsx) */}
+          <BotaoActualizar />
           <EstadoLivraria />
           <MenuNovo visivel={(to) => !!destinoPorEndereco(to) && visivel(destinoPorEndereco(to)!)} />
           <span className="hidden sm:contents">
@@ -299,6 +302,7 @@ export default function AppShell() {
 
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 lg:px-8 lg:py-6">
+            <AvisoActualizacao />
             {loc.pathname !== "/licenca" && <AvisoLicenca />}
             <AvisoIdentidade />
             {/* as capas dos livros do site como fotografias dos artigos, sozinhas (components/CapasDoSite.tsx) */}

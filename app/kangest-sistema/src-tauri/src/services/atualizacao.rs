@@ -19,10 +19,15 @@
 //!
 //! Sem origem escrita, usa-se a oficial da edição; se ela não responder (o domínio .ao em baixo), a mesma publicação no
 //! endereço da Cloudflare sem o domínio (`ORIGEM_DE_RECURSO`, a opção C da análise de 28/11). As actualizações
-//! procuram-se sozinhas de 6 em 6 horas no computador que guarda a base (`iniciar`). Com uma versão nova, descarrega-se
-//! e confere-se sozinha (o SHA-256 e a assinatura) e avisa-se no computador: fica pronta a instalar com um clique, em
-//! Sobre o KanGest, onde a procura e o descarregar sozinhos se desligam. Instalar fica sempre à mão: um instalador que
-//! falhe a meio de um dia de vendas pára a caixa.
+//! procuram-se sozinhas ao abrir o KanGest e depois de hora a hora, no computador que guarda a base (`iniciar`). Com uma
+//! versão nova, descarrega-se e confere-se sozinha (o SHA-256 e a assinatura) e avisa-se: uma notificação no computador
+//! e a faixa no topo do programa com «Actualizar agora» (components/AvisoActualizacao.tsx). A procura e o descarregar
+//! sozinhos desligam-se em Sobre o KanGest.
+//!
+//! Instalar é um clique de quem tem a permissão (`agora`), nunca sozinho: um instalador a meio de um dia de vendas pára
+//! a caixa. O clique faz a cópia da base, fecha o KanGest, instala a versão nova e volta a abri-lo: no Windows pelo
+//! instalador sem perguntas, no Mac trocando a aplicação a partir do .dmg (pedido do dono a 30/11: «permita que o
+//! KanGest se actualize sozinho sempre que há uma nova versão, com um botão no topo»).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -59,8 +64,8 @@ pub fn fonte_efectiva(fonte: &str) -> String {
     f.to_string()
 }
 
-/// De quantas em quantas horas se procuram actualizações sozinho.
-const INTERVALO_HORAS: i64 = 6;
+/// De quantas em quantas horas se procuram actualizações sozinho (e sempre ao abrir o KanGest).
+const INTERVALO_HORAS: i64 = 1;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Config {
@@ -79,6 +84,9 @@ pub struct Config {
     /// A última versão nova de que se avisou no computador (avisa-se uma vez por versão).
     #[serde(default)]
     pub avisada: Option<String>,
+    /// As notas da versão nova (as do manifesto), para a faixa do topo as mostrar antes de actualizar.
+    #[serde(default)]
+    pub notas: Option<String>,
     /// Descarregar e conferir sozinho a versão nova que a procura encontrar (`None`: sim, por omissão).
     #[serde(default)]
     pub descarregar: Option<bool>,
@@ -339,6 +347,7 @@ pub async fn verificar(st: &AppState) -> AppResult<Value> {
     let pacote = m.pacotes.get(&plat);
     c.ultima_verificacao = Some(crate::db::agora());
     c.disponivel = (mais_recente(&m.versao, env!("CARGO_PKG_VERSION")) && pacote.is_some()).then(|| m.versao.clone());
+    c.notas = c.disponivel.as_ref().and(m.notas.clone());
     gravar_cfg(&st.pasta_dados, &c).ok();
     Ok(json!({
         "versao_atual": env!("CARGO_PKG_VERSION"),
@@ -419,29 +428,41 @@ pub struct InstalarIn {
     ficheiro: String,
 }
 
-/// Abre o instalador descarregado (só ficheiros da pasta de actualizações).
-pub async fn instalar(st: &AppState, i: InstalarIn) -> AppResult<Value> {
-    st.exigir_perm("sistema.atualizacoes")?;
+/// O instalador descarregado, conferido outra vez: tem de estar na pasta das actualizações e de ser o mesmo que foi
+/// descarregado e conferido (não trocado entretanto). Devolve o caminho e a versão.
+fn conferir_instalador(st: &AppState, ficheiro: &str) -> AppResult<(PathBuf, String)> {
     let dir = pasta(st).canonicalize().map_err(|_| AppError::msg("Descarregue primeiro a actualização."))?;
-    let f = Path::new(&i.ficheiro).canonicalize().map_err(|_| AppError::msg("O instalador já não existe."))?;
+    let f = Path::new(ficheiro).canonicalize().map_err(|_| AppError::msg("O instalador já não existe."))?;
     if !f.starts_with(&dir) {
         return Err(AppError::msg("Instalador inválido."));
     }
-    // o ficheiro tem de ser o mesmo que foi descarregado e conferido (não trocado entretanto)
     let esperado = std::fs::read_to_string(conferido(&f)).map_err(|_| AppError::msg("Descarregue de novo a actualização."))?;
     let dados = std::fs::read(&f).map_err(|e| AppError::msg(format!("Não foi possível ler o instalador: {e}")))?;
     if sha256_hex(&dados) != esperado.trim() {
         return Err(AppError::msg("O instalador foi alterado depois de descarregado: actualização recusada. Descarregue-a de novo."));
     }
-    // a cópia de antes, já com o que se vendeu desde o descarregar; sem ela, o instalador não se abre
     let versao = std::fs::read_to_string(ao_lado(&f, ".versao"))
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| f.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "nova".into()));
+    Ok((f, versao))
+}
+
+/// Abre o instalador descarregado (só ficheiros da pasta de actualizações), como um duplo clique: a pessoa segue os
+/// passos e fecha o KanGest.
+pub async fn instalar(st: &AppState, i: InstalarIn) -> AppResult<Value> {
+    st.exigir_perm("sistema.atualizacoes")?;
+    let (f, versao) = conferir_instalador(st, &i.ficheiro)?;
+    // a cópia de antes, já com o que se vendeu desde o descarregar; sem ela, o instalador não se abre
     let copia = copia_antes(st, &versao).await?;
-    // o «start» passa pelo ShellExecute, que pede elevação (UAC) quando o instalador a exige;
-    // sem o prefixo «\\?\» do canonicalize, que o cmd não aceita
+    abrir_instalador(&f)?;
+    Ok(json!({ "versao": versao, "copia": copia }))
+}
+
+/// Abre o instalador como um duplo clique. O «start» do Windows passa pelo ShellExecute, que pede elevação (UAC) quando
+/// o instalador a exige; sem o prefixo «\\?\» do canonicalize, que o cmd não aceita.
+fn abrir_instalador(f: &Path) -> AppResult<()> {
     #[cfg(target_os = "windows")]
     let r = {
         let mut c = std::process::Command::new("cmd");
@@ -449,12 +470,188 @@ pub async fn instalar(st: &AppState, i: InstalarIn) -> AppResult<Value> {
         c.args(["/C", "start", ""]).arg(caminho_windows(&f.to_string_lossy())).spawn()
     };
     #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").arg(&f).spawn();
+    let r = std::process::Command::new("open").arg(f).spawn();
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(&f).spawn();
-    r.map_err(|e| AppError::msg(format!("Não foi possível abrir o instalador: {e}")))?;
-    Ok(json!({ "versao": versao, "copia": copia }))
+    let r = std::process::Command::new("xdg-open").arg(f).spawn();
+    r.map(|_| ()).map_err(|e| AppError::msg(format!("Não foi possível abrir o instalador: {e}")))
 }
+
+/// O pacote da versão `versao` já descarregado e conferido (o `.versao` e o `.sha256` ao lado), sem o voltar a ler: a
+/// faixa do topo pergunta muitas vezes, e o `agora` confere o SHA-256 antes de instalar.
+fn preparado(destino_dir: &Path, versao: &str) -> bool {
+    std::fs::read_dir(destino_dir).is_ok_and(|d| {
+        d.filter_map(|e| e.ok().map(|e| e.path())).any(|f| {
+            let ext = f.extension().and_then(|x| x.to_str()).unwrap_or_default();
+            ext != "versao"
+                && ext != "sha256"
+                && f.is_file()
+                && std::fs::read_to_string(ao_lado(&f, ".versao")).is_ok_and(|v| v.trim() == versao)
+                && conferido(&f).is_file()
+        })
+    })
+}
+
+/// A faixa no topo do programa (components/AvisoActualizacao.tsx): a versão nova, se já está descarregada e conferida,
+/// as notas, se quem tem a sessão a pode instalar, e se o KanGest volta a abrir sozinho depois de instalar.
+pub async fn aviso(st: &AppState) -> AppResult<Value> {
+    let s = st.sessao()?;
+    let c = ler_cfg(&st.pasta_dados);
+    let nova = c.disponivel.filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")));
+    let pronta = nova.as_deref().is_some_and(|v| preparado(&pasta(st), v));
+    let notas = nova.as_ref().and(c.notas);
+    Ok(json!({
+        "versao_atual": env!("CARGO_PKG_VERSION"),
+        "disponivel": nova,
+        "pronta": pronta,
+        "notas": notas,
+        "pode_instalar": s.tem("sistema.atualizacoes"),
+        "reabre_sozinho": cfg!(any(target_os = "windows", target_os = "macos")),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct AgoraIn {
+    /// O instalador já descarregado; sem ele, o da versão nova que a procura sozinha deixou pronto.
+    #[serde(default)]
+    ficheiro: Option<String>,
+}
+
+/// «Actualizar agora» (a faixa no topo e Sobre o KanGest), um clique de quem tem a permissão:
+/// 1. confere outra vez o pacote descarregado;
+/// 2. faz a cópia de antes, já com o que se vendeu até agora;
+/// 3. deixa a correr um ajudante que espera o KanGest fechar, instala a versão nova e volta a abri-lo;
+/// 4. fecha o KanGest daqui a um instante.
+///
+/// No Windows, o instalador corre sem perguntas (/P, só a barra) e reabre o programa (/R). No Mac, a aplicação troca-se
+/// a partir do .dmg; sem permissão para a trocar, abre-se o .dmg, como na instalação à mão. Noutros sistemas, só se
+/// abre o instalador.
+pub async fn agora(st: &AppState, i: AgoraIn) -> AppResult<Value> {
+    st.exigir_perm("sistema.atualizacoes")?;
+    let ficheiro = match i.ficheiro.filter(|f| !f.trim().is_empty()) {
+        Some(f) => f,
+        None => {
+            let nova = ler_cfg(&st.pasta_dados)
+                .disponivel
+                .filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")))
+                .ok_or_else(|| AppError::msg("Não há versão nova para instalar."))?;
+            ja_descarregado(&pasta(st), &nova).ok_or_else(|| AppError::msg("Descarregue primeiro a actualização."))?.display().to_string()
+        }
+    };
+    let (f, versao) = conferir_instalador(st, &ficheiro)?;
+    let copia = copia_antes(st, &versao).await?;
+    let detalhe = format!("Actualização do KanGest da {} para a {versao}", env!("CARGO_PKG_VERSION"));
+    let depois = json!({ "de": env!("CARGO_PKG_VERSION"), "para": versao, "copia": copia });
+    if let Err(e) = super::auditoria::registar_evento(st, "ACTUALIZAR_PROGRAMA", "config", 0, &detalhe, Some(&depois)).await {
+        eprintln!("Auditoria da actualização: {e}");
+    }
+    let reabre = lancar_actualizacao(&f)?;
+    // a resposta chega primeiro ao ecrã; o ajudante espera que o KanGest feche para instalar
+    fechar_em(std::time::Duration::from_millis(1500));
+    Ok(json!({ "versao": versao, "copia": copia, "reabre": reabre }))
+}
+
+/// Fecha o KanGest daqui a `espera`. Sem a aplicação (testes), não faz nada.
+fn fechar_em(espera: std::time::Duration) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(espera).await;
+        crate::nativo::sair();
+    });
+}
+
+/// Windows: o instalador do Tauri (NSIS, por utilizador, sem UAC) corre sem perguntas depois de o KanGest fechar.
+/// - O «ping» espera uns 3 segundos: o «timeout» não corre sem consola.
+/// - /P mostra só a barra e, se o KanGest ainda estiver aberto, fecha-o.
+/// - /R volta a abrir o programa no fim.
+/// - O «start» passa pelo ShellExecute, que pede a elevação se um instalador a exigir.
+///
+/// Devolve se o KanGest volta a abrir sozinho.
+#[cfg(target_os = "windows")]
+fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+    use std::os::windows::process::CommandExt;
+    let exe = caminho_windows(&f.to_string_lossy());
+    if !exe.to_ascii_lowercase().ends_with(".exe") || exe.contains('"') {
+        abrir_instalador(f)?;
+        return Ok(false);
+    }
+    let mut c = std::process::Command::new("cmd");
+    super::impressao::sem_consola(&mut c);
+    c.raw_arg(format!("/S /C \"ping -n 4 127.0.0.1 >nul & start \"\" \"{exe}\" /P /R\""));
+    c.spawn().map_err(|e| AppError::msg(format!("Não foi possível abrir o instalador: {e}")))?;
+    Ok(true)
+}
+
+/// Mac: o ajudante (`SCRIPT_MAC`) troca a aplicação a partir do .dmg depois de o KanGest fechar. Sem um .dmg ou fora de
+/// uma aplicação .app (desenvolvimento), abre-se o instalador. Devolve se o KanGest volta a abrir sozinho.
+#[cfg(target_os = "macos")]
+fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+    use std::os::unix::process::CommandExt;
+    let dmg = f.extension().is_some_and(|e| e.eq_ignore_ascii_case("dmg"));
+    let (true, Some(app)) = (dmg, aplicacao_actual()) else {
+        abrir_instalador(f)?;
+        return Ok(false);
+    };
+    std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg(SCRIPT_MAC)
+        .arg("kangest-actualizar")
+        .arg(std::process::id().to_string())
+        .arg(f)
+        .arg(&app)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .process_group(0)
+        .spawn()
+        .map_err(|e| AppError::msg(format!("Não foi possível preparar a actualização: {e}")))?;
+    Ok(true)
+}
+
+/// Noutros sistemas: o instalador, como um duplo clique.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+    abrir_instalador(f)?;
+    Ok(false)
+}
+
+/// A aplicação (`…/KanGest Livraria.app`) de onde corre este KanGest; `None` fora de uma aplicação (desenvolvimento).
+#[cfg(target_os = "macos")]
+fn aplicacao_actual() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let app = exe.ancestors().nth(3)?.to_path_buf();
+    app.extension().is_some_and(|e| e == "app").then_some(app)
+}
+
+/// O ajudante da actualização no Mac (`sh -c`; $1 é o processo do KanGest, $2 o .dmg e $3 a aplicação a trocar):
+/// 1. espera que o KanGest feche (no máximo um minuto);
+/// 2. monta o .dmg sem o mostrar;
+/// 3. copia a aplicação nova para o lado da actual e troca-as;
+/// 4. desmonta o .dmg e abre a nova.
+///
+/// Se algum passo falhar, a aplicação antiga fica (ou volta) no lugar, e abre-se o .dmg, como na instalação à mão.
+/// Ensaiado com um .dmg feito pelo `hdiutil` (scripts de ensaio no PR).
+#[cfg(target_os = "macos")]
+const SCRIPT_MAC: &str = r#"pid="$1"; dmg="$2"; app="$3"; ok=0
+i=0; while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.5; i=$((i+1)); done
+ponto=$(mktemp -d "${TMPDIR:-/tmp}/kangest-actualizacao.XXXXXX") || { open "$dmg"; exit 1; }
+if hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$ponto" "$dmg" >/dev/null 2>&1; then
+  novo=$(find "$ponto" -maxdepth 1 -name '*.app' -print | head -n 1)
+  if [ -n "$novo" ] && rm -rf "$app.novo" && ditto "$novo" "$app.novo"; then
+    if mv "$app" "$app.velho"; then
+      if mv "$app.novo" "$app"; then ok=1; else mv "$app.velho" "$app"; fi
+    fi
+  fi
+  hdiutil detach "$ponto" -quiet >/dev/null 2>&1 || hdiutil detach "$ponto" -force -quiet >/dev/null 2>&1
+fi
+rmdir "$ponto" 2>/dev/null
+if [ "$ok" = 1 ]; then
+  rm -rf "$app.velho"
+  open "$app"
+else
+  rm -rf "$app.novo"
+  if [ ! -e "$app" ] && [ -e "$app.velho" ]; then mv "$app.velho" "$app"; fi
+  open "$dmg"
+fi
+"#;
 
 // ------------------------------------------------------------------ a procura sozinha
 
@@ -469,14 +666,21 @@ fn vencida(ultima: Option<&str>, agora: chrono::NaiveDateTime, horas: i64) -> bo
 /// Uma procura sozinha: com a procura ligada e o intervalo passado, lê o manifesto e, se há versão nova para este
 /// sistema, avisa no computador (uma vez por versão). Devolve a versão nova, se houver.
 pub(crate) async fn procurar_sozinho(dir: &Path) -> AppResult<Option<String>> {
+    procurar(dir, false).await
+}
+
+/// A procura sozinha. Com `forcar` (ao abrir o KanGest), não espera pelo intervalo: uma versão publicada com o KanGest
+/// fechado aparece logo. A faixa do topo é avisada sempre que há versão nova, e a notificação, uma vez por versão.
+async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
     let mut c = ler_cfg(dir);
-    if !c.procura_sozinho() || !vencida(c.ultima_verificacao.as_deref(), chrono::Local::now().naive_local(), INTERVALO_HORAS) {
+    if !c.procura_sozinho() || (!forcar && !vencida(c.ultima_verificacao.as_deref(), chrono::Local::now().naive_local(), INTERVALO_HORAS)) {
         return Ok(None);
     }
     let fonte = c.fonte.clone();
     let (m, _) = tokio::task::spawn_blocking(move || obter_manifesto(&fonte)).await.map_err(|e| AppError::msg(e.to_string()))??;
     c.ultima_verificacao = Some(crate::db::agora());
     c.disponivel = (mais_recente(&m.versao, env!("CARGO_PKG_VERSION")) && m.pacotes.contains_key(&plataforma())).then(|| m.versao.clone());
+    c.notas = c.disponivel.as_ref().and(m.notas.clone());
     let avisar = c.disponivel.is_some() && c.avisada != c.disponivel;
     if avisar {
         c.avisada = c.disponivel.clone();
@@ -493,30 +697,37 @@ pub(crate) async fn procurar_sozinho(dir: &Path) -> AppResult<Option<String>> {
             Err(e) => eprintln!("Descarregar a actualização sozinho: {e}"),
         }
     }
+    if c.disponivel.is_some() {
+        // a faixa no topo do programa aparece (ou passa a «pronta») sem esperar pela sua volta seguinte
+        crate::nativo::avisar_ecra("actualizacao-nova");
+    }
     if avisar {
         let texto = if pronta {
-            format!("A versão {} já está descarregada e conferida. Instale-a em Sobre o KanGest → Actualizações.", m.versao)
+            format!("A versão {} já está descarregada e conferida. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
         } else {
-            format!("A versão {} está publicada. Descarregue-a e instale-a em Sobre o KanGest → Actualizações.", m.versao)
+            format!("A versão {} está publicada. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
         };
         crate::nativo::notificar("actualizacao-nova", "Há uma versão nova do KanGest Livraria", &texto);
     }
     Ok(c.disponivel)
 }
 
-/// Procura actualizações sozinho, de `INTERVALO_HORAS` em `INTERVALO_HORAS` horas, só no computador que guarda a base
-/// (num posto em rede, procura-se à mão). Uma falha (sem Internet) só fica no registo: tenta-se na volta seguinte.
+/// Procura actualizações sozinho ao abrir o KanGest e depois de `INTERVALO_HORAS` em `INTERVALO_HORAS` horas, só no
+/// computador que guarda a base (num posto em rede, procura-se à mão). Uma falha (sem Internet) só fica no registo:
+/// tenta-se na volta seguinte.
 pub fn iniciar(st: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
         // deixa o arranque acabar primeiro
-        tokio::time::sleep(std::time::Duration::from_secs(2 * 60)).await;
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        let mut forcar = true;
         loop {
             if !crate::rede::config().cliente() {
-                if let Err(e) = procurar_sozinho(&st.pasta_dados).await {
+                if let Err(e) = procurar(&st.pasta_dados, forcar).await {
                     eprintln!("Procura de actualizações: {e}");
                 }
             }
-            tokio::time::sleep(std::time::Duration::from_secs(30 * 60)).await;
+            forcar = false;
+            tokio::time::sleep(std::time::Duration::from_secs(15 * 60)).await;
         }
     });
 }
