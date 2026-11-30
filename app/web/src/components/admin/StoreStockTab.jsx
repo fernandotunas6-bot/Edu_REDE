@@ -14,6 +14,7 @@ import {
   produtoComStock, quantidadesDaLoja, temVariantes, textoDaContagem,
 } from '@/lib/storeStock';
 import { NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
+import { pessoasAEspera, textoAEspera } from '@/lib/avisoDeReposicao';
 import { cn } from '@/lib/utils';
 
 const LOJA_GUARDADA = 'disponibilidade:loja';
@@ -84,6 +85,8 @@ export default function StoreStockTab() {
   const [produtos, setProdutos] = useState([]);
   const [marcas, setMarcas] = useState(() => new Map());
   const [quantidades, setQuantidades] = useState(() => new Map());
+  // «Avise-me quando chegar»: quantas pessoas esperam por cada produto (para decidir o que repor)
+  const [aEspera, setAEspera] = useState(() => new Map());
   const lojaActual = useRef(lojaId);
   lojaActual.current = lojaId;
   const [erro, setErro] = useState('');
@@ -99,6 +102,7 @@ export default function StoreStockTab() {
     let vivo = true;
     (async () => {
       try {
+        pessoasAEspera().then((m) => { if (vivo) setAEspera(m); }).catch(() => {});
         const [ls, res] = await Promise.all([
           lojasQuePossoMarcar(),
           supabase.from('stock_books')
@@ -324,6 +328,7 @@ export default function StoreStockTab() {
                       {p.book_code && <span className="font-mono">{p.book_code}</span>}
                       <span>{productTypeLabel(p.product_type)}</span>
                       {!p.active && <Pill tone="amber">Oculto no site</Pill>}
+                      {aEspera.get(p.id)?.pessoas > 0 && <Pill tone="blue">{textoAEspera(aEspera.get(p.id).pessoas)}</Pill>}
                     </p>
                     {sobreAContagem && (
                       <p className={cn('text-xs', qtd?.origem !== 'kangest' && qtd?.valida === false ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>

@@ -842,6 +842,32 @@ export function supportNoticeLetter(brand: Brand, notice: { title: string; body:
 }
 
 /**
+ * «Avise-me quando chegar» (migração avise_me_quando_chegar): o livro que a pessoa pediu voltou a estar à venda. Um
+ * aviso só, com o botão para a página do livro.
+ */
+export function restockLetter(brand: Brand, name: string, book: { title: string; url: string }): Letter {
+  const titulo = String(book.title || "").replace(/\s+/g, " ").trim().slice(0, 150) || "O livro";
+  const nome = firstName(name);
+  return {
+    key: "restock",
+    vars: { ...accountVars(brand, name), livro: titulo },
+    subject: `Chegou: ${titulo}`,
+    doc: {
+      preheader: `«${titulo}» já está à venda na loja online.`,
+      symbol: "✦",
+      tone: "brand",
+      title: "O livro que pediu chegou",
+      subtitle: titulo,
+      lead: [
+        `${nome ? `${nome}, «` : "«"}${titulo}» já está à venda na loja online. Pediu para ser avisado: pode encomendá-lo agora, enquanto há.`,
+      ],
+      cta: book.url ? { label: "Ver o livro", url: book.url } : undefined,
+      reason: "Recebe esta mensagem porque pediu para ser avisado quando este livro chegasse. É um aviso só.",
+    },
+  };
+}
+
+/**
  * Aviso a uma pessoa da equipa (encomenda nova, alerta, escalada, pedido de ajuda). Curto: o
  * que aconteceu e um botão para o sítio do painel onde se trata.
  */
@@ -992,6 +1018,7 @@ export const PLACEHOLDERS: Record<string, string> = {
   total: "Total da encomenda",
   email_novo: "Endereço novo (só na alteração de email)",
   detalhe: "Nota escrita pela equipa (avisos de entrega e de actividade suspeita)",
+  livro: "Título do livro (só no aviso de que o livro chegou)",
 };
 
 /**
@@ -1133,6 +1160,8 @@ export const PREVIEW_TEMPLATES: Record<string, { label: string; group: string; b
   thank_you: { label: "Agradecimento (1 dia depois)", group: "Entrega", build: (b) => thankYouLetter(b, { ...sampleOrder(), receipt_token: "00000000-0000-0000-0000-000000000000" }) },
   cancelled: { label: "Cancelada", group: "Entrega", build: (b) => orderStatusLetter(b, sampleOrder(), "cancelled")! },
   pickup_ready: { label: "Pronta para levantamento", group: "Entrega", build: (b) => orderStatusLetter(b, sampleOrder(true), "shipped")! },
+
+  restock: { label: "O livro que pediu chegou", group: "Loja", build: (b) => restockLetter(b, "Maria Fernandes", { title: "O Grande Conflito", url: `${String(b.siteUrl || "https://exemplo.ao").replace(/\/$/, "")}/product/exemplo` }) },
 
   campaign: { label: "Campanha", group: "Outros", build: (b) => noticeLetter(b, "Novidades deste mês", "Chegaram títulos novos à loja.\n\nEste mês há 15% de desconto na colecção de estudos bíblicos.", true) },
   test: { label: "Teste de envio", group: "Outros", build: (b) => testLetter(b) },

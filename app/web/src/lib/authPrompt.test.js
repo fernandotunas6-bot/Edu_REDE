@@ -112,6 +112,14 @@ describe('hadAccountValue', () => {
   });
 });
 
+describe('authDialogCopy (aviso de reposição)', () => {
+  it('diz porque se pede a conta: o aviso vai para o sino e o email', () => {
+    expect(authDialogCopy('aviso', 'login').title).toBe('Entre para ser avisado');
+    expect(authDialogCopy('aviso', 'signup').title).toBe('Crie conta para ser avisado');
+    expect(authDialogCopy('aviso', 'login').description).toMatch(/sino da sua conta e por email/);
+  });
+});
+
 describe('authDialogCopy (sessão terminada)', () => {
   it('explica porque se pede para entrar de novo', () => {
     const c = authDialogCopy('session-ended', 'login');
