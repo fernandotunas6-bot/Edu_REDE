@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COOLDOWN_MS, DAY_MS, LONG_COOLDOWN_MS, MAX_DISMISSALS, VIEWS_BEFORE_NUDGE,
   authDialogCopy, dismissNudge, hadAccountValue, inCooldown, isExcludedPath, nudgeMode, readHadAccount, readNudgeState, rememberedFirstName,
-  shouldNudge, validateAuthForm,
+  recoveryEmail, shouldNudge, validateAuthForm, validateNewPassword,
 } from '@/lib/authPrompt';
 
 const NOW = Date.parse('2026-11-05T12:00:00Z');
@@ -140,6 +140,35 @@ describe('validateAuthForm', () => {
 
   it('aceita acentos no nome e emails com subdomínio', () => {
     expect(validateAuthForm({ mode: 'signup', name: 'Conceição', email: 'joao@mail.fata.adventist.org', password: 'palavra-passe' })).toEqual({});
+  });
+});
+
+describe('validateNewPassword', () => {
+  it('pede 8 caracteres e a mesma palavra-passe duas vezes', () => {
+    expect(validateNewPassword({ password: '1234567', confirm: '' })).toEqual({
+      password: 'Use pelo menos 8 caracteres.',
+      confirm: 'Escreva a palavra-passe outra vez.',
+    });
+    expect(validateNewPassword({ password: 'livros-2026', confirm: 'livros-2025' })).toEqual({ confirm: 'As duas não são iguais.' });
+  });
+
+  it('aceita quando as duas batem certo', () => {
+    expect(validateNewPassword({ password: 'livros-2026', confirm: 'livros-2026' })).toEqual({});
+  });
+});
+
+describe('recoveryEmail', () => {
+  it('prefere o email escrito na entrada ao da última tentativa', () => {
+    expect(recoveryEmail({ email: ' maria@exemplo.ao ' }, 'joao@exemplo.ao')).toBe('maria@exemplo.ao');
+    expect(recoveryEmail(null, 'joao@exemplo.ao')).toBe('joao@exemplo.ao');
+    expect(recoveryEmail({ email: '' }, 'joao@exemplo.ao')).toBe('joao@exemplo.ao');
+  });
+
+  it('ignora o que não parece um email', () => {
+    expect(recoveryEmail({ email: 'maria' }, '')).toBe('');
+    expect(recoveryEmail({ email: { x: 1 } }, null)).toBe('');
+    expect(recoveryEmail(undefined, undefined)).toBe('');
+    expect(recoveryEmail({ email: `${'a'.repeat(250)}@x.ao` })).toBe('');
   });
 });
 

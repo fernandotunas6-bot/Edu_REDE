@@ -13,6 +13,7 @@ import { supabase, mediaUrl, APP_API_URL } from '@/lib/supabaseClient';
 import { SIGN_OUT_KEY, authEventAction, authReturnInUrl, createReadyGate, sessionMethod, signOutReason } from '@/lib/authSession';
 import { preventSilentSignIn } from '@/lib/savedCredentials';
 import { opcoesComCaptcha } from '@/lib/captchaAuth';
+import { authErrorMessage } from '@/lib/authErrors';
 
 const TABLE_FOR = { users: 'profiles' };
 
@@ -550,18 +551,12 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** O erro do Auth em português (lib/authErrors.js). `linkGone`: o link de recuperação já não vale. */
 function translateAuthError(error) {
-  const msg = String(error?.message || '');
-  const lower = msg.toLowerCase();
-  if (lower.includes('invalid login credentials')) return new DataError('Email ou palavra-passe incorrectos.', 400);
-  if (lower.includes('email not confirmed')) return new DataError('Confirme o seu email (enviámos um link) antes de entrar.', 400);
-  if (lower.includes('already registered')) return new DataError('Já existe uma conta com este email.', 400);
-  if (lower.includes('password should be')) return new DataError('A palavra-passe deve ter pelo menos 6 caracteres.', 400);
-  if (lower.includes('rate limit')) return new DataError('Demasiados pedidos. Tente novamente dentro de alguns minutos.', 429);
-  // o captcha do Auth (lib/captchaAuth.js): o token faltou, expirou ou não passou
-  if (lower.includes('captcha')) return new DataError('Não conseguimos confirmar que não é um robô. Recarregue a página e tente de novo; se aparecer uma caixa, carregue nela.', 400);
-  if (lower.includes('failed to fetch')) return new DataError('Servidor indisponível. Verifique a ligação à internet.', 0);
-  return new DataError(msg || 'Não foi possível autenticar.', Number(error?.status) || 400);
+  const { message, status, linkGone } = authErrorMessage(error);
+  const translated = new DataError(message, status);
+  if (linkGone) translated.linkGone = true;
+  return translated;
 }
 
 // ---------------------------------------------------------------------------

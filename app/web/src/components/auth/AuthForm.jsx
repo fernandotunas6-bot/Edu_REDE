@@ -366,7 +366,8 @@ export default function AuthForm({
           <div className="flex justify-between items-center">
             <Label htmlFor={field('senha')}>Palavra-passe</Label>
             {mode === 'login' && (
-              <Link to="/forgot-password" onClick={onNavigateAway} className="-my-2 block py-2 text-xs text-primary hover:underline">Esqueceu?</Link>
+              // o email já escrito segue com a pessoa e não tem de o escrever outra vez (ForgotPasswordPage)
+              <Link to="/forgot-password" state={{ email }} onClick={onNavigateAway} className="-my-2 block py-2 text-xs text-primary hover:underline">Esqueceu?</Link>
             )}
           </div>
           <div className="relative">

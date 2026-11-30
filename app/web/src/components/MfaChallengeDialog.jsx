@@ -81,6 +81,12 @@ export default function MfaChallengeDialog({ factorId, onVerified, onLogout }) {
           <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={onLogout}>
             Sair da conta
           </Button>
+          {/* Sem isto, quem perdeu o telemóvel ficava parado aqui sem saber o que fazer. Um administrador repõe a
+              verificação em Utilizadores (POST /admin/users/mfa-reset). */}
+          <p className="text-center text-xs text-muted-foreground" data-mfa-perdeu="">
+            Perdeu o telemóvel ou mudou de aplicação? Um administrador da livraria pode repor a verificação: saia da
+            conta e fale connosco.
+          </p>
         </form>
       </DialogContent>
     </Dialog>
