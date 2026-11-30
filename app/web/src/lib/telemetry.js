@@ -44,7 +44,7 @@ const MOMENTOS = new Set(['loading', 'dom-interactive', 'dom-content-loaded', 'c
  * Nada do texto da página, e nenhum endereço (o da imagem do LCP pode levar um token).
  * Sem atribuição, `undefined`: a métrica vai só com o valor, como antes.
  */
-export function causaDaMetrica(metric) {
+export function causaDaMetrica(metric, { pagina } = {}) {
   const a = metric?.attribution;
   if (!a || typeof a !== 'object') return undefined;
   const ms = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined);
@@ -63,6 +63,8 @@ export function causaDaMetrica(metric) {
     case 'INP':
       return sem({
         target: alvo(a.interactionTarget),
+        // a página onde a interacção aconteceu (a visita pode ter começado noutra: `paginaDaInteraccao`)
+        pagina: typeof pagina === 'string' && pagina.startsWith('/') ? pagina.slice(0, 200) : undefined,
         tipo: a.interactionType === 'pointer' || a.interactionType === 'keyboard' ? a.interactionType : undefined,
         momento,
         partes: sem({ espera: ms(a.inputDelay), processamento: ms(a.processingDuration), apresentacao: ms(a.presentationDelay) }),
@@ -139,9 +141,33 @@ export function createTelemetry({ win = globalThis.window, send = defaultSend, v
     return true;
   }
 
+  // As páginas onde a pessoa tocou ou escreveu, pelo instante do evento (o mesmo relógio do `interactionTime` do INP).
+  // Numa SPA a visita começa numa página e a interacção lenta pode ser noutra: a equipa entra pela inicial e trabalha
+  // no /admin, e o INP ia todo para a inicial (30/11: 976 ms na inicial, no computador). Guarda as últimas 100.
+  const interaccoes = [];
+  function registarInteraccao(e) {
+    interaccoes.push([Number(e?.timeStamp) || 0, (win?.location?.pathname || '/').slice(0, 200)]);
+    if (interaccoes.length > 100) interaccoes.shift();
+  }
+  function installInteractionPaths() {
+    if (!win?.addEventListener) return;
+    ['pointerdown', 'keydown'].forEach((tipo) => win.addEventListener(tipo, registarInteraccao, { capture: true, passive: true }));
+  }
+  /** A página da interacção que começou no instante `t`: a do último toque ou tecla até lá. */
+  function paginaDaInteraccao(t) {
+    if (!Number.isFinite(t)) return undefined;
+    let pagina;
+    for (const [quando, p] of interaccoes) {
+      if (quando > t + 1) break;
+      pagina = p;
+    }
+    return pagina;
+  }
+
   function reportVital(metric) {
     if (!metric || !Number.isFinite(metric.value)) return;
-    const detail = causaDaMetrica(metric);
+    const pagina = metric.name === 'INP' ? paginaDaInteraccao(metric.attribution?.interactionTime) : undefined;
+    const detail = causaDaMetrica(metric, { pagina });
     queue.push({ ...base(landing), kind: 'vital', name: metric.name, value: metric.value, ...(detail ? { detail } : {}) });
   }
 
@@ -177,7 +203,7 @@ export function createTelemetry({ win = globalThis.window, send = defaultSend, v
     win.addEventListener('pagehide', () => flush({ beacon: true }));
   }
 
-  return { reportError, reportVital, flush, installErrorReporting, startVitals, queue };
+  return { reportError, reportVital, flush, installErrorReporting, installInteractionPaths, startVitals, queue };
 }
 
 function defaultSend(body, { beacon }) {
@@ -198,6 +224,8 @@ export function installTelemetry(win = globalThis.window) {
   if (!win || import.meta.env.DEV || !APP_API_URL.startsWith('https://')) return null;
   const telemetry = createTelemetry({ win });
   telemetry.installErrorReporting();
+  // já, e não com o web-vitals (que só chega depois do load): as primeiras interacções também contam
+  telemetry.installInteractionPaths();
   const start = () => {
     const idle = win.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
     idle(() => { telemetry.startVitals().catch(() => {}); }, { timeout: 5000 });

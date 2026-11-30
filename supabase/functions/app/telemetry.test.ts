@@ -91,3 +91,12 @@ describe("cleanCause", () => {
     expect(ev.detail).toEqual({ target: "img.capa", partes: { ttfb: 800 } });
   });
 });
+
+describe("a página da interacção (INP)", () => {
+  it("fica sem ids nem parâmetros, como a da visita, e só no INP", () => {
+    expect(cleanCause("INP", { pagina: "/product/abc123?x=1" }).pagina).toBe("/product/:id");
+    expect(cleanCause("INP", { pagina: "/admin" }).pagina).toBe("/admin");
+    expect(cleanCause("INP", { pagina: "https://x/admin" }).pagina).toBeUndefined();
+    expect(cleanCause("LCP", { pagina: "/admin" }).pagina).toBeUndefined();
+  });
+});
