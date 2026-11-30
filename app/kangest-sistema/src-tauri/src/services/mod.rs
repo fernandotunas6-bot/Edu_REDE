@@ -564,6 +564,8 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "atualizacao.automatica" => atualizacao::automatica(st, p(params)?).await,
         "atualizacao.descarregar" => atualizacao::descarregar(st).await,
         "atualizacao.instalar" => atualizacao::instalar(st, p(params)?).await,
+        "atualizacao.aviso" => atualizacao::aviso(st).await,
+        "atualizacao.agora" => atualizacao::agora(st, p(params)?).await,
         "sistema.exportar" => sistema::exportar(st, p(params)?).await,
         // a pasta dos documentos deste computador (local numa rede de postos, como as exportações)
         "sistema.exportarPasta" => sistema::exportar_pasta(st, p(params)?).await,

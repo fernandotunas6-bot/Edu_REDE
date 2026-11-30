@@ -3193,6 +3193,8 @@ async fn actualizacao_conferida_antes_de_instalar() {
     // trocado depois de descarregado: não se abre
     std::fs::write(&ficheiro, b"outro programa").unwrap();
     assert!(rpc_err(&st, "atualizacao.instalar", json!({ "ficheiro": ficheiro })).await.contains("alterado"));
+    // o «Actualizar agora» (a faixa do topo) confere o mesmo antes de fechar o KanGest
+    assert!(rpc_err(&st, "atualizacao.agora", json!({ "ficheiro": ficheiro })).await.contains("alterado"));
     // sem chave embutida (desenvolvimento) a assinatura continua opcional; com ela é obrigatória
     if crate::produtor::chave_actualizacoes().is_some() {
         assert_eq!(rpc(&st, "atualizacao.estado", Value::Null).await["chave_embutida"], true);
@@ -7277,17 +7279,22 @@ async fn actualizacoes_procuram_se_sozinhas() {
     assert_eq!(e["fonte_efectiva"], atualizacao::ORIGEM_OFICIAL, "sem origem escrita, a oficial");
     assert_eq!(e["automatica"], true, "procura sozinha por omissão");
     assert!(e["disponivel"].is_null());
+    // sem versão nova, a faixa do topo não aparece e o «Actualizar agora» não tem o que instalar
+    let a = rpc(&st, "atualizacao.aviso", Value::Null).await;
+    assert!(a["disponivel"].is_null() && a["pronta"].as_bool() == Some(false) && a["notas"].is_null());
+    assert!(rpc_err(&st, "atualizacao.agora", json!({})).await.contains("Não há versão nova"));
 
     let origem = pasta.join("origem");
     std::fs::create_dir_all(&origem).unwrap();
     let plat = e["plataforma"].as_str().unwrap().to_string();
     let pacote = b"instalador de teste";
     std::fs::write(origem.join("KanGest_9.9.9.bin"), pacote).unwrap();
-    let manifesto = json!({ "versao": "9.9.9", "pacotes": { plat: { "ficheiro": "KanGest_9.9.9.bin", "sha256": atualizacao::sha256_hex(pacote) } } });
+    let manifesto = json!({ "versao": "9.9.9", "notas": "• O botão «Actualizar agora» no topo",
+        "pacotes": { plat: { "ficheiro": "KanGest_9.9.9.bin", "sha256": atualizacao::sha256_hex(pacote) } } });
     std::fs::write(origem.join("kangest-atualizacao.json"), manifesto.to_string()).unwrap();
     rpc(&st, "atualizacao.guardar", json!({ "fonte": origem.display().to_string() })).await;
 
-    // a primeira procura encontra a versão nova; a seguinte espera pelas 6 horas
+    // a primeira procura encontra a versão nova; a seguinte espera pela hora
     assert_eq!(atualizacao::procurar_sozinho(&pasta).await.unwrap().as_deref(), Some("9.9.9"));
     assert!(atualizacao::procurar_sozinho(&pasta).await.unwrap().is_none());
     let e = rpc(&st, "atualizacao.estado", Value::Null).await;
@@ -7300,6 +7307,13 @@ async fn actualizacoes_procuram_se_sozinhas() {
         assert_eq!(e["descarregada"]["versao"], "9.9.9");
         assert!(e["descarregada"]["ficheiro"].as_str().unwrap().ends_with("KanGest_9.9.9.bin"));
     }
+    // a faixa do topo: a versão nova com as notas do manifesto, pronta quando já está descarregada, e o botão para quem
+    // tem a permissão
+    let a = rpc(&st, "atualizacao.aviso", Value::Null).await;
+    assert_eq!(a["disponivel"], "9.9.9");
+    assert_eq!(a["notas"], "• O botão «Actualizar agora» no topo");
+    assert_eq!(a["pode_instalar"], true);
+    assert_eq!(a["pronta"], crate::produtor::chave_actualizacoes().is_none(), "pronta só quando já está descarregada");
     // o descarregar sozinho desliga-se à parte, e a procura continua
     assert_eq!(rpc(&st, "atualizacao.automatica", json!({ "descarregar": false })).await["descarregar"], false);
     assert_eq!(rpc(&st, "atualizacao.estado", Value::Null).await["automatica"], true);
