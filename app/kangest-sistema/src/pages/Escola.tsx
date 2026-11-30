@@ -5,7 +5,10 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRightLeft, Ban, FileCheck2, GraduationCap, HandCoins, Plus, Printer, Search, Trash2, Wallet } from "lucide-react";
+import {
+  ArrowRightLeft, Ban, BookOpenCheck, CalendarClock, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, Plus, Printer, Search,
+  Settings2, Trash2, UserCheck, Wallet,
+} from "lucide-react";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz, parseKz, toInputKz } from "@/lib/format";
 import { imprimir } from "@/lib/print";
@@ -15,28 +18,22 @@ import { Badge, Button, Card, Confirmar, Empty, Field, Input, Modal, PageHeader,
 import { EntidadePicker } from "@/components/Pickers";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
+import { nomeMes, rotuloTurma, type Ano, type ConfigEscola, type Professor, type Turma } from "@/pages/escola/comum";
+import { Cobranca } from "@/pages/escola/Cobranca";
+import { Alunos } from "@/pages/escola/Alunos";
+import { Notas } from "@/pages/escola/Notas";
+import { Faltas } from "@/pages/escola/Faltas";
+import { Horarios } from "@/pages/escola/Horarios";
+import { PlanoEDisciplinas } from "@/pages/escola/Plano";
+import { Portal } from "@/pages/escola/Portal";
+import { Configuracao } from "@/pages/escola/Configuracao";
+import { PassagemDeAno } from "@/pages/escola/Passagem";
 
 /**
- * Escola, só a parte financeira: o aluno é o cliente que paga; a turma diz a propina; a matrícula gera a
- * propina de cada mês (uma factura, sem repetir). Recebe-se com o recibo normal do KanGest.
+ * A gestão escolar (services/escola*.rs): as propinas e os devedores, a cobrança e as multas, o processo dos alunos,
+ * as notas e as pautas, as faltas, os horários, as turmas com o plano, o portal dos encarregados e a configuração.
+ * Quem paga é o encarregado; os professores (só «escola.pedagogica») vêem as notas, as faltas e os horários.
  */
-interface Ano {
-  id: number;
-  designacao: string;
-  inicio: string;
-  fim: string;
-  corrente: number;
-  alunos: number;
-}
-interface Turma {
-  id: number;
-  ano_lectivo_id: number;
-  classe: string;
-  turma: string;
-  propina: number;
-  ativo: number;
-  alunos: number;
-}
 type Estado = "PAGA" | "PARCIAL" | "DIVIDA" | "ANULADA" | "POR_FACTURAR" | "FUTURO" | "FORA" | "BOLSA";
 interface Celula {
   mes: string;
@@ -44,38 +41,57 @@ interface Celula {
   total?: number;
   pendente?: number;
   numero_doc?: string | null;
+  vence?: string | null;
+  multa?: string | null;
 }
 interface LinhaPropina {
   matricula_id: number;
+  aluno_id: number;
   entidade_id: number;
   avenca_id: number | null;
+  processo: string;
   nome: string;
+  encarregado: string;
   nif: string;
   telefone: string | null;
   turma_id: number;
   turma: string;
+  numero: number | null;
   estado: "ACTIVA" | "ANULADA";
   desconto: number;
+  desconto_irmaos: number;
   valor_mes: number;
   celulas: Celula[];
   em_divida: number;
+  vencido: number;
   pago: number;
 }
 interface Propinas {
   ano_lectivo_id: number | null;
   meses: string[];
   linhas: LinhaPropina[];
-  totais?: { em_divida: number; pago: number; meses_por_facturar: number };
+  totais?: { em_divida: number; vencido: number; pago: number; meses_por_facturar: number };
   avencas_por_facturar?: number[];
+  multas_aplicadas_agora?: number;
 }
 interface Devedores {
   total: number;
-  turmas: { turma_id: number; turma: string; total: number; alunos: { entidade_id: number; nome: string; telefone: string | null; meses: number; desde: string; valor: number }[] }[];
+  turmas: { turma_id: number; turma: string; total: number; alunos: { entidade_id: number; aluno_id: number; nome: string; encarregado: string; telefone: string | null; meses: number; desde: string; valor: number; vencido: number }[] }[];
 }
 
-type Vista = "propinas" | "devedores" | "turmas";
-const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
+const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | "escola.pedagogica" }[] = [
+  { id: "propinas", label: "Propinas", icon: Wallet, perm: "escola" },
+  { id: "devedores", label: "Devedores", icon: HandCoins, perm: "escola" },
+  { id: "cobranca", label: "Cobrança e multas", icon: ClipboardList, perm: "escola" },
+  { id: "alunos", label: "Alunos", icon: FolderOpen, perm: "escola" },
+  { id: "notas", label: "Notas e pautas", icon: BookOpenCheck, perm: "escola.pedagogica" },
+  { id: "faltas", label: "Faltas", icon: UserCheck, perm: "escola.pedagogica" },
+  { id: "horarios", label: "Horários", icon: CalendarClock, perm: "escola.pedagogica" },
+  { id: "turmas", label: "Turmas e plano", icon: GraduationCap, perm: "escola" },
+  { id: "portal", label: "Portal", icon: Globe, perm: "escola" },
+  { id: "configuracao", label: "Configuração", icon: Settings2, perm: "escola" },
+];
 
 const CELULA: Record<Estado, { classe: string; texto: string; titulo: string }> = {
   PAGA: { classe: "bg-ok-50 text-ok", texto: "✓", titulo: "Paga" },
@@ -90,16 +106,22 @@ const CELULA: Record<Estado, { classe: string; texto: string; titulo: string }> 
 
 export default function Escola() {
   const [sp, setSp] = useSearchParams();
-  const vista = (sp.get("vista") as Vista) || "propinas";
+  const tem = useSession((s) => s.tem);
+  const toda = tem("escola");
+  const pedido = (sp.get("vista") as Vista) || "propinas";
+  // um professor (só a parte pedagógica) começa nas notas
+  const permitidas = VISTAS.filter((v) => toda || (v.perm === "escola.pedagogica" && tem("escola.pedagogica")));
+  const vista = permitidas.some((v) => v.id === pedido) ? pedido : (permitidas[0]?.id ?? "propinas");
   const [anoId, setAnoId] = useState<number | null>(null);
   const anos = useQuery({ queryKey: ["escola-anos"], queryFn: () => call<Ano[]>("escola.anos") });
   const ano = anos.data?.find((a) => a.id === anoId) ?? anos.data?.find((a) => a.corrente) ?? anos.data?.[0] ?? null;
+  const precisaAno = ["propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
 
   return (
     <div>
       <PageHeader
         title="Escola"
-        subtitle={ano ? `Ano lectivo ${ano.designacao}` : "Propinas, pagamentos e devedores"}
+        subtitle={ano ? `Ano lectivo ${ano.designacao}` : "Propinas, alunos, notas e o portal dos encarregados"}
         actions={
           anos.data && anos.data.length > 1 ? (
             <Select className="w-40" aria-label="Ano lectivo" value={ano?.id ?? ""} onChange={(e) => setAnoId(Number(e.target.value))}>
@@ -112,35 +134,61 @@ export default function Escola() {
           ) : undefined
         }
       />
-      <Segmentado
-        className="mb-4 w-fit"
-        valor={vista}
-        onChange={(v) => setSp(v === "propinas" ? {} : { vista: v })}
-        opcoes={[
-          { id: "propinas", label: "Propinas", icon: Wallet },
-          { id: "devedores", label: "Devedores", icon: HandCoins },
-          { id: "turmas", label: "Turmas", icon: GraduationCap },
-        ]}
-      />
+      <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-sunken p-1" aria-label="Partes da escola">
+        {permitidas.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={vista === v.id}
+            onClick={() => setSp(v.id === "propinas" ? {} : { vista: v.id })}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] transition",
+              vista === v.id ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-line" : "text-ink-2 hover:text-ink",
+            )}
+          >
+            <v.icon className="size-3.5" /> {v.label}
+          </button>
+        ))}
+      </nav>
       {anos.isLoading ? (
         <Card>
           <BlocoCarregando />
         </Card>
-      ) : !ano || vista === "turmas" ? (
-        <Turmas
-          ano={ano}
-          anos={anos.data ?? []}
-          onAno={(id) => {
-            // ano novo: a seguir criam-se as turmas
-            setAnoId(id);
-            setSp({ vista: "turmas" });
-          }}
-        />
-      ) : vista === "devedores" ? (
+      ) : (!ano && precisaAno) || vista === "turmas" ? (
+        toda ? (
+          <Turmas
+            ano={ano}
+            anos={anos.data ?? []}
+            onAno={(id) => {
+              // ano novo: a seguir criam-se as turmas
+              setAnoId(id);
+              setSp({ vista: "turmas" });
+            }}
+          />
+        ) : (
+          <Card>
+            <Empty icon={<GraduationCap className="size-6" />} title="Ainda não há ano lectivo" text="A secretaria cria o ano lectivo e as turmas." />
+          </Card>
+        )
+      ) : vista === "devedores" && ano ? (
         <ListaDevedores ano={ano} />
-      ) : (
+      ) : vista === "cobranca" && ano ? (
+        <Cobranca ano={ano} />
+      ) : vista === "alunos" ? (
+        <Alunos ano={ano} />
+      ) : vista === "notas" && ano ? (
+        <Notas ano={ano} />
+      ) : vista === "faltas" && ano ? (
+        <Faltas ano={ano} />
+      ) : vista === "horarios" && ano ? (
+        <Horarios ano={ano} />
+      ) : vista === "portal" ? (
+        <Portal />
+      ) : vista === "configuracao" ? (
+        <Configuracao />
+      ) : ano ? (
         <MapaPropinas ano={ano} irTurmas={() => setSp({ vista: "turmas" })} />
-      )}
+      ) : null}
     </div>
   );
 }
@@ -158,10 +206,17 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
   const [anular, setAnular] = useState<LinhaPropina | null>(null);
   const [facturar, setFacturar] = useState(false);
   const turmas = useQuery({ queryKey: ["escola-turmas", ano.id], queryFn: () => call<Turma[]>("escola.turmas", { ano_lectivo_id: ano.id }) });
-  const p = useQuery({ queryKey: ["escola-propinas", ano.id, turma], queryFn: () => call<Propinas>("escola.propinas", { ano_lectivo_id: ano.id, turma_id: turma ? Number(turma) : null }) });
+  const p = useQuery({
+    queryKey: ["escola-propinas", ano.id, turma],
+    queryFn: async () => {
+      const r = await call<Propinas>("escola.propinas", { ano_lectivo_id: ano.id, turma_id: turma ? Number(turma) : null });
+      if (r.multas_aplicadas_agora) toast.info(`${r.multas_aplicadas_agora} ${r.multas_aplicadas_agora === 1 ? "multa por atraso aplicada" : "multas por atraso aplicadas"} (as de hoje).`);
+      return r;
+    },
+  });
   const linhas = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return (p.data?.linhas ?? []).filter((l) => !t || l.nome.toLowerCase().includes(t) || l.nif.includes(t));
+    return (p.data?.linhas ?? []).filter((l) => !t || l.nome.toLowerCase().includes(t) || l.encarregado.toLowerCase().includes(t) || l.processo.includes(t) || l.nif.includes(t));
   }, [p.data, q]);
   const actualizar = () => qc.invalidateQueries({ predicate: (x) => String(x.queryKey[0]).startsWith("escola-") });
   const porFacturar = p.data?.totais?.meses_por_facturar ?? 0;
@@ -176,8 +231,9 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Em dívida" value={kz(p.data?.totais?.em_divida)} tone="danger" />
+        <Stat label="Já vencido" value={kz(p.data?.totais?.vencido)} tone="danger" hint="Passou o dia-limite" />
         <Stat label="Recebido" value={kz(p.data?.totais?.pago)} tone="ok" />
         <Stat label="Meses por facturar" value={porFacturar} tone="accent" />
       </div>
@@ -185,13 +241,13 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="relative min-w-[180px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-            <Input className="pl-9" placeholder="Procurar aluno ou NIF" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input className="pl-9" placeholder="Procurar aluno, encarregado, processo ou NIF" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Select className="w-44" aria-label="Turma" value={turma} onChange={(e) => setTurma(e.target.value)}>
             <option value="">Todas as turmas</option>
             {turmas.data?.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.classe} {t.turma}
+                {rotuloTurma(t)}
               </option>
             ))}
           </Select>
@@ -208,7 +264,7 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
           <Empty
             icon={<GraduationCap className="size-6" />}
             title={p.data?.linhas.length ? "Nenhum aluno encontrado" : "Ainda não há alunos matriculados"}
-            text={turmas.data?.length ? "Matricule os alunos: cada um passa a ter a propina de cada mês." : "Crie primeiro as turmas, com o valor da propina de cada uma."}
+            text={turmas.data?.length ? "Matricule os alunos (ou importe a lista da turma em Sistema › Importar): cada um passa a ter a propina de cada mês." : "Crie primeiro as turmas, com o valor da propina de cada uma."}
             action={
               turmas.data && !turmas.data.length && (
                 <Button onClick={irTurmas}>
@@ -218,7 +274,7 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
             }
           />
         ) : (
-          <Table>
+          <Table titulo="Propinas">
             <thead>
               <tr>
                 <Th>Aluno</Th>
@@ -237,9 +293,14 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
               {linhas.map((l) => (
                 <tr key={l.matricula_id} className={cn("border-t border-line", l.estado === "ANULADA" && "opacity-60")}>
                   <Td>
-                    <div className="font-medium">{l.nome}</div>
+                    <div className="font-medium">
+                      {l.numero ? <span className="mr-1 text-ink-3">{l.numero}.</span> : null}
+                      {l.nome}
+                    </div>
                     <div className="text-[12px] text-ink-3">
-                      {l.estado === "ANULADA" ? "Matrícula anulada" : l.desconto > 0 ? `Bolsa ${l.desconto}%` : l.nif !== "999999999" ? `NIF ${l.nif}` : ""}
+                      {l.estado === "ANULADA"
+                        ? "Matrícula terminada"
+                        : [l.encarregado !== l.nome ? `Enc.: ${l.encarregado}` : "", l.desconto > 0 ? `${l.desconto_irmaos ? "Irmãos" : "Bolsa"} ${l.desconto}%` : ""].filter(Boolean).join(" · ")}
                     </div>
                   </Td>
                   <Td className="whitespace-nowrap">{l.turma}</Td>
@@ -249,10 +310,11 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
                     return (
                       <Td key={c.mes} className="px-1 text-center">
                         <span
-                          title={`${nomeMes(c.mes)}: ${v.titulo}${c.numero_doc ? ` — ${c.numero_doc}` : ""}${c.pendente ? ` (falta ${kz(c.pendente)})` : c.total ? ` (${kz(c.total)})` : ""}`}
-                          className={cn("inline-grid size-6 place-items-center rounded-md text-[12px] font-semibold", v.classe)}
+                          title={`${nomeMes(c.mes)}: ${v.titulo}${c.numero_doc ? ` — ${c.numero_doc}` : ""}${c.pendente ? ` (falta ${kz(c.pendente)})` : c.total ? ` (${kz(c.total)})` : ""}${c.vence ? ` · vence ${data(c.vence)}` : ""}${c.multa === "APLICADA" ? " · com multa" : c.multa === "DISPENSADA" ? " · multa dispensada" : ""}`}
+                          className={cn("relative inline-grid size-6 place-items-center rounded-md text-[12px] font-semibold", v.classe)}
                         >
                           {v.texto}
+                          {c.multa === "APLICADA" && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-danger" aria-hidden />}
                         </span>
                       </Td>
                     );
@@ -287,6 +349,9 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
               {CELULA[e].titulo}
             </span>
           ))}
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-danger" aria-hidden /> Com multa por atraso
+          </span>
         </div>
       </Card>
 
@@ -304,42 +369,80 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
             actualizar();
           }}
         >
-          As propinas dos próximos meses deixam de se facturar. As facturas já emitidas ficam na conta corrente (anule-as com uma nota de crédito, se for o caso).
+          As propinas dos próximos meses deixam de se facturar. As facturas já emitidas ficam na conta corrente (anule-as com uma nota de crédito, se for o caso). Para um aluno que vai
+          para outra escola, use «Transferir» no processo dele.
         </Confirmar>
       )}
       {facturar && (
         <Confirmar titulo="Facturar as propinas?" confirmar="Facturar" perigo={false} onClose={() => setFacturar(false)} onConfirmar={emitir}>
-          Emite {porFacturar} {porFacturar === 1 ? "factura" : "facturas"} de propina (uma por aluno e por mês, até ao mês actual), isentas de IVA. Nenhum mês se factura duas vezes.
+          Emite {porFacturar} {porFacturar === 1 ? "factura" : "facturas"} de propina (uma por aluno e por mês, até ao mês actual), ao encarregado de cada aluno, isentas de IVA e a vencer no
+          dia-limite. Nenhum mês se factura duas vezes.
         </Confirmar>
       )}
     </div>
   );
 }
 
+interface AlunoLista {
+  id: number;
+  processo: string;
+  nome: string;
+  turma: string | null;
+  encarregado_id: number | null;
+  encarregado: string | null;
+  estado: string;
+}
+
+type QuemPaga = "novo" | "cliente" | "proprio" | "ficha";
+
 function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma[]; onClose: () => void; onFeito: () => void }) {
-  const [novo, setNovo] = useState(true);
-  const [aluno, setAluno] = useState({ nome: "", nif: "", telefone: "" });
+  const [alunoNovo, setAlunoNovo] = useState(true);
+  const [aluno, setAluno] = useState({ nome: "", sexo: "", data_nascimento: "", documento_numero: "" });
+  const [procura, setProcura] = useState("");
+  const [escolhido, setEscolhido] = useState<AlunoLista | null>(null);
+  const [quemPaga, setQuemPaga] = useState<QuemPaga>("novo");
+  const [enc, setEnc] = useState({ nome: "", telefone: "", email: "", nif: "" });
   const [cliente, setCliente] = useState<Entidade | null>(null);
   const [turma, setTurma] = useState(String(turmas[0]?.id ?? ""));
+  const [automatico, setAutomatico] = useState(true);
   const [desconto, setDesconto] = useState("");
-  // mês local (o UTC daria o mês anterior perto da meia-noite do dia 1)
+  const [emolumentos, setEmolumentos] = useState<number[]>([]);
   const hoje = hojeISO().slice(0, 7);
   const [primeiro, setPrimeiro] = useState(hoje < ano.inicio.slice(0, 7) ? ano.inicio.slice(0, 7) : hoje > ano.fim.slice(0, 7) ? ano.fim.slice(0, 7) : hoje);
   const [busy, setBusy] = useState(false);
+  const cfg = useQuery({ queryKey: ["escola-config"], queryFn: () => call<ConfigEscola>("escola.config") });
+  const alunos = useQuery({
+    queryKey: ["escola-alunos-procura", procura],
+    queryFn: () => call<AlunoLista[]>("escola.alunos", { q: procura.trim(), estado: "ACTIVO" }),
+    enabled: !alunoNovo && procura.trim().length >= 2,
+  });
+  // quem paga, quando já se sabe: o desconto de irmãos que a matrícula vai ter
+  const pagador = quemPaga === "cliente" ? cliente?.id : quemPaga === "ficha" ? escolhido?.encarregado_id : undefined;
+  const sugestao = useQuery({
+    queryKey: ["escola-sugestao", pagador, ano.id, escolhido?.id],
+    queryFn: () => call<{ desconto: number; irmaos: number }>("escola.sugerirDesconto", { encarregado_id: pagador, ano_lectivo_id: ano.id, aluno_id: escolhido?.id }),
+    enabled: !!pagador,
+  });
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    if (!novo && !cliente) return toast.error("Escolha o aluno.");
+    if (!alunoNovo && !escolhido) return toast.error("Escolha o aluno.");
+    if (quemPaga === "cliente" && !cliente) return toast.error("Escolha o encarregado.");
     setBusy(true);
     try {
-      await call("escola.matricular", {
-        aluno: novo ? aluno : undefined,
-        entidade_id: novo ? undefined : cliente?.id,
+      const r = await call<{ desconto: number; desconto_irmaos: boolean; emolumentos?: { numero: string }; emolumentos_erro?: string }>("escola.matricular", {
+        aluno: alunoNovo ? { ...aluno, sexo: aluno.sexo || null, data_nascimento: aluno.data_nascimento || null } : undefined,
+        aluno_id: alunoNovo ? undefined : escolhido?.id,
+        encarregado: quemPaga === "novo" ? enc : undefined,
+        encarregado_id: quemPaga === "cliente" ? cliente?.id : undefined,
         turma_id: Number(turma),
-        desconto: Number(desconto.replace(",", ".")) || 0,
+        desconto: automatico ? null : Number(desconto.replace(",", ".")) || 0,
         primeiro_mes: primeiro,
+        emolumentos: emolumentos.map((id) => ({ artigo_id: id, quantidade: 1 })),
       });
-      toast.success("Aluno matriculado.");
+      toast.success(`Aluno matriculado${r.desconto_irmaos ? `, com ${r.desconto}% de desconto de irmãos` : ""}.`);
+      if (r.emolumentos) toast.success(`Emolumentos facturados: ${r.emolumentos.numero}.`);
+      if (r.emolumentos_erro) toast.error(`A matrícula ficou, mas os emolumentos não se facturaram: ${r.emolumentos_erro}`);
       onFeito();
       onClose();
     } catch (err) {
@@ -350,37 +453,111 @@ function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma
   }
 
   return (
-    <Modal open onClose={onClose} title={`Matricular aluno — ${ano.designacao}`} width="max-w-lg">
-      <form onSubmit={guardar} className="space-y-4">
-        <Segmentado
-          valor={novo ? "novo" : "cliente"}
-          onChange={(v) => setNovo(v === "novo")}
-          opcoes={[
-            { id: "novo", label: "Aluno novo" },
-            { id: "cliente", label: "Já é cliente" },
-          ]}
-        />
-        {novo ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Nome do aluno" className="col-span-2">
-              <Input required autoFocus value={aluno.nome} onChange={(e) => setAluno({ ...aluno, nome: e.target.value })} />
-            </Field>
-            <Field label="NIF (opcional)">
-              <Input value={aluno.nif} onChange={(e) => setAluno({ ...aluno, nif: e.target.value })} />
-            </Field>
-            <Field label="Telefone (opcional)">
-              <Input value={aluno.telefone} onChange={(e) => setAluno({ ...aluno, telefone: e.target.value })} />
-            </Field>
-          </div>
-        ) : (
-          <EntidadePicker tipo="C" valor={cliente} onChange={setCliente} label="Aluno" />
-        )}
-        <div className="grid grid-cols-2 gap-3">
+    <Modal open onClose={onClose} title={`Matricular aluno — ${ano.designacao}`} width="max-w-2xl">
+      <form onSubmit={guardar} className="space-y-5">
+        <section className="space-y-3">
+          <Segmentado
+            valor={alunoNovo ? "novo" : "processo"}
+            onChange={(v) => {
+              setAlunoNovo(v === "novo");
+              setQuemPaga(v === "novo" ? "novo" : "ficha");
+            }}
+            opcoes={[
+              { id: "novo", label: "Aluno novo" },
+              { id: "processo", label: "Já tem processo" },
+            ]}
+          />
+          {alunoNovo ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nome do aluno" className="col-span-2">
+                <Input required autoFocus value={aluno.nome} onChange={(e) => setAluno({ ...aluno, nome: e.target.value })} />
+              </Field>
+              <Field label="Data de nascimento">
+                <Input type="date" max={hojeISO()} value={aluno.data_nascimento} onChange={(e) => setAluno({ ...aluno, data_nascimento: e.target.value })} />
+              </Field>
+              <Field label="Sexo">
+                <Select value={aluno.sexo} onChange={(e) => setAluno({ ...aluno, sexo: e.target.value })}>
+                  <option value="">—</option>
+                  <option value="M">Masculino</option>
+                  <option value="F">Feminino</option>
+                </Select>
+              </Field>
+              <Field label="N.º do BI ou da cédula (opcional)" className="col-span-2">
+                <Input value={aluno.documento_numero} onChange={(e) => setAluno({ ...aluno, documento_numero: e.target.value })} />
+              </Field>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Field label="Procurar o aluno (nome, processo ou encarregado)">
+                <Input autoFocus value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Escreva pelo menos 2 letras" />
+              </Field>
+              <div className="max-h-44 overflow-y-auto rounded-lg border border-line">
+                {(alunos.data ?? []).map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => setEscolhido(a)}
+                    className={cn("flex w-full items-center justify-between gap-2 border-b border-line/60 px-3 py-2 text-left text-[13px] last:border-0 hover:bg-sunken", escolhido?.id === a.id && "bg-brand-50")}
+                  >
+                    <span>
+                      <span className="font-medium">{a.nome}</span> <span className="text-ink-3">· proc. {a.processo}</span>
+                    </span>
+                    <span className="text-[12px] text-ink-3">{a.turma ?? "sem turma este ano"}</span>
+                  </button>
+                ))}
+                {procura.trim().length >= 2 && alunos.data?.length === 0 && <p className="px-3 py-2 text-[13px] text-ink-3">Nenhum aluno com esse nome.</p>}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <div className="text-[13px] font-semibold">Quem paga (o encarregado de educação)</div>
+          <Segmentado<QuemPaga>
+            valor={quemPaga}
+            onChange={setQuemPaga}
+            opcoes={
+              alunoNovo
+                ? [
+                    { id: "novo", label: "Encarregado novo" },
+                    { id: "cliente", label: "Já é cliente" },
+                    { id: "proprio", label: "O próprio aluno" },
+                  ]
+                : [
+                    { id: "ficha", label: "O do processo" },
+                    { id: "cliente", label: "Outro cliente" },
+                  ]
+            }
+          />
+          {quemPaga === "novo" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nome do encarregado" className="col-span-2">
+                <Input required value={enc.nome} onChange={(e) => setEnc({ ...enc, nome: e.target.value })} />
+              </Field>
+              <Field label="Telefone" hint="Para os avisos de propinas por WhatsApp">
+                <Input value={enc.telefone} onChange={(e) => setEnc({ ...enc, telefone: e.target.value })} />
+              </Field>
+              <Field label="NIF (opcional)" hint="Vai nas facturas">
+                <Input value={enc.nif} onChange={(e) => setEnc({ ...enc, nif: e.target.value })} />
+              </Field>
+              <Field label="Email (opcional)" className="col-span-2">
+                <Input type="email" value={enc.email} onChange={(e) => setEnc({ ...enc, email: e.target.value })} />
+              </Field>
+            </div>
+          )}
+          {quemPaga === "cliente" && <EntidadePicker tipo="C" valor={cliente} onChange={setCliente} label="Encarregado" />}
+          {quemPaga === "ficha" && escolhido && <p className="text-[13px] text-ink-2">{escolhido.encarregado ? `Paga ${escolhido.encarregado}.` : "O processo ainda não tem encarregado: escolha «Outro cliente»."}</p>}
+          {quemPaga === "proprio" && <p className="text-[13px] text-ink-2">As propinas ficam no nome do aluno (um adulto, por exemplo). Pode mudar-se depois no processo.</p>}
+        </section>
+
+        <section className="grid grid-cols-2 gap-3">
           <Field label="Turma" className="col-span-2">
             <Select required value={turma} onChange={(e) => setTurma(e.target.value)}>
               {turmas.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.classe} {t.turma} — {t.propina ? `${kz(t.propina)}/mês` : "propina do artigo"}
+                  {rotuloTurma(t)}
+                  {t.turno ? ` · ${t.turno}` : ""} — {t.propina ? `${kz(t.propina)}/mês` : "propina do artigo"}
+                  {t.capacidade ? ` · ${t.alunos}/${t.capacidade} alunos` : ""}
                 </option>
               ))}
             </Select>
@@ -388,10 +565,34 @@ function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma
           <Field label="Primeira propina">
             <Input type="month" required min={ano.inicio.slice(0, 7)} max={ano.fim.slice(0, 7)} value={primeiro} onChange={(e) => setPrimeiro(e.target.value)} />
           </Field>
-          <Field label="Bolsa / desconto (%)" hint="100% = bolsa integral, sem propina">
-            <Input inputMode="decimal" placeholder="0" value={desconto} onChange={(e) => setDesconto(e.target.value)} />
-          </Field>
-        </div>
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-[13px] font-medium text-ink-2">
+              <input type="checkbox" checked={automatico} onChange={(e) => setAutomatico(e.target.checked)} /> Desconto de irmãos automático
+            </label>
+            {automatico ? (
+              <p className="text-[12.5px] text-ink-3">
+                {sugestao.data ? (sugestao.data.desconto > 0 ? `${sugestao.data.desconto}% (${sugestao.data.irmaos} irmão(s) já matriculados)` : "Sem desconto (primeiro aluno deste encarregado)") : "Calculado ao matricular."}
+              </p>
+            ) : (
+              <Input inputMode="decimal" placeholder="Bolsa ou desconto, % (100 = bolsa integral)" value={desconto} onChange={(e) => setDesconto(e.target.value)} />
+            )}
+          </div>
+        </section>
+
+        {!!cfg.data?.emolumentos.length && (
+          <section className="space-y-2">
+            <div className="text-[13px] font-semibold">Emolumentos a facturar já</div>
+            <div className="flex flex-wrap gap-2">
+              {cfg.data.emolumentos.map((a) => (
+                <label key={a.id} className={cn("flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]", emolumentos.includes(a.id) ? "border-brand bg-brand-50/50" : "border-line")}>
+                  <input type="checkbox" checked={emolumentos.includes(a.id)} onChange={(e) => setEmolumentos(e.target.checked ? [...emolumentos, a.id] : emolumentos.filter((x) => x !== a.id))} />
+                  {a.descricao} <span className="text-ink-3">{kz(a.preco)}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
@@ -423,12 +624,12 @@ function MudarTurma({ linha, turmas, onClose, onFeito }: { linha: LinhaPropina; 
   return (
     <Modal open onClose={onClose} title={`Mudar ${linha.nome} de turma`} width="max-w-md">
       <form onSubmit={guardar} className="space-y-4">
-        <p className="text-[13.5px] text-ink-2">Agora em {linha.turma}. As facturas já emitidas ficam como estão.</p>
+        <p className="text-[13.5px] text-ink-2">Agora em {linha.turma}. As facturas já emitidas, as notas e as faltas ficam como estão.</p>
         <Field label="Turma nova">
           <Select required value={turma} onChange={(e) => setTurma(e.target.value)}>
             {turmas.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.classe} {t.turma} — {t.propina ? `${kz(t.propina)}/mês` : "propina do artigo"}
+                {rotuloTurma(t)} — {t.propina ? `${kz(t.propina)}/mês` : "propina do artigo"}
               </option>
             ))}
           </Select>
@@ -451,55 +652,76 @@ function MudarTurma({ linha, turmas, onClose, onFeito }: { linha: LinhaPropina; 
 function ListaDevedores({ ano }: { ano: Ano }) {
   const nav = useNavigate();
   const empresa = useEmpresa();
+  const [aImprimir, setAImprimir] = useState(false);
   const d = useQuery({ queryKey: ["escola-devedores", ano.id], queryFn: () => call<Devedores>("escola.devedores", { ano_lectivo_id: ano.id }) });
-  if (!d.data) return null;
-  if (!d.data.turmas.length) return <Card><Empty icon={<HandCoins className="size-6" />} title="Não há propinas em dívida" text="Todas as propinas facturadas estão pagas." /></Card>;
+  if (!d.data)
+    return (
+      <Card>
+        <BlocoCarregando />
+      </Card>
+    );
+  if (!d.data.turmas.length)
+    return (
+      <Card>
+        <Empty icon={<HandCoins className="size-6" />} title="Não há propinas em dívida" text="Todas as propinas facturadas estão pagas." />
+      </Card>
+    );
   const alunos = d.data.turmas.reduce((s, t) => s + t.alunos.length, 0);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <Stat label="Total em dívida" value={kz(d.data.total)} tone="danger" hint={`${alunos} ${alunos === 1 ? "aluno" : "alunos"} em ${d.data.turmas.length} ${d.data.turmas.length === 1 ? "turma" : "turmas"}`} />
-        <Button variant="secondary" onClick={imprimir}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setAImprimir(true);
+            imprimir(`Propinas em dívida ${ano.designacao}`);
+            setTimeout(() => setAImprimir(false), 20000);
+          }}
+        >
           <Printer className="size-4" /> Imprimir lista
         </Button>
       </div>
-      {/* lista para imprimir: uma turma a seguir à outra, com o total de cada uma */}
-      <PrintPortal>
-        <div className="p-2 text-[11px] text-black">
-          <CabecalhoEmpresa empresa={empresa} titulo={`Propinas em dívida — ${ano.designacao}`} numero={data(hojeISO())} />
-          <div className="my-3 text-[13px] font-semibold">Total em dívida: {kz(d.data.total)}</div>
-          {d.data.turmas.map((t) => (
-            <table key={t.turma_id} className="mb-4 w-full border-collapse text-left">
-              <thead>
-                <tr>
-                  <th colSpan={4} className="pb-1 text-[12px]">
-                    {t.turma}
-                  </th>
-                  <th className="pb-1 text-right text-[12px]">{kz(t.total)}</th>
-                </tr>
-                <tr className="border-b border-black">
-                  <th>Aluno</th>
-                  <th>Telefone</th>
-                  <th className="text-right">Meses</th>
-                  <th>Desde</th>
-                  <th className="text-right">Em dívida</th>
-                </tr>
-              </thead>
-              <tbody>
-                {t.alunos.map((a) => (
-                  <tr key={a.entidade_id} className="border-b border-black/20">
-                    <td>{a.nome}</td>
-                    <td>{a.telefone ?? ""}</td>
-                    <td className="text-right">{a.meses}</td>
-                    <td>{nomeMes(a.desde)}</td>
-                    <td className="text-right">{kz(a.valor)}</td>
+      {aImprimir && (
+        <PrintPortal>
+          <div className="p-2 text-[11px] text-black">
+            <CabecalhoEmpresa empresa={empresa} titulo={`Propinas em dívida — ${ano.designacao}`} numero={data(hojeISO())} />
+            <div className="my-3 text-[13px] font-semibold">Total em dívida: {kz(d.data.total)}</div>
+            {d.data.turmas.map((t) => (
+              <table key={t.turma_id} className="mb-4 w-full border-collapse text-left">
+                <thead>
+                  <tr>
+                    <th colSpan={5} className="pb-1 text-[12px]">
+                      {t.turma}
+                    </th>
+                    <th className="pb-1 text-right text-[12px]">{kz(t.total)}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ))}
-        </div>
-      </PrintPortal>
+                  <tr className="border-b border-black">
+                    <th>Aluno</th>
+                    <th>Encarregado</th>
+                    <th>Telefone</th>
+                    <th className="text-right">Meses</th>
+                    <th>Desde</th>
+                    <th className="text-right">Em dívida</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {t.alunos.map((a) => (
+                    <tr key={a.aluno_id} className="border-b border-black/20">
+                      <td>{a.nome}</td>
+                      <td>{a.encarregado}</td>
+                      <td>{a.telefone ?? ""}</td>
+                      <td className="text-right">{a.meses}</td>
+                      <td>{nomeMes(a.desde)}</td>
+                      <td className="text-right">{kz(a.valor)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        </PrintPortal>
+      )}
       {d.data.turmas.map((t) => (
         <Card key={t.turma_id}>
           <div className="flex items-center justify-between border-b border-line p-3">
@@ -510,7 +732,7 @@ function ListaDevedores({ ano }: { ano: Ano }) {
             <thead>
               <tr>
                 <Th>Aluno</Th>
-                <Th>Telefone</Th>
+                <Th>Encarregado</Th>
                 <Th className="text-right">Meses</Th>
                 <Th>Desde</Th>
                 <Th className="text-right">Em dívida</Th>
@@ -519,12 +741,18 @@ function ListaDevedores({ ano }: { ano: Ano }) {
             </thead>
             <tbody>
               {t.alunos.map((a) => (
-                <tr key={a.entidade_id} className="border-t border-line">
+                <tr key={a.aluno_id} className="border-t border-line">
                   <Td className="font-medium">{a.nome}</Td>
-                  <Td>{a.telefone ?? "—"}</Td>
+                  <Td>
+                    {a.encarregado}
+                    {a.telefone && <span className="block text-[12px] text-ink-3">{a.telefone}</span>}
+                  </Td>
                   <Td className="num text-right">{a.meses}</Td>
                   <Td>{nomeMes(a.desde)}</Td>
-                  <Td className="num text-right font-semibold text-danger">{kz(a.valor)}</Td>
+                  <Td className="num text-right font-semibold text-danger">
+                    {kz(a.valor)}
+                    {a.vencido > 0 && a.vencido < a.valor && <span className="block text-[11.5px] font-normal">vencido {kz(a.vencido)}</span>}
+                  </Td>
                   <Td className="text-right">
                     <Button size="sm" variant="secondary" onClick={() => nav(`/recibos/novo?entidade=${a.entidade_id}`)}>
                       Receber
@@ -546,6 +774,8 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
   const qc = useQueryClient();
   const [editAno, setEditAno] = useState<Partial<Ano> | null>(null);
   const [editTurma, setEditTurma] = useState<Partial<Turma> | null>(null);
+  const [plano, setPlano] = useState<Turma | null>(null);
+  const [passagem, setPassagem] = useState(false);
   const turmas = useQuery({ queryKey: ["escola-turmas", ano?.id], queryFn: () => call<Turma[]>("escola.turmas", { ano_lectivo_id: ano?.id }), enabled: !!ano });
   const actualizar = () => qc.invalidateQueries({ predicate: (x) => String(x.queryKey[0]).startsWith("escola-") });
 
@@ -558,6 +788,15 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
       toast.error((e as Error).message);
     }
   }
+  async function renumerar(t: Turma) {
+    try {
+      const r = await call<{ alunos: number }>("escola.renumerar", { turma_id: t.id });
+      toast.success(`${r.alunos} alunos numerados por ordem alfabética.`);
+      actualizar();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
 
   if (!ano)
     return (
@@ -565,7 +804,7 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
         <Empty
           icon={<GraduationCap className="size-6" />}
           title="Comece pelo ano lectivo"
-          text="Diga o primeiro e o último mês de propina; depois crie as turmas com o valor da propina."
+          text="Diga o primeiro e o último mês de propina; depois crie as turmas (ou importe a lista das turmas em Sistema › Importar)."
           action={
             <Button onClick={() => setEditAno({})}>
               <Plus className="size-4" /> Novo ano lectivo
@@ -579,11 +818,18 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
   return (
     <div className="space-y-4">
       <Card>
-        <div className="flex items-center justify-between border-b border-line p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
           <span className="font-semibold">Anos lectivos</span>
-          <Button size="sm" variant="secondary" onClick={() => setEditAno({})}>
-            <Plus className="size-4" /> Novo ano lectivo
-          </Button>
+          <div className="flex gap-2">
+            {anos.length > 1 && (
+              <Button size="sm" variant="secondary" onClick={() => setPassagem(true)}>
+                <ArrowRightLeft className="size-4" /> Passagem de ano
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" onClick={() => setEditAno({})}>
+              <Plus className="size-4" /> Novo ano lectivo
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2 p-3">
           {anos.map((a) => (
@@ -607,19 +853,20 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
             <Plus className="size-4" /> Nova turma
           </Button>
         </div>
-        {/* sem ano lectivo a consulta não corre: aí é vazio, não «a carregar» */}
-        {ano && !turmas.data ? (
+        {!turmas.data ? (
           <BlocoCarregando />
-        ) : !turmas.data?.length ? (
+        ) : !turmas.data.length ? (
           <Empty icon={<GraduationCap className="size-6" />} title="Sem turmas" text="Crie as turmas com o valor da propina mensal de cada uma." />
         ) : (
-          <Table>
+          <Table titulo={`Turmas de ${ano.designacao}`}>
             <thead>
               <tr>
-                <Th>Classe</Th>
                 <Th>Turma</Th>
+                <Th>Turno e sala</Th>
+                <Th>Director</Th>
                 <Th className="text-right">Propina / mês</Th>
                 <Th className="text-right">Alunos</Th>
+                <Th className="text-right">Disciplinas</Th>
                 <Th />
               </tr>
             </thead>
@@ -627,21 +874,28 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
               {turmas.data.map((t) => (
                 <tr key={t.id} onClick={() => setEditTurma(t)} className={cn("cursor-pointer border-t border-line hover:bg-sunken/50", !t.ativo && "opacity-55")}>
                   <Td className="font-medium">
-                    {t.classe} {!t.ativo && <Badge>inactiva</Badge>}
+                    {rotuloTurma(t)} {!t.ativo && <Badge>inactiva</Badge>}
+                    <span className="block text-[12px] font-normal text-ink-3">notas de 0 a {t.escala_max}</span>
                   </Td>
-                  <Td>{t.turma}</Td>
+                  <Td>{[t.turno, t.sala].filter(Boolean).join(" · ") || <span className="text-ink-3">—</span>}</Td>
+                  <Td>{t.director ?? <span className="text-ink-3">—</span>}</Td>
                   <Td className="num text-right">{t.propina ? kz(t.propina) : <span className="text-ink-3">do artigo</span>}</Td>
-                  <Td className="num text-right">{t.alunos}</Td>
-                  <Td className="text-right">
+                  <Td className="num text-right">
+                    {t.alunos}
+                    {t.capacidade ? <span className="text-ink-3">/{t.capacidade}</span> : null}
+                  </Td>
+                  <Td className="num text-right">{t.disciplinas}</Td>
+                  <Td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+                    <Button size="sm" variant="secondary" onClick={() => setPlano(t)}>
+                      Plano
+                    </Button>
+                    {t.alunos > 0 && (
+                      <button title="Numerar os alunos por ordem alfabética" onClick={() => renumerar(t)} className="ml-1 rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-ink">
+                        <ClipboardList className="size-4" />
+                      </button>
+                    )}
                     {!t.alunos && (
-                      <button
-                        title="Apagar a turma"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          apagar(t);
-                        }}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-danger"
-                      >
+                      <button title="Apagar a turma" onClick={() => apagar(t)} className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-danger">
                         <Trash2 className="size-4" />
                       </button>
                     )}
@@ -652,8 +906,10 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
           </Table>
         )}
       </Card>
+      <PlanoEDisciplinas turmas={turmas.data ?? []} turma={plano} onFechar={() => setPlano(null)} onFeito={actualizar} />
       {editAno && <AnoModal ano={editAno} onClose={() => setEditAno(null)} onFeito={(id) => (actualizar(), onAno(id))} />}
       {editTurma && <TurmaModal turma={editTurma} onClose={() => setEditTurma(null)} onFeito={actualizar} />}
+      {passagem && <PassagemDeAno anos={anos} de={ano} onClose={() => setPassagem(false)} onFeito={actualizar} />}
     </div>
   );
 }
@@ -709,9 +965,30 @@ function AnoModal({ ano, onClose, onFeito }: { ano: Partial<Ano>; onClose: () =>
   );
 }
 
+/** A escala por omissão da classe: 0 a 10 até à 6.ª, 0 a 20 a partir da 7.ª (como services/escola.rs). */
+function escalaDaClasse(classe: string): number {
+  const t = classe.trim().toLowerCase();
+  if (t.startsWith("inicia")) return 10;
+  const n = parseInt(t, 10);
+  return Number.isFinite(n) && n <= 6 ? 10 : 20;
+}
+
 function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClose: () => void; onFeito: () => void }) {
-  const [f, setF] = useState({ classe: turma.classe ?? "", turma: turma.turma ?? "A", propina: turma.propina ? toInputKz(turma.propina) : "", ativo: turma.ativo ?? 1 });
+  const [f, setF] = useState({
+    classe: turma.classe ?? "",
+    turma: turma.turma ?? "A",
+    propina: turma.propina ? toInputKz(turma.propina) : "",
+    ativo: turma.ativo ?? 1,
+    turno: turma.turno ?? "",
+    sala: turma.sala ?? "",
+    capacidade: turma.capacidade ? String(turma.capacidade) : "",
+    director_id: turma.director_id ? String(turma.director_id) : "",
+    escala_max: turma.escala_max ? String(turma.escala_max) : "",
+    nota_minima: turma.nota_minima !== undefined ? String(turma.nota_minima) : "",
+  });
   const [busy, setBusy] = useState(false);
+  const profs = useQuery({ queryKey: ["escola-professores"], queryFn: () => call<{ professores: Professor[] }>("escola.professores") });
+  const escala = f.escala_max || String(escalaDaClasse(f.classe));
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -723,6 +1000,12 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
         turma: f.turma,
         propina: parseKz(f.propina),
         ativo: !!f.ativo,
+        turno: f.turno || null,
+        sala: f.sala || null,
+        capacidade: Number(f.capacidade) || 0,
+        director_id: f.director_id ? Number(f.director_id) : null,
+        escala_max: Number(escala),
+        nota_minima: f.nota_minima ? Number(f.nota_minima.replace(",", ".")) : null,
       });
       toast.success(r.matriculas_actualizadas ? `Turma guardada: a propina nova vale para os próximos meses de ${r.matriculas_actualizadas} alunos.` : "Turma guardada.");
       onFeito();
@@ -734,7 +1017,7 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
     }
   }
   return (
-    <Modal open onClose={onClose} title={turma.id ? `Turma ${turma.classe} ${turma.turma}` : "Nova turma"} width="max-w-md">
+    <Modal open onClose={onClose} title={turma.id ? `Turma ${turma.classe} ${turma.turma}` : "Nova turma"} width="max-w-lg">
       <form onSubmit={guardar} className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
           <Field label="Classe" className="col-span-2">
@@ -744,9 +1027,44 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
             <Input required value={f.turma} onChange={(e) => setF({ ...f, turma: e.target.value })} />
           </Field>
         </div>
-        <Field label="Propina mensal (Kz)" hint="Em branco: o preço do artigo «Propina mensal».">
-          <Input className="num text-right" inputMode="decimal" value={f.propina} onChange={(e) => setF({ ...f, propina: e.target.value })} />
-        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Propina mensal (Kz)" hint="Em branco: o preço do artigo «Propina mensal».">
+            <Input className="num text-right" inputMode="decimal" value={f.propina} onChange={(e) => setF({ ...f, propina: e.target.value })} />
+          </Field>
+          <Field label="Capacidade" hint="0 ou vazio: sem limite">
+            <Input inputMode="numeric" value={f.capacidade} onChange={(e) => setF({ ...f, capacidade: e.target.value })} />
+          </Field>
+          <Field label="Turno">
+            <Select value={f.turno} onChange={(e) => setF({ ...f, turno: e.target.value })}>
+              <option value="">—</option>
+              <option>Manhã</option>
+              <option>Tarde</option>
+              <option>Noite</option>
+            </Select>
+          </Field>
+          <Field label="Sala">
+            <Input value={f.sala} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+          </Field>
+          <Field label="Director de turma" className="col-span-2" hint="Um funcionário (Recursos Humanos).">
+            <Select value={f.director_id} onChange={(e) => setF({ ...f, director_id: e.target.value })}>
+              <option value="">—</option>
+              {profs.data?.professores.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Escala das notas" hint="Por omissão: 0 a 10 até à 6.ª classe">
+            <Select value={escala} onChange={(e) => setF({ ...f, escala_max: e.target.value, nota_minima: "" })}>
+              <option value="20">0 a 20</option>
+              <option value="10">0 a 10</option>
+            </Select>
+          </Field>
+          <Field label="Positiva a partir de" hint={`Por omissão: ${Number(escala) / 2}`}>
+            <Input inputMode="decimal" placeholder={String(Number(escala) / 2)} value={f.nota_minima} onChange={(e) => setF({ ...f, nota_minima: e.target.value })} />
+          </Field>
+        </div>
         {turma.id && (
           <label className="flex items-center gap-2 text-[13.5px]">
             <input type="checkbox" checked={!!f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked ? 1 : 0 })} /> Turma activa (aceita matrículas)

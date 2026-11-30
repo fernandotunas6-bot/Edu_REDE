@@ -548,7 +548,7 @@ pub(super) fn classe_turma_de(texto: &str) -> ClasseTurma {
     let mut turma: Option<String> = None;
     // «TURMA B», «Turma: A» (e não «TURMAS»)
     if let Some(p) = t.find("TURMA").filter(|p| !t[p + 5..].starts_with(char::is_alphabetic)) {
-        let resto = t[p + 5..].trim_start_matches(|c: char| c == ':' || c == '-' || c == ' ' || c == '.' || c == 'º' || c == 'ª');
+        let resto = t[p + 5..].trim_start_matches([':', '-', ' ', '.', 'º', 'ª']);
         let codigo: String = resto.chars().take_while(|c| c.is_alphanumeric()).collect();
         if !codigo.is_empty() && codigo.chars().count() <= 3 {
             turma = Some(codigo);
