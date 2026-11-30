@@ -664,7 +664,9 @@ fn vencida(ultima: Option<&str>, agora: chrono::NaiveDateTime, horas: i64) -> bo
 }
 
 /// Uma procura sozinha: com a procura ligada e o intervalo passado, lê o manifesto e, se há versão nova para este
-/// sistema, avisa no computador (uma vez por versão). Devolve a versão nova, se houver.
+/// sistema, avisa no computador (uma vez por versão). Devolve a versão nova, se houver. Só para os testes: o programa
+/// usa o `procurar` do `iniciar`, que ao abrir não espera pelo intervalo.
+#[cfg(test)]
 pub(crate) async fn procurar_sozinho(dir: &Path) -> AppResult<Option<String>> {
     procurar(dir, false).await
 }
