@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { loadBooksForColportage, loadMyOperations, saveReport } from '@/lib/colporteurApi';
+import { loadBooksForColportage, loadMyOperations, myPhoto, saveReport, setMyPhoto } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
 import { documentHtml, openPrint, statementHtml } from '@/lib/colporteurPrint';
@@ -17,6 +17,7 @@ import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils'
 import { Pill } from '@/components/admin/igreja/registryUi';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportForm';
 import ColporteurDeliveries from './ColporteurDeliveries';
+import FotografiaColportor from './FotografiaColportor';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
@@ -33,6 +34,37 @@ export function pickWeek(reports, weeks) {
  * O trabalho do colportor na sua área: livros que tem à consignação, o relatório semanal (com
  * rascunho guardado no telemóvel e na base de dados), os relatórios enviados e a conta corrente.
  */
+/**
+ * A fotografia do próprio colportor (migração 20261130140000): carrega-a e troca-a aqui. Vai no cartão e na
+ * verificação do cartão; na publicidade da livraria, só com a autorização dele, que a equipa marca.
+ */
+function MinhaFotografia({ me }) {
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    myPhoto(me.id).then((p) => { if (vivo) setPhoto(p); }).catch(() => { if (vivo) setPhoto(''); });
+    return () => { vivo = false; };
+  }, [me.id]);
+  if (photo === null) return null;
+  return (
+    <div className="rounded-2xl border border-border p-4" data-minha-fotografia="">
+      <p className="mb-3 font-semibold">A sua fotografia</p>
+      <FotografiaColportor
+        colporteurId={me.id}
+        nome={me.full_name}
+        photo={photo}
+        onGravar={async (url) => {
+          const r = await setMyPhoto(url);
+          setPhoto(r?.photo ?? url);
+        }}
+        ajuda={photo
+          ? 'Sai no seu cartão de colportor e na verificação do cartão. Pode trocá-la quando quiser.'
+          : 'Tipo passe: de frente, com o rosto descoberto e o fundo claro. Sai no seu cartão de colportor e na verificação do cartão.'}
+      />
+    </div>
+  );
+}
+
 export default function ColporteurWorkspace({ me }) {
   // O separador fica no endereço (/colportor?tab=entregas): os avisos de entrega abrem-no
   // directamente, e recarregar ou voltar atrás mantém-no. As vistas vêm de lib/siteAreas.js.
@@ -125,6 +157,7 @@ export default function ColporteurWorkspace({ me }) {
 
   return (
     <div className="space-y-4">
+      <MinhaFotografia me={me} />
       {link && (
         <div className="rounded-2xl border border-border p-4">
           <p className="mb-1 font-semibold">O seu link de vendas</p>

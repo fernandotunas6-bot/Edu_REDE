@@ -126,7 +126,13 @@ export function openPrint(html) {
   w.document.write(html);
   w.document.close();
   w.focus();
-  setTimeout(() => w.print(), 300);
+  // as imagens (a fotografia do cartão, o logótipo) carregam antes de imprimir, e no máximo 4 segundos
+  const imagens = Array.from(w.document.images || []).filter((img) => !img.complete);
+  const carregadas = Promise.all(imagens.map((img) => new Promise((pronta) => {
+    img.addEventListener('load', pronta, { once: true });
+    img.addEventListener('error', pronta, { once: true });
+  })));
+  Promise.race([carregadas, new Promise((pronta) => setTimeout(pronta, 4000))]).then(() => setTimeout(() => w.print(), 300));
   return true;
 }
 
@@ -147,6 +153,7 @@ body{margin:0;padding:12mm;color:#10233F;background:#fff}
 .frente .faixa span:last-child{color:#fff;letter-spacing:.04em}
 .logo{position:absolute;left:4mm;top:3.2mm;height:7.5mm}
 .foto{position:absolute;left:4mm;top:13mm;width:19mm;height:24mm;border:0.3mm dashed #9AA8BC;border-radius:1.5mm;display:grid;place-items:center;font-size:2.2mm;color:#7A8798;text-align:center;background:#fff}
+img.foto{display:block;object-fit:cover;border:0.3mm solid #C9D2DE;background:#E4ECF5}
 .dados{position:absolute;left:26.5mm;top:12.5mm;right:4mm}
 .dados .lab{font-size:1.9mm;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5E6A75;margin:0}
 .dados .nome{font-family:${FONTE_TITULOS};font-size:4.2mm;font-weight:700;line-height:1.1;margin:.4mm 0 1.6mm}
@@ -180,7 +187,7 @@ ${CARD_STYLE}</style></head><body>
 <div class="par">
   <div class="card frente">
     <img class="logo" src="${esc(logoUrl)}" alt="">
-    <div class="foto">Fotografia<br>tipo passe</div>
+    ${card.photo ? `<img class="foto" src="${esc(card.photo)}" alt="">` : '<div class="foto">Fotografia<br>tipo passe</div>'}
     <div class="dados">
       <p class="lab">Colportor</p>
       <p class="nome">${esc(card.full_name)}</p>
