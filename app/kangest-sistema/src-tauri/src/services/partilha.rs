@@ -376,7 +376,7 @@ pub async fn enviar_documento(st: &AppState, i: EnviarIn) -> AppResult<Value> {
 // ------------------------------------------------------------------ WhatsApp
 
 /// Codificação para URL (RFC 3986): tudo o que não é letra, algarismo ou -_.~ vira %XX (UTF-8).
-fn url_codificar(s: &str) -> String {
+pub(crate) fn url_codificar(s: &str) -> String {
     let mut r = String::with_capacity(s.len() * 3);
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {

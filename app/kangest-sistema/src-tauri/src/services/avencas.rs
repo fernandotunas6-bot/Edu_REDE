@@ -328,12 +328,16 @@ pub async fn emitir(st: &AppState, e: EmitirIn) -> AppResult<Value> {
         let fim: Option<NaiveDate> = r.get::<Option<String>, _>("fim").and_then(|f| data(&f).ok());
         let mut periodo = data(&r.get::<String, _>("proxima"))?;
         let linhas = sqlx::query("SELECT * FROM avenca_linhas WHERE avenca_id = ? ORDER BY id").bind(id).fetch_all(&st.pool).await?;
+        // a propina de uma matrícula vence no dia-limite do mês (escola_config, 0083): é dele que contam as multas
+        let propina = e_propina(&st.pool, id).await?;
         for _ in 0..MAX_PERIODOS {
             if periodo > ate || fim.is_some_and(|f| periodo > f) {
                 break;
             }
             let chave = periodo.format("%Y-%m-%d").to_string();
             let rotulo = rotulo_periodo(periodo, &periodicidade);
+            // antes da reserva: um erro aqui não deixa o período reservado sem factura
+            let vencimento = if propina { Some(super::escola::vencimento_propina(&st.pool, periodo).await?) } else { None };
             // reserva o período: um segundo pedido em paralelo não factura o mesmo período duas vezes
             let reservado = sqlx::query("INSERT OR IGNORE INTO avenca_emissoes (avenca_id, periodo) VALUES (?, ?)").bind(id).bind(&chave).execute(&st.pool).await?;
             if reservado.rows_affected() == 0 {
@@ -358,6 +362,7 @@ pub async fn emitir(st: &AppState, e: EmitirIn) -> AppResult<Value> {
             let pedido = json!({
                 "tipo": "FT",
                 "entidade_id": r.get::<i64, _>("entidade_id"),
+                "data_vencimento": vencimento,
                 "linhas": doc_linhas,
                 "observacoes": obs.map(|o| substituir(&o)).unwrap_or_else(|| format!("Avença: {descricao} — {rotulo}")),
                 "prazo": r.get::<Option<String>, _>("prazo"),

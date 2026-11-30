@@ -245,7 +245,7 @@ pub(crate) fn numero(s: &str) -> Option<f64> {
     Some(if negativo { -v } else { v })
 }
 
-fn centimos(s: &str) -> Option<i64> {
+pub(super) fn centimos(s: &str) -> Option<i64> {
     numero(s).map(|v| (v * 100.0).round() as i64)
 }
 
@@ -292,10 +292,40 @@ fn campos(tipo: &str) -> &'static [(&'static str, &'static [&'static str])] {
         ("endereco", &["morada", "endereco", "rua", "endereco completo"]),
         ("localidade", &["localidade", "cidade", "municipio", "bairro", "provincia"]),
     ];
-    if tipo == "artigos" {
-        ARTIGOS
-    } else {
-        ENTIDADES
+    // a lista de uma turma (a da secretaria): os alunos, a data de nascimento, o sexo e o encarregado
+    const ALUNOS: &[(&str, &[&str])] = &[
+        ("numero", &["n", "no", "nr", "num", "numero", "n o", "ordem", "n ordem", "no ordem", "numero de ordem", "n de ordem"]),
+        ("processo", &["processo", "n processo", "no processo", "n do processo", "numero de processo", "numero do processo", "n matricula", "no matricula", "numero de matricula", "numero do aluno", "codigo do aluno", "n aluno"]),
+        ("nome", &["nome", "nome do aluno", "aluno", "alunos", "nome completo", "nome do estudante", "estudante", "nome completo do aluno", "nomes"]),
+        ("data_nascimento", &["data de nascimento", "data nascimento", "nascimento", "data nasc", "dt nascimento", "dt nasc", "dn", "data de nasc", "nascido em"]),
+        ("sexo", &["sexo", "genero", "s", "sexo m f", "m f"]),
+        ("sexo_m", &["m", "masc", "masculino", "h"]),
+        ("sexo_f", &["f", "fem", "feminino"]),
+        ("classe", &["classe", "ano de escolaridade", "ano escolar", "nivel"]),
+        ("turma", &["turma", "sala turma", "turma sala"]),
+        ("encarregado", &["encarregado", "encarregado de educacao", "nome do encarregado", "encarregado educacao", "enc educacao", "responsavel", "pai mae", "nome do encarregado de educacao"]),
+        ("telefone", &["telefone", "contacto", "contactos", "telemovel", "tel", "celular", "contacto do encarregado", "telefone do encarregado", "tel encarregado", "movel"]),
+        ("documento", &["bi", "n bi", "no bi", "n do bi", "bilhete de identidade", "cedula", "n cedula", "documento", "n documento", "bi cedula", "doc identificacao"]),
+        ("pai", &["pai", "nome do pai", "filiacao pai"]),
+        ("mae", &["mae", "nome da mae", "filiacao mae"]),
+        ("naturalidade", &["naturalidade", "local de nascimento", "natural de"]),
+        ("morada", &["morada", "endereco", "residencia", "bairro"]),
+        ("email", &["email", "e mail", "correio electronico", "correio eletronico"]),
+    ];
+    // a lista das turmas: a classe, a letra, a propina, o turno e a sala
+    const TURMAS: &[(&str, &[&str])] = &[
+        ("classe", &["classe", "ano de escolaridade", "ano escolar", "nivel"]),
+        ("turma", &["turma", "letra", "turma letra"]),
+        ("propina", &["propina", "propina mensal", "valor da propina", "mensalidade", "valor mensal"]),
+        ("turno", &["turno", "periodo"]),
+        ("sala", &["sala", "n sala", "no sala", "sala de aula"]),
+        ("capacidade", &["capacidade", "vagas", "lotacao", "maximo de alunos"]),
+    ];
+    match tipo {
+        "artigos" => ARTIGOS,
+        "alunos" => ALUNOS,
+        "turmas" => TURMAS,
+        _ => ENTIDADES,
     }
 }
 
@@ -310,9 +340,12 @@ fn sugerir(cabecalho: &[String], tipo: &str) -> HashMap<&'static str, usize> {
                 continue;
             }
             let palavras = format!(" {t} ");
+            // nas listas da escola, os títulos de uma ou duas letras («Nº», «M», «F», «S») só valem sozinhos: dentro de
+            // outro título («Data (D/M/A)») não são o campo
+            let curtos_so_iguais = matches!(tipo, "alunos" | "turmas");
             let pontos = sinonimos
                 .iter()
-                .map(|s| if t == s { 1000 + s.len() } else if palavras.contains(&format!(" {s} ")) { s.len() } else { 0 })
+                .map(|s| if t == s { 1000 + s.len() } else if (!curtos_so_iguais || s.len() > 2) && palavras.contains(&format!(" {s} ")) { s.len() } else { 0 })
                 .max()
                 .unwrap_or(0);
             if pontos > 0 {
@@ -350,8 +383,237 @@ pub struct AnalisarIn {
 }
 
 /// O que a folha traz: as folhas do livro, os títulos, as primeiras linhas e a ligação sugerida das colunas.
+/// Quem pode importar: a importação toda (`sistema.importar`), ou a escola para as listas de alunos e de turmas.
+fn exigir_importar(st: &AppState, tipo: Option<&str>) -> AppResult<crate::state::Sessao> {
+    let s = st.sessao()?;
+    let da_escola = tipo.is_none_or(|t| matches!(t, "alunos" | "turmas")) && s.tem("escola");
+    if s.tem("sistema.importar") || da_escola {
+        Ok(s)
+    } else {
+        Err(AppError::SemPermissao)
+    }
+}
+
+/// O tipo da folha pelos títulos: uma lista de alunos (data de nascimento, sexo, encarregado…), uma lista de turmas,
+/// artigos (preço, stock, código de barras…) ou pessoas (NIF, telefone, email). O nome da folha e o título de cima
+/// («Lista da turma», «7.ª classe») também contam.
+fn tipo_da_folha(cabecalho: &[String], nome_folha: &str, acima: &str) -> &'static str {
+    let art = sugerir(cabecalho, "artigos");
+    let ent = sugerir(cabecalho, "entidades");
+    let alu = sugerir(cabecalho, "alunos");
+    let tur = sugerir(cabecalho, "turmas");
+    let pontos_art = ["preco", "custo", "stock", "codigo_barras", "familia", "iva"].iter().filter(|c| art.contains_key(*c)).count();
+    let pontos_ent = ["nif", "telefone", "email", "endereco", "localidade"].iter().filter(|c| ent.contains_key(*c)).count();
+    let mut pontos_alu = ["data_nascimento", "sexo", "sexo_m", "encarregado", "processo", "pai", "mae", "documento", "naturalidade"].iter().filter(|c| alu.contains_key(*c)).count();
+    let pistas = normalizar(&format!("{nome_folha} {acima} {}", cabecalho.join(" ")));
+    if ["aluno", "turma", "classe", "pauta", "encarregado", "estudante", "matricula"].iter().any(|p| pistas.contains(p)) {
+        pontos_alu += 1;
+    }
+    let pontos_tur = ["classe", "turma", "propina", "turno", "sala", "capacidade"].iter().filter(|c| tur.contains_key(*c)).count();
+    // uma lista de turmas não tem nomes nem datas de nascimento; uma de alunos tem o nome
+    if alu.contains_key("nome") && pontos_alu >= 2 && pontos_alu > pontos_art {
+        return "alunos";
+    }
+    if pontos_tur >= 2 && tur.contains_key("classe") && !alu.contains_key("nome") && !alu.contains_key("data_nascimento") {
+        return "turmas";
+    }
+    if pontos_ent > pontos_art {
+        if normalizar(nome_folha).contains("fornec") {
+            "fornecedores"
+        } else {
+            "clientes"
+        }
+    } else {
+        "artigos"
+    }
+}
+
+/// O que uma lista de alunos traz: quantos alunos, rapazes e raparigas, datas de nascimento lidas e não lidas, e a
+/// turma que o título de cima ou o nome da folha dizem.
+fn resumo_alunos(f: &Folha, t: usize, colunas: &HashMap<&'static str, usize>) -> Value {
+    let col = |c: &str| colunas.get(c).copied();
+    let (mut alunos, mut m, mut fem, mut datas, mut sem_data, mut nao_lidas) = (0, 0, 0, 0, 0, Vec::new());
+    for (n, l) in f.linhas.iter().enumerate().skip(t + 1) {
+        let celula = |c: Option<usize>| c.and_then(|c| l.get(c)).map(|s| s.trim()).filter(|s| !s.is_empty());
+        let Some(nome) = celula(col("nome")) else { continue };
+        // uma linha de totais no fim («Total: 32 alunos») não é um aluno
+        if normalizar(nome).starts_with("total") {
+            continue;
+        }
+        alunos += 1;
+        match sexo_da_linha(|c| celula(col(c))) {
+            Some("M") => m += 1,
+            Some("F") => fem += 1,
+            _ => {}
+        }
+        match celula(col("data_nascimento")) {
+            Some(d) if data_de(d).is_some() => datas += 1,
+            Some(d) => nao_lidas.push(format!("linha {}: «{d}»", n + 1)),
+            None => sem_data += 1,
+        }
+    }
+    let acima: Vec<String> = f.linhas.iter().take(t).map(|l| l.join(" ")).collect();
+    let (classe, turma) = classe_turma_de(&acima.join(" ")).or_else_folha(&f.nome);
+    json!({
+        "alunos": alunos, "rapazes": m, "raparigas": fem, "datas": datas, "sem_data": sem_data,
+        "datas_nao_lidas": nao_lidas.iter().take(10).collect::<Vec<_>>(), "datas_nao_lidas_total": nao_lidas.len(),
+        "classe": classe, "turma": turma,
+    })
+}
+
+/// O sexo de uma linha: a coluna «Sexo», ou as colunas «M» e «F» com uma cruz. `celula` dá o valor de um campo.
+pub(super) fn sexo_da_linha<'a>(celula: impl Fn(&str) -> Option<&'a str>) -> Option<&'static str> {
+    if let Some(s) = celula("sexo") {
+        return sexo_de(s);
+    }
+    let marcada = |c: &str| celula(c).is_some_and(|v| !matches!(normalizar(v).as_str(), "" | "0" | "nao" | "n"));
+    match (marcada("sexo_m"), marcada("sexo_f")) {
+        (true, false) => Some("M"),
+        (false, true) => Some("F"),
+        _ => None,
+    }
+}
+
+/// «M», «Masculino», «Rapaz»… → M; «F», «Feminino», «Rapariga»… → F.
+pub(super) fn sexo_de(s: &str) -> Option<&'static str> {
+    match normalizar(s).as_str() {
+        "m" | "masc" | "masculino" | "h" | "homem" | "rapaz" | "menino" | "male" => Some("M"),
+        "f" | "fem" | "feminino" | "mulher" | "rapariga" | "menina" | "female" => Some("F"),
+        _ => None,
+    }
+}
+
+const MESES_PT: [&str; 12] = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+/// Uma data escrita de qualquer maneira de cá, em AAAA-MM-DD: «12/03/2010», «12-3-10», «12.03.2010», «2010-03-12»,
+/// «12 de Março de 2010», «12-mar-2010» e o número de série do Excel (uma célula com formato de data).
+pub(super) fn data_de(s: &str) -> Option<String> {
+    use chrono::Datelike;
+    let t = s.trim();
+    if t.is_empty() {
+        return None;
+    }
+    // «2015-03-12T00:00:00» (as células de data que o leitor dá em texto): só a data
+    let t = if t.len() > 10 && t.is_char_boundary(10) && t.as_bytes().get(4) == Some(&b'-') && t[10..].starts_with('T') { &t[..10] } else { t };
+    let hoje = chrono::Local::now().date_naive();
+    let valida = |a: i32, m: u32, d: u32| -> Option<String> {
+        let dt = chrono::NaiveDate::from_ymd_opt(a, m, d)?;
+        (a >= 1900 && dt <= hoje).then(|| dt.format("%Y-%m-%d").to_string())
+    };
+    // o número de série do Excel (dias desde 30/12/1899), com ou sem as horas
+    let inteiro = t.split([',', '.']).next().unwrap_or("");
+    let separadores = t.matches([',', '.']).count();
+    if !inteiro.is_empty() && inteiro.chars().all(|c| c.is_ascii_digit()) && t.chars().all(|c| c.is_ascii_digit() || c == ',' || c == '.') && inteiro.len() <= 5 && separadores <= 1 {
+        let n: i64 = inteiro.parse().ok()?;
+        if (1000..80_000).contains(&n) {
+            let d = chrono::NaiveDate::from_ymd_opt(1899, 12, 30)? + chrono::Duration::days(n);
+            return valida(d.year(), d.month(), d.day());
+        }
+    }
+    // o resto: três partes (dia, mês e ano, ou ano, mês e dia), separadas por qualquer coisa
+    let partes: Vec<String> = t
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|p| !p.is_empty())
+        .map(normalizar)
+        .filter(|p| p != "de" && p != "del")
+        .take_while(|p| !p.contains(':'))
+        .collect();
+    let partes: Vec<&str> = partes.iter().map(String::as_str).take(3).collect();
+    let &[a, b, c] = &partes[..] else { return None };
+    let numero = |p: &str| p.parse::<i64>().ok();
+    let mes_de = |p: &str| numero(p).or_else(|| MESES_PT.iter().position(|m| p.starts_with(m)).map(|i| i as i64 + 1));
+    let ano = |p: &str| {
+        let y = numero(p)?;
+        Some(match (p.len(), y) {
+            (4, y) => y,
+            (2, y) if y <= (hoje.year() % 100) as i64 => 2000 + y,
+            (2, y) => 1900 + y,
+            _ => return None,
+        })
+    };
+    let (y, mut m, mut d) = if a.len() == 4 { (ano(a)?, mes_de(b)?, numero(c)?) } else { (ano(c)?, mes_de(b)?, numero(a)?) };
+    // dia e mês trocados (o formato americano, mês/dia/ano): só quando não pode ser de outra maneira
+    if m > 12 && d <= 12 && numero(b).is_some() {
+        std::mem::swap(&mut m, &mut d);
+    }
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    valida(y as i32, m as u32, d as u32)
+}
+
+/// A classe e a turma escritas num texto: «7.ª Classe - Turma B», «10ª B», «Turma: A», «7A» (o nome de uma folha).
+pub(super) fn classe_turma_de(texto: &str) -> ClasseTurma {
+    let t = texto.to_uppercase();
+    let mut turma: Option<String> = None;
+    // «TURMA B», «Turma: A» (e não «TURMAS»)
+    if let Some(p) = t.find("TURMA").filter(|p| !t[p + 5..].starts_with(char::is_alphabetic)) {
+        let resto = t[p + 5..].trim_start_matches(|c: char| c == ':' || c == '-' || c == ' ' || c == '.' || c == 'º' || c == 'ª');
+        let codigo: String = resto.chars().take_while(|c| c.is_alphanumeric()).collect();
+        if !codigo.is_empty() && codigo.chars().count() <= 3 {
+            turma = Some(codigo);
+        }
+    }
+    let chars: Vec<char> = t.chars().collect();
+    let mut classe: Option<i64> = None;
+    let mut i = 0;
+    while i < chars.len() && classe.is_none() {
+        if !chars[i].is_ascii_digit() || (i > 0 && (chars[i - 1].is_ascii_digit() || chars[i - 1] == '/')) {
+            i += 1;
+            continue;
+        }
+        let inicio = i;
+        while i < chars.len() && chars[i].is_ascii_digit() {
+            i += 1;
+        }
+        let digitos: String = chars[inicio..i].iter().collect();
+        if digitos.len() > 2 {
+            continue;
+        }
+        let resto: String = chars[i..].iter().collect();
+        let sem_pontos = resto.trim_start_matches(['.', ' ']);
+        let ordinal = sem_pontos.starts_with(['ª', 'º']);
+        let depois = sem_pontos.trim_start_matches(['ª', 'º', '.', ' ']);
+        let palavra: String = depois.chars().take_while(|c| c.is_alphabetic()).collect();
+        let n: i64 = digitos.parse().unwrap_or(-1);
+        if !(1..=13).contains(&n) {
+            continue;
+        }
+        if palavra == "CLASSE" || ordinal {
+            classe = Some(n);
+            // «7.ª A», «7ª Classe B», «7.ª classe - A»
+            if turma.is_none() {
+                let apos = if palavra == "CLASSE" { depois["CLASSE".len()..].trim_start_matches([' ', '-', ':', '.']) } else { depois };
+                let letra: String = apos.chars().take_while(|c| c.is_alphabetic()).collect();
+                if letra.chars().count() == 1 {
+                    turma = Some(letra);
+                }
+            }
+        } else if palavra.chars().count() == 1 && resto.starts_with(|c: char| c.is_alphabetic() || c == ' ') && !sem_pontos.is_empty() {
+            // «7A», «10 B»: a classe e a letra da turma
+            classe = Some(n);
+            if turma.is_none() {
+                turma = Some(palavra);
+            }
+        }
+    }
+    ClasseTurma(classe, turma)
+}
+
+/// A classe e a letra da turma lidas num texto (ver classe_turma_de).
+#[derive(Debug, PartialEq)]
+pub(super) struct ClasseTurma(pub Option<i64>, pub Option<String>);
+
+impl ClasseTurma {
+    /// O que falta, tirado do nome da folha.
+    pub(super) fn or_else_folha(self, nome: &str) -> (Option<i64>, Option<String>) {
+        let f = classe_turma_de(nome);
+        (self.0.or(f.0), self.1.or(f.1))
+    }
+}
+
 pub async fn analisar(st: &AppState, i: AnalisarIn) -> AppResult<Value> {
-    st.exigir_perm("sistema.importar")?;
+    exigir_importar(st, None)?;
     let caminho = std::path::PathBuf::from(i.caminho.trim());
     let folhas = tokio::task::spawn_blocking(move || ler(&caminho)).await.map_err(|e| AppError::msg(e.to_string()))??;
     let taxas = db::query_json(&st.pool, "SELECT id, descricao, percentagem, codigo FROM taxas_iva WHERE ativo = 1 ORDER BY id").await?;
@@ -361,33 +623,29 @@ pub async fn analisar(st: &AppState, i: AnalisarIn) -> AppResult<Value> {
         .map(|f| {
             let t = linha_dos_titulos(&f.linhas);
             let cabecalho = &f.linhas[t];
-            let art = sugerir(cabecalho, "artigos");
-            let ent = sugerir(cabecalho, "entidades");
-            // artigos se a folha tem preço, stock, código de barras ou família; senão, pessoas se tem NIF, telefone ou email
-            let pontos_art = ["preco", "custo", "stock", "codigo_barras", "familia", "iva"].iter().filter(|c| art.contains_key(*c)).count();
-            let pontos_ent = ["nif", "telefone", "email", "endereco", "localidade"].iter().filter(|c| ent.contains_key(*c)).count();
-            let nome = normalizar(&f.nome);
-            let tipo = if pontos_ent > pontos_art {
-                if nome.contains("fornec") {
-                    "fornecedores"
-                } else {
-                    "clientes"
-                }
-            } else {
-                "artigos"
-            };
-            json!({
+            let acima: Vec<String> = f.linhas.iter().take(t).map(|l| l.join(" ")).collect();
+            let tipo = tipo_da_folha(cabecalho, &f.nome, &acima.join(" "));
+            let alu = sugerir(cabecalho, "alunos");
+            let mut v = json!({
                 "nome": f.nome,
                 "linha_titulos": t,
                 "cabecalho": cabecalho,
+                "titulo": acima.iter().map(|l| l.trim()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" · "),
                 "amostra": f.linhas.iter().skip(t + 1).filter(|l| !l.is_empty()).take(8).collect::<Vec<_>>(),
                 "linhas": f.linhas.iter().skip(t + 1).filter(|l| !l.is_empty()).count(),
                 "tipo": tipo,
-                "colunas": { "artigos": art, "entidades": ent },
-            })
+                "colunas": { "artigos": sugerir(cabecalho, "artigos"), "entidades": sugerir(cabecalho, "entidades"), "alunos": alu, "turmas": sugerir(cabecalho, "turmas") },
+            });
+            if tipo == "alunos" || alu.contains_key("nome") {
+                v["resumo_alunos"] = resumo_alunos(f, t, &alu);
+            }
+            v
         })
         .collect();
-    Ok(json!({ "folhas": folhas, "taxas": taxas, "armazens": armazens }))
+    // para as listas da escola: os anos lectivos e as turmas, para escolher onde matricular
+    let anos = db::query_json(&st.pool, "SELECT id, designacao, corrente FROM anos_lectivos ORDER BY inicio DESC").await.unwrap_or(json!([]));
+    let turmas = db::query_json(&st.pool, "SELECT id, ano_lectivo_id, classe, turma FROM turmas WHERE ativo = 1 ORDER BY CAST(classe AS INTEGER), classe, turma").await.unwrap_or(json!([]));
+    Ok(json!({ "folhas": folhas, "taxas": taxas, "armazens": armazens, "anos": anos, "turmas": turmas }))
 }
 
 #[derive(Deserialize)]
@@ -398,7 +656,7 @@ pub struct ExecutarIn {
     /// «artigos», «clientes» ou «fornecedores».
     tipo: String,
     /// Campo → índice da coluna (a contar da primeira coluna com dados).
-    colunas: HashMap<String, usize>,
+    pub(super) colunas: HashMap<String, usize>,
     #[serde(default)]
     simular: bool,
     /// Os preços da folha já trazem o IVA (o PVP da etiqueta). Por omissão, sim.
@@ -408,32 +666,59 @@ pub struct ExecutarIn {
     taxa_iva_id: Option<i64>,
     /// Armazém do stock inicial. Por omissão, o primeiro.
     armazem_id: Option<i64>,
-    /// Nos artigos que já existem, pôr o preço (e o custo) da folha em vez de só preencher o que falta.
+    /// Nos artigos que já existem, pôr o preço (e o custo) da folha em vez de só preencher o que falta. Nas turmas, a
+    /// propina da folha.
     #[serde(default)]
-    actualizar_precos: bool,
+    pub(super) actualizar_precos: bool,
+    /// Listas da escola: o ano lectivo das turmas (e das matrículas).
+    #[serde(default)]
+    pub(super) ano_lectivo_id: Option<i64>,
+    /// Listas de alunos: a turma de todos, quando a folha não a diz (nem numa coluna, nem no título, nem no nome).
+    #[serde(default)]
+    pub(super) turma_id: Option<i64>,
+    /// Listas de alunos: matricular cada um na sua turma (com a propina), além de lhe criar o processo.
+    #[serde(default)]
+    pub(super) matricular: bool,
+    /// Listas de alunos: criar as turmas que faltam no ano lectivo (com a propina do artigo).
+    #[serde(default)]
+    pub(super) criar_turmas: bool,
+    /// Listas de alunos: o mês da primeira propina (AAAA-MM; vazio = este mês, ou o início do ano).
+    #[serde(default)]
+    pub(super) primeiro_mes: Option<String>,
 }
 fn sim() -> bool {
     true
 }
 
 /// O valor de um campo numa linha, ou None se a coluna não está ligada ou a célula está vazia.
-fn valor<'a>(l: &'a [String], colunas: &HashMap<String, usize>, campo: &str) -> Option<&'a str> {
+pub(super) fn valor<'a>(l: &'a [String], colunas: &HashMap<String, usize>, campo: &str) -> Option<&'a str> {
     colunas.get(campo).and_then(|c| l.get(*c)).map(|s| s.trim()).filter(|s| !s.is_empty())
 }
 
 /// Importa a folha (ou simula: corre tudo e desfaz no fim).
 pub async fn executar(st: &AppState, i: ExecutarIn) -> AppResult<Value> {
-    let sessao = st.exigir_perm("sistema.importar")?;
-    if !matches!(i.tipo.as_str(), "artigos" | "clientes" | "fornecedores") {
-        return Err(AppError::msg("Escolha o que a folha tem: artigos, clientes ou fornecedores."));
+    if !matches!(i.tipo.as_str(), "artigos" | "clientes" | "fornecedores" | "alunos" | "turmas") {
+        return Err(AppError::msg("Escolha o que a folha tem: artigos, clientes, fornecedores, alunos ou turmas."));
     }
-    let obrigatorio = if i.tipo == "artigos" { "descricao" } else { "nome" };
+    let sessao = exigir_importar(st, Some(&i.tipo))?;
+    let obrigatorio = match i.tipo.as_str() {
+        "artigos" => "descricao",
+        "turmas" => "classe",
+        _ => "nome",
+    };
     if !i.colunas.contains_key(obrigatorio) {
-        return Err(AppError::msg(if i.tipo == "artigos" {
-            "Diga qual é a coluna da descrição dos artigos."
-        } else {
-            "Diga qual é a coluna do nome."
+        return Err(AppError::msg(match i.tipo.as_str() {
+            "artigos" => "Diga qual é a coluna da descrição dos artigos.",
+            "turmas" => "Diga qual é a coluna da classe.",
+            "alunos" => "Diga qual é a coluna do nome dos alunos.",
+            _ => "Diga qual é a coluna do nome.",
         }));
+    }
+    if i.tipo == "turmas" && i.ano_lectivo_id.is_none() {
+        return Err(AppError::msg("Escolha o ano lectivo das turmas."));
+    }
+    if i.tipo == "alunos" && i.matricular && i.ano_lectivo_id.is_none() && i.turma_id.is_none() {
+        return Err(AppError::msg("Para matricular, escolha o ano lectivo (ou a turma)."));
     }
     let caminho = std::path::PathBuf::from(i.caminho.trim());
     let origem = caminho.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -447,7 +732,17 @@ pub async fn executar(st: &AppState, i: ExecutarIn) -> AppResult<Value> {
     let mut tx = db::transacao(&st.pool).await?;
     // número da linha no Excel: a dos títulos é a t + 1
     let base = t + 2;
-    let rel = if i.tipo == "artigos" { artigos(&mut tx, &i, linhas, base, &origem).await? } else { entidades(&mut tx, &i, linhas, base).await? };
+    let rel = match i.tipo.as_str() {
+        "artigos" => artigos(&mut tx, &i, linhas, base, &origem).await?,
+        "alunos" => {
+            // a turma do título de cima ou do nome da folha, para as linhas que não a dizem
+            let acima: Vec<String> = folha.linhas.iter().take(t).map(|l| l.join(" ")).collect();
+            let da_folha = classe_turma_de(&acima.join(" ")).or_else_folha(&folha.nome);
+            Box::pin(super::escola_importar::alunos(&mut tx, sessao.id, &i, linhas, base, da_folha)).await?
+        }
+        "turmas" => super::escola_importar::turmas(&mut tx, sessao.id, &i, linhas, base).await?,
+        _ => entidades(&mut tx, &i, linhas, base).await?,
+    };
     sqlx::query("INSERT INTO auditoria (utilizador_id, acao, detalhe) VALUES (?, 'IMPORTAR', ?)")
         .bind(sessao.id)
         .bind(format!("Folha {origem} ({}): {}", folha.nome, i.tipo))
@@ -466,18 +761,18 @@ pub async fn executar(st: &AppState, i: ExecutarIn) -> AppResult<Value> {
 
 /// Junta as linhas com o mesmo problema: «Linhas 4, 9 e 12: sem descrição.»
 #[derive(Default)]
-struct Ignoradas(Vec<(String, Vec<usize>)>);
+pub(super) struct Ignoradas(Vec<(String, Vec<usize>)>);
 impl Ignoradas {
-    fn junta(&mut self, motivo: &str, linha: usize) {
+    pub(super) fn junta(&mut self, motivo: &str, linha: usize) {
         match self.0.iter_mut().find(|(m, _)| m == motivo) {
             Some((_, v)) => v.push(linha),
             None => self.0.push((motivo.to_string(), vec![linha])),
         }
     }
-    fn total(&self) -> usize {
+    pub(super) fn total(&self) -> usize {
         self.0.iter().map(|(_, v)| v.len()).sum()
     }
-    fn avisos(&self, avisos: &mut Vec<String>) {
+    pub(super) fn avisos(&self, avisos: &mut Vec<String>) {
         for (motivo, v) in &self.0 {
             let lista = v.iter().take(10).map(|n| n.to_string()).collect::<Vec<_>>().join(", ");
             let mais = if v.len() > 10 { format!(" e mais {}", v.len() - 10) } else { String::new() };
@@ -954,3 +1249,95 @@ mod testes {
     }
 }
 
+
+#[cfg(test)]
+mod testes_escola {
+    use super::*;
+
+    #[test]
+    fn datas_de_nascimento_escritas_de_varias_maneiras() {
+        let casos = [
+            ("12/03/2015", Some("2015-03-12")),
+            ("12-3-2015", Some("2015-03-12")),
+            ("12.03.2015", Some("2015-03-12")),
+            ("2015-03-12", Some("2015-03-12")),
+            ("2015-03-12T00:00:00", Some("2015-03-12")),
+            ("12 de Março de 2015", Some("2015-03-12")),
+            ("12-mar-2015", Some("2015-03-12")),
+            ("1 Jan 2010", Some("2010-01-01")),
+            ("03/25/2015", Some("2015-03-25")),
+            ("12/03/15", Some("2015-03-12")),
+            ("12/03/98", Some("1998-03-12")),
+            // o número de série do Excel (célula com formato de data): 42075 = 12/03/2015
+            ("42075", Some("2015-03-12")),
+            ("42075,5", Some("2015-03-12")),
+            ("31/02/2015", None),
+            ("12/03/2999", None),
+            ("abc", None),
+            ("", None),
+            ("7", None),
+        ];
+        for (s, esperado) in casos {
+            assert_eq!(data_de(s).as_deref(), esperado, "{s}");
+        }
+    }
+
+    #[test]
+    fn sexo_e_turma_no_titulo() {
+        assert_eq!(sexo_de("Masculino"), Some("M"));
+        assert_eq!(sexo_de(" f "), Some("F"));
+        assert_eq!(sexo_de("Rapariga"), Some("F"));
+        assert_eq!(sexo_de("x"), None);
+        assert_eq!(classe_turma_de("7.ª Classe - Turma B"), ClasseTurma(Some(7), Some("B".into())));
+        assert_eq!(classe_turma_de("LISTA NOMINAL DA 10ª CLASSE, TURMA: C, ANO LECTIVO 2026/2027"), ClasseTurma(Some(10), Some("C".into())));
+        assert_eq!(classe_turma_de("7ª A"), ClasseTurma(Some(7), Some("A".into())));
+        assert_eq!(classe_turma_de("7A"), ClasseTurma(Some(7), Some("A".into())));
+        assert_eq!(classe_turma_de("12 B"), ClasseTurma(Some(12), Some("B".into())));
+        assert_eq!(classe_turma_de("Turma A"), ClasseTurma(None, Some("A".into())));
+        assert_eq!(classe_turma_de("Folha1"), ClasseTurma(None, None));
+        assert_eq!(classe_turma_de("Ano lectivo 2026/2027"), ClasseTurma(None, None));
+        assert_eq!(classe_turma_de("Lista").or_else_folha("8ª B"), (Some(8), Some("B".into())));
+    }
+
+    #[test]
+    fn reconhece_lista_de_alunos_de_turmas_e_de_artigos() {
+        let cab = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+        let alunos = cab(&["Nº", "Nome do Aluno", "Data de Nascimento", "Sexo", "Encarregado de Educação", "Contacto"]);
+        assert_eq!(tipo_da_folha(&alunos, "Folha1", ""), "alunos");
+        let s = sugerir(&alunos, "alunos");
+        assert_eq!((s.get("numero"), s.get("nome"), s.get("data_nascimento"), s.get("sexo"), s.get("encarregado"), s.get("telefone")), (Some(&0), Some(&1), Some(&2), Some(&3), Some(&4), Some(&5)));
+        // as colunas M e F com uma cruz, e o «Nome» simples com o título da turma em cima
+        let mf = cab(&["N.º", "Nome", "M", "F", "Data Nasc. (D/M/A)"]);
+        assert_eq!(tipo_da_folha(&mf, "7A", "7.ª Classe Turma A"), "alunos");
+        let s = sugerir(&mf, "alunos");
+        assert_eq!((s.get("sexo_m"), s.get("sexo_f"), s.get("data_nascimento")), (Some(&2), Some(&3), Some(&4)), "o «M» do título da data não é a coluna M");
+        let turmas = cab(&["Classe", "Turma", "Propina", "Turno", "Sala"]);
+        assert_eq!(tipo_da_folha(&turmas, "Turmas", ""), "turmas");
+        let artigos = cab(&["Código", "Designação", "PVP", "Stock"]);
+        assert_eq!(tipo_da_folha(&artigos, "Artigos", ""), "artigos");
+        let clientes = cab(&["Nome do Cliente", "Nº Contribuinte", "Telemóvel", "E-mail"]);
+        assert_eq!(tipo_da_folha(&clientes, "Clientes", ""), "clientes");
+    }
+
+    #[test]
+    fn resumo_conta_alunos_sexos_e_datas() {
+        let folha = Folha {
+            nome: "7A".into(),
+            linhas: vec![
+                vec!["LISTA DA 7.ª CLASSE - TURMA A".into()],
+                vec![],
+                vec!["Nº".into(), "Nome".into(), "M".into(), "F".into(), "Data de Nascimento".into()],
+                vec!["1".into(), "Ana Silva".into(), "".into(), "X".into(), "12/03/2014".into()],
+                vec!["2".into(), "Bruno Costa".into(), "x".into(), "".into(), "41000".into()],
+                vec!["3".into(), "Carla Mendes".into(), "".into(), "x".into(), "ontem".into()],
+                vec!["".into(), "Total: 3 alunos".into()],
+            ],
+        };
+        let t = linha_dos_titulos(&folha.linhas);
+        assert_eq!(t, 2);
+        let r = resumo_alunos(&folha, t, &sugerir(&folha.linhas[t], "alunos"));
+        assert_eq!((r["alunos"].as_i64(), r["rapazes"].as_i64(), r["raparigas"].as_i64(), r["datas"].as_i64()), (Some(3), Some(1), Some(2), Some(2)), "{r}");
+        assert_eq!(r["datas_nao_lidas_total"], 1);
+        assert_eq!((r["classe"].as_i64(), r["turma"].as_str()), (Some(7), Some("A")));
+    }
+}

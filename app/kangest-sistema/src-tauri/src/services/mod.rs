@@ -22,6 +22,14 @@ mod documentos;
 mod entidades;
 mod equipa_conta;
 mod escola;
+// a escola, parte a parte (o despachante é o de escola.rs)
+mod escola_cobranca;
+// as listas de alunos e de turmas da folha de cálculo (a leitura do ficheiro é a de importar_folha.rs)
+mod escola_importar;
+mod escola_pedagogica;
+// o portal dos encarregados também responde ao servidor de rede (rede.rs)
+pub(crate) mod escola_portal;
+mod escola_secretaria;
 mod humano;
 mod tv;
 pub mod fe;
@@ -66,6 +74,8 @@ mod quadro;
 pub(crate) mod ramos;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_escola;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
