@@ -177,6 +177,12 @@ export function authDialogCopy(reason = '', mode = 'signup') {
         description: 'As avaliações ficam ligadas a uma conta, para cada leitor só avaliar uma vez.',
         dismiss: 'Agora não',
       };
+    case 'aviso':
+      return {
+        title: signup ? 'Crie conta para ser avisado' : 'Entre para ser avisado',
+        description: 'Quando este livro voltar a estar à venda, avisamos no sino da sua conta e por email. Um aviso só.',
+        dismiss: 'Agora não',
+      };
     case 'order':
       return {
         title: 'Guarde esta encomenda na sua conta',
