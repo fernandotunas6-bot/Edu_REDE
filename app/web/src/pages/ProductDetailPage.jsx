@@ -38,6 +38,7 @@ import DiscoveryFeed from '@/components/DiscoveryFeed.jsx';
 import RelatedProducts from '@/components/RelatedProducts.jsx';
 import ProductVideo from '@/components/ProductVideo.jsx';
 import StickyBuyBar from '@/components/StickyBuyBar.jsx';
+import AviseMeQuandoChegar from '@/components/AviseMeQuandoChegar.jsx';
 import { deliveryWindow, formatWindow } from '@/lib/deliveryEstimate';
 import { addRecentlyViewed } from '@/lib/recentlyViewed';
 import { MOTION } from '@/lib/motion';
@@ -569,6 +570,10 @@ function ProductDetailPage() {
                 {availability.ok ? <CheckCircle size={16} aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
                 {availability.label}
               </p>
+              {/* «Avise-me quando chegar»: só no livro físico esgotado e sem variantes (o aviso segue o stock do livro) */}
+              {!product.purchasable && !product.has_digital && !product.digital_fora_da_app && (product.variants?.length || 0) <= 1 && (
+                <AviseMeQuandoChegar bookId={product.id} title={product.title} />
+              )}
             </div>
 
             {product.variants.length > 1 && (
