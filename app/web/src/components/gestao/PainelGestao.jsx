@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import {
-  CORES_META, estadoMeta, fmtCompacto, fmtKz, horaDe, MESES, nomeCurto, variacao,
+  CORES_META, estadoMeta, fmtCompacto, fmtKz, horaDe, MESES, nomeCurto, semVendasRegistadas, variacao,
 } from '@/lib/painelGestao';
 import { usePainelGestao, useNumeroAnimado } from '@/components/gestao/usePainelGestao';
 import { GraficoHoras, GraficoMes, GraficoMeses, Sparkline } from '@/components/gestao/GestaoGraficos';
@@ -21,7 +21,7 @@ import GraficoAoVivo, { useConfigGrafico } from '@/components/gestao/GraficoAoVi
 const TODAS = '__todas__';
 
 // As cores da meta em hexadecimal (o anel e as barras são SVG/inline).
-const COR_ESTADO = { atingida: '#10b981', adiantada: '#10b981', atras: '#f59e0b', critica: '#ef4444', 'sem-meta': '#94a3b8' };
+const COR_ESTADO = { atingida: '#10b981', adiantada: '#10b981', atras: '#f59e0b', critica: '#ef4444', 'sem-meta': '#94a3b8', 'sem-dados': '#94a3b8' };
 
 /**
  * O Painel de Gestão (docs/PAINEL-GESTAO.md). `variante`: 'pagina' (gestao.livrariaadventista.ao), 'admin' (secção
@@ -487,7 +487,8 @@ function Lojas({ lojas, alvos, dia, diasMes, onEscolher, alvo }) {
       {lojas.map((l, k) => {
         const pct = Number(l.percentagem);
         const temMeta = Number(l.meta) > 0;
-        const est = estadoMeta({ vendido: l.mes, meta: l.meta, ritmoIdeal: Number(l.meta) * (dia / diasMes) });
+        const semDados = temMeta && semVendasRegistadas(l);
+        const est = estadoMeta({ vendido: l.mes, meta: l.meta, ritmoIdeal: Number(l.meta) * (dia / diasMes), semVendas: semDados });
         const cor = corDaLoja(l.id, alvos);
         const medalha = temMeta && k < 3 ? MEDALHAS[k] : null;
         const conteudo = (
@@ -503,7 +504,8 @@ function Lojas({ lojas, alvos, dia, diasMes, onEscolher, alvo }) {
                 </span>
                 <span className="shrink-0 text-xs tabular-nums">
                   <span className="font-semibold">{fmtCompacto(l.mes)}</span>
-                  {temMeta && <span className="ml-1.5 rounded-full px-1.5 py-0.5 font-bold text-white" style={{ background: COR_ESTADO[est] }}>{Math.round(pct)}%</span>}
+                  {temMeta && !semDados && <span className="ml-1.5 rounded-full px-1.5 py-0.5 font-bold text-white" style={{ background: COR_ESTADO[est] }}>{Math.round(pct)}%</span>}
+                  {semDados && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 font-semibold text-muted-foreground">sem vendas registadas</span>}
                 </span>
               </div>
               <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted">
@@ -513,7 +515,9 @@ function Lojas({ lojas, alvos, dia, diasMes, onEscolher, alvo }) {
               </div>
               <div className="mt-1 flex items-center gap-2">
                 <span className="w-20 shrink-0 text-[11px] text-muted-foreground">hoje {fmtCompacto(l.hoje)}</span>
-                <div className="h-6 min-w-0 flex-1"><Sparkline valores={l.trinta} cor={cor} altura={24} /></div>
+                {semDados
+                  ? <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">Os números chegam quando o KanGest desta loja vender.</span>
+                  : <div className="h-6 min-w-0 flex-1"><Sparkline valores={l.trinta} cor={cor} altura={24} /></div>}
               </div>
             </div>
           </div>
