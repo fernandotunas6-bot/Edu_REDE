@@ -594,6 +594,48 @@ Testes:
 - O pormenor está em [LOJA-ONLINE.md](../app/kangest-sistema/docs/LOJA-ONLINE.md) («As promoções dos artigos no
   site»).
 
+## 21. A fase B3: o stock à venda a sair do livro (desligado por omissão)
+
+Migração `20261129110000_stock_livro_b3.sql`. Era a `20261127140000`, e passou para depois do stock por loja (#208 a
+#211), porque também lhe muda a fonte.
+
+**A fonte do stock** (`private.stock_livro_definicoes`, `fonte`) diz de onde sai o stock à venda:
+- **`fotografias`** (por omissão): como até aqui, das fotografias de cada posto (§10).
+- **`livro`:**
+  - o disponível de uma referência é a soma do livro dos postos que contam para o site (`stock_online`, não revogados)
+    com as reservas do site ainda por libertar;
+  - o «temos / não temos» de cada loja sai da soma do livro dessa loja;
+  - **o stock de cada loja na loja online** (`private.stock_na_loja_e_origem`: a página do produto, o carrinho, a
+    escolha da loja e as transferências) sai do livro dessa loja. Conta com os movimentos dos postos activos e as
+    reservas do site, e com as transferências como nas fotografias (docs/STOCK-POR-LOJA.md).
+    - **A fila do KanGest não se desconta outra vez,** porque o livro já tem as reservas do site (B2).
+    - **Com o posto da loja parado há mais de 24 h,** a loja fica «não se sabe», como nas fotografias.
+  - Nunca fica negativo à venda.
+- **Os movimentos de um posto revogado não contam,** como as fotografias dele. É o caso do HUA2, que contou a dobrar
+  até 28/11.
+
+**Como se muda:** só com `stock_livro_mudar_fonte(fonte)`, pelo servidor. Recalcula todos os produtos e fica no registo
+de segurança, com aviso. Com a fonte «livro», cada linha nova do livro recalcula a referência dela.
+
+**Antes de mudar para «livro»:**
+1. **A conferência** `public.stock_livro_conferencia()`, para quem gere as configurações, compara, loja a loja, o livro
+   dos postos com as fotografias:
+   - as referências iguais e as diferentes;
+   - as que estão só num dos lados;
+   - as duas somas;
+   - as reservas do site, à parte.
+
+   **A 29/11, na produção,** no Huambo (a única loja com KanGest): 409 referências, todas iguais, com 364 801 unidades
+   nos dois lados.
+2. **O ensaio do restauro (#205)** aplica a migração sobre a cópia da produção em cada PR que mexe nas migrações.
+
+Teste: `scripts/pglite/stock-livro-b3.mjs`, que cobre:
+- as duas fontes;
+- o stock da loja pelo livro, com as reservas;
+- o posto revogado e o posto parado;
+- a conferência e as recusas;
+- o registo de segurança.
+
 ## 22. As fichas para a base central (KANGEST ONE, «enviar todos os dados»)
 
 - **O que já seguia:** os documentos (as vendas, as facturas de compra, os recibos e as guias, com as linhas), o stock,

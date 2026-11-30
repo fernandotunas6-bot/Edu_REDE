@@ -104,8 +104,10 @@ Migração `20261128180000_quantidade_a_mao.sql`, para as lojas sem o KanGest:
 
 ## O que falta da fase 2
 
-1. **A reserva por loja:** o checkout reserva no livro de stock da loja da encomenda (a B3, `stock_livro_por_loja`), e o
-   KanGest dessa loja vê a reserva e avisa ao balcão antes de vender o último exemplar.
+1. **A reserva por loja:** o checkout já reserva no livro de stock da loja da encomenda (B2). Com a B3 (#173,
+   `docs/KANGEST-SINCRONIZACAO.md` §21), o stock de cada loja (`stock_na_loja`) sai desse livro, com a fonte «livro»
+   ligada pelo dono depois da conferência loja a loja (`stock_livro_conferencia`). Falta o KanGest dessa loja ver a
+   reserva e avisar ao balcão antes de vender o último exemplar.
 2. **A margem de segurança por loja:** por exemplo, 1 exemplar que o site não vende, porque o balcão vende sem Internet.
    É automática por omissão, com o número à mão no painel.
 3. **A transferência no KanGest:** a guia de transferência emitida pelo próprio KanGest ao marcar «enviada», e o aviso
@@ -113,7 +115,16 @@ Migração `20261128180000_quantidade_a_mao.sql`, para as lojas sem o KanGest:
 
 ## A fase 3
 
-- «Avise-me quando chegar», para um livro que nenhuma loja tem.
+- **«Avise-me quando chegar» (feito, migração `20261129120000_avise_me_quando_chegar.sql`):**
+  - na página de um livro físico esgotado, quem tem conta pede o aviso; sem conta, o botão abre a entrada (o aviso vai
+    para a conta, e assim ninguém inscreve o email de outra pessoa);
+  - quando o stock volta a mais de 0 (ou o produto volta à vista com stock), cada pedido vira um aviso no sino da conta
+    (`customer_notifications`, tipo `reposicao`), uma vez só; a Edge Function manda-o também por email (o modelo «O
+    livro que pediu chegou», editável em Configurações → Emails) e por push, de 2 em 2 minutos;
+  - no máximo 50 pedidos à espera por pessoa; cancela-se na mesma página;
+  - em «Disponibilidade nas lojas», cada produto mostra quantas pessoas esperam por ele (`avisos_de_reposicao_resumo`);
+  - os produtos com tamanhos ou edições ficam para depois (o aviso segue o stock do livro);
+  - teste: PGlite `scripts/pglite/avisos-de-reposicao.mjs`.
 - O pedido à editora (a Produção) para as encomendas grandes.
 - A sugestão de reposição entre lojas: quem tem a mais manda a quem tem a menos.
 

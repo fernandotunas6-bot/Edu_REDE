@@ -255,6 +255,9 @@ function mapSlideRecord(s) {
     video_url: toSiteRelativeUrl(s.video_url || ''),
     duration_ms: s.duration_ms ?? null,
     sort_order: s.sort_order ?? 0,
+    // para a cópia guardada no aparelho (lib/diapositivosGuardados.js) voltar a filtrar pelo que está no ar
+    starts_at: s.starts_at || null,
+    ends_at: s.ends_at || null,
   };
 }
 

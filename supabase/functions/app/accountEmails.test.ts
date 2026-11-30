@@ -14,6 +14,7 @@ import {
   orderStatusLetter,
   overrideFromLetter,
   refundLetter,
+  restockLetter,
   suspiciousActivityLetter,
   EDITABLE_TEMPLATES,
   PREVIEW_TEMPLATES,
@@ -161,5 +162,31 @@ describe("textos editados", () => {
     const l = applyOverride(real, { lead: editedSrc.lead });
     expect(l.doc.lead?.join(" ")).toContain("Olá, João!");
     expect(src.subject).not.toContain("LA-2026-0042");
+  });
+});
+
+describe("o livro que pediu chegou («Avise-me quando chegar»)", () => {
+  const url = "https://loja.exemplo.ao/product/abc";
+  it("diz que livro chegou e leva à página dele", () => {
+    const l = restockLetter(brand, "Maria Fernandes", { title: "O Grande Conflito", url });
+    expect(l.subject).toBe("Chegou: O Grande Conflito");
+    expect(l.key).toBe("restock");
+    expect(l.doc.lead?.join(" ")).toContain("Maria, «O Grande Conflito» já está à venda");
+    expect(l.doc.cta).toEqual({ label: "Ver o livro", url });
+    const { html } = emailDocument(brand, l.doc);
+    expect(html).toContain(url);
+  });
+
+  it("sem nome nem título, não fica com buracos", () => {
+    const l = restockLetter(brand, "", { title: "  ", url: "" });
+    expect(l.subject).toBe("Chegou: O livro");
+    expect(l.doc.lead?.[0].startsWith("«O livro»")).toBe(true);
+    expect(l.doc.cta).toBeUndefined();
+  });
+
+  it("o texto editado no painel pode usar {livro}", () => {
+    const l = applyOverride(restockLetter(brand, "Maria", { title: "O Desejado", url }), { subject: "Já temos «{livro}», {nome}!" });
+    expect(l.subject).toBe("Já temos «O Desejado», Maria!");
+    expect(EDITABLE_TEMPLATES).toContain("restock");
   });
 });

@@ -12,6 +12,7 @@ import { getHeroSlides } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { siteSrcSet } from '@/lib/imageUrl';
+import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/lib/diapositivosGuardados';
 import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
 
@@ -172,7 +173,9 @@ function SlideContent({ slide }) {
 }
 
 const HeroSlider = () => {
-  const [slides, setSlides] = useState(FALLBACK_SLIDES);
+  // Começa com os da última visita (lib/diapositivosGuardados.js), para a imagem do topo — o LCP — se pedir logo;
+  // sem eles, com os de reserva, como antes.
+  const [slides, setSlides] = useState(() => lerDiapositivos() || FALLBACK_SLIDES);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
   // Duas razões para parar, separadas: o rato ou o foco por cima (volta sozinho ao sair) e o
@@ -209,6 +212,11 @@ const HeroSlider = () => {
           const sorted = sortSlides(data);
           setSlides(sorted);
           setCurrent(0);
+          guardarDiapositivos(sorted);
+        } else {
+          // já não há diapositivos no ar (ou não se conseguiu ler): os de reserva, e a cópia deixa de valer
+          setSlides((actuais) => (actuais === FALLBACK_SLIDES ? actuais : FALLBACK_SLIDES));
+          esquecerDiapositivos();
         }
       })
       .catch(() => {})
