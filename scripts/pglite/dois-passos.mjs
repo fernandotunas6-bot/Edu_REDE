@@ -115,7 +115,9 @@ check('desligada: o gestor sem código volta a ter as permissões', r.staff && r
 e = (await sessao(adminComCodigo, 'aal2', `select public.staff_mfa_politica_definir(true, 7) as e`)).e;
 const [prazoNovo] = await q(`select enforce_after > now() + interval '6 days' as ok from private.staff_mfa_policy`);
 check('ligada com 7 dias: o prazo conta a partir de agora, e ainda não vale', e.obrigatoria === true && e.enforced === false && prazoNovo?.ok === true, { e, prazoNovo });
-const [registo] = await q(`select count(*)::int n, count(*) filter (where alerted)::int alertas from public.security_audit_log where table_name = 'staff_mfa_policy'`);
+// só as do painel (com quem as fez): a migração 20261130130000 deixa também a sua, sem pessoa
+const [registo] = await q(`select count(*)::int n, count(*) filter (where alerted)::int alertas from public.security_audit_log
+  where table_name = 'staff_mfa_policy' and actor_id is not null`);
 check('cada mudança fica no registo de segurança; o alerta vai uma vez em cada 10 minutos', registo?.n === 3 && registo?.alertas === 1, registo);
 
 console.log(`\n${ok} cenários certos, ${fail} falhados`);
