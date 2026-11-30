@@ -29,6 +29,8 @@ import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import { moduloOuNada } from '@/lib/carregarOpcional';
 
+// a publicidade das laterais e do cartão flutuante (components/anuncios/PublicidadeGlobal.jsx), depois do load
+const PublicidadeGlobal = lazy(() => import('@/components/anuncios/PublicidadeGlobal.jsx'));
 const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('@/pages/ShopPage.jsx'));
 
@@ -255,6 +257,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
       <PwaInstallBanner />
       {NO_APP && <NativeAppBridge />}
       {showAssistant && <LivrariaAssistant />}
+      {afterLoad && <PublicidadeGlobal pathname={pathname} />}
       <MobileBottomNav />
       <ReaderActivity />
     </Suspense>

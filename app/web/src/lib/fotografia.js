@@ -40,6 +40,14 @@ export function medidasFinais(sw, sh, maxAltura = 900) {
   return { w: Math.max(1, Math.round(sw * escala)), h: Math.max(1, Math.round(sh * escala)) };
 }
 
+/** As medidas de uma imagem reduzida sem cortar, com o lado maior até `maxLado` (sem aumentar uma pequena). */
+export function medidasSemCortar(largura, altura, maxLado = 1600) {
+  const w = Math.max(1, Math.round(Number(largura) || 0));
+  const h = Math.max(1, Math.round(Number(altura) || 0));
+  const escala = Math.min(1, maxLado / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * escala)), h: Math.max(1, Math.round(h * escala)) };
+}
+
 /** O nome do ficheiro no Storage: único, só com letras, algarismos e hífenes. */
 export function nomeDaFotografia(agora = Date.now(), acaso = Math.random()) {
   return `foto-${Math.floor(agora).toString(36)}-${Math.floor(acaso * 1e6).toString(36)}.jpg`;
@@ -66,28 +74,13 @@ async function abrirImagem(ficheiro) {
   }
 }
 
-/**
- * A fotografia cortada em 3:4 e reduzida, em JPEG. Lança um erro em português quando o navegador não a consegue abrir
- * (por exemplo, uma HEIC no Chrome do Windows).
- */
-export async function reduzirFotografia(ficheiro, { proporcao = 3 / 4, maxAltura = 900, qualidade = 0.86 } = {}) {
-  const problema = problemaDoFicheiro(ficheiro);
-  if (problema) throw new Error(problema);
-  let imagem;
-  try {
-    imagem = await abrirImagem(ficheiro);
-  } catch {
-    throw new Error('Não foi possível abrir esta fotografia. Tire-a outra vez, ou escolha uma em JPG.');
-  }
-  const largura = imagem.width || imagem.naturalWidth;
-  const altura = imagem.height || imagem.naturalHeight;
-  const { sx, sy, sw, sh } = recorteCentral(largura, altura, proporcao);
-  const { w, h } = medidasFinais(sw, sh, maxAltura);
+/** Desenha a imagem num canvas (`sx…sh` do original para `w` × `h`) e devolve o JPEG. */
+async function desenharJpeg(imagem, { sx, sy, sw, sh }, { w, h }, qualidade) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Este navegador não consegue preparar a fotografia.');
+  if (!ctx) throw new Error('Este navegador não consegue preparar a imagem.');
   // fundo branco: uma PNG com transparência não fica preta no JPEG
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, w, h);
@@ -95,6 +88,36 @@ export async function reduzirFotografia(ficheiro, { proporcao = 3 / 4, maxAltura
   ctx.drawImage(imagem, sx, sy, sw, sh, 0, 0, w, h);
   if (typeof imagem.close === 'function') imagem.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', qualidade));
-  if (!blob) throw new Error('Não foi possível preparar a fotografia.');
+  if (!blob) throw new Error('Não foi possível preparar a imagem.');
   return blob;
+}
+
+async function abrirOuExplicar(ficheiro) {
+  const problema = problemaDoFicheiro(ficheiro);
+  if (problema) throw new Error(problema);
+  try {
+    return await abrirImagem(ficheiro);
+  } catch {
+    throw new Error('Não foi possível abrir esta imagem. Escolha outra, em JPG ou PNG.');
+  }
+}
+
+/** Uma imagem reduzida sem cortar (as campanhas da publicidade), em JPEG, com o lado maior até `maxLado`. */
+export async function reduzirImagem(ficheiro, { maxLado = 1600, qualidade = 0.86 } = {}) {
+  const imagem = await abrirOuExplicar(ficheiro);
+  const largura = imagem.width || imagem.naturalWidth;
+  const altura = imagem.height || imagem.naturalHeight;
+  return desenharJpeg(imagem, { sx: 0, sy: 0, sw: largura, sh: altura }, medidasSemCortar(largura, altura, maxLado), qualidade);
+}
+
+/**
+ * A fotografia cortada em 3:4 e reduzida, em JPEG. Lança um erro em português quando o navegador não a consegue abrir
+ * (por exemplo, uma HEIC no Chrome do Windows).
+ */
+export async function reduzirFotografia(ficheiro, { proporcao = 3 / 4, maxAltura = 900, qualidade = 0.86 } = {}) {
+  const imagem = await abrirOuExplicar(ficheiro);
+  const largura = imagem.width || imagem.naturalWidth;
+  const altura = imagem.height || imagem.naturalHeight;
+  const recorte = recorteCentral(largura, altura, proporcao);
+  return desenharJpeg(imagem, recorte, medidasFinais(recorte.sw, recorte.sh, maxAltura), qualidade);
 }

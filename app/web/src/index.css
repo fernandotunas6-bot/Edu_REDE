@@ -824,6 +824,65 @@
     .book-loader span:nth-child(2) { transform: scaleY(1); }
     .book-loader span:nth-child(3) { transform: scaleY(0.75); }
   }
+
+  /* A publicidade da livraria (components/anuncios/Anuncio.jsx, docs/PUBLICIDADE.md): as auroras de cor que se
+     mexem devagar por trás, o grão de papel por cima, a capa e o retrato a flutuar, o anel de luz a girar e o brilho
+     que passa no botão. Tudo em transform e opacity (a página não volta a calcular a disposição). Com menos
+     movimento pedido, fica tudo quieto, e o anúncio continua inteiro. */
+  .anuncio-aurora {
+    position: absolute;
+    width: 62%;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    filter: blur(56px);
+    opacity: 0.55;
+    animation: anuncio-aurora 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .anuncio-grao {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.14;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .anuncio-flutuar { animation: anuncio-flutuar 6s ease-in-out infinite; }
+  .anuncio-girar { animation: anuncio-girar 14s linear infinite; }
+  .anuncio-entrar { animation: anuncio-entrar 0.6s var(--ease-out) both; }
+  .anuncio-brilho {
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+    animation: anuncio-brilho 3.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes anuncio-aurora {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(8%, -10%, 0) scale(1.18); }
+    100% { transform: translate3d(-8%, 8%, 0) scale(1.05); }
+  }
+  @keyframes anuncio-flutuar {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+  @keyframes anuncio-girar { to { transform: rotate(1turn); } }
+  @keyframes anuncio-entrar {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes anuncio-brilho {
+    0%       { transform: translateX(-160%) skewX(-20deg); }
+    55%, 100% { transform: translateX(360%) skewX(-20deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anuncio-aurora, .anuncio-flutuar, .anuncio-girar, .anuncio-entrar, .anuncio-brilho { animation: none; }
+    .anuncio-brilho { display: none; }
+  }
 }
 
 /* ---------------------------------------------------------------------------

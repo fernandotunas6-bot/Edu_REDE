@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { MAXIMO_BYTES, medidasFinais, nomeDaFotografia, problemaDoFicheiro, recorteCentral } from '@/lib/fotografia';
+import { MAXIMO_BYTES, medidasFinais, medidasSemCortar, nomeDaFotografia, problemaDoFicheiro, recorteCentral } from '@/lib/fotografia';
 
 describe('fotografias tipo passe', () => {
   it('uma fotografia deitada corta-se dos lados, ao meio', () => {
@@ -17,6 +17,12 @@ describe('fotografias tipo passe', () => {
 
   it('já em 3:4, fica como está', () => {
     expect(recorteCentral(900, 1200)).toEqual({ sx: 0, sy: 0, sw: 900, sh: 1200 });
+  });
+
+  it('sem cortar, o lado maior até ao limite (as imagens das campanhas)', () => {
+    expect(medidasSemCortar(4000, 3000, 1600)).toEqual({ w: 1600, h: 1200 });
+    expect(medidasSemCortar(1000, 3000, 1600)).toEqual({ w: 533, h: 1600 });
+    expect(medidasSemCortar(800, 600, 1600)).toEqual({ w: 800, h: 600 });
   });
 
   it('reduz até 900 px de altura e nunca aumenta uma pequena', () => {

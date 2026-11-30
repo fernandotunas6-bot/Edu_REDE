@@ -71,8 +71,12 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // verificação certos (40 bits ao acaso) e nunca devolve o telefone.
 // disponibilidade_por_loja: a página do produto e o carrinho (o stock de cada loja, até 20; só os produtos activos das
 // lojas activas, no máximo 60 de cada vez), como o «temos» que a página já mostrava.
-const PUBLICAS = ['app_releases_published', 'church_directory', 'colporteur_verify', 'community_current_club',
-  'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja', 'support_update_thread'];
+// anuncios_publicos: a publicidade da livraria no site (20261130150000); só os anúncios em vigor, com o livro à venda
+// e, de um colportor, só o primeiro nome e a fotografia que ele autorizou (photo_ads). anuncio_clique: soma um clique a
+// um anúncio ligado, e nada mais.
+const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'colporteur_verify',
+  'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
+  'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef

@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useState } from 'react';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -34,9 +35,13 @@ const HomePage = () => {
 
       <main>
         <HeroSlider />
+        {/* a publicidade da livraria (docs/PUBLICIDADE.md): só ocupa espaço quando há um anúncio para ele */}
+        <EspacoAnuncio posicao="inicio-topo" />
         <DestaquesSemana onCartOpen={openCart} />
+        <EspacoAnuncio posicao="inicio-meio" />
         <CatalogShowcase onCartOpen={openCart} />
         <DiscoveryFeed onCartOpen={openCart} />
+        <EspacoAnuncio posicao="inicio-fim" />
       </main>
 
       {/* No telemóvel o rodapé curto, no computador o completo (ver components/Footer.jsx). */}
