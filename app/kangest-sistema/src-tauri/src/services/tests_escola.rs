@@ -215,7 +215,8 @@ async fn escola_completa_de_ponta_a_ponta() {
     ] })).await;
     let professores = rpc(&st, "escola.professores", Value::Null).await;
     assert_eq!(professores["professores"].as_array().unwrap().iter().find(|p| p["id"] == prof).unwrap()["disciplinas"], 1);
-    rpc(&st, "escola.professorGuardar", json!({ "funcionario_id": prof, "utilizador_id": 1 })).await;
+    let eu = rpc(&st, "auth.sessao", Value::Null).await["id"].as_i64().unwrap();
+    rpc(&st, "escola.professorGuardar", json!({ "funcionario_id": prof, "utilizador_id": eu })).await;
     let ana_m = ana["id"].as_i64().unwrap();
     for (t, lp_notas, mat_notas) in [(1, [12, 14, 10], [8, 8, 8]), (2, [13, 13, 13], [9, 9, 9]), (3, [14, 14, 14], [7, 7, 7])] {
         rpc(&st, "escola.notasGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": t, "notas": [{ "matricula_id": ana_m, "mac": lp_notas[0], "npp": lp_notas[1], "npt": lp_notas[2] }] })).await;

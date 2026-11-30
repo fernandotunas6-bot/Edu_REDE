@@ -240,13 +240,19 @@ pub async fn disciplina_guardar(st: &AppState, d: DisciplinaIn) -> AppResult<Val
     Ok(json!({ "id": id }))
 }
 
-/// A sigla de uma disciplina: as iniciais das palavras com mais de duas letras («Língua Portuguesa» → «LP»).
+/// A sigla de uma disciplina: as iniciais das palavras com mais de duas letras («Língua Portuguesa» → «LP»). Numa só
+/// palavra, as três primeiras letras sem acentos («Física» → «FIS», «Filosofia» → «FIL»), e uma sigla já escrita em
+/// maiúsculas («TIC») fica como está.
 pub(super) fn sigla_de(nome: &str) -> String {
-    let s: String = nome.split_whitespace().filter(|p| p.chars().count() > 2).filter_map(|p| p.chars().next()).flat_map(char::to_uppercase).collect();
-    if s.is_empty() {
-        nome.chars().take(3).flat_map(char::to_uppercase).collect()
-    } else {
-        s.chars().take(5).collect()
+    let maiusculas = |p: &str, n: usize| -> String {
+        super::importar_folha::normalizar(p).chars().filter(|c| c.is_alphanumeric()).take(n).flat_map(char::to_uppercase).collect()
+    };
+    let palavras: Vec<&str> = nome.split_whitespace().filter(|p| p.chars().count() > 2).collect();
+    match palavras.as_slice() {
+        [] => maiusculas(nome, 3),
+        [so] if so.chars().all(|c| !c.is_alphabetic() || c.is_uppercase()) => so.chars().take(5).collect(),
+        [so] => maiusculas(so, 3),
+        varias => varias.iter().map(|p| maiusculas(p, 1)).collect::<String>().chars().take(5).collect(),
     }
 }
 
@@ -1328,6 +1334,10 @@ mod testes {
         assert_eq!(sigla_de("Língua Portuguesa"), "LP");
         assert_eq!(sigla_de("Educação Moral e Cívica"), "EMC");
         assert_eq!(sigla_de("TIC"), "TIC");
+        assert_eq!(sigla_de("Física"), "FIS");
+        assert_eq!(sigla_de("Filosofia"), "FIL", "não colide com Física");
+        assert_eq!(sigla_de("Ética"), "ETI");
+        assert_eq!(sigla_de("EF"), "EF");
         assert_eq!(hora("7:30").unwrap(), "07:30");
         assert!(hora("25:00").is_err() && hora("8h").is_err());
         let t = trimestres_de(Some("[[1, 12, 13.5, null], [3, 10, 10, 10]]"));
