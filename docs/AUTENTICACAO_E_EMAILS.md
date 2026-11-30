@@ -208,6 +208,30 @@ Quem entra a partir do carrinho, do menu ou de uma ficha de livro volta à pági
 sobrevive à ida à Google e de volta. Quem abre `/login` já com sessão é encaminhado em vez de
 ver o formulário outra vez.
 
+### Recuperar a palavra-passe (2026-11-30)
+
+As três páginas de entrada (`/login`, `/forgot-password` e `/reset-password`) usam a mesma moldura,
+`components/auth/AuthShell.jsx`. No computador, a fotografia da livraria fica ao lado do cartão; no telemóvel, o
+logótipo fica por cima. Antes, as duas da palavra-passe eram um cartão solto, diziam «Password», e o link falhado
+aparecia numa página sem logótipo.
+
+- **«Esqueceu?»** leva o email já escrito (no `state` do link; senão, o da última tentativa). O erro aparece na
+  página, com a razão (esperar uns segundos, a ligação, o «não sou um robô»). Depois do envio, a página diz o que
+  fazer se o email não chegar: ver o spam, corrigir o endereço, entrar com a Google ou falar connosco. Não diz se o
+  email tem conta.
+- **O link do email** (`/reset-password`):
+  - os erros aparecem nos campos: 8 caracteres e as duas palavras-passe iguais (`validateNewPassword`, em
+    `lib/authPrompt.js`);
+  - os erros do Auth dizem a razão (`lib/authErrors.js`): a palavra-passe igual à anterior, fraca, o código dos dois
+    passos em falta. Antes, qualquer erro dava «Link inválido ou expirado»;
+  - «Pedir um link novo» só aparece quando o link já não vale (`linkGone`);
+  - quem tem os dois passos escreve primeiro o código, no `MfaGate`, por cima da página;
+  - no fim, a sessão continua, e a página segue para a conta (ou para o painel, a equipa), e não para o `/login`.
+- **O código de 6 algarismos na entrada** diz a quem perdeu o telemóvel o que fazer: sair e pedir a um administrador
+  que reponha a verificação (Utilizadores → «Repor a verificação em dois passos»).
+- **Enquanto o Auth não tiver SMTP próprio** (§00, passo 4), o link de recuperação só chega à equipa do projecto no
+  Supabase: os clientes não o recebem.
+
 ### Entrar e criar conta num modal
 
 `AuthDialogProvider` (`hooks/useAuthDialog.jsx`) abre o modal em qualquer página com

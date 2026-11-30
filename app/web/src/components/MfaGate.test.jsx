@@ -109,6 +109,8 @@ describe('MfaGate', () => {
     mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'f1', status: 'verified' }], all: [] }, error: null });
     await mount(<MfaGate />);
     await waitFor('#mfa-code');
+    // quem perdeu o telemóvel sabe o que fazer: sair e pedir a um administrador que reponha a verificação
+    expect(document.querySelector('[data-mfa-perdeu]').textContent).toMatch(/Perdeu o telemóvel.*administrador/s);
     await act(async () => byText('Sair da conta').click());
     expect(logout).toHaveBeenCalledOnce();
   });

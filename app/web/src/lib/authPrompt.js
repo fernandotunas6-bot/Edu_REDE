@@ -139,6 +139,28 @@ export function validateAuthForm({ mode, name = '', email = '', password = '' })
   return errors;
 }
 
+/** A palavra-passe nova do link de recuperação (/reset-password): 8 caracteres, como no registo, e escrita duas vezes. */
+export function validateNewPassword({ password = '', confirm = '' }) {
+  const errors = {};
+  if (password.length < 8) errors.password = 'Use pelo menos 8 caracteres.';
+  if (!confirm) errors.confirm = 'Escreva a palavra-passe outra vez.';
+  else if (confirm !== password) errors.confirm = 'As duas não são iguais.';
+  return errors;
+}
+
+/**
+ * O email com que se abre /forgot-password: o que a pessoa já tinha escrito na entrada (o «Esqueceu?» do AuthForm
+ * leva-o no `state` do link) ou o da última tentativa nesta sessão do navegador. Só um email com ar de email.
+ */
+export function recoveryEmail(state, stored = '') {
+  const candidates = [state?.email, stored];
+  for (const value of candidates) {
+    const email = typeof value === 'string' ? value.trim() : '';
+    if (email && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email)) return email;
+  }
+  return '';
+}
+
 /** Acesso ao armazenamento sem rebentar em janelas privadas ou com dados bloqueados. */
 export function safeStorage(kind = 'local') {
   try {
