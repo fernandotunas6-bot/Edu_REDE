@@ -146,6 +146,32 @@ funciona.
 A sessão é do Supabase Auth (email e palavra-passe, ou Google). O `dataClient` expõe-na com a
 API do antigo PocketBase (`pb.authStore`), e o `useAuth` passa-a ao resto da aplicação.
 
+### «Não sou um robô» na entrada (análise crítica de 2026-11-30)
+
+A entrada com a palavra-passe, o registo e o pedido de recuperação vão direitos ao Supabase Auth, sem passar pela
+Edge Function, por isso o Turnstile dos formulários não os protegia. Desde 30/11 o site pede um token do Turnstile
+antes de cada um (`lib/captchaAuth.js`, chamado pelo `dataClient`: a entrada à mão, a automática, a confirmação da
+senha actual, o registo, a recuperação e o link que o painel envia). O widget é o mesmo dos formulários
+(`turnstile_site_key` do `/settings`) e quase nunca se vê; quando o Cloudflare desconfia, aparece no fundo do ecrã a
+pedir um clique. Sem a chave pública, nada se carrega e o pedido segue sem token.
+
+**O Auth só verifica o token depois de o captcha ser ligado lá.** Até lá, o token vai e o Auth ignora-o. Ordem para o
+ligar, que é um passo à mão (não acontece num deploy):
+
+1. O site com esta alteração publicado (o token já vai em todas as entradas).
+2. Um KanGest com a mensagem nova publicado nas lojas. O KanGest manda a senha directamente ao Auth, e com o captcha
+   ligado essa entrada passa a ser recusada; a versão nova explica e encaminha para «Entrar com a sessão do site» ou
+   «Entrar com o Google», que não passam pelo captcha (`sinc/pessoa.rs`, `mensagem`). Sem Internet, a cópia local dos
+   7 dias continua a valer.
+3. No painel do Supabase: *Authentication → Attack Protection* (ou *Bot and Abuse Protection*) → **Enable CAPTCHA
+   protection** → fornecedor **Turnstile** → a chave secreta do **mesmo widget** cuja chave pública está no
+   `TURNSTILE_SITE_KEY` da Edge Function → *Save*.
+4. Confirmar: entrar no site com uma conta de teste; nos registos do Auth não pode aparecer `captcha_failed` para
+   entradas normais. Para desligar, o mesmo interruptor.
+
+As rotas de administração da Edge Function (criar contas, links de acesso) usam a API de administração do Auth, que
+não tem captcha, e o Google e a Apple também não passam por ele.
+
 ### O sinal `ready`
 
 O `authStore` só conhece a sessão depois de o supabase-js terminar o arranque: ler o

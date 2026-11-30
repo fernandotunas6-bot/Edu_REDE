@@ -44,6 +44,8 @@ check('o prazo fica a 7 dias da migração', pol?.ok === true, pol);
 // 0. A decisão do dono de 27/11 (20261127150000): opcional, também para a equipa -------------------------
 const [inicio] = await q(`select obrigatoria from private.staff_mfa_policy`);
 check('a migração de 27/11 deixa os dois passos opcionais', inicio?.obrigatoria === false, inicio);
+// aqui prova-se a política da equipa; a dos administradores (20261130101000) tem o cenário dois-passos-administradores
+await q(`update private.staff_mfa_policy set obrigatoria_admin = false`);
 await prazo(`now() - interval '1 minute'`);
 let r = await poderes(admin);
 check('opcional: depois do prazo, admin sem código mantém o painel', r.admin && r.staff && r.orders, r);
@@ -88,7 +90,7 @@ await raises('admin sem código não muda o papel de ninguém', () => as(db, { s
 await q(`delete from private.staff_mfa_policy`);
 r = await poderes(gestor);
 check('sem a linha do prazo, exige-se o código já', !r.staff && r.estado.enforced === true, r);
-await q(`insert into private.staff_mfa_policy (id, enforce_after) values (1, now() + interval '7 days')`);
+await q(`insert into private.staff_mfa_policy (id, enforce_after, obrigatoria_admin) values (1, now() + interval '7 days', false)`);
 
 // 4. Quem pode ler o quê ---------------------------------------------------------------------------------
 await raises('o prazo não se lê pela API', () => as(db, { sub: admin }, (tx) => tx.query(`select * from private.staff_mfa_policy`)), /permission denied/);
