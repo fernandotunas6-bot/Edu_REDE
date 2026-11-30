@@ -1,7 +1,8 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Verificação em dois passos obrigatória só para os administradores (migração 20261130111000), com a equipa em opcional:
+// A regra dos dois passos só para os administradores (migração 20261130111000), com a equipa em opcional. Desde
+// 20261130130000 (o dono, 30/11) começa desligada, como a da equipa; aqui liga-se para provar o que faz quando ligada:
 //   PGLITE_MODULE=… node scripts/pglite/dois-passos-administradores.mjs supabase/migrations
 // Instruções em base.mjs.
 import { as, freshDb } from './base.mjs';
@@ -37,13 +38,25 @@ const cliente = await user('cliente@exemplo.ao');
 const adminComCodigo = await user('admin2@loja.ao', 'admin');
 await factor(adminComCodigo);
 
-// 1. A migração liga a obrigação dos administradores com 14 dias; a equipa continua opcional -------------------
-const [pol] = await q(`select obrigatoria, obrigatoria_admin,
-  enforce_after_admin > now() + interval '13 days' and enforce_after_admin < now() + interval '15 days' as prazo14 from private.staff_mfa_policy`);
+// 0. Depois de todas as migrações, os dois passos são opcionais para todos (o dono, 27/11 e 30/11) ----------------
+const [pol] = await q(`select obrigatoria, obrigatoria_admin from private.staff_mfa_policy`);
 check('a equipa continua opcional (decisão de 27/11)', pol?.obrigatoria === false, pol);
-check('os administradores ficam obrigados, com 14 dias para a activar', pol?.obrigatoria_admin === true && pol?.prazo14 === true, pol);
-
+check('os administradores também ficam opcionais (decisão de 30/11)', pol?.obrigatoria_admin === false, pol);
+const [omissao] = await q(`select column_default from information_schema.columns
+  where table_schema = 'private' and table_name = 'staff_mfa_policy' and column_name = 'obrigatoria_admin'`);
+check('uma política recriada começa opcional para os administradores', omissao?.column_default === 'false', omissao);
+const [desligou] = await q(`select count(*)::int n from public.security_audit_log
+  where table_name = 'staff_mfa_policy' and summary like '%opcional para os administradores%'`);
+check('o desligar da migração fica no registo de segurança', desligou?.n === 1, desligou);
 let r = await poderes(admin);
+check('opcional: o admin sem código tem o painel, sem aviso nem ecrã', r.admin && r.staff && r.orders
+  && r.estado.obrigatoria === false && r.estado.enforced === false, r);
+check('opcional: o prazo do admin é infinito', String(r.estado.enforce_after) === 'infinity', r.estado);
+
+// 1. Ligada a obrigação dos administradores, com 14 dias (o que o interruptor do painel faz); a equipa continua opcional
+await q(`update private.staff_mfa_policy set obrigatoria_admin = true, enforce_after_admin = now() + interval '14 days', updated = now()`);
+
+r = await poderes(admin);
 check('dentro do prazo, o admin sem código mantém o painel', r.admin && r.staff && r.orders, r);
 check('dentro do prazo, o site mostra ao admin o aviso com a data', r.estado.obrigatoria === true && r.estado.enforced === false
   && r.estado.obrigatoria_equipa === false && r.estado.obrigatoria_admin === true, r.estado);
@@ -92,7 +105,7 @@ check('a equipa obrigada e já fora do prazo: o admin também perde o painel', !
 r = await poderes(gestor);
 check('e o gestor também', !r.staff && !r.orders, r);
 const [registo] = await q(`select count(*)::int n from public.security_audit_log where table_name = 'staff_mfa_policy'`);
-check('cada mudança dos administradores fica no registo de segurança', registo?.n === 2, registo);
+check('cada mudança dos administradores fica no registo de segurança (a da migração e as duas do painel)', registo?.n === 3, registo);
 
 console.log(`\n${ok} cenários certos, ${fail} falhados`);
 if (fail) process.exit(1);

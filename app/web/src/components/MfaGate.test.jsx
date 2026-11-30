@@ -122,11 +122,12 @@ describe('MfaSettings', () => {
     mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
     mfa.enroll.mockResolvedValue({ data: { id: 'novo', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg/>', secret: 'SEGREDO' } }, error: null });
     await mount(<MfaSettings isStaff />);
-    await waitUntil(() => byText('Activar com aplicação autenticadora'));
+    await waitUntil(() => byText('Activar a verificação em dois passos'));
+    expect(document.body.textContent).toContain('Desligada');
 
-    await act(async () => byText('Activar com aplicação autenticadora').click());
+    await act(async () => byText('Activar a verificação em dois passos').click());
     expect(await waitFor('img[alt*="QR"]')).not.toBeNull();
-    expect(document.body.textContent).toContain('SEGREDO');
+    expect(document.querySelector('[data-chave]').textContent.replace(/\s/g, '')).toBe('SEGREDO');
 
     mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
     mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'novo', status: 'verified', friendly_name: 'Autenticador' }], all: [] }, error: null });
