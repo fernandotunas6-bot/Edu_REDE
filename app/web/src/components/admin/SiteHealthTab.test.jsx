@@ -75,6 +75,7 @@ describe('SiteHealthTab', () => {
           data: [
             { alvo: 'main>div.grid>img.capa', amostras: 9, p75: 6750, partes: { ttfb: 700, descarga: 800, desenho: 4800 }, momento: null, tipo: null },
             { alvo: '', amostras: 3, p75: 5000, partes: {}, momento: null, tipo: null },
+            { alvo: 'button.guardar', amostras: 2, p75: 900, partes: {}, momento: 'complete', tipo: 'pointer', pagina: '/admin' },
           ],
           error: null,
         };
@@ -91,6 +92,7 @@ describe('SiteHealthTab', () => {
     expect(host.textContent).toContain('Até desenhar: 4,8 s');
     expect(host.textContent).toMatch(/esperou pelo código/);
     expect(host.textContent).toContain('sem elemento (medições de antes de 29/11)');
+    expect(host.textContent).toContain('na página Painel (/admin) · toque ou clique · página carregada');
     // outro clique no mesmo número fecha
     await act(async () => lcpInicial.click());
     expect(host.textContent).not.toContain('O que pesa:');
