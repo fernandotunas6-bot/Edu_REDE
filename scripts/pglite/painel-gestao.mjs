@@ -126,6 +126,22 @@ if (pa.dia >= 7) {
   check('o aviso de atraso diz a loja e o ritmo necessário', atraso.some((a) => /Huambo está atrás da meta/.test(a.title) && /por dia/.test(a.body)), atraso);
   check('o gerente do Lubango não recebe o atraso do Huambo', !atraso.some((a) => a.staff_id === gerente && /Huambo/.test(a.title)));
   check('uma vez por semana', (await q(`select private.painel_avisos_atraso() n`))[0].n === 0);
+  // uma loja com meta e sem nenhuma venda registada (o KanGest ainda não vende lá): não está atrás, está sem dados
+  const [c] = await q(`insert into public.physical_stores (name, province, address, active) values ('Livraria — Catumbela', 'Benguela', 'Catumbela', true) returning id`);
+  await q(`insert into public.metas (alvo, ano, mes, valor) values ($1, $2, $3, 5000000)`, [c.id, ano, mes]);
+  check('a loja sem vendas registadas não recebe «atrás da meta»', (await q(`select private.painel_avisos_atraso() n`))[0].n === 0
+    && !(await q(`select title from public.staff_notifications where kind = 'meta_atrasada'`)).some((x) => /Catumbela/.test(x.title)));
+  // a empresa conta só com as lojas que registam vendas, e di-lo
+  await q(`delete from public.painel_avisos where alvo = '' and tipo = 'meta_atrasada'`);
+  await q(`delete from public.staff_notifications where kind = 'meta_atrasada'`);
+  await q(`select private.painel_avisos_atraso()`);
+  const empresa = (await q(`select body from public.staff_notifications where kind = 'meta_atrasada' and title like 'A empresa%'`))[0]?.body || '';
+  check('a empresa conta só as lojas com vendas, e diz quais', /Contam só as lojas que já registam vendas: .*Huambo/.test(empresa) && !/Catumbela/.test(empresa), empresa);
+  // nada registado em lado nenhum: ninguém é avisado
+  await q(`update public.vendas_ao_vivo set quando = now() - interval '40 days'`);
+  await q(`delete from public.painel_avisos where tipo = 'meta_atrasada'`);
+  check('sem vendas registadas em lado nenhum, não há avisos de atraso', (await q(`select private.painel_avisos_atraso() n`))[0].n === 0);
+  await q(`update public.vendas_ao_vivo set quando = now()`);
 } else {
   console.log('(dia < 7: o aviso de atraso não se confere hoje)');
 }
