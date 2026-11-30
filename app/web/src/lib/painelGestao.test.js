@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  escreverFiltros, estadoMeta, fmtCompacto, fmtKz, horaDe, lerFiltros, lerTv, mensagensDeHoje, nomeCurto, noticias, playlist,
+  escreverFiltros, estadoMeta, fmtCompacto, fmtKz, horaDe, lerFiltros, lerTv, mensagensDeHoje, nomeCurto, noticias, playlist, semVendasRegistadas,
   proximo, rodaDeLojas, tipoDoUrl, variacao, youtubeEmbed, estadoYoutube, estiloDaPassagem, livrosParaRodape, sequenciaTv,
   contraComparacao, curvaAcumulada, janelaDoGrafico, lerGraficoAoVivo, minutoDe, valorEm, volumes,
   lerMontra, livroDaMontra, quadrosDaMontra, temasDaMontra,
@@ -250,5 +250,32 @@ describe('montra de livros', () => {
     expect(quadrosDaMontra({ destaques, temas }, 'ambos', 3, 60)[0].titulo).toBe('Família');
     expect(quadrosDaMontra({ destaques: [], temas }, 'destaques', 0, 60)[0].titulo).toBe('Ellen G. White');
     expect(quadrosDaMontra({}, 'destaques', 0, 60)).toEqual([]);
+  });
+});
+
+describe('lojas sem vendas registadas (o KanGest ainda não vende lá)', () => {
+  const agora = Date.parse('2026-11-30T10:00:00Z');
+  it('sem nenhuma venda, ou a última há mais de 30 dias', () => {
+    expect(semVendasRegistadas({ ultimo: null }, agora)).toBe(true);
+    expect(semVendasRegistadas({}, agora)).toBe(true);
+    expect(semVendasRegistadas({ ultimo: '2026-10-20T10:00:00Z' }, agora)).toBe(true);
+    expect(semVendasRegistadas({ ultimo: '2026-11-29T10:00:00Z' }, agora)).toBe(false);
+    // com vendas este mês (ou hoje) tem dados, mesmo sem a data da última
+    expect(semVendasRegistadas({ mes: 5000 }, agora)).toBe(false);
+    expect(semVendasRegistadas({ hoje: 100 }, agora)).toBe(false);
+  });
+
+  it('uma loja sem vendas não «lidera» com 0 %', () => {
+    const n = noticias({ mes: 11, resumo: {}, lojas: [
+      { id: 'h', nome: 'Livraria Adventista — Huambo', mes: 0, hoje: 0, meta: 27000000, percentagem: 0, ultimo: null },
+      { id: 'c', nome: 'Livraria Adventista — Catumbela', mes: 0, hoje: 0, meta: 5000000, percentagem: 0, ultimo: null },
+    ] });
+    expect(n.some((x) => x.etiqueta === 'LIDERA')).toBe(false);
+  });
+
+  it('com meta e sem vendas, o estado é «sem vendas registadas», e não «muito atrás»', () => {
+    expect(estadoMeta({ vendido: 0, meta: 27000000, ritmoIdeal: 26000000, semVendas: true })).toBe('sem-dados');
+    expect(estadoMeta({ vendido: 0, meta: 27000000, ritmoIdeal: 26000000 })).toBe('critica');
+    expect(estadoMeta({ vendido: 0, meta: 0, semVendas: true })).toBe('sem-meta');
   });
 });
