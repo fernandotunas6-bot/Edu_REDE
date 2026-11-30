@@ -42,11 +42,12 @@ export function variacao(agora, antes) {
  * Estado da meta, para a cor: comparado com o ritmo ideal (meta × dias passados ÷ dias do mês), não só com a meta —
  * a meio do mês, 50 % é estar em dia.
  *   'atingida' (≥ 100 % da meta) · 'adiantada' (≥ ritmo) · 'atras' (≥ 70 % do ritmo) · 'critica' (< 70 % do ritmo) ·
- *   'sem-meta'.
+ *   'sem-meta' · 'sem-dados' (com meta, mas sem nenhuma venda registada nos últimos 30 dias: `semVendas`).
  */
-export function estadoMeta({ vendido, meta, ritmoIdeal }) {
+export function estadoMeta({ vendido, meta, ritmoIdeal, semVendas = false }) {
   const m = Number(meta);
   if (!(m > 0)) return 'sem-meta';
+  if (semVendas) return 'sem-dados';
   const v = Number(vendido) || 0;
   if (v >= m) return 'atingida';
   const r = Number(ritmoIdeal) || 0;
@@ -60,7 +61,21 @@ export const CORES_META = {
   atras: { barra: 'bg-amber-500', texto: 'text-amber-600 dark:text-amber-400', rotulo: 'Atrás do ritmo' },
   critica: { barra: 'bg-red-500', texto: 'text-red-600 dark:text-red-400', rotulo: 'Muito atrás do ritmo' },
   'sem-meta': { barra: 'bg-slate-400', texto: 'text-muted-foreground', rotulo: 'Sem meta' },
+  'sem-dados': { barra: 'bg-slate-400', texto: 'text-muted-foreground', rotulo: 'Sem vendas registadas' },
 };
+
+const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Uma loja sem nenhuma venda registada nos últimos 30 dias (`ultimo` é a última venda, de painel_gestao): a meta
+ * compara-se com nada, e o painel não a mostra como «muito atrás» (migração 20261129130000_metas_sem_dados; o KanGest
+ * ainda não vendia em loja nenhuma a 30/11).
+ */
+export function semVendasRegistadas(loja, agora = Date.now()) {
+  if (Number(loja?.mes) > 0 || Number(loja?.hoje) > 0) return false;
+  const t = loja?.ultimo ? new Date(loja.ultimo).getTime() : Number.NaN;
+  return !Number.isFinite(t) || agora - t > TRINTA_DIAS_MS;
+}
 
 export const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 export const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -253,9 +268,10 @@ export function noticias(d, mensagens = [], livros = {}) {
       tom: meta > 0 ? (Number(r.projeccao) >= meta ? 'bom' : 'aviso') : 'neutro',
     });
   }
-  const comMeta = (d.lojas || []).filter((l) => Number(l.meta) > 0);
-  if (comMeta.length > 1) {
-    const lider = [...comMeta].sort((a, b) => (Number(b.percentagem) || 0) - (Number(a.percentagem) || 0))[0];
+  // quem lidera: só entre as lojas que registam vendas (uma sem dados não «lidera» com 0 %)
+  const comMeta = (d.lojas || []).filter((l) => Number(l.meta) > 0 && !semVendasRegistadas(l));
+  const lider = [...comMeta].sort((a, b) => (Number(b.percentagem) || 0) - (Number(a.percentagem) || 0))[0];
+  if (comMeta.length > 1 && Number(lider?.percentagem) > 0) {
     out.push({ etiqueta: 'LIDERA', texto: `${nomeCurto(lider.id, lider.nome)}, com ${pctTexto(lider.percentagem)} da meta do mês`, tom: 'bom' });
   }
   for (const l of d.lojas || []) {

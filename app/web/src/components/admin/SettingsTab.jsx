@@ -120,9 +120,10 @@ const empty = {
   checkout_rate_per_minute: 15,
   track_rate_per_minute: 20,
   receipt_per_order_per_minute: 3,
-  unpaid_cancel_days: 0,
+  // os valores por omissão da base desde 20261130110000 (antes, 0 = nunca)
+  unpaid_cancel_days: 5,
   // Migração cancelar_nao_confirmadas: encomendas na entrega que ninguém confirmou.
-  unconfirmed_cancel_days: 0,
+  unconfirmed_cancel_days: 7,
   // Migração quantidade_a_mao: dias em que uma contagem à mão do stock de uma loja conta no site.
   store_count_valid_days: 14,
   chat_ai_daily_limit: 500,
@@ -1047,7 +1048,8 @@ export default function SettingsTab() {
               <Input id="cancelar-por-pagar" type="number" min={0} max={60} value={form.unpaid_cancel_days} onChange={(e) => set('unpaid_cancel_days', e.target.value)} />
               <p className="text-xs text-muted-foreground">
                 Só transferência e Multicaixa, sem pagamento nem referência indicada, ainda não preparadas. O stock volta ao catálogo e o
-                cliente e a equipa são avisados. 0 = nunca (a encomenda fica à espera, com alerta às 48 h).
+                cliente e a equipa são avisados. Por omissão, 5 dias (uma transferência leva 2 a 3 dias úteis). 0 = nunca (a encomenda
+                fica à espera, com alerta às 48 h).
               </p>
             </div>
           )}
@@ -1058,7 +1060,7 @@ export default function SettingsTab() {
               <p className="text-xs text-muted-foreground">
                 Pagamento na entrega ou no balcão, sem nada pago, que ninguém da equipa viu nem preparou. Cada encomenda reserva o
                 stock: sem este prazo, uma encomenda que ninguém trata tira livros da loja para sempre. O stock volta ao catálogo e o
-                cliente e a equipa são avisados. 0 = nunca.
+                cliente e a equipa são avisados. Por omissão, 7 dias. 0 = nunca.
               </p>
             </div>
           )}

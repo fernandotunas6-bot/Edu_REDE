@@ -77,6 +77,10 @@ pub fn mensagem(v: &Value, estado: u16) -> String {
         "Confirme primeiro o email da conta do site.".into()
     } else if baixo.contains("invalid totp") || baixo.contains("invalid mfa") || (baixo.contains("code") && baixo.contains("invalid")) {
         "Código errado ou fora de tempo: use o código que a aplicação mostra agora.".into()
+    } else if baixo.contains("captcha") || v["error_code"].as_str() == Some("captcha_failed") {
+        // o captcha do Auth do site (análise de 30/11): a entrada com a senha precisa do «não sou um robô», que só o
+        // browser mostra. O Google e a sessão do site não passam por ele.
+        "O site pede agora a confirmação «não sou um robô» para entrar com a senha, e o KanGest não a consegue mostrar. No ecrã de entrada, use «Entrar com a sessão do site» (abre o site no browser) ou «Entrar com o Google».".into()
     } else if m.is_empty() {
         format!("O site respondeu {estado}.")
     } else {
@@ -633,5 +637,9 @@ mod testes {
         assert_eq!(mensagem(&json!({ "msg": "Invalid TOTP code entered" }), 422), "Código errado ou fora de tempo: use o código que a aplicação mostra agora.");
         assert_eq!(mensagem(&json!({ "message": "Esta encomenda tem 5 700 Kz por receber." }), 409), "Esta encomenda tem 5 700 Kz por receber.");
         assert_eq!(mensagem(&Value::Null, 502), "O site respondeu 502.");
+        // com o captcha ligado no Auth do site, a entrada com a senha encaminha para a sessão do site ou o Google
+        let captcha = mensagem(&json!({ "code": 400, "error_code": "captcha_failed", "msg": "captcha protection: request disallowed (no-captcha-response)" }), 400);
+        assert!(captcha.contains("Entrar com a sessão do site") && captcha.contains("Google"), "{captcha}");
+        assert_eq!(mensagem(&json!({ "error_code": "captcha_failed" }), 400), captcha);
     }
 }

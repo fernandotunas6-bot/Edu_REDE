@@ -12,6 +12,7 @@
 import { supabase, mediaUrl, APP_API_URL } from '@/lib/supabaseClient';
 import { SIGN_OUT_KEY, authEventAction, authReturnInUrl, createReadyGate, sessionMethod, signOutReason } from '@/lib/authSession';
 import { preventSilentSignIn } from '@/lib/savedCredentials';
+import { opcoesComCaptcha } from '@/lib/captchaAuth';
 
 const TABLE_FOR = { users: 'profiles' };
 
@@ -557,6 +558,8 @@ function translateAuthError(error) {
   if (lower.includes('already registered')) return new DataError('Já existe uma conta com este email.', 400);
   if (lower.includes('password should be')) return new DataError('A palavra-passe deve ter pelo menos 6 caracteres.', 400);
   if (lower.includes('rate limit')) return new DataError('Demasiados pedidos. Tente novamente dentro de alguns minutos.', 429);
+  // o captcha do Auth (lib/captchaAuth.js): o token faltou, expirou ou não passou
+  if (lower.includes('captcha')) return new DataError('Não conseguimos confirmar que não é um robô. Recarregue a página e tente de novo; se aparecer uma caixa, carregue nela.', 400);
   if (lower.includes('failed to fetch')) return new DataError('Servidor indisponível. Verifique a ligação à internet.', 0);
   return new DataError(msg || 'Não foi possível autenticar.', Number(error?.status) || 400);
 }
@@ -649,7 +652,8 @@ function collection(name) {
 
     // --- Equivalentes da colecção "users" para a camada compatível ---
     async authWithPassword(email, password) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      // «não sou um robô» (lib/captchaAuth.js): serve a entrada à mão, a automática e a confirmação da senha actual
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: await opcoesComCaptcha('entrar') });
       if (error) throw translateAuthError(error);
       // A entrada já valeu: uma falha a ler o perfil não a desfaz. O `SIGNED_IN` que o Auth manda a
       // seguir volta a ler o perfil e acerta o papel e as permissões.
@@ -666,9 +670,9 @@ function collection(name) {
     },
 
     async requestPasswordReset(email, redirectTo) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, await opcoesComCaptcha('recuperar', {
         redirectTo: redirectTo || `${window.location.origin}/reset-password`,
-      });
+      }));
       if (error) throw translateAuthError(error);
       return true;
     },
@@ -688,7 +692,7 @@ async function createUser(data) {
   const { data: result, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name: name || '' }, emailRedirectTo: `${window.location.origin}/login` },
+    options: await opcoesComCaptcha('registo', { data: { name: name || '' }, emailRedirectTo: `${window.location.origin}/login` }),
   });
   if (error) throw translateAuthError(error);
   if (!result.user) throw new DataError('Não foi possível criar a conta.');

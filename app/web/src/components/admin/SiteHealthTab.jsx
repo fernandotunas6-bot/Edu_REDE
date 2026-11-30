@@ -100,7 +100,10 @@ function CausasDaMetrica({ days, device, page, name, onClose }) {
             const partes = partesDaCausa(name, l.partes);
             const total = partes.reduce((s, p) => s + p.ms, 0);
             const dica = conselho(name, l.partes);
-            const extra = [TIPOS[l.tipo], MOMENTOS[l.momento]].filter(Boolean).join(' · ');
+            const extra = [
+              l.pagina && l.pagina !== page ? `na página ${pageName(l.pagina)}${pageName(l.pagina) !== l.pagina ? ` (${l.pagina})` : ''}` : '',
+              TIPOS[l.tipo], MOMENTOS[l.momento],
+            ].filter(Boolean).join(' · ');
             return (
               <li key={l.alvo || '-'} className="space-y-1.5 rounded-lg border p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">

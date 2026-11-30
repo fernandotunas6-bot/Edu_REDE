@@ -164,3 +164,29 @@ describe('a causa de cada métrica', () => {
     expect(enviados[0].events[0]).toMatchObject({ page: '/admin', name: 'LCP', value: 6700, detail: { target: 'img.capa', partes: { ttfb: 800 } } });
   });
 });
+
+describe('a página onde aconteceu a interacção (INP)', () => {
+  it('vem do toque, e não da página onde a visita começou', async () => {
+    const w = janela({ path: '/', largo: true });
+    const t = createTelemetry({ win: w, send });
+    t.installInteractionPaths();
+    const chamadas = {};
+    const falso = Object.fromEntries(['onLCP', 'onINP', 'onCLS', 'onFCP', 'onTTFB'].map((n) => [n, (cb) => { chamadas[n] = cb; }]));
+    await t.startVitals(async () => falso);
+    w.ouvintes.pointerdown({ timeStamp: 500 }); // ainda na inicial
+    w.location.pathname = '/admin';
+    w.ouvintes.pointerdown({ timeStamp: 1200 }); // já no painel
+    w.ouvintes.keydown({ timeStamp: 3000 });
+    chamadas.onINP({ name: 'INP', value: 684, attribution: { interactionTarget: 'button.guardar', interactionType: 'pointer', interactionTime: 1200, processingDuration: 600 } });
+    t.flush();
+    const inp = enviados[0].events.find((e) => e.name === 'INP');
+    expect(inp.page).toBe('/');
+    expect(inp.detail.pagina).toBe('/admin');
+  });
+
+  it('sem interacção registada até esse instante, não inventa a página', () => {
+    expect(causaDaMetrica({ name: 'INP', value: 1, attribution: { inputDelay: 1 } }, {})).toEqual({ partes: { espera: 1 } });
+    expect(causaDaMetrica({ name: 'INP', value: 1, attribution: { inputDelay: 1 } }, { pagina: 'admin' })).toEqual({ partes: { espera: 1 } });
+    expect(causaDaMetrica({ name: 'LCP', value: 1, attribution: { target: 'img' } }, { pagina: '/admin' })).toEqual({ target: 'img' });
+  });
+});

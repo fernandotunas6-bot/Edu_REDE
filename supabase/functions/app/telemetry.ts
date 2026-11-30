@@ -56,6 +56,8 @@ export function cleanCause(name: string, raw: unknown): Row {
   const target = withoutQueries(text(d.target, 120));
   if (target) out.target = target;
   if (name === "INP" && (d.tipo === "pointer" || d.tipo === "keyboard")) out.tipo = d.tipo;
+  // a página onde a interacção aconteceu, sem ids nem parâmetros, como a da visita
+  if (name === "INP" && typeof d.pagina === "string" && d.pagina.startsWith("/")) out.pagina = cleanPage(d.pagina);
   if ((name === "INP" || name === "CLS" || name === "FCP") && MOMENTOS.includes(d.momento)) out.momento = d.momento;
   const partes: Row = {};
   const vindas = d.partes && typeof d.partes === "object" && !Array.isArray(d.partes) ? d.partes as Row : {};

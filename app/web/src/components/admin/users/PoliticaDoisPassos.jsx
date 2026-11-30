@@ -9,20 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { formatDeadline } from '@/components/StaffMfaGate';
-import { getStaffMfaStatus, mfaErrorMessage, setStaffMfaPolicy } from '@/lib/mfa';
+import { getStaffMfaStatus, mfaErrorMessage, setAdminMfaPolicy, setStaffMfaPolicy } from '@/lib/mfa';
 
 /**
- * A verificação em dois passos da equipa (só administradores; migração 20261127150000). Por decisão do dono (27/11) é
- * opcional: cada pessoa activa-a no seu perfil. Aqui pode voltar a ser obrigatória para a equipa, com um prazo para a
- * activarem; cada mudança fica no registo de segurança.
+ * A verificação em dois passos da equipa (só administradores). Dois interruptores, cada um com o seu prazo e no registo
+ * de segurança:
+ * - a equipa toda (admin e gestor; migração 20261127150000): opcional por decisão do dono (27/11);
+ * - só os administradores (20261130111000): obrigatória por omissão desde a análise de 30/11, com 14 dias para a
+ *   activarem. Uma palavra-passe de administrador roubada deixa de chegar para abrir o painel.
  */
 export default function PoliticaDoisPassos() {
-  const { toast } = useToast();
   const [estado, setEstado] = useState(null);
-  const [aMudar, setAMudar] = useState(false);
-  const [dias, setDias] = useState('7');
-  const [busy, setBusy] = useState(false);
-  const [erro, setErro] = useState('');
 
   const carregar = useCallback(async () => {
     try {
@@ -37,21 +34,66 @@ export default function PoliticaDoisPassos() {
   }, [carregar]);
 
   if (!estado || typeof estado.obrigatoria !== 'boolean') return null;
-  const obrigatoria = estado.obrigatoria;
-  const data = formatDeadline(estado.enforce_after);
+  // antes de 20261130111000 só havia `obrigatoria` (a equipa); depois, `obrigatoria` é «para mim» e a equipa vem à parte
+  const equipa = typeof estado.obrigatoria_equipa === 'boolean' ? estado.obrigatoria_equipa : estado.obrigatoria;
+  const temRegraAdmin = typeof estado.obrigatoria_admin === 'boolean';
+  // o `enforce_after` é o prazo de quem está a ver (o primeiro dos dois, para um administrador): a equipa tem o seu
+  const prazoEquipa = estado.enforce_after_equipa ?? estado.enforce_after;
+  const jaPassou = (d) => !!d && Number.isFinite(Date.parse(d)) && Date.parse(d) <= Date.now();
 
-  const mudar = async () => {
+  return (
+    <div className="space-y-3">
+      <Interruptor
+        id="equipa"
+        titulo="Verificação em dois passos da equipa"
+        obrigatoria={equipa}
+        prazo={equipa ? formatDeadline(prazoEquipa) : ''}
+        jaVale={equipa && (estado.enforce_after_equipa ? jaPassou(estado.enforce_after_equipa) : estado.enforced)}
+        diasOmissao="7"
+        quem="a equipa"
+        textoOpcional="Cada pessoa activa-a (ou retira-a) no seu perfil. Quem a activou continua a precisar do código para entrar no painel."
+        avisoAoTirar="Sem a obrigação, uma conta da equipa sem o código entra no painel só com a palavra-passe. Tornar opcional?"
+        mudar={(obrigatoria, dias) => setStaffMfaPolicy(obrigatoria, dias)}
+        onEstado={setEstado}
+      />
+      {temRegraAdmin && (
+        <Interruptor
+          id="admins"
+          titulo="Verificação em dois passos dos administradores"
+          obrigatoria={estado.obrigatoria_admin}
+          prazo={estado.obrigatoria_admin ? formatDeadline(estado.enforce_after_admin) : ''}
+          jaVale={estado.obrigatoria_admin && jaPassou(estado.enforce_after_admin)}
+          diasOmissao="14"
+          quem="os administradores"
+          textoOpcional="Cada administrador decide no seu perfil. Com a palavra-passe apenas, um administrador abre o painel inteiro: o IBAN, as permissões e os segredos."
+          avisoAoTirar="Sem a obrigação, um administrador sem o código entra no painel só com a palavra-passe, e uma palavra-passe roubada chega para tudo. Tornar opcional?"
+          mudar={(obrigatoria, dias) => setAdminMfaPolicy(obrigatoria, dias)}
+          onEstado={setEstado}
+        />
+      )}
+    </div>
+  );
+}
+
+function Interruptor({ id, titulo, obrigatoria, prazo, jaVale, diasOmissao, quem, textoOpcional, avisoAoTirar, mudar, onEstado }) {
+  const { toast } = useToast();
+  const [aMudar, setAMudar] = useState(false);
+  const [dias, setDias] = useState(diasOmissao);
+  const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const confirmar = async () => {
     setBusy(true);
     setErro('');
     try {
       const n = Math.min(90, Math.max(0, Number.parseInt(dias, 10) || 0));
-      const novo = await setStaffMfaPolicy(!obrigatoria, n);
-      setEstado(novo);
+      const novo = await mudar(!obrigatoria, n);
+      onEstado(novo);
       setAMudar(false);
       toast({
-        title: novo?.obrigatoria ? 'Verificação em dois passos obrigatória para a equipa' : 'Verificação em dois passos opcional',
-        description: novo?.obrigatoria
-          ? n ? `A equipa tem ${n} dia(s) para a activar no perfil.` : 'Vale já: quem da equipa não a tem activa vê o ecrã para a activar.'
+        title: !obrigatoria ? `Verificação em dois passos obrigatória para ${quem}` : `Verificação em dois passos opcional para ${quem}`,
+        description: !obrigatoria
+          ? n ? `${quem.charAt(0).toUpperCase()}${quem.slice(1)} têm ${n} dia(s) para a activar no perfil.` : `Vale já: quem não a tem activa vê o ecrã para a activar.`
           : 'Cada pessoa decide no seu perfil. Quem a activou continua a precisar do código.',
       });
     } catch (e) {
@@ -68,14 +110,14 @@ export default function PoliticaDoisPassos() {
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
             {obrigatoria ? <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> : <ShieldQuestion className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-            Verificação em dois passos da equipa: {obrigatoria ? 'obrigatória' : 'opcional'}
+            {titulo}: {obrigatoria ? 'obrigatória' : 'opcional'}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {obrigatoria
-              ? estado.enforced
-                ? 'Quem da equipa não a tem activa só vê o ecrã para a activar.'
-                : `A equipa tem de a activar no perfil${data ? ` até ${data}` : ''}; depois disso, o painel só abre com o código.`
-              : 'Cada pessoa activa-a (ou retira-a) no seu perfil. Quem a activou continua a precisar do código para entrar no painel.'}
+              ? jaVale
+                ? `Quem (${quem}) não a tem activa só vê o ecrã para a activar.`
+                : `${quem.charAt(0).toUpperCase()}${quem.slice(1)} têm de a activar no perfil${prazo ? ` até ${prazo}` : ''}; depois disso, o painel só abre com o código.`
+              : textoOpcional}
           </p>
         </div>
         {!aMudar && (
@@ -87,17 +129,15 @@ export default function PoliticaDoisPassos() {
       {aMudar && (
         <div className="mt-3 space-y-3 rounded-lg border border-dashed p-3">
           {obrigatoria ? (
-            <p className="text-sm">
-              Sem a obrigação, uma conta da equipa sem o código entra no painel só com a palavra-passe. Tornar opcional?
-            </p>
+            <p className="text-sm">{avisoAoTirar}</p>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="mfa-prazo-dias" className="text-sm">Dias para a equipa a activar (0 vale já)</Label>
-              <Input id="mfa-prazo-dias" type="number" min="0" max="90" inputMode="numeric" className="w-28" value={dias} onChange={(e) => setDias(e.target.value)} />
+              <Label htmlFor={`mfa-prazo-dias-${id}`} className="text-sm">Dias para {quem} a activarem (0 vale já)</Label>
+              <Input id={`mfa-prazo-dias-${id}`} type="number" min="0" max="90" inputMode="numeric" className="w-28" value={dias} onChange={(e) => setDias(e.target.value)} />
             </div>
           )}
           <div className="flex gap-2">
-            <Button type="button" size="sm" disabled={busy} onClick={mudar}>
+            <Button type="button" size="sm" disabled={busy} onClick={confirmar}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               {obrigatoria ? 'Tornar opcional' : 'Tornar obrigatória'}
             </Button>

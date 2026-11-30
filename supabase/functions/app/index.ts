@@ -77,7 +77,7 @@ import {
 } from "./kangestSinc.ts";
 import { describeDevice, deviceKey } from "./devices.ts";
 import { type Estado, compararVersoes, estadoDoPosto, estadoDosEmails, pior, redact } from "./saude.ts";
-import { deadlineFrom, jwtClaims, mfaPending } from "./mfa.ts";
+import { deadlineFrom, jwtClaims, mfaPending, prazoDaConta, prazosDe, type PrazosDosDoisPassos } from "./mfa.ts";
 import { canalDeEnvio, emailEntrega, planearCanais } from "./campaigns.ts";
 import { LEGACY_PAYMENT_LABELS, deliveryAddressLine, paymentLabel } from "./orderFields.ts";
 import { type Auth, PERMISSION_KEYS, can, isStaff } from "./permissions.ts";
@@ -241,6 +241,23 @@ async function staffMfaDeadline(): Promise<number | null> {
   return got?.value ?? null;
 }
 
+/**
+ * Os dois prazos (a equipa toda e só os administradores, migração 20261130111000), em cache de um minuto como o de
+ * cima. Sem a migração, o prazo da equipa e nenhum para os administradores, como era.
+ */
+async function staffMfaPrazos(): Promise<PrazosDosDoisPassos> {
+  const got = await cached("staff-mfa-prazos", 60_000, async () => {
+    const { data, error } = await db.rpc("staff_mfa_deadlines");
+    if (error) {
+      if (funcaoEmFalta(error)) return { value: { equipa: await staffMfaDeadline(), admin: null } };
+      console.log("staff_mfa_deadlines:", error.message);
+      return null;
+    }
+    return { value: prazosDe(data) };
+  });
+  return got?.value ?? { equipa: await staffMfaDeadline(), admin: null };
+}
+
 async function getAuth(req: Request): Promise<Auth> {
   const header = req.headers.get("Authorization") || "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
@@ -265,7 +282,7 @@ async function getAuth(req: Request): Promise<Auth> {
   // Conta com verificação em dois passos e sessão só com palavra-passe (aal1), ou conta da equipa
   // sem o código depois do prazo: vale como cliente até introduzir (ou activar) o código. É a
   // mesma regra das funções de permissão na base de dados; ver mfa.ts.
-  if (mfaPending(data.user.factors, token, { staff, enforceAfter: staff ? await staffMfaDeadline() : null })) {
+  if (mfaPending(data.user.factors, token, { staff, enforceAfter: staff ? prazoDaConta(role, await staffMfaPrazos()) : null })) {
     return { id: data.user.id, email: data.user.email || "", role: "member", permissions: {} };
   }
   return { id: data.user.id, email: data.user.email || "", role, permissions: profile?.permissions || {} };

@@ -42,6 +42,24 @@ export function deadlineFrom(value: unknown): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+/** Os dois prazos da base (`public.staff_mfa_deadlines()`, 20261130111000), já em milissegundos (ver deadlineFrom). */
+export type PrazosDosDoisPassos = { equipa: number | null; admin: number | null };
+
+export function prazosDe(value: unknown): PrazosDosDoisPassos {
+  const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  return { equipa: deadlineFrom(v.equipa), admin: deadlineFrom(v.admin) };
+}
+
+/**
+ * O prazo de uma conta da equipa: o da equipa toda, ou, para quem tem o papel de administrador, o primeiro dos dois
+ * (a obrigação só dos administradores, ligada a 30/11). `null` = sem prazo.
+ */
+export function prazoDaConta(role: string, prazos: PrazosDosDoisPassos): number | null {
+  if (role !== "admin") return prazos.equipa;
+  const datas = [prazos.equipa, prazos.admin].filter((d): d is number => d !== null && Number.isFinite(d));
+  return datas.length ? Math.min(...datas) : null;
+}
+
 export type MfaPolicy = {
   /** A conta é da equipa (admin ou gestor). */
   staff?: boolean;
