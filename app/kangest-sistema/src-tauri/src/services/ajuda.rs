@@ -201,7 +201,7 @@ pub async fn avisos(st: &AppState) -> AppResult<Value> {
                 "kangest",
                 "info",
                 format!("Há uma versão nova: {nova}"),
-                "Instale-a em Sobre o KanGest → Actualizações. Antes, o KanGest faz uma cópia de segurança.",
+                "Carregue em «Actualizar agora», no topo do KanGest. Antes, o KanGest faz uma cópia de segurança.",
                 "/sobre",
             ));
         }

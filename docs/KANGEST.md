@@ -386,8 +386,10 @@ versões novas.
    - escreve o `kangest-atualizacao.json`, com o SHA-256, a assinatura, o tamanho e `certificado_agt`;
    - guarda tudo numa Release `kangest-livraria-v<versão>-b<corrida>`;
    - publica o site outra vez. O deploy (`deploy-cloudflare.yml`) copia os ficheiros da Release para a pasta.
-4. Nas lojas, a versão nova aparece em *Sistema → Sobre o KanGest → Actualizações* (com a origem oficial). O programa
-   confere o SHA-256 e a assinatura e faz uma cópia da base antes de instalar.
+4. Nas lojas, o KanGest encontra a versão nova sozinho (ao abrir e de hora a hora), descarrega-a e confere-a. Depois,
+   mostra no topo «Há uma versão nova do KanGest», com «Actualizar agora». Um clique faz a cópia da base, fecha o
+   programa, instala e volta a abri-lo ([ATUALIZACOES.md](../app/kangest-sistema/docs/ATUALIZACOES.md)). Também
+   está em *Sistema → Sobre o KanGest → Actualizações* (com a origem oficial).
 
 **As chaves das actualizações** (minisign, as do `tauri signer`):
 - a privada e a senha nos segredos `KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA` e `KANGEST_LIVRARIA_ACTUALIZACOES_SENHA`;

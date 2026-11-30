@@ -60,6 +60,14 @@ pub fn notificar(chave: &str, titulo: &str, texto: &str) {
     }
 }
 
+/// Fecha o programa (a actualização num clique: o ajudante espera por isto para instalar, services/atualizacao.rs). Sem
+/// a aplicação (testes), não faz nada.
+pub fn sair() {
+    if let Some(app) = APP.get() {
+        app.exit(0);
+    }
+}
+
 /// Avisa a janela do programa de um acontecimento (ex.: «loja-novidades»), para o ecrã se actualizar já. Sem a
 /// aplicação (testes), não faz nada. Só a janela principal: os separadores do navegador nunca recebem nada.
 pub fn avisar_ecra(evento: &str) {

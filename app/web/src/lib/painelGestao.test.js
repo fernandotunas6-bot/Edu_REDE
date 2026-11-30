@@ -6,7 +6,7 @@ import {
   escreverFiltros, estadoMeta, fmtCompacto, fmtKz, horaDe, lerFiltros, lerTv, mensagensDeHoje, nomeCurto, noticias, playlist, semVendasRegistadas,
   proximo, rodaDeLojas, tipoDoUrl, variacao, youtubeEmbed, estadoYoutube, estiloDaPassagem, livrosParaRodape, sequenciaTv,
   contraComparacao, curvaAcumulada, janelaDoGrafico, lerGraficoAoVivo, minutoDe, valorEm, volumes,
-  lerMontra, livroDaMontra, quadrosDaMontra, temasDaMontra,
+  lerMontra, livroDaMontra, quadrosDaMontra, temasDaMontra, vendasDoInicio,
 } from '@/lib/painelGestao';
 
 describe('formatos', () => {
@@ -57,6 +57,50 @@ describe('lojas e filtros', () => {
   });
   it('a roda do modo TV: todas e cada loja', () => {
     expect(rodaDeLojas([{ id: 'h' }, { id: 'online' }])).toEqual(['', 'h', 'online']);
+  });
+});
+
+describe('vendas de hoje no Início', () => {
+  // a forma de painel_gestao(), com as três facturas do Huambo de 30/11 e uma encomenda de ontem
+  const dados = {
+    agora: '2026-11-30T20:05:00',
+    ve_tudo: true,
+    resumo: { hoje: 990362, hoje_vendas: 3, semana_passada: 400000, mes: 2049888, mes_vendas: 37 },
+    lojas: [
+      { id: 'online', nome: 'Loja online', hoje: 0 },
+      { id: 'hua', nome: 'Livraria Adventista — Huambo', hoje: 990362 },
+      { id: 'ben', nome: 'Livraria Adventista — Catumbela', hoje: 0 },
+    ],
+    ultimas: [
+      { quando: '2026-11-30T19:26:03', alvo: 'hua', loja: 'Livraria Adventista — Huambo', canal: 'balcao', numero: 'FR N2026/3', total: 393675, artigo: 'O Desejado de Todas as Nações', artigos: 10, anulado: false },
+      { quando: '2026-11-30T19:25:39', alvo: 'hua', loja: 'Livraria Adventista — Huambo', canal: 'balcao', numero: 'FR N2026/2', total: 431232, artigo: 'Caminho a Cristo', artigos: 1, anulado: true },
+      { quando: '2026-11-29T18:00:00', alvo: 'online', loja: 'Loja online', canal: 'online', numero: 'LA-0042', total: 12000, artigo: '', artigos: 0 },
+    ],
+  };
+
+  it('o total de hoje, as vendas, a comparação e o mês', () => {
+    const v = vendasDoInicio(dados);
+    expect(v).toMatchObject({ veTudo: true, hoje: 990362, vendas: 3, mes: 2049888, mesVendas: 37 });
+    expect(v.comparacao).toMatchObject({ sobe: true });
+  });
+
+  it('cada loja hoje, a que vendeu mais primeiro, e as outras pelo nome', () => {
+    expect(vendasDoInicio(dados).lojas.map((l) => `${l.nome}:${l.hoje}`)).toEqual(['Huambo:990362', 'Catumbela:0', 'Loja online:0']);
+  });
+
+  it('as últimas vendas: a hora, a loja, o balcão, os artigos a mais, a anulada e as de ontem', () => {
+    const [a, b, c] = vendasDoInicio(dados).ultimas;
+    expect(a).toMatchObject({ hora: '19:26', loja: 'Huambo', balcao: true, numero: 'FR N2026/3', mais: 9, total: 393675, deOntem: false, anulado: false });
+    expect(b).toMatchObject({ mais: 0, anulado: true });
+    expect(c).toMatchObject({ loja: 'Loja online', balcao: false, deOntem: true, mais: 0 });
+    expect(vendasDoInicio(dados, { max: 1 }).ultimas).toHaveLength(1);
+  });
+
+  it('sem dados, nada; sem base de comparação, sem comparação', () => {
+    expect(vendasDoInicio(null)).toBeNull();
+    expect(vendasDoInicio({})).toBeNull();
+    const v = vendasDoInicio({ resumo: { hoje: 100, semana_passada: 0 } });
+    expect(v).toMatchObject({ hoje: 100, vendas: 0, lojas: [], ultimas: [], comparacao: null, veTudo: false });
   });
 });
 

@@ -1,7 +1,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 // Importar uma folha de cálculo (Excel, LibreOffice) ou um CSV: a lista de artigos, de clientes ou de fornecedores que
-// qualquer loja tem. O servidor sugere a ligação das colunas pelos títulos; aqui confirma-se, vê-se como fica e importa-se.
+// qualquer loja tem, e na escola a lista de uma turma (os alunos) ou a lista das turmas. O servidor reconhece o que a
+// folha tem e sugere a ligação das colunas pelos títulos; aqui confirma-se, vê-se como fica e importa-se.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -11,9 +12,21 @@ import { escolherFicheiro, useEscolherNoComputador } from "@/lib/dialogos";
 import { numero } from "@/lib/format";
 import { Button, Card, Field, Input, Modal, Segmentado, Select, Table, Td, Th } from "@/components/ui";
 
-type Tipo = "artigos" | "clientes" | "fornecedores";
-type Grupo = "artigos" | "entidades";
-const grupo = (t: Tipo): Grupo => (t === "artigos" ? "artigos" : "entidades");
+type Tipo = "artigos" | "clientes" | "fornecedores" | "alunos" | "turmas";
+type Grupo = "artigos" | "entidades" | "alunos" | "turmas";
+const grupo = (t: Tipo): Grupo => (t === "clientes" || t === "fornecedores" ? "entidades" : t);
+
+interface ResumoAlunos {
+  alunos: number;
+  rapazes: number;
+  raparigas: number;
+  datas: number;
+  sem_data: number;
+  datas_nao_lidas: string[];
+  datas_nao_lidas_total: number;
+  classe: number | null;
+  turma: string | null;
+}
 
 interface FolhaAnalise {
   nome: string;
@@ -22,12 +35,16 @@ interface FolhaAnalise {
   amostra: string[][];
   linhas: number;
   tipo: Tipo;
+  titulo?: string;
   colunas: Record<Grupo, Record<string, number>>;
+  resumo_alunos?: ResumoAlunos;
 }
 interface AnaliseFolha {
   folhas: FolhaAnalise[];
   taxas: { id: number; descricao: string; percentagem: number; codigo: string }[];
   armazens: { id: number; nome: string }[];
+  anos?: { id: number; designacao: string; corrente: number }[];
+  turmas?: { id: number; ano_lectivo_id: number; classe: string; turma: string }[];
 }
 interface RelatorioFolha {
   simulacao: boolean;
@@ -39,6 +56,11 @@ interface RelatorioFolha {
   ignoradas: number;
   familias_novas?: number;
   com_stock?: number;
+  matriculados?: number;
+  turmas_novas?: number;
+  encarregados_novos?: number;
+  rapazes?: number;
+  raparigas?: number;
   avisos: string[];
 }
 
@@ -61,12 +83,41 @@ const CAMPOS: Record<Grupo, { id: string; label: string; obrigatorio?: boolean }
     { id: "endereco", label: "Morada" },
     { id: "localidade", label: "Localidade" },
   ],
+  alunos: [
+    { id: "nome", label: "Nome do aluno", obrigatorio: true },
+    { id: "numero", label: "N.º na turma" },
+    { id: "processo", label: "N.º de processo" },
+    { id: "data_nascimento", label: "Data de nascimento" },
+    { id: "sexo", label: "Sexo" },
+    { id: "sexo_m", label: "Coluna «M» (uma cruz)" },
+    { id: "sexo_f", label: "Coluna «F» (uma cruz)" },
+    { id: "classe", label: "Classe" },
+    { id: "turma", label: "Turma" },
+    { id: "encarregado", label: "Encarregado de educação" },
+    { id: "telefone", label: "Telefone (do encarregado)" },
+    { id: "documento", label: "N.º do BI ou da cédula" },
+    { id: "pai", label: "Pai" },
+    { id: "mae", label: "Mãe" },
+    { id: "naturalidade", label: "Naturalidade" },
+    { id: "morada", label: "Morada" },
+    { id: "email", label: "Email" },
+  ],
+  turmas: [
+    { id: "classe", label: "Classe", obrigatorio: true },
+    { id: "turma", label: "Turma (letra)" },
+    { id: "propina", label: "Propina mensal" },
+    { id: "turno", label: "Turno" },
+    { id: "sala", label: "Sala" },
+    { id: "capacidade", label: "Capacidade" },
+  ],
 };
 
 const TIPOS: { id: Tipo; label: string }[] = [
   { id: "artigos", label: "Artigos" },
   { id: "clientes", label: "Clientes" },
   { id: "fornecedores", label: "Fornecedores" },
+  { id: "alunos", label: "Alunos" },
+  { id: "turmas", label: "Turmas" },
 ];
 
 export function ImportarFolha() {
@@ -84,6 +135,12 @@ export function ImportarFolha() {
   const [relatorio, setRelatorio] = useState<RelatorioFolha | null>(null);
   const [busy, setBusy] = useState<"" | "analisar" | "simular" | "importar">("");
   const [confirmar, setConfirmar] = useState(false);
+  // as listas da escola: o ano lectivo, a turma de todos (ou a da folha), matricular e criar as turmas que faltam
+  const [anoLectivo, setAnoLectivo] = useState<number | "">("");
+  const [turmaTodos, setTurmaTodos] = useState<number | "">("");
+  const [matricular, setMatricular] = useState(true);
+  const [criarTurmas, setCriarTurmas] = useState(false);
+  const [primeiroMes, setPrimeiroMes] = useState("");
 
   function limpar(c: string) {
     setCaminho(c);
@@ -114,6 +171,7 @@ export function ImportarFolha() {
       setAnalise(a);
       setTaxa(a.taxas.find((t) => t.codigo === "NOR")?.id ?? a.taxas[0]?.id ?? "");
       setArmazem(a.armazens[0]?.id ?? "");
+      setAnoLectivo(a.anos?.find((x) => x.corrente)?.id ?? a.anos?.[0]?.id ?? "");
       // a folha com mais linhas é a que interessa, quase sempre
       escolherFolha(a.folhas.reduce((m, f) => (f.linhas > m.linhas ? f : m), a.folhas[0]));
     } catch (e) {
@@ -137,6 +195,11 @@ export function ImportarFolha() {
         taxa_iva_id: taxa === "" ? null : taxa,
         armazem_id: armazem === "" ? null : armazem,
         actualizar_precos: actualizar,
+        ano_lectivo_id: anoLectivo === "" ? null : anoLectivo,
+        turma_id: turmaTodos === "" ? null : turmaTodos,
+        matricular,
+        criar_turmas: criarTurmas,
+        primeiro_mes: primeiroMes || null,
       });
       setRelatorio(r);
       if (!simular) {
@@ -164,8 +227,9 @@ export function ImportarFolha() {
           <Sheet className="size-5 text-brand" /> 1. Folha de cálculo ou CSV
         </div>
         <p className="mb-4 text-[13.5px] text-ink-2">
-          A lista de artigos, de clientes ou de fornecedores numa folha do <b>Excel</b> (.xlsx, .xls), do <b>LibreOffice</b> (.ods) ou num <b>CSV</b> exportado de outro programa. A primeira linha com
-          títulos diz o que é cada coluna; o KanGest reconhece os títulos habituais e pode corrigir a ligação antes de importar.
+          A lista de artigos, de clientes ou de fornecedores — e, na escola, a <b>lista de uma turma</b> (os alunos) ou a <b>lista das turmas</b> — numa folha do <b>Excel</b> (.xlsx, .xls), do{" "}
+          <b>LibreOffice</b> (.ods) ou num <b>CSV</b> exportado de outro programa. O KanGest reconhece o que a folha tem, encontra a linha dos títulos (mesmo com o nome da escola ou da turma em cima)
+          e liga as colunas; pode corrigir antes de importar.
         </p>
         <Field label="Caminho do ficheiro">
           <div className="flex gap-2">
@@ -203,6 +267,8 @@ export function ImportarFolha() {
               <Segmentado valor={tipo} opcoes={TIPOS} onChange={(t) => escolherFolha(folha, t)} />
             </Field>
           </div>
+
+          {tipo === "alunos" && folha.resumo_alunos && <ResumoDaLista r={folha.resumo_alunos} titulo={folha.titulo} />}
 
           <div className="mt-5 mb-2 text-[13px] font-semibold">Que coluna é cada campo</div>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
@@ -304,6 +370,70 @@ export function ImportarFolha() {
             </div>
           )}
 
+          {(tipo === "alunos" || tipo === "turmas") && (
+            <div className="mt-5 space-y-3">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="Ano lectivo">
+                  <Select value={anoLectivo} onChange={(e) => (setAnoLectivo(e.target.value === "" ? "" : Number(e.target.value)), setTurmaTodos(""))}>
+                    <option value="">—</option>
+                    {analise.anos?.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.designacao}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                {tipo === "alunos" && matricular && (
+                  <>
+                    <Field label="Turma" hint="Vazio: a da coluna, a do título ou a do nome da folha">
+                      <Select value={turmaTodos} onChange={(e) => setTurmaTodos(e.target.value === "" ? "" : Number(e.target.value))}>
+                        <option value="">A que a folha diz</option>
+                        {analise.turmas
+                          ?.filter((t) => t.ano_lectivo_id === anoLectivo)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.classe} {t.turma}
+                            </option>
+                          ))}
+                      </Select>
+                    </Field>
+                    <Field label="Primeira propina" hint="Vazio: este mês">
+                      <Input type="month" value={primeiroMes} onChange={(e) => setPrimeiroMes(e.target.value)} />
+                    </Field>
+                  </>
+                )}
+              </div>
+              {tipo === "alunos" ? (
+                <>
+                  <label className="flex items-start gap-2.5 text-[13.5px]">
+                    <input type="checkbox" className="mt-1" checked={matricular} onChange={(e) => setMatricular(e.target.checked)} />
+                    <span>
+                      Matricular cada aluno na sua turma
+                      <span className="block text-[12px] text-ink-3">Com a propina da turma e o desconto de irmãos. Sem isto, os alunos ficam só com o processo.</span>
+                    </span>
+                  </label>
+                  {matricular && (
+                    <label className="flex items-start gap-2.5 text-[13.5px]">
+                      <input type="checkbox" className="mt-1" checked={criarTurmas} onChange={(e) => setCriarTurmas(e.target.checked)} />
+                      <span>
+                        Criar as turmas que faltam
+                        <span className="block text-[12px] text-ink-3">Com a propina do artigo «Propina mensal»; acerte-a depois em Escola › Turmas.</span>
+                      </span>
+                    </label>
+                  )}
+                </>
+              ) : (
+                <label className="flex items-start gap-2.5 text-[13.5px]">
+                  <input type="checkbox" className="mt-1" checked={actualizar} onChange={(e) => setActualizar(e.target.checked)} />
+                  <span>
+                    Actualizar a propina das turmas que já existem
+                    <span className="block text-[12px] text-ink-3">Sem isto, numa turma que já existe só se preenche o que lhe falta.</span>
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button variant="secondary" loading={busy === "simular"} disabled={!!busy || !!falta} onClick={() => executar(true)} title="Corre a importação e desfaz tudo no fim">
               Simular
@@ -332,6 +462,11 @@ export function ImportarFolha() {
                   ["… dos quais actualizados", relatorio.actualizados],
                   ["Famílias novas", relatorio.familias_novas],
                   ["Com stock inicial", relatorio.com_stock],
+                  ["Matriculados", relatorio.matriculados],
+                  ["Turmas novas", relatorio.turmas_novas],
+                  ["Encarregados novos", relatorio.encarregados_novos],
+                  ["Rapazes", relatorio.rapazes],
+                  ["Raparigas", relatorio.raparigas],
                   ["Linhas de fora", relatorio.ignoradas],
                 ] as const
               )
@@ -375,10 +510,45 @@ export function ImportarFolha() {
         <p className="text-[13.5px] text-ink-2">
           {tipo === "artigos"
             ? "Os artigos da folha passam para o KanGest. Os que já existem (mesma referência, código de barras ou descrição) não se duplicam."
-            : `Os ${tipo} da folha passam para o KanGest. Os que já existem (mesmo NIF ou mesmo nome) não se duplicam.`}{" "}
+            : tipo === "alunos"
+              ? `Os alunos da folha ganham o processo${matricular ? " e a matrícula" : ""}. Os que já existem (mesmo processo, documento, ou nome e data de nascimento) só se completam; os irmãos ficam com o mesmo encarregado.`
+              : tipo === "turmas"
+                ? "As turmas da folha passam para o ano lectivo escolhido. As que já existem não se duplicam."
+                : `Os ${tipo} da folha passam para o KanGest. Os que já existem (mesmo NIF ou mesmo nome) não se duplicam.`}{" "}
           Faça antes uma cópia de segurança, se ainda não fez.
         </p>
       </Modal>
     </>
+  );
+}
+
+/** O que a lista de uma turma traz, antes de importar: quantos alunos, rapazes e raparigas, as datas e a turma do título. */
+function ResumoDaLista({ r, titulo }: { r: ResumoAlunos; titulo?: string }) {
+  return (
+    <div className="mt-5 rounded-xl border border-brand/30 bg-brand-50/40 p-4 text-[13px]">
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        <span>
+          <b className="text-[16px]">{r.alunos}</b> alunos
+        </span>
+        <span>
+          <b>{r.rapazes}</b> rapazes · <b>{r.raparigas}</b> raparigas
+        </span>
+        <span>
+          <b>{r.datas}</b> datas de nascimento lidas{r.sem_data ? ` · ${r.sem_data} sem data` : ""}
+        </span>
+        {(r.classe !== null || r.turma) && (
+          <span>
+            Turma no título: <b>{[r.classe !== null ? (r.classe === 0 ? "Iniciação" : `${r.classe}.ª classe`) : "", r.turma ?? ""].filter(Boolean).join(" ")}</b>
+          </span>
+        )}
+      </div>
+      {titulo && <p className="mt-1 text-[12px] text-ink-3">Por cima dos títulos: {titulo}</p>}
+      {r.datas_nao_lidas_total > 0 && (
+        <p className="mt-2 flex gap-2 text-accent-ink">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {r.datas_nao_lidas_total} data(s) por ler ({r.datas_nao_lidas.join("; ")}
+          {r.datas_nao_lidas_total > r.datas_nao_lidas.length ? "…" : ""}): esses alunos entram sem a data.
+        </p>
+      )}
+    </div>
   );
 }

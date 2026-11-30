@@ -7,11 +7,26 @@ ou uma pasta partilhada na rede (`\\SERVIDOR\KanGest`). **Vazia, usa-se a origem
 ## O que o programa faz sozinho, e o que fica à mão
 
 - **Procura as versões novas sozinho** (`services/atualizacao.rs`, `iniciar`): no computador que guarda a base (o
-  servidor da loja ou o computador único), dois minutos depois de abrir e depois de 6 em 6 horas. Quando há versão nova
-  para o sistema, avisa no computador (uma vez por versão) e Sobre o KanGest mostra-a. Sem Internet, tenta na volta
-  seguinte. Desliga-se no mesmo cartão («Procurar sozinho as versões novas»); o «Verificar atualização» fica sempre.
-  Os postos em rede procuram à mão.
-- **Descarregar e instalar são sempre à mão**, por quem tem a permissão «Actualizações».
+  servidor da loja ou o computador único), um minuto depois de abrir (sempre) e depois de hora a hora. Sem Internet,
+  tenta na volta seguinte. Desliga-se no mesmo cartão («Procurar sozinho as versões novas»); o «Verificar atualização»
+  fica sempre. Os postos em rede procuram à mão.
+- **Descarrega e confere sozinho a versão nova** (o SHA-256 e a assinatura), para ficar pronta a instalar.
+- **Avisa no topo do programa** (`components/AvisoActualizacao.tsx`, desde 30/11): uma faixa por cima de todos os
+  ecrãs, «Há uma versão nova do KanGest», com **«Actualizar agora»**, e o botão «Actualizar» na barra de cima.
+  «Mais tarde» esconde a faixa durante 4 horas; o botão da barra fica. Também há uma notificação do sistema, uma vez
+  por versão.
+- **Instalar é um clique** de quem tem a permissão «Actualizações» (`atualizacao.agora`), nunca sozinho: um
+  instalador a meio de um dia de vendas pára a caixa. O clique:
+  1. confere outra vez o pacote e faz a cópia de antes;
+  2. fecha o KanGest e instala;
+  3. volta a abri-lo na versão nova, cerca de um minuto depois.
+  - **No Windows**, o instalador corre sem perguntas (`/P`, só a barra) e volta a abrir o programa (`/R`). É por
+    utilizador, por isso não pede a senha de administrador.
+  - **No Mac**, um ajudante espera que o KanGest feche, monta o `.dmg` sem o mostrar e troca a aplicação. Se não puder
+    escrever na pasta da aplicação, deixa a antiga no lugar e abre o `.dmg`, como na instalação à mão.
+  - **Os outros computadores da loja**, ligados a este, ficam sem ligação até o KanGest voltar a abrir.
+  - **Fica na auditoria** (`ACTUALIZAR_PROGRAMA`), com a versão de antes, a nova e a cópia.
+  - **A partir da versão que traz o botão.** Até lá, instala-se como antes, em Sobre o KanGest.
 - **A cópia de antes da actualização** (`copias/kangest-antes-de-<versão>.db`) faz-se ao descarregar e outra vez ao
   instalar (com o que se vendeu entretanto), verificada como as automáticas (`PRAGMA integrity_check` e a marca
   `.verificada`). Sem ela, o instalador não abre. A rotação das cópias automáticas não lhe toca: guardam-se as das

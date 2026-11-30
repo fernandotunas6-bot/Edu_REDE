@@ -92,6 +92,50 @@ export function nomeCurto(id, nome) {
   return (m ? m[1] : n).trim() || 'Loja';
 }
 
+/**
+ * O cartão «Vendas de hoje» do Início do painel (components/admin/VendasDeHoje.jsx), a partir de painel_gestao().
+ *
+ * Antes, o Início só contava as encomendas da loja online, e uma venda ao balcão do KanGest não aparecia lá, embora
+ * chegasse ao site em segundos (pedido do dono a 30/11: «uma venda não vai directamente no painel do site»). Daqui sai:
+ * - o total de hoje e o número de vendas, das lojas e da loja online;
+ * - a comparação com o mesmo dia da semana passada, até à mesma hora;
+ * - o mês até hoje;
+ * - cada loja hoje, a que vendeu mais primeiro;
+ * - as últimas vendas, as de ontem marcadas.
+ *
+ * Devolve null enquanto não há dados.
+ */
+export function vendasDoInicio(dados, { max = 6 } = {}) {
+  const r = dados?.resumo;
+  if (!r) return null;
+  const hoje = String(dados.agora || '').slice(0, 10);
+  const lojas = (dados.lojas || [])
+    .map((l) => ({ id: l.id, nome: nomeCurto(l.id, l.nome), hoje: Number(l.hoje) || 0 }))
+    .sort((a, b) => b.hoje - a.hoje || a.nome.localeCompare(b.nome, 'pt'));
+  const ultimas = (dados.ultimas || []).slice(0, max).map((u) => ({
+    chave: `${u.quando}|${u.alvo}|${u.numero}`,
+    hora: horaDe(u.quando),
+    deOntem: !!hoje && String(u.quando || '').slice(0, 10) < hoje,
+    loja: nomeCurto(u.alvo, u.loja),
+    balcao: u.canal === 'balcao',
+    numero: String(u.numero || ''),
+    artigo: String(u.artigo || ''),
+    mais: Math.max((Number(u.artigos) || 0) - 1, 0),
+    total: Number(u.total) || 0,
+    anulado: !!u.anulado,
+  }));
+  return {
+    veTudo: !!dados.ve_tudo,
+    hoje: Number(r.hoje) || 0,
+    vendas: Number(r.hoje_vendas) || 0,
+    mes: Number(r.mes) || 0,
+    mesVendas: Number(r.mes_vendas) || 0,
+    comparacao: variacao(r.hoje, r.semana_passada),
+    lojas,
+    ultimas,
+  };
+}
+
 /** Filtros no endereço (?loja=…&canal=…&tv=1), para guardar um favorito por loja. */
 export function lerFiltros(search) {
   const p = new URLSearchParams(search || '');

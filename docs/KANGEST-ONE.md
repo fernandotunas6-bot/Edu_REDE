@@ -94,6 +94,18 @@ livrariaadventista.ao/kangest/actualizacoes. Conferido:
 - as duas assinaturas minisign de cada um, com a chave 6AD84654812A61BE;
 - o `.dmg` de Intel por dentro: a versão 1.4.10, o macOS 10.15 ou mais recente, o x86_64 e o esquema `kangest://`.
 
+**A versão 1.4.11 foi publicada a 30/11** (ordem do dono: «faz a versão 1.4.11», com o #220 e o #221 e sem a escola
+completa do #224, que fica para a 1.4.12). É a Release `kangest-livraria-v1.4.11-b261` (corrida 46397435163, do main
+014faf83 do #225), copiada para o site pelo deploy 46401243460. O `scripts/kangest/verificar-versao.mjs 1.4.11` deu
+tudo certo:
+- o SHA-256 dos três instaladores, contra o manifesto, o `SHA256SUMS.txt` e a Release;
+- as assinaturas minisign;
+- o `.dmg` de Intel por dentro: a versão 1.4.11, o macOS 10.15, o x86_64 e o esquema `kangest://`.
+
+Com ela nos computadores das lojas, passam a poder fazer-se duas coisas:
+- ligar o captcha no Auth, porque o KanGest já explica o `captcha_failed` (docs/AUTENTICACAO_E_EMAILS.md);
+- gerar no painel as ligações `kangest://painel?…`.
+
 ## 5. Os 14 testes de aceitação e a prova de cada um
 
 | # | Cenário | Prova (corre no CI) |
