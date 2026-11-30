@@ -85,6 +85,16 @@ export async function setStaffMfaPolicy(obrigatoria, dias = 7) {
   return data;
 }
 
+/**
+ * O mesmo, só para quem tem o papel de administrador (`public.staff_mfa_administradores_definir`, 20261130111000):
+ * ligada por omissão desde 30/11, com 14 dias para a activarem. Fica no registo de segurança.
+ */
+export async function setAdminMfaPolicy(obrigatoria, dias = 14) {
+  const { data, error } = await supabase.rpc('staff_mfa_administradores_definir', { p_obrigatoria: obrigatoria, p_dias: dias });
+  if (error) throw error;
+  return data;
+}
+
 /** Termina a activação com o primeiro código gerado pela aplicação. */
 export const confirmTotpEnrollment = (factorId, code) => verifyTotp(factorId, code);
 

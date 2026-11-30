@@ -13,6 +13,12 @@ dist
 .vscode/
 api-keys*.csv
 
+# Documentos de trabalho (o repositório é público): o Livro do Sistema e os ficheiros de bloqueio
+# que o Word e o Excel deixam enquanto o documento está aberto (~$…)
+/Livro do Sistema*
+/Resumo do Livro do Sistema*
+~$*
+
 # Credenciais OAuth descarregadas da Google Cloud
 client_secret_*.json
 

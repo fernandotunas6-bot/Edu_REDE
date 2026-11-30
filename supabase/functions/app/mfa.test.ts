@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from "vitest";
-import { deadlineFrom, jwtClaims, mfaPending } from "./mfa.ts";
+import { deadlineFrom, jwtClaims, mfaPending, prazoDaConta, prazosDe } from "./mfa.ts";
 
 const b64url = (obj: unknown) => Buffer.from(JSON.stringify(obj)).toString("base64url");
 const token = (claims: Record<string, unknown>) => `${b64url({ alg: "HS256" })}.${b64url(claims)}.assinatura`;
@@ -64,5 +64,31 @@ describe("deadlineFrom", () => {
     expect(deadlineFrom("")).toBeNull();
     expect(deadlineFrom("lixo")).toBeNull();
     expect(deadlineFrom("-infinity")).toBe(0);
+  });
+});
+
+describe("prazoDaConta — os dois passos só dos administradores (20261130111000)", () => {
+  const admin = Date.parse("2026-12-14T03:00:00Z");
+  const equipa = Date.parse("2026-12-01T08:00:00Z");
+  it("lê os dois prazos da base, com infinity = sem prazo", () => {
+    expect(prazosDe({ equipa: "infinity", admin: "2026-12-14T03:00:00+00:00" })).toEqual({ equipa: null, admin });
+    expect(prazosDe(null)).toEqual({ equipa: null, admin: null });
+    expect(prazosDe({ equipa: "-infinity", admin: "-infinity" })).toEqual({ equipa: 0, admin: 0 });
+  });
+  it("com a equipa em opcional, só o administrador tem prazo", () => {
+    expect(prazoDaConta("admin", { equipa: null, admin })).toBe(admin);
+    expect(prazoDaConta("manager", { equipa: null, admin })).toBeNull();
+  });
+  it("com as duas ligadas, o administrador fica com o prazo que vier primeiro", () => {
+    expect(prazoDaConta("admin", { equipa, admin })).toBe(equipa);
+    expect(prazoDaConta("manager", { equipa, admin })).toBe(equipa);
+  });
+  it("sem nenhuma obrigação, ninguém tem prazo", () => {
+    expect(prazoDaConta("admin", { equipa: null, admin: null })).toBeNull();
+  });
+  it("passado o prazo do administrador, a sessão dele sem código vale como cliente", () => {
+    const depois = admin + 60_000;
+    expect(mfaPending([], token({ aal: "aal1" }), { staff: true, enforceAfter: prazoDaConta("admin", { equipa: null, admin }), now: depois })).toBe(true);
+    expect(mfaPending([], token({ aal: "aal1" }), { staff: true, enforceAfter: prazoDaConta("manager", { equipa: null, admin }), now: depois })).toBe(false);
   });
 });

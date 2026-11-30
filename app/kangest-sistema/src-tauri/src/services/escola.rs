@@ -276,13 +276,23 @@ pub struct IdIn {
     id: i64,
 }
 
+/// Apaga uma turma sem matrículas. A contagem e o apagar vão na mesma transacção (uma matrícula feita
+/// noutro posto entre os dois não fica órfã) e o apagar fica na auditoria, como o resto do módulo.
 pub async fn turma_apagar(st: &AppState, i: IdIn) -> AppResult<Value> {
-    st.exigir_perm(PERMISSAO)?;
-    let matriculas: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM matriculas WHERE turma_id = ?").bind(i.id).fetch_one(&st.pool).await?;
+    let s = st.exigir_perm(PERMISSAO)?;
+    let mut tx = db::transacao(&st.pool).await?;
+    let t = sqlx::query("SELECT t.classe || ' ' || t.turma AS rotulo, y.designacao FROM turmas t JOIN anos_lectivos y ON y.id = t.ano_lectivo_id WHERE t.id = ?")
+        .bind(i.id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NaoEncontrado)?;
+    let matriculas: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM matriculas WHERE turma_id = ?").bind(i.id).fetch_one(&mut *tx).await?;
     if matriculas > 0 {
         return Err(AppError::msg("A turma tem matrículas: desactive-a em vez de a apagar."));
     }
-    sqlx::query("DELETE FROM turmas WHERE id = ?").bind(i.id).execute(&st.pool).await?;
+    sqlx::query("DELETE FROM turmas WHERE id = ?").bind(i.id).execute(&mut *tx).await?;
+    auditar(&mut tx, s.id, format!("Turma {} de {} apagada", t.get::<String, _>("rotulo"), t.get::<String, _>("designacao"))).await?;
+    tx.commit().await?;
     Ok(Value::Null)
 }
 

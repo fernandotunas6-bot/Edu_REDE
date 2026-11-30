@@ -11,6 +11,7 @@
  */
 import { authHeaders } from '@/lib/dataClient';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
+import { opcoesComCaptcha } from '@/lib/captchaAuth';
 
 const EDGE_OUTDATED = 'A Edge Function publicada ainda não tem esta funcionalidade. Publique-a com: npx supabase functions deploy app --project-ref bggqkjjqbjhbjsckzopj --no-verify-jwt';
 
@@ -128,7 +129,7 @@ export async function sendAccessLink(id, email) {
     return await call('POST', '/admin/users/access-link', { body: { id, origin: origin() } });
   } catch (err) {
     if (err.message !== EDGE_OUTDATED || !email) throw err;
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin()}/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, await opcoesComCaptcha('recuperar', { redirectTo: `${origin()}/reset-password` }));
     if (error) throw new Error(error.message);
     return { link: '', emailSent: true, viaAuth: true };
   }
