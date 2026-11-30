@@ -488,6 +488,14 @@ fn atender(st: &AppState, seg: &Seguranca, mut fluxo: TcpStream) {
     let pela_internet = ip_cloudflare.is_some() && ligacao.is_some_and(|l| l.is_loopback());
     let saida = match pedido {
         Err(e) => resposta(400, &json!({ "ok": false, "erro": e })),
+        // o portal dos encarregados (modo escola): páginas próprias, sem a chave de rede (services/escola_portal.rs)
+        Ok(p) if (p.metodo == "GET" || p.metodo == "HEAD") && (p.caminho == "/portal" || p.caminho.starts_with("/portal/")) => {
+            crate::services::escola_portal::resposta_pagina(&p.caminho, p.metodo == "HEAD")
+        }
+        Ok(p) if p.metodo == "POST" && p.caminho.starts_with("/portal/api/") => {
+            let (estado, v) = tauri::async_runtime::block_on(crate::services::escola_portal::api(st, &p.caminho, &p.corpo, &endereco));
+            crate::services::escola_portal::resposta_api(estado, &v)
+        }
         Ok(p) if p.metodo == "GET" || p.metodo == "HEAD" => {
             let web = config().web;
             if p.caminho == "/rede/info" || (p.caminho == "/" && !p.aceita_html) {

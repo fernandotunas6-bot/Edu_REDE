@@ -43,9 +43,16 @@ export const MENU: GrupoMenu[] = [
     icon: GraduationCap,
     modos: ["escola"],
     itens: [
-      { label: "Propinas e alunos", to: "/escola", perm: "escola" },
+      { label: "Propinas", to: "/escola", perm: "escola" },
       { label: "Devedores por turma", to: "/escola?vista=devedores", perm: "escola" },
-      { label: "Turmas e ano lectivo", to: "/escola?vista=turmas", perm: "escola" },
+      { label: "Cobrança, multas e avisos", to: "/escola?vista=cobranca", perm: "escola" },
+      { label: "Processos dos alunos e declarações", to: "/escola?vista=alunos", perm: "escola" },
+      { label: "Notas e pautas", to: "/escola?vista=notas", perm: "escola.pedagogica" },
+      { label: "Faltas", to: "/escola?vista=faltas", perm: "escola.pedagogica" },
+      { label: "Horários", to: "/escola?vista=horarios", perm: "escola.pedagogica" },
+      { label: "Turmas, plano e ano lectivo", to: "/escola?vista=turmas", perm: "escola" },
+      { label: "Portal dos encarregados", to: "/escola?vista=portal", perm: "escola" },
+      { label: "Configuração da escola", to: "/escola?vista=configuracao", perm: "escola" },
     ],
   },
   {

@@ -49,8 +49,10 @@ pub const PERMISSOES: &[&str] = &[
     "rh.funcionarios",
     "rh.processamento",
     "oficina",
-    // escola: turmas, matrículas, mapa de propinas e devedores
+    // escola: turmas, matrículas, propinas, cobrança, secretaria e o portal
     "escola",
+    // escola, só a parte pedagógica: os professores lançam as notas e as faltas das suas turmas
+    "escola.pedagogica",
     "sistema.saft",
     "sistema.backup",
     "sistema.series",
