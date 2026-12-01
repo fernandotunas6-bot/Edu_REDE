@@ -2836,8 +2836,11 @@ async fn utilizadores_permissoes_autenticacao() {
     assert!(rpc_err(&st, "auth.loginPin", json!({ "pin": "999999" })).await.contains("PIN incorrecto"));
     let p = rpc(&st, "auth.loginPin", json!({ "pin": "567800" })).await;
     assert_eq!(p["login"], "ana");
-    // os PIN novos têm 6 dígitos (o dono, 1/12)
+    // os PIN novos têm 6 dígitos (o dono, 1/12): quem grava é o administrador
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "admin123" })).await;
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "id": ana, "nome": "Ana Armazém", "login": "ana", "perfil": "ARMAZEM", "pin": "1234" })).await.contains("6 dígitos"));
+    // e a ana volta a entrar pelo PIN (a sessão guardada no posto passa a ser a dela)
+    assert_eq!(rpc(&st, "auth.loginPin", json!({ "pin": "567800" })).await["login"], "ana");
 
     // ---- a sessão guardada neste posto (o dono, 1/12): quem não sai retoma só com o PIN; quem sai, com a senha ----
     // a ana entrou pelo PIN e o KanGest fechou sem «Sair» (a sessão em memória perde-se; a deste posto fica)
