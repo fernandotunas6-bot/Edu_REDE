@@ -390,6 +390,8 @@ function DetalheEncomenda({ id, site, onFechar }: { id: string; site: string; on
               ))}
             </div>
           )}
+          {/* as entregas ao domicílio pagas vão a um colportor: aqui vê-se a quem, e a loja passa ou escolhe */}
+          {conta.data?.entrou && !o.levantamento && o.pagamento === "paid" && !["cancelled"].includes(o.estado) && <EntregaPorColportor id={id} />}
           {!conta.data?.entrou && !["cancelled", "delivered"].includes(o.estado) && (
             <p className="text-[13px] text-ink-3">Para alterar esta encomenda aqui, entre com a sua conta do site (em cima).</p>
           )}
@@ -454,6 +456,185 @@ function DetalheEncomenda({ id, site, onFechar }: { id: string; site: string; on
         </Modal>
       )}
     </Modal>
+  );
+}
+
+interface EntregaColportor {
+  id: string;
+  status: string;
+  colporteur: { name: string; code: string; phone?: string };
+  offered_at?: string;
+  expires_at?: string;
+  match_level?: string;
+  distance_km?: number | null;
+  reason?: string;
+}
+interface CandidatoColportor {
+  colporteur_id: string;
+  code: string;
+  name: string;
+  km: number | null;
+  level: string;
+  has_stock: boolean;
+  busy: number;
+}
+interface EstadoColportor {
+  sem_sessao?: boolean;
+  erro?: string;
+  entregas?: { route?: string; deliveries?: EntregaColportor[] };
+  candidatos?: CandidatoColportor[];
+}
+
+const ESTADO_OFERTA: Record<string, [string, "neutral" | "brand" | "ok" | "danger" | "accent"]> = {
+  offered: ["À espera de resposta", "accent"],
+  accepted: ["Aceite", "brand"],
+  declined: ["Recusada", "neutral"],
+  expired: ["Sem resposta", "neutral"],
+  delivered: ["Entregue", "ok"],
+  released: ["Libertada", "neutral"],
+  cancelled: ["Cancelada", "danger"],
+};
+const NIVEL_OFERTA: Record<string, string> = { gps: "mais perto por GPS", municipio: "mesmo município", provincia: "mesma província" };
+
+/**
+ * A entrega por colportor de uma encomenda (pedido do dono a 1/12: «no KanGest, gerir a parte das encomendas: receber e
+ * direcionar ao colportor caso o que estiver mais próximo não estiver disponível»). A oferta segue sozinha para o mais
+ * perto; aqui a loja vê a quem foi e até quando, passa-a ao seguinte sem esperar pelo prazo, escolhe outro da lista (pela
+ * mesma ordem da oferta automática), volta a oferecê-la quando ficou com a loja, ou retira uma entrega já aceite. Ao
+ * vivo, com a sessão do site de quem está no KanGest (sinc/pessoa.rs).
+ */
+function EntregaPorColportor({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["loja-colportor", id], queryFn: () => call<EstadoColportor>("loja.conta.colportor", { id }), refetchInterval: 30000 });
+  const [aFazer, setAFazer] = useState<string | null>(null);
+  const [escolher, setEscolher] = useState(false);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  const e = q.data;
+  if (q.isLoading) return <Carregando texto="A ver a entrega por colportor…" />;
+  if (q.error) return <p className="text-[13px] text-danger">{(q.error as Error).message}</p>;
+  if (!e) return null;
+  if (e.sem_sessao) return <p className="text-[13px] text-ink-3">Entrega por colportor: {e.erro}</p>;
+  const lista = e.entregas?.deliveries ?? [];
+  const activa = lista.find((d) => d.status === "offered" || d.status === "accepted");
+  const resumo =
+    e.entregas?.route === "loja"
+      ? "Nenhum colportor a aceitou: a loja faz esta entrega."
+      : activa?.status === "accepted"
+        ? `Aceite por ${activa.colporteur.name} (${activa.colporteur.code}).`
+        : activa
+          ? `Oferecida a ${activa.colporteur.name} (${activa.colporteur.code}), à espera até ${quando(activa.expires_at ?? "")}.`
+          : "Ainda sem colportor.";
+
+  async function fazer(chave: string, params: Record<string, unknown>, ok: (r: { result?: string; colporteur?: string }) => string) {
+    setAFazer(chave);
+    try {
+      const r = await call<{ result?: string; colporteur?: string }>("loja.conta.colportor.accao", { id, ...params });
+      toast.success(ok(r ?? {}));
+      setEscolher(false);
+      setMotivo(null);
+      for (const k of [["loja-colportor", id], ["loja-encomenda", id], ["loja-encomendas"]]) qc.invalidateQueries({ queryKey: k });
+    } catch (x) {
+      toast.error((x as Error).message);
+    } finally {
+      setAFazer(null);
+    }
+  }
+
+  return (
+    <section className="space-y-2 rounded-xl border border-line p-3" aria-label="Entrega por colportor">
+      <h3 className="text-[14px] font-semibold text-ink">Entrega por colportor</h3>
+      <p className="text-[13px] text-ink-2">{resumo}</p>
+      {activa?.status !== "accepted" ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={aFazer === "passar"}
+            onClick={() =>
+              fazer("passar", { accao: "passar" }, (r) =>
+                r.result === "offered" ? `Oferecida a ${r.colporteur}.` : "Não há mais colportores perto: fica com a loja.",
+              )
+            }
+          >
+            {activa ? "Passar ao seguinte" : "Oferecer aos colportores"}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setEscolher((v) => !v)}>
+            {escolher ? "Fechar a lista" : "Escolher o colportor"}
+          </Button>
+        </div>
+      ) : motivo === null ? (
+        <Button size="sm" variant="ghost" onClick={() => setMotivo("")}>
+          Retirar ao colportor
+        </Button>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Motivo (vai para o colportor)" className="min-w-[16rem] flex-1">
+            <Input value={motivo} maxLength={280} onChange={(ev) => setMotivo(ev.target.value)} />
+          </Field>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={aFazer === "retirar"}
+            disabled={motivo.trim().length < 5}
+            onClick={() => fazer("retirar", { accao: "retirar", entrega: activa?.id ?? "", motivo }, () => "Entrega retirada ao colportor: a loja entrega.")}
+          >
+            Retirar
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setMotivo(null)}>
+            Cancelar
+          </Button>
+        </div>
+      )}
+      {escolher &&
+        ((e.candidatos ?? []).length ? (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {(e.candidatos ?? []).map((c, n) => (
+              <li key={c.colporteur_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px]">
+                <span>
+                  <b>{n === 0 ? "Seguinte: " : ""}{c.name}</b> <span className="text-ink-3">({c.code})</span>
+                  <span className="text-ink-3">
+                    {" · "}{NIVEL_OFERTA[c.level] ?? ""}
+                    {c.km != null ? `, ${Number(c.km).toLocaleString("pt-PT")} km` : ""}
+                    {c.has_stock ? " · tem os livros" : ""}
+                    {c.busy ? ` · ${c.busy} em curso` : ""}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={aFazer === c.colporteur_id}
+                  onClick={() => fazer(c.colporteur_id, { accao: "passar", colportor: c.colporteur_id }, () => `Oferecida a ${c.name}.`)}
+                >
+                  Oferecer
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-ink-3">Não há outros colportores perto que possam fazer esta entrega.</p>
+        ))}
+      {lista.length > 0 && (
+        <ul className="space-y-1 text-[12.5px]">
+          {lista.map((d) => {
+            const [rotulo, tom] = ESTADO_OFERTA[d.status] ?? [d.status, "neutral" as const];
+            return (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-ink-2">
+                  {d.colporteur.name} ({d.colporteur.code})
+                  <span className="text-ink-3">
+                    {" · "}{NIVEL_OFERTA[d.match_level ?? ""] ?? ""}
+                    {d.distance_km != null ? `, ${Number(d.distance_km).toLocaleString("pt-PT")} km` : ""}
+                    {d.offered_at ? ` · ${quando(d.offered_at)}` : ""}
+                    {d.reason ? ` · ${d.reason}` : ""}
+                  </span>
+                </span>
+                <Badge tone={tom}>{rotulo}</Badge>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -573,8 +573,118 @@ async fn abrir_no_site(st: &AppState, i: AbrirIn) -> AppResult<Value> {
 }
 
 /// Despachante dos métodos `loja.conta.*` (loja.rs).
+// ---------------------------------------------------------------------------------------------------------------
+// As entregas por colportor de uma encomenda
+// ---------------------------------------------------------------------------------------------------------------
+
+/// Um uuid (o id de um colportor ou de uma entrega do site), antes de ir num pedido.
+pub fn uuid_valido(u: &str) -> bool {
+    u.len() == 36
+        && u.char_indices().all(|(i, c)| if [8, 13, 18, 23].contains(&i) { c == '-' } else { c.is_ascii_hexdigit() })
+}
+
+#[derive(Deserialize)]
+struct ColportorIn {
+    /// a encomenda
+    id: String,
+    /// «passar» (ao seguinte, ou ao `colportor` escolhido) ou «retirar» (a `entrega`, com o `motivo`)
+    #[serde(default)]
+    accao: String,
+    #[serde(default)]
+    colportor: String,
+    #[serde(default)]
+    entrega: String,
+    #[serde(default)]
+    motivo: String,
+}
+
+/// A quem foi oferecida a entrega de uma encomenda e os colportores possíveis, pela ordem da oferta automática, ao vivo e
+/// com a sessão do site da pessoa (pedido do dono a 1/12: «no KanGest, gerir a parte das encomendas: receber e direcionar
+/// ao colportor caso o que estiver mais próximo não estiver disponível»). Sem a sessão, diz porquê em vez de dar erro.
+async fn colportor_estado(st: &AppState, i: ColportorIn) -> AppResult<Value> {
+    super::loja::permitir(st)?;
+    let s = st.sessao()?;
+    if !id_valido(&i.id) {
+        return Err(AppError::msg("Encomenda inválida."));
+    }
+    let a = auth(&st.pool).await?;
+    let token = match token_valido(&st.pool, &a, s.id).await {
+        Ok(t) => t,
+        Err(e) => return Ok(json!({ "sem_sessao": true, "erro": e.texto() })),
+    };
+    let ler = |funcao: &'static str| {
+        let url = format!("{}/rest/v1/rpc/{funcao}", a.url);
+        let cab = cabecalhos(&a.apikey, Some(&token));
+        let corpo = json!({ "p_order_id": i.id });
+        async move { pedido("POST", url, cab, Some(corpo)).await }
+    };
+    let (estado, entregas) = ler("order_colporteur_deliveries").await.map_err(|e| AppError::msg(e.texto()))?;
+    if !(200..300).contains(&estado) {
+        return Err(AppError::msg(mensagem(&entregas, estado)));
+    }
+    // a lista dos possíveis vem da migração 20261201150000: num site sem ela, fica vazia
+    let candidatos = match ler("order_delivery_candidates").await {
+        Ok((200..=299, v)) if v.is_array() => v,
+        _ => json!([]),
+    };
+    Ok(json!({ "entregas": entregas, "candidatos": candidatos }))
+}
+
+/// Passar a oferta ao seguinte (ou a um colportor escolhido), ou retirá-la ao colportor: no site, em nome da pessoa.
+/// Só com Internet: uma oferta é para agora, não fica na fila.
+async fn colportor_accao(st: &AppState, i: ColportorIn) -> AppResult<Value> {
+    super::loja::permitir(st)?;
+    let s = st.sessao()?;
+    if !id_valido(&i.id) {
+        return Err(AppError::msg("Encomenda inválida."));
+    }
+    let (caminho, corpo) = match i.accao.as_str() {
+        "passar" => {
+            let c = i.colportor.trim();
+            if !c.is_empty() && !uuid_valido(c) {
+                return Err(AppError::msg("Colportor inválido."));
+            }
+            let mut corpo = json!({ "orderId": i.id });
+            if !c.is_empty() {
+                corpo["colporteurId"] = json!(c);
+            }
+            ("/admin/colportores/entregas/passar", corpo)
+        }
+        "retirar" => {
+            let motivo = i.motivo.trim();
+            if motivo.chars().count() < 5 {
+                return Err(AppError::msg("Diga ao colportor porque lhe retira a entrega."));
+            }
+            if !uuid_valido(i.entrega.trim()) {
+                return Err(AppError::msg("Entrega inválida."));
+            }
+            ("/admin/colportores/entregas/retirar", json!({ "deliveryId": i.entrega.trim(), "reason": motivo }))
+        }
+        _ => return Err(AppError::msg("Acção desconhecida.")),
+    };
+    let a = auth(&st.pool).await?;
+    let token = token_valido(&st.pool, &a, s.id).await.map_err(|e| AppError::msg(e.texto()))?;
+    let (estado, v) = pedido("POST", format!("{}{caminho}", a.funcoes), cabecalhos(&a.apikey, Some(&token)), Some(corpo))
+        .await
+        .map_err(|e| AppError::msg(e.texto()))?;
+    match estado {
+        200..=299 => {
+            let _ = super::sincronizar_ja(st).await;
+            Ok(v)
+        }
+        401 => {
+            apagar_sessao(&st.pool, s.id).await?;
+            Err(AppError::msg("A sessão do site não vale: entre outra vez."))
+        }
+        _ => Err(AppError::msg(mensagem(&v, estado))),
+    }
+}
+
 pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value> {
     match metodo {
+        // as entregas por colportor de uma encomenda (ver, passar ao seguinte ou a um escolhido, retirar)
+        "colportor" => colportor_estado(st, serde_json::from_value(params)?).await,
+        "colportor.accao" => colportor_accao(st, serde_json::from_value(params)?).await,
         "abrir_no_site" => abrir_no_site(st, serde_json::from_value(params)?).await,
         "estado" => conta(st).await,
         "entrar" => entrar(st, serde_json::from_value(params)?).await,
@@ -591,6 +701,15 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn os_ids_das_entregas_e_dos_colportores() {
+        assert!(uuid_valido("3b1e9a56-fc4a-4572-9590-5e9347a1f0cf"));
+        assert!(!uuid_valido("3b1e9a56-fc4a-4572-9590-5e9347a1f0c"), "curto");
+        assert!(!uuid_valido("3b1e9a56xfc4a-4572-9590-5e9347a1f0cf"), "sem o traço");
+        assert!(!uuid_valido("3b1e9a56-fc4a-4572-9590-5e9347a1f0cg"), "letra que não é hexadecimal");
+        assert!(!uuid_valido("' or 1=1 --"));
+    }
 
     #[test]
     fn so_se_abre_a_pagina_de_abertura_do_proprio_site() {

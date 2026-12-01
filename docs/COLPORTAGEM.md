@@ -239,6 +239,14 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 
 **Os avisos ao colportor** chegam ao sino da área do colportor, por WhatsApp para o telefone dele e por push. O texto diz onde é a entrega, a distância, quanto ganha, se tem os livros consigo e o prazo. O WhatsApp só deixa mandar texto livre a quem escreveu à Livraria nas últimas 24 horas. Por isso, quando há um template aprovado em Aplicações → WhatsApp («Template dos avisos à equipa e aos colportores», com 2 campos: título e texto), os avisos vão por esse modelo, como os da equipa.
 
+**A loja passa ou escolhe (1/12).** A oferta segue sozinha para o mais perto. No KanGest (Loja online → a encomenda → «Entrega por colportor») e no painel (a encomenda → «Entrega por colportor»), quem gere as encomendas também pode:
+- **«Passar ao seguinte»** sem esperar pelo prazo, quando o mais perto não está disponível. A oferta dele fecha como recusada («Passada pela loja»), e ele é avisado de que já não precisa de responder.
+- **«Escolher o colportor»:** abre a lista dos possíveis, pela mesma ordem da oferta automática, com a distância, se tem os livros e quantas entregas tem em curso. «Oferecer» dá a entrega ao escolhido, com o mesmo prazo e os mesmos avisos.
+- **Numa encomenda que ficou com a loja** (ninguém aceitou), voltar a oferecê-la aos colportores («Oferecer aos colportores»).
+- **«Retirar ao colportor»** uma entrega já aceite, com o motivo. Uma entrega aceite não se passa: retira-se primeiro.
+
+Fica em `public.order_delivery_candidates`, `public.colporteur_delivery_pass` e `private.offer_delivery_to` (migração `20261201150000`), e na rota `/admin/colportores/entregas/passar`. Testes: `scripts/pglite/entregas-passar.mjs`.
+
 **Depois de aceitar:**
 - O colportor passa a ver o nome, o telefone, a morada, o contacto próximo, a nota e a localização do cliente. Antes de aceitar vê só a zona e os livros.
 - **Livros do stock dele** (tem todos à consignação): sai logo. Quando marca «Entregue», o sistema faz sozinho uma guia de devolução (GUI-). Os livros saem do stock dele e voltam ao da loja, que já os tinha descontado ao encomendar, e deixam de lhe ser cobrados na conta corrente.

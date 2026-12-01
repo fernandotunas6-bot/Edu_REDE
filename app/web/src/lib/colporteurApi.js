@@ -329,6 +329,13 @@ export const handoverDelivery = (deliveryId) =>
 export const takeBackDelivery = (deliveryId, reason) =>
   pb.send('/admin/colportores/entregas/retirar', { method: 'POST', body: { deliveryId, reason } });
 
+/** No painel e no KanGest: os colportores possíveis de uma encomenda, pela ordem da oferta automática. */
+export const loadDeliveryCandidates = (orderId) => rpc('order_delivery_candidates', { p_order_id: orderId });
+
+/** Passar a oferta ao colportor seguinte (sem `colporteurId`) ou a um escolhido; também tira a encomenda da loja. */
+export const passDelivery = (orderId, colporteurId = null) =>
+  pb.send('/admin/colportores/entregas/passar', { method: 'POST', body: { orderId, ...(colporteurId ? { colporteurId } : {}) } });
+
 /** Estado de uma entrega por colportor, em português. */
 export const DELIVERY_OFFER_STATUS = {
   offered: { label: 'À espera de resposta', tone: 'amber' },

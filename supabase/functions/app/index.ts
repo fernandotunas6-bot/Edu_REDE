@@ -4687,6 +4687,19 @@ route("POST", "/admin/colportores/entregas/retirar", permissaoCom("Sem permissã
   return json(result);
 });
 
+// Passar a oferta ao colportor seguinte, ou a um escolhido da lista (migração 20261201150000; o dono, 1/12: «no KanGest,
+// receber e direcionar ao colportor caso o que estiver mais próximo não estiver disponível»). Também volta a oferecer
+// aos colportores uma encomenda que ficou com a loja. Uma entrega já aceite retira-se primeiro.
+route("POST", "/admin/colportores/entregas/passar", permissaoCom("Sem permissão.", "manage_orders", "manage_colporteurs"), async ({ auth, body }) => {
+  const orderId = clipText(body.orderId, 64);
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(orderId)) throw bad("Indique a encomenda.");
+  const colporteurId = body.colporteurId ? String(body.colporteurId) : "";
+  if (colporteurId && !uuidValido(colporteurId)) throw bad("Colportor inválido.");
+  const result = await colporteurRpc("colporteur_delivery_pass", { p_order_id: orderId, p_colporteur: colporteurId || null }, auth!.id);
+  dispatchDeliveryNotices();
+  return json(result);
+});
+
 /**
  * «Avise-me quando chegar» (migração avise_me_quando_chegar): o aviso no sino foi escrito pela base de dados
  * (customer_notifications, tipo 'reposicao') quando o livro voltou a estar à venda; aqui vão o email (o modelo
