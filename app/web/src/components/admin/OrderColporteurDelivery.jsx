@@ -2,13 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Handshake, Loader2, Undo2 } from 'lucide-react';
+import { ChevronsRight, Handshake, Loader2, UserRoundSearch, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSignal } from '@/hooks/useSignal';
 import { useToast } from '@/hooks/use-toast';
 import { Pill } from '@/components/admin/igreja/registryUi';
-import { DELIVERY_OFFER_STATUS, handoverDelivery, loadOrderDeliveries, takeBackDelivery } from '@/lib/colporteurApi';
+import { DELIVERY_OFFER_STATUS, handoverDelivery, loadDeliveryCandidates, loadOrderDeliveries, passDelivery, takeBackDelivery } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
@@ -24,6 +24,7 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState('');
   const [takeBack, setTakeBack] = useState(null);
+  const [candidatos, setCandidatos] = useState(null); // a lista para escolher, aberta
 
   const load = useCallback(async () => {
     try { setData(await loadOrderDeliveries(order.id)); } catch { setData({ route: '', deliveries: [] }); }
@@ -35,9 +36,10 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
   const run = async (key, fn, ok) => {
     setBusy(key);
     try {
-      await fn();
-      toast({ title: ok });
+      const res = await fn();
+      toast({ title: typeof ok === 'function' ? ok(res) : ok });
       setTakeBack(null);
+      setCandidatos(null);
       await load();
       onChanged?.();
     } catch (err) {
@@ -97,6 +99,43 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
             </Button>
           </div>
         )
+      )}
+
+      {/* A loja escolhe (20261201150000): passar ao seguinte sem esperar pelo prazo, ou a um colportor da lista; também
+          numa encomenda que ficou com a equipa. Uma entrega já aceite retira-se primeiro. */}
+      {order.payment_status === 'paid' && active?.status !== 'accepted' && !['shipped', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled'].includes(order.delivery_status) && ['delivery', 'express'].includes(order.shipping_method) && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!busy}
+              onClick={() => run('p', () => passDelivery(order.id), (r) => (r?.result === 'offered' ? `Oferecida a ${r.colporteur}` : 'Não há mais colportores perto: fica com a equipa'))}>
+              {busy === 'p' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="mr-1 h-3.5 w-3.5" />}
+              {active ? 'Passar ao seguinte' : 'Oferecer aos colportores'}
+            </Button>
+            <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={!!busy}
+              onClick={async () => {
+                if (candidatos) { setCandidatos(null); return; }
+                try { setCandidatos(await loadDeliveryCandidates(order.id)); } catch (err) { toast({ variant: 'destructive', title: 'Não foi possível', description: err.message }); }
+              }}>
+              <UserRoundSearch className="mr-1 h-3.5 w-3.5" />{candidatos ? 'Fechar a lista' : 'Escolher o colportor'}
+            </Button>
+          </div>
+          {candidatos && (candidatos.length ? (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {candidatos.map((c, i) => (
+                <li key={c.colporteur_id} className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 text-xs">
+                  <span>
+                    <span className="font-medium">{i === 0 ? 'Seguinte: ' : ''}{c.name}</span> ({c.code})
+                    <span className="text-muted-foreground"> · {LEVEL[c.level] || ''}{c.km != null ? `, ${Number(c.km).toLocaleString('pt-AO')} km` : ''}{c.has_stock ? ' · tem os livros' : ''}{c.busy ? ` · ${c.busy} em curso` : ''}</span>
+                  </span>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={!!busy}
+                    onClick={() => run(`c-${c.colporteur_id}`, () => passDelivery(order.id, c.colporteur_id), `Oferecida a ${c.name}`)}>
+                    Oferecer
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-xs text-muted-foreground">Não há outros colportores perto que possam fazer esta entrega.</p>)}
+        </div>
       )}
 
       {list.length > 0 && (
