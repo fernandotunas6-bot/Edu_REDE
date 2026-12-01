@@ -1704,7 +1704,7 @@ async fn conferir(
         Ok(sqlx::query_scalar::<_, Option<i64>>(sql).fetch_one(&mut **tx).await?.unwrap_or(0))
     }
     if op.artigos && !artigos.is_empty() {
-        v.push(item("Artigos", "n", json!(artigos.len()), json!(escalar(tx, "SELECT COUNT(*) FROM artigos WHERE id_origem IS NOT NULL").await?)));
+        v.push(item("Artigos", "n", json!(artigos.len()), json!(escalar(tx, "SELECT COUNT(*) FROM artigos WHERE id_origem IS NOT NULL AND id_origem NOT LIKE 'livraria:%'").await?)));
     }
     let qtds: Vec<f64> = if stock.is_empty() {
         artigos.iter().filter_map(|r| n(r, &["QtdStock", "Stock"])).collect()
@@ -1714,7 +1714,7 @@ async fn conferir(
     if op.stock && !qtds.is_empty() {
         // «+ 0.0»: a soma de nada em f64 é −0.0
         let origem: f64 = qtds.iter().sum::<f64>() + 0.0;
-        let novo: f64 = sqlx::query_scalar::<_, Option<f64>>("SELECT SUM(quantidade) FROM stock WHERE artigo_id IN (SELECT id FROM artigos WHERE id_origem IS NOT NULL)")
+        let novo: f64 = sqlx::query_scalar::<_, Option<f64>>("SELECT SUM(quantidade) FROM stock WHERE artigo_id IN (SELECT id FROM artigos WHERE id_origem IS NOT NULL AND id_origem NOT LIKE 'livraria:%')")
             .fetch_one(&mut **tx)
             .await?
             .unwrap_or(0.0)

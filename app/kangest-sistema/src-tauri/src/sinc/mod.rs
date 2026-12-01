@@ -18,6 +18,7 @@
 //! - As facturas são emitidas e assinadas aqui (AGT); o centro guarda uma cópia que não se altera.
 //! - Só o servidor da loja corre o ciclo: num posto em rede, a base e a fila estão no servidor.
 
+pub mod arranque;
 pub mod atendimento;
 pub mod avisos;
 pub mod capas;
@@ -422,6 +423,14 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     if pedir_modelo {
         dados["pedir_modelo"] = json!(true);
     }
+    // os dados da livraria num KanGest novo, ou a pedido (arranque.rs): uma página de cada vez
+    let pedido_arranque = arranque::proximo_pedido(st).await.unwrap_or_else(|e| {
+        eprintln!("Dados da livraria: ficam para a volta seguinte ({e}).");
+        None
+    });
+    if let Some(p) = &pedido_arranque {
+        dados["arranque"] = p.clone();
+    }
     match enviar(l, &dados).await {
         Ok(r) => {
             // o painel pediu o fim de alguma: termina-se primeiro, antes de tudo o resto
@@ -453,6 +462,14 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if pedir_modelo {
                 if let Err(e) = modelo::concluir(st, &r["modelo_configuracoes"]).await {
                     eprintln!("Configurações de outra loja: não ficaram aplicadas ({e}).");
+                }
+            }
+            // depois das configurações (as taxas de IVA dos artigos vêm com elas)
+            let mut arranque_mais = false;
+            if let Some(p) = &pedido_arranque {
+                match arranque::concluir(st, p, &r["arranque"]).await {
+                    Ok(mais) => arranque_mais = mais,
+                    Err(e) => eprintln!("Dados da livraria: a página não entrou; volta a pedir-se ({e})."),
                 }
             }
             // a versão mínima do KanGest que o site aceita (versao.rs)
@@ -540,6 +557,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     || livro_devidos.cheio()
                     || livros.len() == fichas::MAX_LIVROS
                     || promos.len() == promocoes::MAX
+                    || arranque_mais
                     || mais,
             })
         }
@@ -603,7 +621,11 @@ async fn ciclo_com(st: &AppState, forcar: bool) -> AppResult<Value> {
             + catalogo::devidos_agora(pool, agora_s()).await?
             + registos::devidos_agora(pool, agora_s()).await?
             + encomendas::por_enviar(pool).await?;
-        if devidos == 0 && !pessoa::ha_comandos(pool).await? && agora_s() - ULTIMA_SONDAGEM.load(Ordering::Relaxed) < SONDAGEM {
+        if devidos == 0
+            && !pessoa::ha_comandos(pool).await?
+            && !arranque::devido(st).await.unwrap_or(false)
+            && agora_s() - ULTIMA_SONDAGEM.load(Ordering::Relaxed) < SONDAGEM
+        {
             return Ok(json!({ "ligada": true, "enviados": 0, "em_espera": true }));
         }
     }
@@ -967,6 +989,9 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         // as configurações de outra loja (modelo.rs)
         "modelo" => modelo::estado(st).await,
         "modelo.pedir" => modelo::pedir(st).await,
+        // os dados da livraria num KanGest novo (arranque.rs)
+        "arranque" => arranque::estado(st).await,
+        "arranque.pedir" => arranque::pedir(st).await,
         _ => Err(AppError::msg(format!("Método desconhecido: sinc.{metodo}"))),
     }
 }
