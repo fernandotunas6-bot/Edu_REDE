@@ -88,7 +88,7 @@ revoke all on function private.cuida_da_igreja(uuid) from public, anon;
 grant execute on function private.cuida_da_igreja(uuid) to authenticated, service_role;
 
 -- quem dá e tira o acesso: a equipa do Registo da Igreja ou da Colportagem
-create or replace function private.pode_dar_acesso_a_igrejas()
+create or replace function private.can_give_church_access()
 returns boolean
 language sql
 stable
@@ -97,8 +97,8 @@ set search_path = ''
 as $$
   select private.has_permission('manage_church_registry') or private.can_manage_colporteurs();
 $$;
-revoke all on function private.pode_dar_acesso_a_igrejas() from public, anon;
-grant execute on function private.pode_dar_acesso_a_igrejas() to authenticated, service_role;
+revoke all on function private.can_give_church_access() from public, anon;
+grant execute on function private.can_give_church_access() to authenticated, service_role;
 
 -- A ficha da igreja (20261114200000): igual, e também para quem cuida dela.
 create or replace function public.church_colporteurs(p_church_id uuid default null, p_year integer default null)
@@ -173,7 +173,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not private.pode_dar_acesso_a_igrejas() then
+  if not private.can_give_church_access() then
     raise exception 'Sem permissão para gerir o acesso às igrejas.' using errcode = '42501';
   end if;
   return jsonb_build_object(
@@ -207,7 +207,7 @@ declare
   v_nome text;
   v_ate timestamptz := now() + interval '7 days';
 begin
-  if not private.pode_dar_acesso_a_igrejas() then
+  if not private.can_give_church_access() then
     raise exception 'Sem permissão para gerir o acesso às igrejas.' using errcode = '42501';
   end if;
   select name into v_nome from public.churches where id = p_church and active;
@@ -233,7 +233,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not private.pode_dar_acesso_a_igrejas() then
+  if not private.can_give_church_access() then
     raise exception 'Sem permissão para gerir o acesso às igrejas.' using errcode = '42501';
   end if;
   update public.church_invites set revoked_at = now() where id = p_invite and used_at is null and revoked_at is null;
@@ -254,7 +254,7 @@ declare
 begin
   select * into t from public.church_caretakers where id = p_id;
   if not found then return; end if;
-  if not (private.pode_dar_acesso_a_igrejas() or t.profile_id = (select auth.uid())) then
+  if not (private.can_give_church_access() or t.profile_id = (select auth.uid())) then
     raise exception 'Sem permissão para retirar este acesso.' using errcode = '42501';
   end if;
   update public.church_caretakers set active = false, revoked_at = now() where id = p_id and active;
