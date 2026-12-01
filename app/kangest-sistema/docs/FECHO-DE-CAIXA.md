@@ -135,6 +135,14 @@ no mesmo pedido que os documentos e o catálogo (`src/sinc/fechos.rs`).
   KanGest*). São uma cópia que não se
   altera (`public.kangest_fechos`), e as encomendas que cada Z fechou ficam marcadas (`kangest_fecho_encomendas`).
 - **Quem os vê:** quem vê os relatórios, os de todas as lojas; o gerente da loja, só os da loja dele.
+- **O resumo do período** (1/12):
+  - «Resumo do período» soma os fechos dos filtros (as datas e a loja), como o KanGest: as vendas e os pagamentos, a
+    gaveta com as sobras e as faltas, um quadro por dia, por loja e por quem fechou, e a lista com a explicação de
+    cada diferença;
+  - imprime-se em A4, com as linhas das assinaturas, e descarrega-se em CSV para o Excel. O CSV leva o separador
+    `;`, a vírgula decimal e o texto protegido contra fórmulas;
+  - pede à base só as partes do resumo que a soma usa (`lib/kangestFechos.js`), até 2000 fechos;
+  - o A4 de cada Z também acaba com as linhas de «Quem fechou» e «Quem conferiu».
 
 ## Testes
 

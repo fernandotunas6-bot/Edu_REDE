@@ -10,7 +10,7 @@ import { kz, kzNum, pct, qtd } from '@/lib/kangestRecibo';
 
 const dataHora = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)} ${s.slice(11, 16)}` : '—');
 
-function Seccao({ titulo, children }) {
+export function Seccao({ titulo, children }) {
   return (
     <div className="mt-3">
       <div className="border-b border-black pb-0.5 text-[11.5px] font-bold">{titulo}</div>
@@ -19,7 +19,7 @@ function Seccao({ titulo, children }) {
   );
 }
 
-function Tabela({ linhas }) {
+export function Tabela({ linhas }) {
   if (!linhas.length) return null;
   return (
     <table className="mt-1 w-full border-collapse">
@@ -36,7 +36,7 @@ function Tabela({ linhas }) {
 }
 
 /** Uma tabela com cabeçalhos; as colunas de números (por omissão, as que não são a primeira) à direita. */
-function Grelha({ titulo, cab, linhas, numeros }) {
+export function Grelha({ titulo, cab, linhas, numeros }) {
   if (!linhas.length) return null;
   const direita = (i) => (numeros ? numeros.includes(i) : i > 0);
   return (
@@ -56,6 +56,16 @@ function Grelha({ titulo, cab, linhas, numeros }) {
         </tbody>
       </table>
     </Seccao>
+  );
+}
+
+/** As linhas para as assinaturas (o dono, 1/12), como no Z do KanGest: quem fechou, com o nome, e quem conferiu. */
+export function Assinaturas({ quem, rotulos = ['Quem fechou', 'Quem conferiu'] }) {
+  return (
+    <div className="mt-10 grid grid-cols-2 gap-12 text-center text-[10px]" data-assinaturas="">
+      <div className="border-t border-black pt-0.5">{rotulos[0]}{quem ? ` (${quem})` : ''}</div>
+      <div className="border-t border-black pt-0.5">{rotulos[1]}</div>
+    </div>
   );
 }
 
@@ -177,6 +187,7 @@ export default function KanGestFechoA4({ f, loja }) {
           <Tabela linhas={[[`Total online (${online.quantidade} venda(s))`, kz(online.total ?? 0), true]]} />
         </div>
       )}
+      <Assinaturas quem={f.fechado_por || f.operador} />
       <div className="mt-4 break-all border-t border-black pt-1 text-[9px]">
         Arquivado no KanGest{f.selo ? ` · selo SHA-256 do arquivo: ${f.selo}` : ''}{f.recebido_em ? ` · recebido no site a ${new Date(f.recebido_em).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}` : ''}
       </div>

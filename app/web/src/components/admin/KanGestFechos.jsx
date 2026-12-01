@@ -2,13 +2,15 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { FileText, Printer } from 'lucide-react';
+import { Download, FileText, Printer, Sigma } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PAGINAS, imprimirElemento } from '@/lib/imprimirElemento';
 import KanGestFechoA4 from './KanGestFechoA4';
+import KanGestFechosResumo, { periodoDosFechos } from './KanGestFechosResumo';
+import { COLUNAS_DO_RESUMO, csvDoResumo, linhaDoResumo, resumirFechos } from '@/lib/kangestFechos';
 
 // os valores do KanGest vêm em cêntimos de kwanza
 const kz = (c) => `${(Number(c || 0) / 100).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz`;
@@ -30,6 +32,9 @@ export default function KanGestFechos({ lojas = [] }) {
   const [ate, setAte] = useState('');
   const [completo, setCompleto] = useState(null);
   const folha = useRef(null);
+  // o resumo dos fechos do período (os mesmos filtros): { carregando } · { erro } · { res }
+  const [resumo, setResumo] = useState(null);
+  const folhaResumo = useRef(null);
 
   useEffect(() => {
     let q = supabase.from('kangest_fechos')
@@ -46,6 +51,33 @@ export default function KanGestFechos({ lojas = [] }) {
   }, [loja, de, ate]);
 
   const nomeDaLoja = (id) => lojas.find((l) => l.id === id)?.name || 'Sem loja';
+
+  // todos os fechos do período (até 2000), só com as partes do resumo que a soma usa
+  async function abrirResumo() {
+    setResumo({ carregando: true });
+    let q = supabase.from('kangest_fechos').select(COLUNAS_DO_RESUMO).order('fechada_em', { ascending: true }).limit(2000);
+    if (loja) q = q.eq('store_id', loja);
+    if (de) q = q.gte('fechada_em', de);
+    if (ate) q = q.lte('fechada_em', `${ate}T23:59:59`);
+    const { data, error } = await q;
+    if (error) {
+      setResumo({ erro: error.message });
+      return;
+    }
+    setResumo({ res: resumirFechos((data || []).map(linhaDoResumo), nomeDaLoja), truncado: (data || []).length >= 2000 });
+  }
+
+  const nomeDoResumo = `Resumo dos fechos ${de || 'início'} a ${ate || 'hoje'}`;
+  function descarregarCsv() {
+    const url = URL.createObjectURL(new Blob([csvDoResumo(resumo.res)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${nomeDoResumo}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <section className="mt-8 rounded-2xl border border-border p-4 sm:p-6">
@@ -69,6 +101,9 @@ export default function KanGestFechos({ lojas = [] }) {
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}
           </select>
+          <Button size="sm" variant="outline" className="h-9" onClick={abrirResumo} disabled={!fechos.length} title="Os fechos do período somados: vendas, pagamentos, sobras e faltas, por dia, por loja e por quem fechou">
+            <Sigma className="mr-1.5 h-4 w-4" aria-hidden="true" />Resumo do período
+          </Button>
         </div>
       </div>
       {erro && <p className="mb-2 text-sm text-destructive">{erro}</p>}
@@ -125,6 +160,43 @@ export default function KanGestFechos({ lojas = [] }) {
           );
         })}
       </div>
+
+      <Dialog open={!!resumo} onOpenChange={(v) => { if (!v) setResumo(null); }}>
+        <DialogContent className="max-h-[92vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-4xl">
+          <DialogHeader className="text-left">
+            <DialogTitle>Resumo dos fechos de caixa</DialogTitle>
+            <DialogDescription>{periodoDosFechos(de, ate)} · {loja ? nomeDaLoja(loja) : 'Todas as lojas'}</DialogDescription>
+          </DialogHeader>
+          {resumo?.carregando && <p className="py-6 text-center text-sm text-muted-foreground">A somar os fechos…</p>}
+          {resumo?.erro && <p className="text-sm text-destructive">{resumo.erro}</p>}
+          {resumo?.res && !resumo.res.fechos && <p className="py-6 text-center text-sm text-muted-foreground">Não há fechos neste período.</p>}
+          {resumo?.res?.fechos > 0 && (
+            <>
+              {resumo.truncado && (
+                <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                  O período tem mais de 2000 fechos: o resumo soma os primeiros 2000. Escolha um período mais curto.
+                </p>
+              )}
+              {resumo.res.gaveta.sem_explicacao > 0 && (
+                <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                  {resumo.res.gaveta.sem_explicacao} fecho(s) com diferença sem explicação.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => imprimirElemento(folhaResumo.current?.firstElementChild, { titulo: nomeDoResumo, pagina: PAGINAS.a4 })}>
+                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir
+                </Button>
+                <Button size="sm" variant="outline" onClick={descarregarCsv}>
+                  <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Descarregar CSV (Excel)
+                </Button>
+              </div>
+              <div className="overflow-x-auto rounded-lg bg-neutral-200 p-3 dark:bg-neutral-800" ref={folhaResumo}>
+                <KanGestFechosResumo res={resumo.res} de={de} ate={ate} loja={loja ? nomeDaLoja(loja) : ''} />
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!completo} onOpenChange={(v) => { if (!v) setCompleto(null); }}>
         <DialogContent className="max-h-[92vh] max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-4xl">
