@@ -78,6 +78,8 @@ const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUp
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
+// As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
+const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
 
 function PageLoader() {
   return (
@@ -257,6 +259,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
       <PwaInstallBanner />
       {NO_APP && <NativeAppBridge />}
       {showAssistant && <LivrariaAssistant />}
+      {afterLoad && <AlertaDeEntrega />}
       {afterLoad && <PublicidadeGlobal pathname={pathname} />}
       <MobileBottomNav />
       <ReaderActivity />
