@@ -25,7 +25,12 @@ const periodo = (r: ResumoFechos) =>
 
 /** Cêntimos em kwanzas para o CSV, com a vírgula decimal (o Excel em português). */
 const csvKz = (c: number | null | undefined) => (c === null || c === undefined ? "" : ((c ?? 0) / 100).toFixed(2).replace(".", ","));
-const csvTexto = (t: string | null | undefined) => `"${String(t ?? "").replace(/"/g, '""')}"`;
+/** Texto para o CSV. As explicações e os nomes são escritos à mão: um texto começado por = + - @ viraria fórmula no
+ * Excel, por isso leva um apóstrofo à frente (como recomenda a OWASP). */
+const csvTexto = (t: string | null | undefined) => {
+  const s = String(t ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+};
 
 /** O resumo em CSV, um Z por linha, para abrir no Excel (separador «;» e a marca UTF-8, para os acentos). */
 export function csvDoResumo(r: ResumoFechos): string {
