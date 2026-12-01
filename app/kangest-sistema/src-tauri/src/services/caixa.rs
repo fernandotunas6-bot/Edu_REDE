@@ -527,7 +527,7 @@ fn somar_fechos(fechos: &[(Value, bool)], de: Option<String>, ate: Option<String
             "online": online, "reconstruido": reconstruido,
         }));
     }
-    por_modo.sort_by(|a, b| b.2.cmp(&a.2));
+    por_modo.sort_by_key(|m| std::cmp::Reverse(m.2));
     let por_modo: Vec<Value> =
         por_modo.into_iter().filter(|m| m.2 != 0).map(|(codigo, descricao, total)| json!({ "codigo": codigo, "descricao": descricao, "total": total })).collect();
     let por_dia: Vec<Value> =
