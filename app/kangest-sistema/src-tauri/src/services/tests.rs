@@ -9295,13 +9295,55 @@ async fn um_kangest_novo_traz_as_configuracoes_de_outra_loja() {
     let _ = std::fs::remove_dir_all(&pasta);
 }
 
+/// O próprio define, muda e tira o seu PIN (o dono, 1/12), confirmando com a senha ou com o PIN de agora; os PIN fáceis e
+/// os repetidos recusam-se; e as regras do PIN (os dias da sessão guardada, as tentativas e a espera) guardam-se em
+/// Segurança.
+#[tokio::test]
+async fn cada_um_define_o_seu_pin_e_as_regras_mudam_se_em_seguranca() {
+    use super::auth::pin_fraco;
+    assert_eq!(pin_fraco("12345"), Some("O PIN tem de ter 6 dígitos."));
+    assert!(pin_fraco("111111").is_some() && pin_fraco("123456").is_some() && pin_fraco("987654").is_some());
+    assert_eq!(pin_fraco("402817"), None);
+    let (st, pasta) = base_com_admin("o-meu-pin").await;
+    assert_eq!(rpc(&st, "auth.perfil", Value::Null).await["tem_pin"], false);
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "errada", "pin": "402817" })).await;
+    assert!(erro.contains("não está certa"), "{erro}");
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "123456" })).await;
+    assert!(erro.contains("fácil de adivinhar"), "{erro}");
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "402817" })).await["tem_pin"], true);
+    assert_eq!(rpc(&st, "auth.perfil", Value::Null).await["tem_pin"], true);
+    // mudar com o PIN de agora
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "pin_actual": "402817", "pin": "730591" })).await["tem_pin"], true);
+    // um PIN que já é de outro: recusado
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false, "pin": "518273" })).await;
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "518273" })).await;
+    assert!(erro.contains("já é usado"), "{erro}");
+    // tirar
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "-" })).await["tem_pin"], false);
+    let registo: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM acessos WHERE evento = 'PIN'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(registo, 3, "definiu, mudou e tirou: três no registo de acessos");
+    // as regras do PIN em Segurança, dentro dos limites
+    let p = rpc(&st, "seguranca.obter", Value::Null).await;
+    assert_eq!((p["sessao_dias"].as_i64(), p["pin_tentativas"].as_i64(), p["pin_espera_min"].as_i64()), (Some(30), Some(5), Some(5)), "{p}");
+    let mut novo = p.clone();
+    novo["sessao_dias"] = json!(7);
+    novo["pin_tentativas"] = json!(50);
+    novo["pin_espera_min"] = json!(0);
+    let p2 = rpc(&st, "seguranca.guardar", novo).await;
+    assert_eq!((p2["sessao_dias"].as_i64(), p2["pin_tentativas"].as_i64(), p2["pin_espera_min"].as_i64()), (Some(7), Some(10), Some(1)), "{p2}");
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
 /// A sessão guardada num posto vale `DIAS_LEMBRADA` dias (e uma data no futuro, de um relógio mexido, não vale).
 #[test]
 fn a_sessao_guardada_vale_30_dias() {
     let agora = chrono::NaiveDateTime::parse_from_str("2026-12-01T10:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
-    assert!(super::auth::lembrada_valida("2026-11-20T09:00:00", agora));
-    assert!(super::auth::lembrada_valida("2026-11-01T10:00:00", agora), "30 dias certos");
-    assert!(!super::auth::lembrada_valida("2026-10-31T09:59:00", agora));
-    assert!(!super::auth::lembrada_valida("2026-12-05T10:00:00", agora), "no futuro");
-    assert!(!super::auth::lembrada_valida("lixo", agora));
+    assert!(super::auth::lembrada_valida("2026-11-20T09:00:00", agora, 30));
+    assert!(super::auth::lembrada_valida("2026-11-01T10:00:00", agora, 30), "30 dias certos");
+    assert!(!super::auth::lembrada_valida("2026-10-31T09:59:00", agora, 30));
+    assert!(!super::auth::lembrada_valida("2026-12-05T10:00:00", agora, 30), "no futuro");
+    assert!(!super::auth::lembrada_valida("lixo", agora, 30));
+    assert!(!super::auth::lembrada_valida("2026-11-30T10:00:00", agora, 0), "0 dias: a sessão nunca fica");
+    assert!(super::auth::lembrada_valida("2026-11-25T10:00:00", agora, 7) && !super::auth::lembrada_valida("2026-11-20T10:00:00", agora, 7));
 }
