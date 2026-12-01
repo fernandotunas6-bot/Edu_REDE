@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from '@/components/ui/checkbox';
 import { listUsers, listAllUsers, setUserSuspended, sendAccessLink, deleteUser, endUserSessions, resetUserMfa } from '@/lib/usersApi';
 import PoliticaDoisPassos from '@/components/admin/users/PoliticaDoisPassos';
+import { AparelhosEmUso } from '@/components/admin/users/AparelhosEmUso';
 import UserFormDialog from './UserFormDialog';
 import UserDetailSheet from './UserDetailSheet';
 import { CodeChip, PersonAvatar, Pill, ROLE_BADGE, accountState, formatDate, formatKz } from './userFormat';
@@ -450,7 +451,11 @@ export default function UsersModule() {
                     <div className="flex items-center gap-3 min-w-[200px]">
                       <PersonAvatar person={u} />
                       <div className="min-w-0">
-                        <p className="font-medium truncate">{u.name || '—'}{u.id && u.id === me?.id ? ' (você)' : ''}</p>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <p className="font-medium truncate">{u.name || '—'}{u.id && u.id === me?.id ? ' (você)' : ''}</p>
+                          {/* a app do telemóvel e o KanGest no computador, com o sinal quando usa os dois */}
+                          <AparelhosEmUso aparelhos={u.aparelhos} />
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                         {(u.customer_code || u.staff_code) && (
                           <div className="mt-1 flex flex-wrap gap-1">

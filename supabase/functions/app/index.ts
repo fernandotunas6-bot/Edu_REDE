@@ -6129,8 +6129,30 @@ route("GET", "/admin/users", permissao("manage_users"), async ({ auth, url }) =>
     p_offset: (page - 1) * perPage,
   });
   if (error) throw bad(error.message);
-  return json({ ...data, page, per_page: perPage });
+  return json({ ...comAparelhos(data, await aparelhosEmUso(data?.items)), page, per_page: perPage });
 });
+
+/**
+ * Em que aparelhos cada pessoa da página usa a livraria (pedido do dono a 1/12): a app do telemóvel, o KanGest no
+ * computador e o navegador, com a última vez vista (migração 20261201120000). Sem a migração, ou se falhar, a lista
+ * sai como antes: é só um sinal.
+ */
+async function aparelhosEmUso(items: unknown): Promise<Row> {
+  const ids = Array.isArray(items) ? items.map((u: Row) => u?.id).filter((id) => typeof id === "string" && uuidValido(id)) : [];
+  if (!ids.length) return {};
+  const { data, error } = await db.rpc("admin_aparelhos_em_uso", { p_ids: ids });
+  if (error) {
+    console.warn("aparelhos em uso:", error.message);
+    return {};
+  }
+  return data && typeof data === "object" ? data as Row : {};
+}
+
+/** A lista com `aparelhos` em cada pessoa que tem algum (as outras ficam iguais). */
+function comAparelhos(data: Row | null, aparelhos: Row): Row {
+  const items = Array.isArray(data?.items) ? data!.items : [];
+  return { ...(data || {}), items: items.map((u: Row) => (u?.id && aparelhos[u.id] ? { ...u, aparelhos: aparelhos[u.id] } : u)) };
+}
 
 route("GET", "/admin/users/orders", permissao("manage_users", "manage_orders"), async ({ auth, url }) => {
   const email = normalizeEmail(url.searchParams.get("email") || "");

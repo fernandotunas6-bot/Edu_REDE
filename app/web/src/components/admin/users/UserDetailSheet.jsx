@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, Mail, Phone, ShoppingBag, CalendarClock, LogIn, KeyRound, MessageCircle, Copy, Hash } from 'lucide-react';
+import { AlertTriangle, Loader2, Mail, Phone, ShoppingBag, CalendarClock, LogIn, KeyRound, MessageCircle, Copy, Hash, MonitorSmartphone } from 'lucide-react';
 import { personDataWarnings } from '@/lib/personDataChecks';
 import { Button } from '@/components/ui/button';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -14,6 +14,7 @@ import { listUserOrders } from '@/lib/usersApi';
 import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
 import { supabase } from '@/lib/supabaseClient';
 import ReaderBadge from '@/components/community/ReaderBadge';
+import { AparelhosNaFicha } from './AparelhosEmUso';
 import { formatOrderNumber, getDeliveryStatusColor, getDeliveryStatusLabel, getPaymentStatusColor, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { CodeChip, PersonAvatar, Pill, ROLE_BADGE, PROVIDER_LABEL, accountState, formatDate, formatKz } from './userFormat';
 
@@ -153,6 +154,7 @@ export default function UserDetailSheet({ person, open, onOpenChange, actions })
             {person.staff_code && <Info icon={Hash} label="Código de funcionário"><CodeChip code={person.staff_code} /></Info>}
             {person.has_account && <Info icon={CalendarClock} label="Conta criada">{formatDate(person.created, true)}</Info>}
             {person.has_account && <Info icon={LogIn} label="Último acesso">{formatDate(person.last_sign_in_at, true)}</Info>}
+            {person.has_account && <Info icon={MonitorSmartphone} label="Aparelhos"><AparelhosNaFicha aparelhos={person.aparelhos} /></Info>}
           </div>
 
           {personDataWarnings(person).length > 0 && (
