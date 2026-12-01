@@ -50,11 +50,21 @@ Cada utilizador tem um perfil. As permissões do perfil aplicam-se a todos os se
 
 ## PIN
 
-- 4 a 8 dígitos, único por pessoa (identifica quem autoriza).
+- 6 dígitos (os de 4 a 8 de antes continuam a servir até se mudarem), único por pessoa (identifica quem autoriza).
+- **Quem o define:**
+  - **cada pessoa, em «O meu perfil» → PIN de entrada:** define, muda ou tira o seu, confirmando com a senha. Aqui não
+    se aceitam os PIN fáceis (algarismos iguais, como 111111, ou seguidos, como 123456 e 987654);
+  - **o administrador, na ficha do utilizador.**
+  - Cada mudança fica no registo de acessos (`PIN`).
 - Serve para autorizações de supervisor no POS (desconto acima do limite, alterar preço, apagar linha…) e para retomar
   a sessão bloqueada.
-- Com **Permitir entrar só com o PIN** activo, o ecrã de entrada mostra um teclado numérico — útil nos terminais
-  tácteis para trocar de operador depressa. Após 5 PIN errados no mesmo posto, a entrada por PIN fica suspensa 5 minutos.
+- Com **Permitir entrar com o PIN** activo, o ecrã de entrada mostra um teclado numérico, útil nos terminais tácteis
+  para trocar de operador depressa.
+- **As regras do PIN mudam-se em Segurança:**
+  - **dias para retomar só com o PIN:** quem fecha o KanGest sem «Sair» retoma nesse posto só com o PIN, até estes
+    dias. Por omissão são 30; com 0, entra-se sempre com a senha;
+  - **PIN errados até o posto esperar:** de 3 a 10, por omissão 5;
+  - **minutos de espera:** de 1 a 60, por omissão 5.
 
 ## Verificação em dois passos
 

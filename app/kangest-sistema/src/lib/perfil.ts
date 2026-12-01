@@ -13,6 +13,8 @@ export interface MeuPerfil {
   telefone: string;
   foto: string | null;
   perfil: string;
+  /** já tem PIN de entrada (definido por si ou pelo administrador) */
+  tem_pin?: boolean;
 }
 
 /**
