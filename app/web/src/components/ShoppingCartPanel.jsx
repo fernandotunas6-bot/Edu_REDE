@@ -45,7 +45,7 @@ import { MOTION } from '@/lib/motion';
 import { OPEN_CART_EVENT } from '@/lib/mobileNav';
 import { getReferral, normalizeColporteurCode } from '@/lib/colporteurReferral';
 import { checkoutMemoryKey, checkoutMemoryOff, readCheckoutMemory, saveCheckoutMemory, setCheckoutMemoryEnabled } from '@/lib/checkoutMemory';
-import TurnstileWidget, { TURNSTILE_WAIT, useTurnstileToken } from '@/components/TurnstileWidget';
+import TurnstileWidget, { mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 
 /** O NIF para a factura, sem espaços nem pontos e em maiúsculas; '' se não tiver a forma de um NIF (9 a 14). */
 const nifLimpo = (v) => {
@@ -466,11 +466,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     }
     setErrors({});
 
-    // Sem o token do Turnstile (ainda a confirmar, ou o Cloudflare pede um clique), o servidor recusaria.
-    if (settings.turnstile_site_key && !human.token) {
-      toast({ title: 'Um momento', description: TURNSTILE_WAIT });
-      return;
-    }
 
     // Transferência e Multicaixa: paga-se depois de encomendar, com o número da encomenda; a
     // referência indica-se na página seguinte (ou no rastreio). Já não se pede aqui.
@@ -486,6 +481,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     // `finally`, que repõe o estado.
     setCheckingOut(true);
     try {
+      // O token do Turnstile: se ainda não chegou (o Cloudflare a confirmar, ou a pedir um clique), espera-se por ele já
+      // com os botões trancados, e a encomenda segue sozinha quando chega. Sem ele, o servidor recusaria.
+      const tokenHumano = settings.turnstile_site_key ? (human.token || await human.aguardar()) : '';
+      if (settings.turnstile_site_key && !tokenHumano) {
+        toast({ variant: 'destructive', title: 'Não foi possível confirmar a encomenda', description: mensagemSemToken(human.ultimoErro()) });
+        return;
+      }
       // Última confirmação: se preço, stock ou disponibilidade mudaram, o cliente revê antes de pagar.
       const cartChanges = await refreshCart().catch(() => []);
       if (cartChanges.length) {
@@ -535,7 +537,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
         ...checkoutPayload,
         idempotencyKey: checkoutAttemptRef.current.key,
         // Fora do `checkoutPayload`: muda a cada tentativa e não pode mudar a chave de idempotência.
-        ...(human.token ? { turnstileToken: human.token } : {}),
+        ...(tokenHumano ? { turnstileToken: tokenHumano } : {}),
       });
       checkoutAttemptRef.current = null;
 
@@ -1292,7 +1294,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         )}
                       </div>
                     )}
-                    <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} resetKey={human.resetKey} action="checkout" />
+                    <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="checkout" />
                     <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment}>
                       {checkingOut && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Confirmar Compra · {formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}
