@@ -19,7 +19,7 @@ import {
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound,
   LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
   MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
-  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Star, Store, TrendingUp, Truck, UserCheck,
+  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
 } from 'lucide-react';
 
@@ -28,7 +28,7 @@ export const DEFAULT_SECTION = 'inicio';
 /** Grupos, pela ordem em que aparecem. O Início fica sozinho, antes dos grupos. */
 export const ADMIN_GROUPS = [
   { id: 'inicio', label: '', sections: ['inicio'] },
-  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'collections', 'slides', 'downloads'] },
+  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'collections', 'slides', 'publicidade', 'downloads'] },
   { id: 'producao', label: 'Editora', sections: ['producao'] },
   { id: 'vendas', label: 'Vendas', sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
   { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
@@ -82,6 +82,13 @@ export const ADMIN_SECTIONS = {
     keywords: 'banner banners carrossel destaque pagina inicial',
     description: 'O slide principal aparece sempre primeiro; os outros seguem a ordem da lista.',
     allowed: (p) => p.catalog,
+  },
+  // A publicidade da livraria nos espaços do site (migração 20261130150000, docs/PUBLICIDADE.md)
+  publicidade: {
+    label: 'Publicidade', title: 'Publicidade da livraria', icon: Sparkles,
+    keywords: 'anuncios anuncio promocao campanha destaques laterais flutuante rostos colportores modelos prontos estilos',
+    description: 'Os anúncios da livraria nos espaços do site: modelos prontos, estilos de cores, rostos de colportores, datas e cliques.',
+    allowed: (p) => p.marketing,
   },
   downloads: {
     label: 'Materiais (PDF)', title: 'Materiais e livros digitais', icon: FileDown,
