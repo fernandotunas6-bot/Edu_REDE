@@ -15,15 +15,29 @@ ou uma pasta partilhada na rede (`\\SERVIDOR\KanGest`). **Vazia, usa-se a origem
   ecrãs, «Há uma versão nova do KanGest», com **«Actualizar agora»**, e o botão «Actualizar» na barra de cima.
   «Mais tarde» esconde a faixa durante 4 horas; o botão da barra fica. Também há uma notificação do sistema, uma vez
   por versão.
-- **Instalar é um clique** de quem tem a permissão «Actualizações» (`atualizacao.agora`), nunca sozinho: um
-  instalador a meio de um dia de vendas pára a caixa. O clique:
+- **Instala-se sozinha (desde a 1.4.13)** quando não pára ninguém (`altura_de_instalar`; pedido do dono a 1/12):
+  - **ao abrir o KanGest**, antes de alguém entrar (a versão que se descarregou na véspera instala-se de manhã);
+  - **quando ninguém o usa há 10 minutos** (sem sessão, ou com ela bloqueada);
+  - **de madrugada, das 2h às 5h**, mesmo com uma sessão aberta: quem a tinha retoma com o PIN, e a venda a meio fica
+    guardada no posto;
+  - **num computador de que outros dependem** (os postos em rede, o acesso pela Internet), só de madrugada.
+
+  São os mesmos passos do clique (abaixo), com um aviso «O KanGest está a actualizar-se» no ecrã e uma notificação, e
+  fica na auditoria como «Actualização automática». Uma instalação que não pegou (o KanGest voltou a abrir na versão
+  antiga) não se repete antes de 6 horas, e ao fim de 3 tentativas fica só o botão. Só no Windows e no Mac, e só no
+  computador que guarda a base. Desliga-se em Sobre o KanGest («Instalar sozinho a versão nova quando ninguém estiver a
+  usar o KanGest»). **Uma versão anterior à 1.4.13 não se instala sozinha:** a passagem para a 1.4.13 é o último clique
+  em «Actualizar agora».
+- **Instalar com um clique** de quem tem a permissão «Actualizações» (`atualizacao.agora`), a qualquer altura. O
+  clique:
   1. confere outra vez o pacote e faz a cópia de antes;
   2. fecha o KanGest e instala;
   3. volta a abri-lo na versão nova, cerca de um minuto depois.
   - **No Windows**, o instalador corre sem perguntas (`/P`, só a barra) e volta a abrir o programa (`/R`). É por
     utilizador, por isso não pede a senha de administrador.
   - **No Mac**, um ajudante espera que o KanGest feche, monta o `.dmg` sem o mostrar e troca a aplicação. Se não puder
-    escrever na pasta da aplicação, deixa a antiga no lugar e abre o `.dmg`, como na instalação à mão.
+    escrever na pasta da aplicação, deixa a antiga no lugar, volta a abri-la e abre o `.dmg`, como na instalação à mão
+    (na instalação sozinha, o `.dmg` não se abre: fica a faixa com o botão).
   - **Os outros computadores da loja**, ligados a este, ficam sem ligação até o KanGest voltar a abrir.
   - **Fica na auditoria** (`ACTUALIZAR_PROGRAMA`), com a versão de antes, a nova e a cópia.
   - **A partir da versão que traz o botão.** Até lá, instala-se como antes, em Sobre o KanGest.

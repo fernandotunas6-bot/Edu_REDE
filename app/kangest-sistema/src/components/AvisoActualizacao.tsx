@@ -21,6 +21,8 @@ export interface Aviso {
   pode_instalar: boolean;
   /** Windows e Mac: o KanGest volta a abrir sozinho depois de instalar */
   reabre_sozinho: boolean;
+  /** instala-se sozinha quando não parar ninguém: ao abrir o KanGest, sem ninguém a usá-lo, de madrugada (1.4.13) */
+  instala_sozinho?: boolean;
 }
 
 const CHAVE_ADIADA = "kangest.actualizacao.adiada";
@@ -194,11 +196,13 @@ export function AvisoActualizacao() {
         <ArrowUpCircle className="size-4 shrink-0" />
         <span className="min-w-0 flex-1">
           <strong className="font-semibold">Há uma versão nova do KanGest: {versao}.</strong>{" "}
-          {aviso.pode_instalar
-            ? aviso.pronta
-              ? "Já está descarregada e conferida."
-              : "Descarrega-se ao actualizar."
-            : "Peça a quem gere o KanGest para actualizar neste computador."}
+          {aviso.instala_sozinho && aviso.pronta
+            ? "Instala-se sozinha quando ninguém estiver a usar o KanGest (ou de madrugada), e volta a abrir na versão nova."
+            : aviso.pode_instalar
+              ? aviso.pronta
+                ? "Já está descarregada e conferida."
+                : "Descarrega-se ao actualizar."
+              : "Peça a quem gere o KanGest para actualizar neste computador."}
         </span>
         {aviso.pode_instalar && (
           <Button size="sm" onClick={() => setAberto(true)}>
@@ -218,6 +222,43 @@ export function AvisoActualizacao() {
       </div>
       {aviso.pode_instalar && <DialogoActualizar aviso={aviso} aberto={aberto} onFechar={() => setAberto(false)} />}
     </>
+  );
+}
+
+/**
+ * A instalação sozinha a começar (o aviso «actualizacao-a-instalar» de src-tauri/src/services/atualizacao.rs): o KanGest
+ * fecha daqui a uns segundos e volta a abrir na versão nova. Está na raiz do ecrã (main.tsx), por cima da entrada e do
+ * ecrã bloqueado, que é quando a instalação sozinha acontece.
+ */
+export function AInstalarSozinho() {
+  const [aInstalar, setAInstalar] = useState(false);
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("actualizacao-a-instalar", () => setAInstalar(true)).then((f) => {
+        if (fechado) f();
+        else desligar = f;
+      }),
+    );
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, []);
+  if (!aInstalar) return null;
+  return (
+    <div className="fixed inset-0 z-[200] grid place-items-center bg-black/60 p-6" role="alertdialog" aria-live="assertive">
+      <div className="max-w-md rounded-2xl bg-surface p-6 text-center shadow-xl">
+        <RefreshCw className="mx-auto size-8 animate-spin text-brand" />
+        <p className="mt-3 text-lg font-semibold text-ink">O KanGest está a actualizar-se</p>
+        <p className="mt-2 text-[13.5px] text-ink-2">
+          A versão nova instala-se agora e o KanGest volta a abrir sozinho dentro de um minuto. A venda que estiver a meio
+          fica guardada.
+        </p>
+      </div>
+    </div>
   );
 }
 

@@ -24,10 +24,16 @@
 //! e a faixa no topo do programa com «Actualizar agora» (components/AvisoActualizacao.tsx). A procura e o descarregar
 //! sozinhos desligam-se em Sobre o KanGest.
 //!
-//! Instalar é um clique de quem tem a permissão (`agora`), nunca sozinho: um instalador a meio de um dia de vendas pára
-//! a caixa. O clique faz a cópia da base, fecha o KanGest, instala a versão nova e volta a abri-lo: no Windows pelo
-//! instalador sem perguntas, no Mac trocando a aplicação a partir do .dmg (pedido do dono a 30/11: «permita que o
-//! KanGest se actualize sozinho sempre que há uma nova versão, com um botão no topo»).
+//! Instalar é um clique de quem tem a permissão (`agora`): faz a cópia da base, fecha o KanGest, instala a versão nova e
+//! volta a abri-lo: no Windows pelo instalador sem perguntas, no Mac trocando a aplicação a partir do .dmg (pedido do
+//! dono a 30/11: «permita que o KanGest se actualize sozinho sempre que há uma nova versão, com um botão no topo»).
+//!
+//! Desde a 1.4.13, a versão nova já descarregada também se instala sozinha, com os mesmos passos, nos momentos em que
+//! não pára ninguém (`altura_de_instalar`; pedido do dono a 1/12: «actualizar automaticamente sem ter de instalar
+//! novamente»): ao abrir o KanGest, antes de alguém entrar; quando ninguém o usa há 10 minutos (sem sessão, ou com ela
+//! bloqueada), num computador de que nenhum outro depende; e de madrugada, das 2h às 5h, com a loja fechada. Uma
+//! instalação que não pegou (o KanGest voltou a abrir na versão antiga) não se repete antes de 6 horas, e ao fim de 3
+//! fica só o botão. Desliga-se em Sobre o KanGest («Instalar sozinho»).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -90,6 +96,16 @@ pub struct Config {
     /// Descarregar e conferir sozinho a versão nova que a procura encontrar (`None`: sim, por omissão).
     #[serde(default)]
     pub descarregar: Option<bool>,
+    /// Instalar sozinho a versão nova já descarregada, quando não pára ninguém (`None`: sim, por omissão).
+    #[serde(default)]
+    pub instalar: Option<bool>,
+    /// A versão da última instalação sozinha, quantas vezes se tentou e quando (uma que não pegou não se repete logo).
+    #[serde(default)]
+    pub tentada: Option<String>,
+    #[serde(default)]
+    pub tentativas: u32,
+    #[serde(default)]
+    pub tentada_em: Option<String>,
 }
 
 impl Config {
@@ -100,7 +116,29 @@ impl Config {
     pub fn descarrega_sozinho(&self) -> bool {
         self.procura_sozinho() && self.descarregar != Some(false)
     }
+
+    pub fn instala_sozinho(&self) -> bool {
+        self.descarrega_sozinho() && self.instalar != Some(false)
+    }
+
+    /// Pode tentar-se agora instalar sozinho a versão `versao`? Uma tentativa que não a deixou instalada (o KanGest
+    /// voltou a abrir na versão antiga) só se repete passadas `HORAS_ENTRE_TENTATIVAS` horas, e ao fim de
+    /// `MAX_TENTATIVAS` fica só o botão «Actualizar agora».
+    fn pode_tentar(&self, versao: &str, agora: chrono::NaiveDateTime) -> bool {
+        if self.tentada.as_deref() != Some(versao) {
+            return true;
+        }
+        self.tentativas < MAX_TENTATIVAS && vencida(self.tentada_em.as_deref(), agora, HORAS_ENTRE_TENTATIVAS)
+    }
 }
+
+/// Instalações sozinhas da mesma versão, no máximo, e as horas entre elas.
+const MAX_TENTATIVAS: u32 = 3;
+const HORAS_ENTRE_TENTATIVAS: i64 = 6;
+/// Minutos sem ninguém a usar o KanGest (sem sessão, ou com ela bloqueada) até a versão nova se instalar sozinha.
+const MINUTOS_LIVRE: u64 = 10;
+/// A madrugada (das 2h às 5h, hora deste computador): a loja está fechada e instala-se mesmo com uma sessão aberta.
+const MADRUGADA: std::ops::Range<u32> = 2..5;
 
 fn ficheiro_cfg(dir: &Path) -> PathBuf {
     dir.join("atualizacao.json")
@@ -291,6 +329,7 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         "ultima_verificacao": c.ultima_verificacao,
         "automatica": c.procura_sozinho(),
         "descarregar": c.descarrega_sozinho(),
+        "instalar": c.instala_sozinho(),
         // a versão nova que a última procura encontrou (deixa de contar depois de instalada)
         "disponivel": nova,
         "descarregada": descarregada,
@@ -307,9 +346,13 @@ pub struct AutomaticaIn {
     /// Descarregar sozinho a versão nova (sem valor: fica como está).
     #[serde(default)]
     descarregar: Option<bool>,
+    /// Instalar sozinho a versão nova descarregada, quando não pára ninguém (sem valor: fica como está).
+    #[serde(default)]
+    instalar: Option<bool>,
 }
 
-/// Liga ou desliga a procura sozinha de actualizações neste computador, e o descarregar sozinho (a manual fica sempre).
+/// Liga ou desliga a procura sozinha de actualizações neste computador, o descarregar e o instalar sozinhos (a manual
+/// fica sempre).
 pub async fn automatica(st: &AppState, a: AutomaticaIn) -> AppResult<Value> {
     st.exigir_perm("sistema.atualizacoes")?;
     let mut c = ler_cfg(&st.pasta_dados);
@@ -319,8 +362,11 @@ pub async fn automatica(st: &AppState, a: AutomaticaIn) -> AppResult<Value> {
     if let Some(d) = a.descarregar {
         c.descarregar = Some(d);
     }
+    if let Some(i) = a.instalar {
+        c.instalar = Some(i);
+    }
     gravar_cfg(&st.pasta_dados, &c)?;
-    Ok(json!({ "automatica": c.procura_sozinho(), "descarregar": c.descarrega_sozinho() }))
+    Ok(json!({ "automatica": c.procura_sozinho(), "descarregar": c.descarrega_sozinho(), "instalar": c.instala_sozinho() }))
 }
 
 #[derive(Deserialize)]
@@ -509,9 +555,9 @@ fn preparado(destino_dir: &Path, versao: &str) -> bool {
 pub async fn aviso(st: &AppState) -> AppResult<Value> {
     let s = st.sessao()?;
     let c = ler_cfg(&st.pasta_dados);
-    let nova = c.disponivel.filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")));
+    let nova = c.disponivel.clone().filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")));
     let pronta = nova.as_deref().is_some_and(|v| preparado(&pasta(st), v));
-    let notas = nova.as_ref().and(c.notas);
+    let notas = nova.as_ref().and(c.notas.clone());
     Ok(json!({
         "versao_atual": env!("CARGO_PKG_VERSION"),
         "disponivel": nova,
@@ -519,6 +565,8 @@ pub async fn aviso(st: &AppState) -> AppResult<Value> {
         "notas": notas,
         "pode_instalar": s.tem("sistema.atualizacoes"),
         "reabre_sozinho": cfg!(any(target_os = "windows", target_os = "macos")),
+        // instala-se sozinha quando não parar ninguém (ao abrir, sem ninguém a usar o KanGest, de madrugada)
+        "instala_sozinho": c.instala_sozinho() && !crate::rede::config().cliente() && cfg!(any(target_os = "windows", target_os = "macos")),
     }))
 }
 
@@ -557,7 +605,7 @@ pub async fn agora(st: &AppState, i: AgoraIn) -> AppResult<Value> {
     if let Err(e) = super::auditoria::registar_evento(st, "ACTUALIZAR_PROGRAMA", "config", 0, &detalhe, Some(&depois)).await {
         eprintln!("Auditoria da actualização: {e}");
     }
-    let reabre = lancar_actualizacao(&f)?;
+    let reabre = lancar_actualizacao(&f, false)?;
     // a resposta chega primeiro ao ecrã; o ajudante espera que o KanGest feche para instalar
     fechar_em(std::time::Duration::from_millis(1500));
     Ok(json!({ "versao": versao, "copia": copia, "reabre": reabre }))
@@ -579,7 +627,7 @@ fn fechar_em(espera: std::time::Duration) {
 ///
 /// Devolve se o KanGest volta a abrir sozinho.
 #[cfg(target_os = "windows")]
-fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+fn lancar_actualizacao(f: &Path, _sozinho: bool) -> AppResult<bool> {
     use std::os::windows::process::CommandExt;
     let exe = caminho_windows(&f.to_string_lossy());
     if !exe.to_ascii_lowercase().ends_with(".exe") || exe.contains('"') {
@@ -596,7 +644,7 @@ fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
 /// Mac: o ajudante (`SCRIPT_MAC`) troca a aplicação a partir do .dmg depois de o KanGest fechar. Sem um .dmg ou fora de
 /// uma aplicação .app (desenvolvimento), abre-se o instalador. Devolve se o KanGest volta a abrir sozinho.
 #[cfg(target_os = "macos")]
-fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+fn lancar_actualizacao(f: &Path, sozinho: bool) -> AppResult<bool> {
     use std::os::unix::process::CommandExt;
     let dmg = f.extension().is_some_and(|e| e.eq_ignore_ascii_case("dmg"));
     let (true, Some(app)) = (dmg, aplicacao_actual()) else {
@@ -610,6 +658,7 @@ fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
         .arg(std::process::id().to_string())
         .arg(f)
         .arg(&app)
+        .arg(if sozinho { "auto" } else { "manual" })
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -621,7 +670,7 @@ fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
 
 /// Noutros sistemas: o instalador, como um duplo clique.
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn lancar_actualizacao(f: &Path) -> AppResult<bool> {
+fn lancar_actualizacao(f: &Path, _sozinho: bool) -> AppResult<bool> {
     abrir_instalador(f)?;
     Ok(false)
 }
@@ -643,7 +692,7 @@ fn aplicacao_actual() -> Option<PathBuf> {
 /// Se algum passo falhar, a aplicação antiga fica (ou volta) no lugar, e abre-se o .dmg, como na instalação à mão.
 /// Ensaiado com um .dmg feito pelo `hdiutil` (scripts de ensaio no PR).
 #[cfg(target_os = "macos")]
-const SCRIPT_MAC: &str = r#"pid="$1"; dmg="$2"; app="$3"; ok=0
+const SCRIPT_MAC: &str = r#"pid="$1"; dmg="$2"; app="$3"; modo="$4"; ok=0
 i=0; while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.5; i=$((i+1)); done
 ponto=$(mktemp -d "${TMPDIR:-/tmp}/kangest-actualizacao.XXXXXX") || { open "$dmg"; exit 1; }
 if hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$ponto" "$dmg" >/dev/null 2>&1; then
@@ -662,7 +711,8 @@ if [ "$ok" = 1 ]; then
 else
   rm -rf "$app.novo"
   if [ ! -e "$app" ] && [ -e "$app.velho" ]; then mv "$app.velho" "$app"; fi
-  open "$dmg"
+  if [ -e "$app" ]; then open "$app"; fi
+  if [ "$modo" != auto ]; then open "$dmg"; fi
 fi
 "#;
 
@@ -802,7 +852,12 @@ async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
         crate::nativo::avisar_ecra("actualizacao-nova");
     }
     if avisar {
-        let texto = if pronta {
+        let texto = if pronta && c.instala_sozinho() && !crate::rede::config().cliente() {
+            format!(
+                "A versão {} já está descarregada e conferida. Instala-se sozinha quando ninguém estiver a usar o KanGest, ou já com «Actualizar agora», no topo.",
+                m.versao
+            )
+        } else if pronta {
             format!("A versão {} já está descarregada e conferida. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
         } else {
             format!("A versão {} está publicada. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
@@ -812,22 +867,110 @@ async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
     Ok(c.disponivel)
 }
 
+// ------------------------------------------------------------------ a instalação sozinha
+
+/// É altura de instalar sozinho a versão nova (já descarregada)? Quando não pára ninguém:
+/// - ao abrir o KanGest (`ao_abrir`), antes de alguém entrar;
+/// - quando ninguém o usa há `MINUTOS_LIVRE` minutos (`livre_ha`: sem sessão, ou com ela bloqueada), num computador de
+///   que nenhum outro depende (`servem_se_dele`: os postos em rede, o acesso pela Internet);
+/// - de madrugada (`MADRUGADA`, pela `hora` deste computador), com a loja fechada, mesmo com uma sessão aberta: quem a
+///   tinha retoma com o PIN, e a venda a meio fica guardada no posto.
+fn altura_de_instalar(ao_abrir: bool, livre_ha: Option<std::time::Duration>, servem_se_dele: bool, hora: u32) -> bool {
+    let livre = livre_ha.is_some();
+    (ao_abrir && livre && !servem_se_dele)
+        || (livre_ha.is_some_and(|d| d >= std::time::Duration::from_secs(MINUTOS_LIVRE * 60)) && !servem_se_dele)
+        || MADRUGADA.contains(&hora)
+}
+
+/// O KanGest instala-se e volta a abrir sozinho com este pacote? No Windows, o instalador .exe sem perguntas.
+#[cfg(target_os = "windows")]
+fn reabre_sozinho(f: &Path) -> bool {
+    f.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) && !f.to_string_lossy().contains('"')
+}
+
+/// No Mac, o .dmg, a trocar numa aplicação .app (não em desenvolvimento).
+#[cfg(target_os = "macos")]
+fn reabre_sozinho(f: &Path) -> bool {
+    f.extension().is_some_and(|x| x.eq_ignore_ascii_case("dmg")) && aplicacao_actual().is_some()
+}
+
+/// Noutros sistemas, a instalação é à mão.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn reabre_sozinho(_f: &Path) -> bool {
+    false
+}
+
+/// Instala sozinho a versão nova já descarregada, com os passos do «Actualizar agora» (sem pedir a permissão: ninguém
+/// está ao computador): confere o pacote, faz a cópia da base, regista-o, avisa o ecrã e fecha o KanGest, que volta a
+/// abrir na versão nova. Devolve se ficou a instalar (o KanGest vai fechar).
+async fn instalar_sozinho(st: &AppState, nova: &str) -> AppResult<bool> {
+    let dir = pasta(st);
+    let Some(ficheiro) = ja_descarregado(&dir, nova) else {
+        return Ok(false);
+    };
+    let (f, versao) = conferir_instalador(st, &ficheiro.display().to_string())?;
+    if !reabre_sozinho(&f) {
+        return Ok(false);
+    }
+    // a tentativa fica marcada antes de fechar: se não pegar, não se repete já na volta seguinte
+    let mut c = ler_cfg(&st.pasta_dados);
+    c.tentativas = if c.tentada.as_deref() == Some(versao.as_str()) { c.tentativas + 1 } else { 1 };
+    c.tentada = Some(versao.clone());
+    c.tentada_em = Some(crate::db::agora());
+    gravar_cfg(&st.pasta_dados, &c)?;
+    let copia = copia_antes(st, &versao).await?;
+    let detalhe = format!("Actualização automática do KanGest da {} para a {versao} (sem ninguém a usá-lo)", env!("CARGO_PKG_VERSION"));
+    let depois = json!({ "de": env!("CARGO_PKG_VERSION"), "para": versao, "copia": copia, "sozinha": true });
+    if let Err(e) = super::auditoria::registar_evento(st, "ACTUALIZAR_PROGRAMA", "config", 0, &detalhe, Some(&depois)).await {
+        eprintln!("Auditoria da actualização: {e}");
+    }
+    crate::nativo::avisar_ecra("actualizacao-a-instalar");
+    crate::nativo::notificar(
+        "actualizacao-a-instalar",
+        "O KanGest está a actualizar-se",
+        &format!("A versão {versao} instala-se agora. O KanGest volta a abrir sozinho dentro de um minuto."),
+    );
+    lancar_actualizacao(&f, true)?;
+    // o ecrã mostra o aviso «a actualizar» antes de fechar; fecha antes de o instalador do Windows arrancar (3 s)
+    fechar_em(std::time::Duration::from_secs(2));
+    Ok(true)
+}
+
 /// Procura actualizações sozinho ao abrir o KanGest e depois de `INTERVALO_HORAS` em `INTERVALO_HORAS` horas, só no
 /// computador que guarda a base (num posto em rede, procura-se à mão). Uma falha (sem Internet) só fica no registo:
-/// tenta-se na volta seguinte.
+/// tenta-se na volta seguinte. Em cada volta (de 5 em 5 minutos), a versão nova já descarregada instala-se sozinha se for
+/// altura (`altura_de_instalar`).
 pub fn iniciar(st: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
         // deixa o arranque acabar primeiro
         tokio::time::sleep(std::time::Duration::from_secs(60)).await;
         let mut forcar = true;
+        // desde quando ninguém usa este KanGest (sem sessão, ou com ela bloqueada)
+        let mut livre_desde: Option<std::time::Instant> = None;
         loop {
             if !crate::rede::config().cliente() {
                 if let Err(e) = procurar(&st.pasta_dados, forcar).await {
                     eprintln!("Procura de actualizações: {e}");
                 }
+                let livre = st.sessao_opcional().is_none_or(|s| s.bloqueada);
+                livre_desde = if livre { livre_desde.or_else(|| Some(std::time::Instant::now())) } else { None };
+                let c = ler_cfg(&st.pasta_dados);
+                let agora = chrono::Local::now();
+                let nova = c.disponivel.clone().filter(|v| mais_recente(v, env!("CARGO_PKG_VERSION")));
+                if let Some(nova) = nova.filter(|v| c.instala_sozinho() && c.pode_tentar(v, agora.naive_local())) {
+                    use chrono::Timelike;
+                    let livre_ha = livre_desde.map(|d| d.elapsed());
+                    if altura_de_instalar(forcar, livre_ha, crate::servico::servem_se_dele(), agora.hour()) {
+                        match instalar_sozinho(&st, &nova).await {
+                            Ok(true) => return,
+                            Ok(false) => {}
+                            Err(e) => eprintln!("Instalar a actualização sozinho: {e}"),
+                        }
+                    }
+                }
             }
             forcar = false;
-            tokio::time::sleep(std::time::Duration::from_secs(15 * 60)).await;
+            tokio::time::sleep(std::time::Duration::from_secs(5 * 60)).await;
         }
     });
 }
@@ -894,6 +1037,48 @@ mod testes {
         // a configuração das versões anteriores (sem os campos novos) continua a ler-se
         let antiga: Config = serde_json::from_str(r#"{"fonte": "https://x.ao/k", "chave_publica": "", "ultima_verificacao": null}"#).unwrap();
         assert!(antiga.procura_sozinho() && antiga.disponivel.is_none());
+    }
+
+    #[test]
+    fn instala_sozinha_so_quando_nao_para_ninguem() {
+        use std::time::Duration;
+        let min = |m: u64| Some(Duration::from_secs(m * 60));
+        // ao abrir, antes de alguém entrar
+        assert!(altura_de_instalar(true, min(0), false, 9));
+        assert!(!altura_de_instalar(true, None, false, 9), "ao abrir, mas já alguém entrou");
+        assert!(!altura_de_instalar(true, min(0), true, 9), "os postos em rede dependem dele");
+        // sem ninguém há 10 minutos
+        assert!(!altura_de_instalar(false, min(9), false, 15));
+        assert!(altura_de_instalar(false, min(10), false, 15));
+        assert!(!altura_de_instalar(false, min(60), true, 15), "de dia, com os postos a depender dele");
+        assert!(!altura_de_instalar(false, None, false, 15), "alguém a vender");
+        // de madrugada, mesmo com uma sessão aberta e com os postos
+        assert!(altura_de_instalar(false, None, true, 2));
+        assert!(altura_de_instalar(false, None, false, 4));
+        assert!(!altura_de_instalar(false, None, false, 5));
+        assert!(!altura_de_instalar(false, None, false, 1));
+    }
+
+    #[test]
+    fn a_instalacao_sozinha_que_nao_pegou_nao_se_repete_logo() {
+        let agora = chrono::NaiveDateTime::parse_from_str("2026-12-02T03:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
+        // por omissão instala sozinha; desliga-se à parte, ou com a procura ou o descarregar
+        assert!(Config::default().instala_sozinho());
+        let c: Config = serde_json::from_str(r#"{"instalar": false}"#).unwrap();
+        assert!(!c.instala_sozinho() && c.descarrega_sozinho());
+        let c: Config = serde_json::from_str(r#"{"descarregar": false}"#).unwrap();
+        assert!(!c.instala_sozinho());
+        // a configuração da 1.4.12 (sem os campos novos) instala sozinha
+        let antiga: Config = serde_json::from_str(r#"{"fonte": "", "automatica": true, "descarregar": true, "disponivel": "1.4.13"}"#).unwrap();
+        assert!(antiga.instala_sozinho() && antiga.pode_tentar("1.4.13", agora));
+        // tentada há 2 horas: espera; há 6 horas: tenta outra vez; ao fim de 3, fica o botão
+        let mut c = Config { tentada: Some("1.4.14".into()), tentativas: 1, tentada_em: Some("2026-12-02T01:00:00".into()), ..Config::default() };
+        assert!(!c.pode_tentar("1.4.14", agora));
+        assert!(c.pode_tentar("1.4.15", agora), "outra versão conta de novo");
+        c.tentada_em = Some("2026-12-01T21:00:00".into());
+        assert!(c.pode_tentar("1.4.14", agora));
+        c.tentativas = 3;
+        assert!(!c.pode_tentar("1.4.14", agora));
     }
 
     #[test]

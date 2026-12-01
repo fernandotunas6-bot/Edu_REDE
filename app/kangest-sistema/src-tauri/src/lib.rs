@@ -238,7 +238,8 @@ pub fn run() {
             // Licença e equipa gerida no site: verificadas sozinhas, mesmo sem ninguém com sessão aberta.
             services::licenca::iniciar(estado.clone());
             // a verificação da base depois de uma actualização (só se este arranque a marcou) e a procura de versões
-            // novas ao abrir e de hora a hora: as duas só avisam, e instalar é um clique («Actualizar agora»)
+            // novas ao abrir e de hora a hora; a versão nova instala-se com «Actualizar agora» ou sozinha, quando
+            // ninguém está a usar o KanGest (desde a 1.4.13)
             services::verificacao::iniciar(estado.clone());
             services::atualizacao::iniciar(estado.clone());
             app.manage(estado);
