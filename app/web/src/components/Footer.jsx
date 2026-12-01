@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import TurnstileWidget, { TURNSTILE_WAIT, useTurnstileToken } from '@/components/TurnstileWidget';
+import TurnstileWidget, { mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 import { subscribeNewsletter } from '@/api/EcommerceApi';
 import { getPhysicalStores, getPaymentMethods } from '@/api/PlatformApi';
 import BrandLogo from '@/components/BrandLogo';
@@ -176,14 +176,17 @@ const Footer = () => {
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    if (settings.turnstile_site_key && !human.token) {
-      toast({ title: 'Um momento', description: TURNSTILE_WAIT });
+    setSubmitting(true);
+    // sem o token ainda: espera-se por ele (botão trancado) e a subscrição segue sozinha
+    const tokenHumano = settings.turnstile_site_key ? (human.token || await human.aguardar()) : '';
+    if (settings.turnstile_site_key && !tokenHumano) {
+      setSubmitting(false);
+      toast({ variant: 'destructive', title: 'Não foi possível subscrever', description: mensagemSemToken(human.ultimoErro()) });
       return;
     }
-    setSubmitting(true);
     try {
       // Dupla confirmação: a subscrição só vale depois de carregar no link do email.
-      await subscribeNewsletter(email.trim(), { turnstileToken: human.token });
+      await subscribeNewsletter(email.trim(), { turnstileToken: tokenHumano });
       setSubscribed(true);
       setEmail('');
     } catch (err) {
@@ -290,7 +293,7 @@ const Footer = () => {
                           className="bg-background/5 border-background/10 text-background placeholder:text-background/70 pl-10 focus-visible:ring-marca focus-visible:border-marca h-11 rounded-xl"
                         />
                       </div>
-                      <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} resetKey={human.resetKey} action="newsletter" />
+                      <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="newsletter" />
                       <Button 
                         type="submit" 
                         className="w-full bg-primary hover:bg-[#0891b2] text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(14,165,201,0.3)] hover:shadow-[0_6px_20px_rgba(14,165,201,0.4)] transition-all flex items-center justify-center cursor-pointer" 

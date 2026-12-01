@@ -35,25 +35,74 @@ export function loadTurnstile() {
   return loading;
 }
 
-/** O token do formulário e o pedido de um novo (depois de cada envio). */
+/** Quanto se espera pelo token quando a pessoa já carregou em enviar (o Cloudflare costuma levar 1 a 5 s). */
+export const ESPERA_TOKEN_MS = 20000;
+
+/**
+ * O token do formulário e o pedido de um novo (depois de cada envio).
+ *
+ * `aguardar()` dá o token de agora ou, sem ele, o primeiro que chegar (até `ESPERA_TOKEN_MS`; '' se não chegar). Os
+ * formulários esperam por ele com o botão já trancado e enviam sozinhos quando chega. Antes, quem carregava em enviar
+ * nos primeiros segundos via «Um momento…» em vermelho, e o aviso ficava lá mesmo depois de o token chegar: parecia
+ * encravado, e ninguém sabia que tinha de carregar outra vez (o dono, 1/12, na candidatura a colportor).
+ * `ultimoErro()` dá o código do Cloudflare da última falha (para a mensagem e para quem tiver de o resolver).
+ */
 export function useTurnstileToken() {
-  const [token, setToken] = useState('');
+  const [token, setTokenState] = useState('');
   const [resetKey, setResetKey] = useState(0);
+  const atual = useRef('');
+  const erro = useRef('');
+  const espera = useRef([]);
+  const setToken = useCallback((t) => {
+    atual.current = t || '';
+    setTokenState(t || '');
+    if (t) {
+      erro.current = '';
+      espera.current.splice(0).forEach((resolver) => resolver(t));
+    }
+  }, []);
+  const setErro = useCallback((codigo) => {
+    erro.current = String(codigo || 'desconhecido');
+  }, []);
   const reset = useCallback(() => {
-    setToken('');
+    atual.current = '';
+    setTokenState('');
     setResetKey((k) => k + 1);
   }, []);
-  return { token, setToken, resetKey, reset };
+  const aguardar = useCallback((maxMs = ESPERA_TOKEN_MS) => {
+    if (atual.current) return Promise.resolve(atual.current);
+    return new Promise((resolve) => {
+      const resolver = (t) => {
+        clearTimeout(relogio);
+        resolve(t);
+      };
+      const relogio = setTimeout(() => {
+        espera.current = espera.current.filter((x) => x !== resolver);
+        resolve('');
+      }, maxMs);
+      espera.current.push(resolver);
+    });
+  }, []);
+  const ultimoErro = useCallback(() => erro.current, []);
+  return { token, setToken, setErro, resetKey, reset, aguardar, ultimoErro };
 }
 
-/** A frase quando ainda não há token (o Cloudflare está a confirmar, ou pede um clique). */
+/** A frase enquanto se espera pelo token (o Cloudflare está a confirmar, ou pede um clique). */
 export const TURNSTILE_WAIT = 'Um momento: estamos a confirmar que não é um robô. Se aparecer uma caixa, carregue nela.';
 
-export default function TurnstileWidget({ siteKey, onToken, resetKey = 0, action = '', className = '' }) {
+/** A frase quando o token não chegou, com o código do Cloudflare se houver. */
+export function mensagemSemToken(codigo = '') {
+  return `Não conseguimos confirmar que não é um robô${codigo ? ` (código ${codigo})` : ''}. Se apareceu uma caixa por cima do botão, `
+    + 'carregue nela e envie outra vez; se não, recarregue a página e tente de novo.';
+}
+
+export default function TurnstileWidget({ siteKey, onToken, onErro, resetKey = 0, action = '', className = '' }) {
   const box = useRef(null);
   const widget = useRef(null);
   const tokenCallback = useRef(onToken);
   tokenCallback.current = onToken;
+  const erroCallback = useRef(onErro);
+  erroCallback.current = onErro;
 
   useEffect(() => {
     if (!siteKey || !box.current) return undefined;
@@ -66,7 +115,11 @@ export default function TurnstileWidget({ siteKey, onToken, resetKey = 0, action
         appearance: 'interaction-only',
         callback: (token) => tokenCallback.current?.(token || ''),
         'expired-callback': () => tokenCallback.current?.(''),
-        'error-callback': () => tokenCallback.current?.(''),
+        'error-callback': (codigo) => {
+          tokenCallback.current?.('');
+          erroCallback.current?.(codigo);
+        },
+        'unsupported-callback': () => erroCallback.current?.('navegador sem suporte'),
       });
     }).catch(() => {
       // Sem o script (rede, bloqueador): o servidor recusa sem token e o formulário diz porquê.
