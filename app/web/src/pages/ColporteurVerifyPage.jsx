@@ -93,6 +93,15 @@ export default function ColporteurVerifyPage() {
             <div className={`rounded-2xl border p-5 ${tons[v.tom]}`} role="status">
               <p className="flex items-center gap-2 text-xl font-bold"><Icone className="h-6 w-6" aria-hidden="true" />{v.titulo}</p>
               <p className="mt-1">{v.texto}</p>
+              {r && r.found && r.photo && (
+                // a fotografia do cartão: quem verifica confere que é a mesma pessoa (migração 20261130140000)
+                <img
+                  src={r.photo}
+                  alt={`Fotografia de ${r.full_name}`}
+                  className="mt-4 h-36 w-28 rounded-xl border border-current/20 object-cover"
+                  data-foto-verificada=""
+                />
+              )}
               {r && r.found && (
                 <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                   <div><dt className="opacity-70">Nome</dt><dd className="font-semibold">{r.full_name}</dd></div>

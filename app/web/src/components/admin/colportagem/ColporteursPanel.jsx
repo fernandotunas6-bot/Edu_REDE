@@ -11,6 +11,7 @@ import { colporteurRatings, ratingText } from '@/lib/colporteurApi';
 import { CATEGORIES, STATUSES } from '@/lib/colporteurCommission';
 import { DataTable, NativeSelect, Pill, SearchBox, Toolbar } from '@/components/admin/igreja/registryUi';
 import ColporteurSheet from './ColporteurSheet';
+import { iniciais } from '@/components/colportagem/FotografiaColportor';
 
 const OPEN = ['candidatura', 'em_analise'];
 
@@ -100,7 +101,15 @@ export default function ColporteursPanel({ mode, data, reg, idx, run }) {
           return (
             <tr key={c.id} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenId(c.id)}>
               <td className="px-3 py-2">{mode === 'candidaturas' ? new Date(c.created).toLocaleDateString('pt-AO') : <CodeChip code={c.code} />}</td>
-              <td className="px-3 py-2 font-medium">{c.full_name}</td>
+              <td className="px-3 py-2 font-medium">
+                <span className="flex items-center gap-2">
+                  {/* a fotografia tipo passe (ou as iniciais), para reconhecer o colportor na lista */}
+                  {c.photo
+                    ? <img src={c.photo} alt="" className="h-8 w-6 shrink-0 rounded object-cover" loading="lazy" />
+                    : <span className="grid h-8 w-6 shrink-0 place-items-center rounded bg-muted text-[10px] font-semibold text-muted-foreground" aria-hidden="true">{iniciais(c.full_name)}</span>}
+                  {c.full_name}
+                </span>
+              </td>
               <td className="px-3 py-2 whitespace-nowrap">{displayAngolaPhone(c.phone)}</td>
               <td className="px-3 py-2">{church?.name || c.church_other || '—'}{church?.district_id ? <span className="text-muted-foreground"> · {idx.districtName(church.district_id)}</span> : ''}
                 {!church && mode === 'colportores' && <> <Pill tone="amber">sem igreja ligada</Pill></>}</td>

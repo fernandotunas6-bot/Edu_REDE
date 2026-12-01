@@ -311,8 +311,8 @@ campo de cada igreja, e continua sem contactos.
 Cada colportor activo tem um cartão do tamanho de um cartão bancário (85,6 × 54 mm), para imprimir
 e plastificar.
 
-- **Frente:** o logótipo, o espaço para a fotografia tipo passe, o nome, o código `CPT-`, a
-  categoria, a igreja, o distrito, o campo e a validade.
+- **Frente:** o logótipo, a fotografia tipo passe (ou o espaço para a colar, sem fotografia na ficha), o nome, o
+  código `CPT-`, a categoria, a igreja, o distrito, o campo e a validade.
 - **Verso:** o QR, o **código de verificação** (8 letras e algarismos, sem I, O, 0 nem 1, por
   exemplo `K7QM-4XPA`), a validade e o espaço para a assinatura.
 
@@ -332,6 +332,29 @@ Como funciona:
   Mostra o nome, a categoria e a igreja, nunca o telefone. Sem o código de verificação certo não
   diz nada: com os códigos CPT seguidos, qualquer pessoa podia listar todos os colportores.
 - Ninguém muda o código de verificação à mão: um trigger só deixa a função do cartão fazê-lo.
+
+### As fotografias dos colportores (30/11)
+
+Cada colportor tem uma fotografia tipo passe (migração `20261130140000_fotografias_dos_colportores`).
+
+- **Quem a carrega:**
+  - a equipa, na ficha (Colportagem → Colportores → ficha → Fotografia);
+  - o próprio colportor, na sua área (`/colportor` → «A sua fotografia»).
+- **Antes de carregar:** o site corta-a ao meio em 3:4 e reduz-a a um JPEG de no máximo 900 px de altura
+  (`lib/fotografia.js`), com a rotação do telemóvel corrigida. Fica com cerca de 100 a 200 KB.
+- **Onde fica:** no balde `media`, na pasta `colporteurs/<id do colportor>/`. Lê-se pelo endereço público, sem
+  listagem. Escrevem nela a equipa da colportagem e o próprio colportor, na sua pasta (`private.can_write_media`).
+  Trocada ou retirada, a antiga sai do Storage.
+- **Onde aparece:**
+  - na frente do cartão impresso;
+  - na verificação pública do cartão (só com os dois códigos), para quem verifica conferir que é a mesma pessoa;
+  - na lista dos colportores do painel;
+  - na publicidade da livraria, só com a autorização do colportor.
+- **A autorização para a publicidade** (`photo_ads`): marca-a a equipa na ficha, quando o colportor autoriza. O
+  colportor não a muda sozinho.
+- **O histórico da ficha** regista quem carregou, trocou ou retirou a fotografia, e a autorização (o tipo
+  `fotografia`).
+- O colportor grava a sua pela `colporteur_my_photo`: só aceita uma fotografia da pasta dele, ou nenhuma.
 
 ## 8. Avaliações dos colportores
 
