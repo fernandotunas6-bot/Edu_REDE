@@ -8,6 +8,7 @@ mod auditoria;
 mod db;
 mod enderecos;
 mod error;
+mod interface;
 mod nativo;
 mod navegador;
 pub mod http;
@@ -88,6 +89,10 @@ pub fn run() {
         }
         Err(e) => eprintln!("Runtime assíncrono por omissão (não foi possível criar o próprio: {e})"),
     }
+    // o ecrã que se actualiza sem instalador (src/interface.rs): o fornecedor dos ficheiros e o pacote guardado, antes
+    // de as janelas abrirem
+    let mut contexto = tauri::generate_context!();
+    interface::preparar(&mut contexto);
     tauri::Builder::default()
         // tem de ser o primeiro plugin: abrir o KanGest outra vez traz a janela aberta para a frente, em vez de uma
         // segunda cópia a escrever na mesma base (src/nativo.rs)
@@ -129,6 +134,7 @@ pub fn run() {
                 selo::iniciar(std::path::PathBuf::new());
             }
             let dir = app.path().app_data_dir()?;
+            interface::confirmar_pasta(&dir);
             // sem a pasta dos dados, o cofre ou a base, o programa não arranca: diz porquê numa janela do sistema, em vez
             // de fechar sem nada (nativo::falha_no_arranque)
             if let Err(e) = std::fs::create_dir_all(&dir) {
@@ -249,7 +255,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![rpc, imprimir, reiniciar, navegador::navegador])
-        .build(tauri::generate_context!())
+        .build(contexto)
         .expect("erro ao iniciar o KanGest")
         .run(|_app, _evento| {
             // no Mac, clicar no ícone do Dock com a janela escondida traz a janela de volta

@@ -578,6 +578,10 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "atualizacao.instalar" => atualizacao::instalar(st, p(params)?).await,
         "atualizacao.aviso" => atualizacao::aviso(st).await,
         "atualizacao.agora" => atualizacao::agora(st, p(params)?).await,
+        "atualizacao.ecra" => atualizacao::ecra(st).await,
+        "atualizacao.ecraProcurar" => atualizacao::ecra_procurar(st).await,
+        "atualizacao.ecraAplicar" => atualizacao::ecra_aplicar(st).await,
+        "atualizacao.ecraOriginal" => atualizacao::ecra_original(st).await,
         "sistema.exportar" => sistema::exportar(st, p(params)?).await,
         // a pasta dos documentos deste computador (local numa rede de postos, como as exportações)
         "sistema.exportarPasta" => sistema::exportar_pasta(st, p(params)?).await,
