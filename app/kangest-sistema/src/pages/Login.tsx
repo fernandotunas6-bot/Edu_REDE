@@ -34,6 +34,10 @@ export default function Login({ empresa }: { empresa: string | null }) {
   const [ocultar, setOcultar] = useOcultarValores();
   const setSessao = useSession((s) => s.setSessao);
   const politica = usePolitica();
+  // a sessão guardada neste posto (auth.lembrada): sem ela, ou com «Entrar com outra conta», a entrada completa
+  const lembrada = useQuery({ queryKey: ["auth-lembrada"], queryFn: () => call<Lembrada | null>("auth.lembrada"), retry: false, staleTime: 0, gcTime: 0 });
+  const [outraConta, setOutraConta] = useState(false);
+  const retomavel = !!lembrada.data && !outraConta;
   const nav = useNavigate();
   const comPin = !!politica.data?.login_pin;
   // «Incompatibilidade de conta» (como no Claude): o aparelho tem a sessão de outra pessoa
@@ -194,7 +198,22 @@ export default function Login({ empresa }: { empresa: string | null }) {
     setVista("perguntas");
   };
 
-  useTecladoFisicoPin(vista === "entrar" && comPin && modo === "pin", pin, setPin, () => entrar("auth.loginPin", { pin }));
+  useTecladoFisicoPin(vista === "entrar" && comPin && modo === "pin" && !retomavel, pin, setPin, () => entrar("auth.loginPin", { pin }));
+
+  // quem estava neste posto e não saiu: retoma só com o PIN, ou a senha (o dono, 1/12)
+  if (retomavel && lembrada.data && vista === "entrar") {
+    return (
+      <RetomarSessao
+        empresa={empresa}
+        pessoa={lembrada.data}
+        onAjuda={ajuda}
+        onOutraConta={() => {
+          void call("auth.esquecer").catch(() => {});
+          setOutraConta(true);
+        }}
+      />
+    );
+  }
 
   if (vista === "recuperar") return <RecuperarSenha loginInicial={login} onVoltar={() => setVista("entrar")} onAjuda={ajuda} />;
   if (vista === "perguntas") return <PerguntasAcesso seccao={seccao} onVoltar={() => setVista("entrar")} onAjuda={ajuda} />;
@@ -319,6 +338,98 @@ export default function Login({ empresa }: { empresa: string | null }) {
 
         {erro && <p className="mt-4 rounded-lg bg-danger-50 px-3 py-2 text-[13px] text-danger">{erro}</p>}
         <EstadoDaLigacao />
+      </div>
+    </Moldura>
+  );
+}
+
+/** Quem estava neste posto e não saiu (src-tauri/src/services/auth.rs, `lembrada`). */
+type Lembrada = { nome: string; login: string; tem_pin: boolean; dias: number };
+
+/**
+ * «Bem-vindo de volta» (o dono, 1/12: «se ele não sair, que não seja stressante quando o KanGest for desligado: só o PIN;
+ * e quando clicar em Sair, entra com a senha»). A sessão de quem não saiu fica neste posto até 30 dias: ao abrir, basta
+ * o PIN (ou a senha). As tentativas falhadas contam como na entrada; com demasiadas, volta a entrada completa.
+ */
+function RetomarSessao({ empresa, pessoa, onAjuda, onOutraConta }: { empresa: string | null; pessoa: Lembrada; onAjuda: (s?: SeccaoAjuda) => void; onOutraConta: () => void }) {
+  const setSessao = useSession((s) => s.setSessao);
+  const nav = useNavigate();
+  const [modo, setModo] = useState<"pin" | "senha">(pessoa.tem_pin ? "pin" : "senha");
+  const [pin, setPin] = useState("");
+  const [senha, setSenha] = useState("");
+  const [erro, setErro] = useState("");
+  const [busy, setBusy] = useState(false);
+  const primeiro = pessoa.nome.trim().split(/\s+/)[0] || pessoa.login;
+
+  async function retomar(params: { pin?: string; senha?: string }) {
+    setBusy(true);
+    setErro("");
+    try {
+      const s = await call<Sessao>("auth.retomar", params);
+      setSessao(s);
+      nav(inicioDe(s), { replace: true });
+    } catch (e) {
+      const msg = (e as Error).message;
+      setErro(msg);
+      setPin("");
+      setSenha("");
+      // sem sessão para retomar (esquecida, ou a conta bloqueou-se): volta a entrada completa
+      if (/Já não há sessão|bloqueada/.test(msg)) window.setTimeout(onOutraConta, 1800);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useTecladoFisicoPin(modo === "pin", pin, setPin, () => void retomar({ pin }));
+
+  return (
+    <Moldura empresa={empresa} onAjuda={onAjuda}>
+      <div className="w-full max-w-[440px]" data-retomar-sessao="">
+        <BoasVindas
+          antes="Bem-vindo de volta,"
+          titulo={primeiro}
+          texto={modo === "pin" ? "Introduza o seu PIN para continuar onde ficou." : "Escreva a sua senha para continuar onde ficou."}
+        />
+        {modo === "pin" ? (
+          <TecladoPin valor={pin} onChange={setPin} ocupado={busy} onConfirmar={() => void retomar({ pin })} />
+        ) : (
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (senha) void retomar({ senha });
+            }}
+            className="space-y-5"
+          >
+            <CampoAcesso label="Senha">
+              <InputSenha autoFocus autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+            </CampoAcesso>
+            <Button variant="accent" size="lg" className="h-12 w-full text-[15px]" loading={busy}>
+              Continuar <ArrowRight className="size-4" />
+            </Button>
+          </form>
+        )}
+        {erro && <p className="mt-4 rounded-lg bg-danger-50 px-3 py-2 text-[13px] text-danger">{erro}</p>}
+        <div className="mt-6 flex flex-col items-center gap-2 text-[13.5px]">
+          {pessoa.tem_pin && (
+            <button
+              type="button"
+              className="font-medium text-ink underline underline-offset-2 hover:text-brand"
+              onClick={() => {
+                setModo(modo === "pin" ? "senha" : "pin");
+                setErro("");
+              }}
+            >
+              {modo === "pin" ? "Entrar com a senha" : "Entrar com o PIN"}
+            </button>
+          )}
+          <button type="button" className="text-ink-3 hover:text-ink" onClick={onOutraConta}>
+            Não é {primeiro}? Entrar com outra conta
+          </button>
+        </div>
+        <p className="mt-6 text-center text-[12px] text-ink-3">
+          A sessão fica neste computador até carregar em «Sair» (no máximo {pessoa.dias} dias). Depois de «Sair», entra-se com o utilizador e a senha.
+        </p>
       </div>
     </Moldura>
   );

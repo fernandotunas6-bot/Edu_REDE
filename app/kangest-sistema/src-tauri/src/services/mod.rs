@@ -133,7 +133,7 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
     // Senha provisória por mudar ou sessão bloqueada: só se pode mudar a senha, retomar ou sair.
     let livre = matches!(
         metodo,
-        "setup.estado" | "setup.inicializar" | "setup.restaurar" | "setup.importarOficial" | "auth.login" | "auth.loginPin" | "auth.logout" | "auth.sessao" | "auth.alterarSenha" | "auth.desbloquear" | "seguranca.politica"
+        "setup.estado" | "setup.inicializar" | "setup.restaurar" | "setup.importarOficial" | "auth.login" | "auth.loginPin" | "auth.lembrada" | "auth.retomar" | "auth.esquecer" | "auth.logout" | "auth.sessao" | "auth.alterarSenha" | "auth.desbloquear" | "seguranca.politica"
             | "auth.recuperarVerificar" | "auth.recuperarConcluir"
             | "auth.google_iniciar" | "auth.google_concluir" | "auth.google_cancelar" | "auth.site_iniciar"
     );
@@ -201,6 +201,9 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         }
         "auth.logout" => auth::logout(st).await,
         "auth.loginPin" => auth::login_pin(st, p(params)?).await,
+        "auth.lembrada" => auth::lembrada(st).await,
+        "auth.retomar" => auth::retomar(st, p(params)?).await,
+        "auth.esquecer" => auth::esquecer(st).await,
         "auth.recuperarVerificar" => auth::recuperar_verificar(st, p(params)?).await,
         "auth.perfil" => auth::perfil(st).await,
         "auth.guardarPerfil" => auth::guardar_perfil(st, p(params)?).await,

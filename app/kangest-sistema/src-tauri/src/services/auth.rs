@@ -81,7 +81,8 @@ pub async fn politica(st: &AppState) -> AppResult<Politica> {
         tentativas: n("seguranca.tentativas", 5).clamp(0, 20),
         bloqueio_min: n("seguranca.bloqueio_min", 15).clamp(1, 1440),
         inatividade_min: n("seguranca.inatividade_min", 0).clamp(0, 480),
-        login_pin: v("seguranca.login_pin") == "1",
+        // ligada por omissão (o dono, 1/12: «entrar com PIN de 6 dígitos, ou senha»); desliga-se em Segurança
+        login_pin: v("seguranca.login_pin") != "0",
         dois_passos_internet: v("seguranca.dois_passos_internet") == "1",
     })
 }
@@ -397,7 +398,110 @@ async fn entrar(st: &AppState, row: &sqlx::sqlite::SqliteRow, como: &str) -> App
     sqlx::query("INSERT INTO auditoria (utilizador_id, acao) VALUES (?, 'LOGIN')").bind(id).execute(&st.pool).await?;
     registar(st, Some(id), &login, "LOGIN", Some(como.into())).await;
     st.definir_sessao(Some(s.clone()));
+    lembrar(st, id).await;
     Ok(serde_json::to_value(s)?)
+}
+
+// ------------------------------------------------------------------ a sessão que fica neste posto
+
+/// Dias que a sessão de quem não saiu fica neste posto (o dono, 1/12: «se ele não sair, que não seja muito stressado
+/// quando o KanGest for desligado: ao abrir outra vez, só o PIN; quando clicar em Sair, entra com a senha»).
+pub const DIAS_LEMBRADA: i64 = 30;
+
+fn chave_lembrada(st: &AppState) -> String {
+    format!("sessao.lembrada.{}", st.posto().id)
+}
+
+/// Guarda neste posto quem entrou. Pela Internet, não: aí entra-se sempre com a senha (e os dois passos).
+async fn lembrar(st: &AppState, id: i64) {
+    if crate::state::pela_internet() {
+        return;
+    }
+    let valor = json!({ "id": id, "desde": db::agora() }).to_string();
+    if let Err(e) = sqlx::query("INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor")
+        .bind(chave_lembrada(st))
+        .bind(valor)
+        .execute(&st.pool)
+        .await
+    {
+        eprintln!("Sessão: não ficou guardada neste posto ({e})");
+    }
+}
+
+async fn esquecer_lembrada(st: &AppState) {
+    let _ = sqlx::query("DELETE FROM config WHERE chave = ?").bind(chave_lembrada(st)).execute(&st.pool).await;
+}
+
+/// A sessão guardada há menos de `DIAS_LEMBRADA` dias? (`desde` no formato de `db::agora`.)
+pub fn lembrada_valida(desde: &str, agora: chrono::NaiveDateTime) -> bool {
+    chrono::NaiveDateTime::parse_from_str(desde.get(..19).unwrap_or(desde), "%Y-%m-%dT%H:%M:%S")
+        .is_ok_and(|d| agora - d <= chrono::Duration::days(DIAS_LEMBRADA) && d <= agora + chrono::Duration::minutes(5))
+}
+
+/// O utilizador da sessão guardada neste posto, se ainda vale e a conta está activa.
+async fn lembrada_de(st: &AppState) -> AppResult<Option<sqlx::sqlite::SqliteRow>> {
+    if crate::state::pela_internet() {
+        return Ok(None);
+    }
+    let valor: Option<String> = sqlx::query_scalar("SELECT valor FROM config WHERE chave = ?").bind(chave_lembrada(st)).fetch_optional(&st.pool).await?;
+    let Some(v) = valor.and_then(|v| serde_json::from_str::<Value>(&v).ok()) else { return Ok(None) };
+    let (Some(id), Some(desde)) = (v["id"].as_i64(), v["desde"].as_str()) else { return Ok(None) };
+    if !lembrada_valida(desde, chrono::Local::now().naive_local()) {
+        esquecer_lembrada(st).await;
+        return Ok(None);
+    }
+    Ok(sqlx::query("SELECT * FROM utilizadores WHERE id = ? AND ativo = 1").bind(id).fetch_optional(&st.pool).await?)
+}
+
+/// Quem estava neste posto e não saiu: o ecrã de entrada pede só o PIN dele (ou a senha).
+pub async fn lembrada(st: &AppState) -> AppResult<Value> {
+    if st.sessao_opcional().is_some() {
+        return Ok(Value::Null);
+    }
+    Ok(match lembrada_de(st).await? {
+        Some(r) => json!({
+            "nome": r.get::<String, _>("nome"),
+            "login": r.get::<String, _>("login"),
+            "tem_pin": r.get::<Option<String>, _>("pin_hash").is_some(),
+            "dias": DIAS_LEMBRADA,
+        }),
+        None => Value::Null,
+    })
+}
+
+/// Retoma a sessão guardada neste posto com o PIN ou a senha de quem estava. As falhas contam como na entrada: com
+/// demasiadas, a conta bloqueia-se e a sessão guardada esquece-se (volta a entrada completa).
+pub async fn retomar(st: &AppState, i: RetomarIn) -> AppResult<Value> {
+    let Some(row) = lembrada_de(st).await? else {
+        return Err(AppError::msg("Já não há sessão para retomar neste posto. Entre com o utilizador e a senha."));
+    };
+    let id: i64 = row.get("id");
+    let login: String = row.get("login");
+    if let Some(ate) = bloqueada_ate(&row) {
+        esquecer_lembrada(st).await;
+        return Err(AppError::msg(format!("Conta bloqueada por tentativas falhadas até às {}. Entre com a senha depois disso.", hora(&ate))));
+    }
+    let pol = politica(st).await?;
+    let (ok, como) = match (i.senha.as_deref().filter(|x| !x.is_empty()), i.pin.as_deref().map(str::trim).filter(|x| !x.is_empty())) {
+        (Some(senha), _) => (verificar(senha, &row.get::<String, _>("senha_hash")), "sessão retomada com a senha"),
+        (None, Some(pin)) => (row.get::<Option<String>, _>("pin_hash").is_some_and(|h| verificar(pin, &h)), "sessão retomada com o PIN"),
+        _ => (false, ""),
+    };
+    if !ok {
+        let erro = falhou(st, &pol, id, &login, row.get("tentativas"), "retomar a sessão guardada").await?;
+        let bloqueada: Option<String> = sqlx::query_scalar("SELECT bloqueado_ate FROM utilizadores WHERE id = ?").bind(id).fetch_one(&st.pool).await?;
+        if bloqueada.is_some_and(|a| a > db::agora()) {
+            esquecer_lembrada(st).await;
+        }
+        return Err(erro);
+    }
+    entrar(st, &row, como).await
+}
+
+/// «Entrar com outra conta»: esquece a sessão guardada neste posto.
+pub async fn esquecer(st: &AppState) -> AppResult<Value> {
+    esquecer_lembrada(st).await;
+    Ok(Value::Null)
 }
 
 #[derive(Deserialize)]
@@ -796,6 +900,8 @@ pub async fn logout(st: &AppState) -> AppResult<Value> {
     if let Some(s) = st.sessao_opcional() {
         registar(st, Some(s.id), &s.login, "LOGOUT", None).await;
     }
+    // quem sai entra outra vez com a senha (a sessão guardada neste posto esquece-se)
+    esquecer_lembrada(st).await;
     st.definir_sessao(None);
     Ok(Value::Null)
 }
@@ -1184,8 +1290,9 @@ pub async fn guardar(st: &AppState, u: UtilizadorIn) -> AppResult<Value> {
     };
     let pin = u.pin.as_deref().map(str::trim).unwrap_or("");
     if !pin.is_empty() && pin != "-" {
-        if pin.len() < 4 || pin.len() > 8 || !pin.chars().all(|c| c.is_ascii_digit()) {
-            return Err(AppError::msg("O PIN deve ter entre 4 e 8 dígitos."));
+        // 6 dígitos (o dono, 1/12); os PIN de antes, de 4 a 8, continuam a servir até se mudarem
+        if pin.len() != 6 || !pin.chars().all(|c| c.is_ascii_digit()) {
+            return Err(AppError::msg("O PIN tem de ter 6 dígitos."));
         }
         if pin_em_uso(st, pin, u.id).await? {
             return Err(AppError::msg("Este PIN já é usado por outro utilizador. Escolha outro."));

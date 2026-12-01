@@ -328,7 +328,7 @@ function ListaUtilizadores() {
               <Field label={u.id ? "Nova senha (opcional)" : "Senha"} hint={`Mínimo ${politica.data?.senha_min ?? 6} caracteres`}>
                 <Input type="password" autoComplete="new-password" value={u.senha ?? ""} onChange={(e) => setU({ ...u, senha: e.target.value })} />
               </Field>
-              <Field label={u.tem_pin ? "Novo PIN (opcional)" : "PIN"} hint="4 a 8 dígitos, único; «-» remove">
+              <Field label={u.tem_pin ? "Novo PIN (opcional)" : "PIN"} hint="6 dígitos, único; entra-se com ele ou com a senha, e retoma a sessão ao abrir o KanGest; «-» remove">
                 <Input inputMode="numeric" autoComplete="off" value={u.pin ?? ""} onChange={(e) => setU({ ...u, pin: e.target.value.replace(/[^\d-]/g, "").slice(0, 8) })} />
               </Field>
               <Field label="Limite de desconto (%)" hint="0 = sem limite">
@@ -661,9 +661,10 @@ function Seguranca() {
       <label className="mt-5 flex items-start gap-3 rounded-lg border border-line p-3">
         <input type="checkbox" className="mt-1" checked={p.login_pin} onChange={(e) => setP({ ...p, login_pin: e.target.checked })} />
         <span>
-          <span className="font-medium">Permitir entrar só com o PIN</span>
+          <span className="font-medium">Permitir entrar com o PIN de 6 dígitos (ligado por omissão)</span>
           <span className="block text-[12.5px] text-ink-3">
-            Útil nos terminais POS para trocar de operador depressa. Cada PIN é único; após 5 PIN errados o posto espera 5 minutos.
+            Cada pessoa entra com o PIN ou com a senha. Cada PIN é único; após 5 PIN errados o posto espera 5 minutos. Pela Internet entra-se sempre com a
+            senha. Quem fecha o KanGest sem «Sair» retoma neste posto só com o PIN (até 30 dias); depois de «Sair», entra com a senha.
           </span>
         </span>
       </label>

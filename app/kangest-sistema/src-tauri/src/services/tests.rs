@@ -306,7 +306,7 @@ async fn fluxo_completo() {
     rpc(&st, "posto.selecionar", json!({ "id": 1 })).await;
 
     // ---- utilizadores: PIN de supervisor e permissões ----
-    rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "4321" })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "432100" })).await;
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "12a" })).await.contains("PIN"));
     rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false })).await;
     rpc(
@@ -331,10 +331,10 @@ async fn fluxo_completo() {
     };
     assert!(rpc_err(&st, "documentos.emitir", venda_preco(None)).await.contains("supervisor"));
     assert!(rpc_err(&st, "documentos.emitir", venda_preco(Some("0000"))).await.contains("inválido"));
-    let autorizada = rpc(&st, "documentos.emitir", venda_preco(Some("4321"))).await;
+    let autorizada = rpc(&st, "documentos.emitir", venda_preco(Some("432100"))).await;
     assert_eq!(autorizada["documento"]["autorizado_por_nome"], "Admin");
     assert_eq!(autorizada["documento"]["total"], 102600); // 900,00 + 14%
-    assert_eq!(rpc(&st, "auth.autorizar", json!({ "pin": "4321", "permissao": "pos.desconto" })).await["nome"], "Admin");
+    assert_eq!(rpc(&st, "auth.autorizar", json!({ "pin": "432100", "permissao": "pos.desconto" })).await["nome"], "Admin");
 
     // ---- limite de desconto (5%) e desconto global em valor ----
     rpc(&st, "auth.login", json!({ "login": "caixa2", "senha": "caixa234" })).await;
@@ -349,7 +349,7 @@ async fn fluxo_completo() {
                 "pagamentos": [{ "modo": "NU", "valor": 200000 }], "autorizacao_pin": pin })
     };
     assert!(rpc_err(&st, "documentos.emitir", global(None)).await.contains("excede"));
-    let g = rpc(&st, "documentos.emitir", global(Some("4321"))).await;
+    let g = rpc(&st, "documentos.emitir", global(Some("432100"))).await;
     assert_eq!(g["documento"]["total_desconto"], 10000);
     assert_eq!(g["documento"]["total_liquido"], 90000);
     assert_eq!(g["documento"]["total"], 102600);
@@ -1130,12 +1130,12 @@ async fn series_manuais_creditos_estado() {
 
     // ---------------- limite de crédito ----------------
     // o cliente já deve 1 140 Kz (manual); limite 1 500 Kz → nova FT de 1 140 Kz excede
-    rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "4321" })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "432100" })).await;
     rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false })).await;
     rpc(&st, "auth.login", json!({ "login": "caixa1", "senha": "caixa123" })).await;
     assert!(rpc_err(&st, "documentos.emitir", ft(cli, json!({}))).await.contains("Limite de crédito"));
-    assert!(rpc_err(&st, "documentos.emitir", ft(cli, json!({ "autorizacao_pin": "0000" }))).await.contains("PIN"));
-    let f2 = rpc(&st, "documentos.emitir", ft(cli, json!({ "autorizacao_pin": "4321" }))).await;
+    assert!(rpc_err(&st, "documentos.emitir", ft(cli, json!({ "autorizacao_pin": "000000" }))).await.contains("PIN"));
+    let f2 = rpc(&st, "documentos.emitir", ft(cli, json!({ "autorizacao_pin": "432100" }))).await;
     assert_eq!(f2["documento"]["autorizado_por"], 1);
     rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
 
@@ -2159,12 +2159,12 @@ async fn servidor_demo() {
     // utilizadores, perfis e registo de acessos
     rpc(&st, "seguranca.guardar", json!({ "senha_min": 6, "tentativas": 5, "bloqueio_min": 15, "inatividade_min": 10, "login_pin": true })).await;
     rpc(&st, "perfis.guardar", json!({ "descricao": "Armazém", "nivel": 2, "permissoes": ["artigos.criar", "artigos.editar", "stock.entrada", "stock.saida", "stock.transferencia", "stock.inventario", "fornecedores", "relatorios.ver"] })).await;
-    rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana Paula Domingos", "login": "ana", "perfil": "CAIXA", "senha": "caixa123", "pin": "4321", "limite_desconto": 5, "mudar_senha": false })).await;
-    rpc(&st, "utilizadores.guardar", json!({ "nome": "Pedro Lukamba", "login": "pedro", "perfil": "GESTOR", "senha": "gestor123", "pin": "8642", "mudar_senha": false })).await;
-    rpc(&st, "utilizadores.guardar", json!({ "nome": "Rosa Ngola", "login": "rosa", "perfil": "ARMAZEM", "senha": "provisoria1", "pin": "1357" })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana Paula Domingos", "login": "ana", "perfil": "CAIXA", "senha": "caixa123", "pin": "432100", "limite_desconto": 5, "mudar_senha": false })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Pedro Lukamba", "login": "pedro", "perfil": "GESTOR", "senha": "gestor123", "pin": "864200", "mudar_senha": false })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Rosa Ngola", "login": "rosa", "perfil": "ARMAZEM", "senha": "provisoria1", "pin": "135700" })).await;
     rpc(&st, "auth.login", json!({ "login": "ana", "senha": "caixa123" })).await;
     rpc(&st, "auth.bloquear", json!({})).await;
-    rpc(&st, "auth.desbloquear", json!({ "pin": "4321" })).await;
+    rpc(&st, "auth.desbloquear", json!({ "pin": "432100" })).await;
     rpc(&st, "auth.logout", json!({})).await;
     rpc_err(&st, "auth.login", json!({ "login": "pedro", "senha": "errada1" })).await;
     rpc_err(&st, "auth.login", json!({ "login": "pedro", "senha": "errada2" })).await;
@@ -2779,8 +2779,8 @@ async fn utilizadores_permissoes_autenticacao() {
     // ---- utilizador novo: senha conforme a política, PIN único, senha provisória ----
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "nome": "Ana", "login": "ana", "perfil": "ARMAZEM", "senha": "curta" })).await.contains("8 caracteres"));
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "nome": "Ana", "login": "ana", "perfil": "INEXISTENTE", "senha": "armazem01" })).await.contains("Perfil"));
-    let ana = rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana Armazém", "login": "ana", "perfil": "ARMAZEM", "senha": "armazem01", "pin": "5678" })).await["id"].as_i64().unwrap();
-    assert!(rpc_err(&st, "utilizadores.guardar", json!({ "nome": "Rui", "login": "rui", "perfil": "CAIXA", "senha": "caixa0001", "pin": "5678" })).await.contains("PIN"));
+    let ana = rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana Armazém", "login": "ana", "perfil": "ARMAZEM", "senha": "armazem01", "pin": "567800" })).await["id"].as_i64().unwrap();
+    assert!(rpc_err(&st, "utilizadores.guardar", json!({ "nome": "Rui", "login": "rui", "perfil": "CAIXA", "senha": "caixa0001", "pin": "567800" })).await.contains("PIN"));
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "nome": "Outra Ana", "login": "ANA", "perfil": "CAIXA", "senha": "caixa0001" })).await.contains("Já existe"));
     // o último administrador não perde o acesso
     assert!(rpc_err(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "CAIXA" })).await.contains("único administrador"));
@@ -2813,8 +2813,8 @@ async fn utilizadores_permissoes_autenticacao() {
     let b = rpc(&st, "auth.bloquear", Value::Null).await;
     assert_eq!(b["bloqueada"], true);
     assert!(rpc_err(&st, "artigos.listar", json!({ "q": "" })).await.contains("bloqueada"));
-    assert!(rpc_err(&st, "auth.desbloquear", json!({ "pin": "0000" })).await.contains("incorrectos"));
-    let r = rpc(&st, "auth.desbloquear", json!({ "pin": "5678" })).await;
+    assert!(rpc_err(&st, "auth.desbloquear", json!({ "pin": "000000" })).await.contains("incorrectos"));
+    let r = rpc(&st, "auth.desbloquear", json!({ "pin": "567800" })).await;
     assert_eq!(r["bloqueada"], false);
     rpc(&st, "artigos.listar", json!({ "q": "" })).await;
     rpc(&st, "auth.logout", Value::Null).await;
@@ -2833,9 +2833,33 @@ async fn utilizadores_permissoes_autenticacao() {
     rpc(&st, "utilizadores.desbloquear", json!({ "id": ana })).await;
 
     // ---- entrada por PIN ----
-    assert!(rpc_err(&st, "auth.loginPin", json!({ "pin": "9999" })).await.contains("PIN incorrecto"));
-    let p = rpc(&st, "auth.loginPin", json!({ "pin": "5678" })).await;
+    assert!(rpc_err(&st, "auth.loginPin", json!({ "pin": "999999" })).await.contains("PIN incorrecto"));
+    let p = rpc(&st, "auth.loginPin", json!({ "pin": "567800" })).await;
     assert_eq!(p["login"], "ana");
+    // os PIN novos têm 6 dígitos (o dono, 1/12)
+    assert!(rpc_err(&st, "utilizadores.guardar", json!({ "id": ana, "nome": "Ana Armazém", "login": "ana", "perfil": "ARMAZEM", "pin": "1234" })).await.contains("6 dígitos"));
+
+    // ---- a sessão guardada neste posto (o dono, 1/12): quem não sai retoma só com o PIN; quem sai, com a senha ----
+    // a ana entrou pelo PIN e o KanGest fechou sem «Sair» (a sessão em memória perde-se; a deste posto fica)
+    st.definir_sessao(None);
+    let l = rpc(&st, "auth.lembrada", Value::Null).await;
+    assert_eq!((l["login"].as_str(), l["tem_pin"].as_bool()), (Some("ana"), Some(true)), "{l}");
+    assert!(rpc_err(&st, "auth.retomar", json!({ "pin": "999999" })).await.contains("incorrect"));
+    let r = rpc(&st, "auth.retomar", json!({ "pin": "567800" })).await;
+    assert_eq!(r["login"], "ana");
+    assert!(rpc(&st, "auth.lembrada", Value::Null).await.is_null(), "com a sessão aberta, não há nada a retomar");
+    // também com a senha
+    st.definir_sessao(None);
+    assert_eq!(rpc(&st, "auth.retomar", json!({ "senha": "Livros#2026" })).await["login"], "ana");
+    // «Sair»: a sessão guardada esquece-se e volta a entrada completa
+    rpc(&st, "auth.logout", Value::Null).await;
+    assert!(rpc(&st, "auth.lembrada", Value::Null).await.is_null());
+    assert!(rpc_err(&st, "auth.retomar", json!({ "pin": "567800" })).await.contains("utilizador e a senha"));
+    // «Entrar com outra conta» esquece-a também
+    rpc(&st, "auth.loginPin", json!({ "pin": "567800" })).await;
+    st.definir_sessao(None);
+    rpc(&st, "auth.esquecer", Value::Null).await;
+    assert!(rpc(&st, "auth.lembrada", Value::Null).await.is_null());
 
     // ---- senha redefinida pelo administrador: provisória outra vez ----
     rpc(&st, "auth.login", json!({ "login": "admin", "senha": "admin123" })).await;
@@ -5224,7 +5248,7 @@ async fn verificacao_em_dois_passos() {
     assert_eq!(rpc(&st, "auth.doisPassosEstado", Value::Null).await["codigos_restantes"], 6);
 
     // pela Internet: com a política, quem não tem os dois passos não entra; o PIN não serve
-    rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana", "login": "ana", "senha": "ana12345", "perfil": "CAIXA", "pin": "4321", "mudar_senha": false })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Ana", "login": "ana", "senha": "ana12345", "perfil": "CAIXA", "pin": "432100", "mudar_senha": false })).await;
     let pol = rpc(&st, "seguranca.obter", Value::Null).await;
     let mut nova = pol.clone();
     nova["dois_passos_internet"] = json!(true);
@@ -5236,7 +5260,7 @@ async fn verificacao_em_dois_passos() {
     };
     let e = pela_internet("auth.login", json!({ "login": "ana", "senha": "ana12345" })).await.unwrap_err().to_string();
     assert!(e.contains("dois passos"), "{e}");
-    let e = pela_internet("auth.loginPin", json!({ "pin": "4321" })).await.unwrap_err().to_string();
+    let e = pela_internet("auth.loginPin", json!({ "pin": "432100" })).await.unwrap_err().to_string();
     assert!(e.contains("PIN não se usa pela Internet"), "{e}");
     assert_eq!(pela_internet("auth.login", json!({ "login": "admin", "senha": "1234" })).await.unwrap(), json!({ "dois_passos": true }));
     // na loja, a Ana entra como sempre
@@ -5552,11 +5576,11 @@ async fn auditoria_com_antes_depois_e_selo() {
 
     // utilizador: a senha e o PIN nunca vão para o registo
     let u = rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false })).await["id"].as_i64().unwrap();
-    rpc(&st, "utilizadores.guardar", json!({ "id": u, "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "pin": "4321" })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "id": u, "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "pin": "432100" })).await;
     let hu = rpc(&st, "auditoria.historico", json!({ "entidade": "utilizadores", "registo_id": u })).await;
     let texto = hu.to_string();
     let hash: String = sqlx::query_scalar("SELECT senha_hash FROM utilizadores WHERE id = ?").bind(u).fetch_one(&st.pool).await.unwrap();
-    assert!(!texto.contains(&hash) && !texto.contains("caixa123") && !texto.contains("4321"), "segredos no registo: {texto}");
+    assert!(!texto.contains(&hash) && !texto.contains("caixa123") && !texto.contains("432100"), "segredos no registo: {texto}");
     assert_eq!(hu[1]["depois"]["senha_hash"], "•••");
     assert!(hu[0]["depois"]["pin_hash"].as_str().unwrap().starts_with("•••"), "{}", hu[0]);
 
@@ -9266,4 +9290,15 @@ async fn um_kangest_novo_traz_as_configuracoes_de_outra_loja() {
     assert!(!modelo::deve_pedir(&st).await.unwrap());
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// A sessão guardada num posto vale `DIAS_LEMBRADA` dias (e uma data no futuro, de um relógio mexido, não vale).
+#[test]
+fn a_sessao_guardada_vale_30_dias() {
+    let agora = chrono::NaiveDateTime::parse_from_str("2026-12-01T10:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
+    assert!(super::auth::lembrada_valida("2026-11-20T09:00:00", agora));
+    assert!(super::auth::lembrada_valida("2026-11-01T10:00:00", agora), "30 dias certos");
+    assert!(!super::auth::lembrada_valida("2026-10-31T09:59:00", agora));
+    assert!(!super::auth::lembrada_valida("2026-12-05T10:00:00", agora), "no futuro");
+    assert!(!super::auth::lembrada_valida("lixo", agora));
 }
