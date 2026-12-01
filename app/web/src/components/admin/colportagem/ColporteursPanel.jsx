@@ -116,7 +116,11 @@ export default function ColporteursPanel({ mode, data, reg, idx, run }) {
               {mode === 'candidaturas' ? (
                 <>
                   <td className="px-3 py-2">{CATEGORIES[c.requested_category]?.label}</td>
-                  <td className="px-3 py-2">{c.recommendation_ok ? <Pill tone="green">confirmada</Pill> : (c.recommended_by_pastor_id ? idx.pastorLabel(c.recommended_by_pastor_id) : (c.recommended_by_name || <Pill tone="amber">nenhuma</Pill>))}</td>
+                  <td className="px-3 py-2">
+                    {c.recommendation_ok ? <Pill tone="green">confirmada</Pill> : (c.recommended_by_pastor_id ? idx.pastorLabel(c.recommended_by_pastor_id) : (c.recommended_by_name || <Pill tone="amber">nenhuma</Pill>))}
+                    {c.church_confirmed === 'sim' && <span className="ml-1"><Pill tone="green">igreja confirma</Pill></span>}
+                    {c.church_confirmed === 'nao' && <span className="ml-1"><Pill tone="red">igreja não confirma</Pill></span>}
+                  </td>
                 </>
               ) : (
                 <td className="px-3 py-2">{CATEGORIES[c.category]?.label}</td>

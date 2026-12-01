@@ -385,6 +385,46 @@ Cada colportor tem uma fotografia tipo passe (migração `20261130140000_fotogra
   abre a página do livro. O autor continua a vê-la em «A sua avaliação», com o aviso de que a
   equipa a ocultou (sem o motivo), e não a volta a mostrar.
 
+## 10. O espaço de cada igreja (1/12)
+
+Pedido do dono: «cada igreja pode ter um espaço; ao criar uma conta, dar acesso ou permissões para cuidar de uma igreja».
+
+**Quem cuida de uma igreja** é o pastor, o ancião ou o secretário. Não é da equipa: tem uma conta normal do site, e cuidar
+da igreja é ter uma linha activa em `church_caretakers`, como ser colportor é ter uma linha activa em `colporteurs`.
+
+**Como se dá o acesso:**
+1. Na ficha da igreja (Igreja → Registo da Igreja → Igrejas → coluna Colportores), em **«Quem cuida desta igreja»**,
+   escolhe-se o papel (Responsável, Pastor, Ancião ou Secretário), escreve-se para quem é e carrega-se em **«Gerar link
+   de acesso»**.
+2. O link (`/igreja?convite=…`) só se mostra nesse momento. Copia-se, ou manda-se por WhatsApp.
+3. Quem o abre vê de que igreja é, mesmo sem conta. Entra, ou cria a conta (também com o Google), e carrega em
+   **«Aceitar e cuidar desta igreja»**.
+- O link **serve uma vez e vale 7 dias**. Os que ficarem por usar anulam-se na mesma ficha.
+- **Retirar o acesso:** na mesma lista. A pessoa também pode deixar de cuidar da igreja.
+- Dar, aceitar e retirar ficam no registo de segurança. O token só se guarda como resumo (SHA-256).
+- Quem pode dar o acesso: a equipa com **Registo da Igreja** ou **Colportagem**.
+
+**O espaço da igreja (`/igreja`, «A minha igreja» no menu da conta):**
+- o **link de candidatura** da igreja, com «Copiar» e «WhatsApp»: quem o abre candidata-se já com a igreja escolhida;
+- os números do ano: os colportores activos, as candidaturas, as horas, as vendas e as entregas;
+- as **candidaturas por decidir**, com o contacto, a categoria pedida, a motivação e quem recomendou:
+  - quem cuida da igreja responde **«Confirmo»** ou **«Não confirmo»**, com uma nota para a Livraria;
+  - é o passo «a equipa confirma a recomendação» que antes se fazia por telefone;
+  - **aprovar continua a ser da Livraria** (o código CPT-, a categoria, a conta corrente);
+  - a resposta aparece na lista dos colportores e na ficha de cada um («igreja confirma» ou «igreja não confirma», com a
+    nota);
+- os colportores aprovados da igreja, com o estado, a categoria e o telefone;
+- os **contactos da igreja**: o telefone, o email, o responsável e o número de membros.
+
+**Técnico:** migração `20261201140000_espaco_da_igreja.sql`.
+- As tabelas `church_caretakers` e `church_invites`, e as colunas `colporteurs.church_confirmed*` e `church_note`.
+- As funções `church_invite_create`, `church_invite_revoke`, `church_access_list`, `church_caretaker_revoke`,
+  `church_invite_peek`, `church_invite_accept`, `my_churches`, `church_space`, `church_confirm_candidate` e
+  `church_update_contacts`.
+- A `church_colporteurs` passa a abrir também a quem cuida da igreja (`private.cuida_da_igreja`).
+- O ecrã está em `pages/ChurchSpacePage.jsx` e o painel em `components/admin/igreja/AcessoDaIgreja.jsx`.
+- Testes: o cenário `scripts/pglite/espaco-da-igreja.mjs` (31) e o `ChurchSpacePage.test.jsx`.
+
 ## Técnico
 
 - Migração `supabase/migrations/20261107100000_registo_igreja.sql`:

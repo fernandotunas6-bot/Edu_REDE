@@ -131,6 +131,14 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
           {(STATUS_FLOW[c.status] || []).includes('activo') && !c.code && !c.recommendation_ok && (
             <p className="text-sm text-amber-700 dark:text-amber-300">A recomendação do pastor ainda não está confirmada (ver Ficha, abaixo).</p>
           )}
+          {/* a resposta de quem cuida da igreja, no espaço da igreja (20261201140000) */}
+          {c.church_confirmed && (
+            <p className={`text-sm ${c.church_confirmed === 'sim' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
+              {c.church_confirmed === 'sim' ? 'A igreja confirma esta candidatura' : 'A igreja não confirma esta candidatura'}
+              {c.church_confirmed_at ? ` (${new Date(c.church_confirmed_at).toLocaleDateString('pt-AO')})` : ''}
+              {c.church_note ? `: «${c.church_note}»` : '.'}
+            </p>
+          )}
           {c.status_reason && <p className="text-sm text-muted-foreground">Último motivo: {c.status_reason}</p>}
         </section>
 
