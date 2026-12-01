@@ -632,7 +632,7 @@ mod testes {
         rpc(&st, "documentos.emitir", json!({ "tipo": "FR", "linhas": [{ "artigo_id": arroz, "quantidade": 1, "preco_unitario": 40000 }], "pagamentos": [{ "modo": "NU", "valor": 45600 }] })).await;
         // o fecho de caixa com 2 000,00 Kz a menos
         let esperado = rpc(&st, "caixa.estado", Value::Null).await["numerario_esperado"].as_i64().unwrap();
-        rpc(&st, "caixa.fechar", json!({ "valor_contado": esperado - 200000 })).await;
+        rpc(&st, "caixa.fechar", json!({ "valor_contado": esperado - 200000, "observacoes": "Faltam 2 000 Kz" })).await;
         // um cliente que comprava de 20 em 20 dias e há 60 que não compra; as facturas estão por pagar
         let cli = rpc(&st, "entidades.guardar", json!({ "nome": "Mercearia Boa Vista", "nif": "5417000001" })).await["id"].as_i64().unwrap();
         for dia in [100, 80, 60] {

@@ -32,8 +32,10 @@ export function FechoA4({ r, e, comDocumentos = true }: { r: CaixaResumo; e?: Em
           {e?.telefone && <div>Tel. {e.telefone}</div>}
         </div>
         <div className="text-right">
-          <div className="text-[15px] font-bold">{s.estado === "ABERTA" ? "CAIXA EM ABERTO (X)" : `FECHO DE CAIXA (Z) N.º ${s.numero_z ?? s.id}`}</div>
-          <div>Relatório completo</div>
+          <div className="text-[15px] font-bold">
+            {s.estado !== "ABERTA" ? `FECHO DE CAIXA (Z) N.º ${s.numero_z ?? s.id}` : r.leitura_x ? `LEITURA X N.º ${r.leitura_x.numero}` : "CAIXA EM ABERTO (X)"}
+          </div>
+          <div>{r.leitura_x && s.estado === "ABERTA" ? `Caixa em aberto · lida a ${dataHora(r.leitura_x.em)} por ${r.leitura_x.por}` : "Relatório completo"}</div>
         </div>
       </div>
       {r.arquivo?.reconstruido && (
@@ -153,6 +155,7 @@ export function FechoA4({ r, e, comDocumentos = true }: { r: CaixaResumo; e?: Em
           <Tabela linhas={[[`Total online (${online.quantidade} venda(s))`, kz(online.total ?? 0), true]]} />
         </div>
       )}
+      {s.estado !== "ABERTA" && <Assinaturas quem={s.fechado_por || s.utilizador} />}
       {e?.rodape && <div className="mt-3 text-center">{e.rodape}</div>}
       {r.arquivo && (
         <div className="mt-4 break-all border-t border-black pt-1 text-[9px]">
@@ -163,9 +166,30 @@ export function FechoA4({ r, e, comDocumentos = true }: { r: CaixaResumo; e?: Em
   );
 }
 
-type Linha = [string, string, boolean?];
+/** As linhas para as assinaturas de quem fechou e de quem conferiu o dinheiro (o dono, 1/12). */
+export function Assinaturas({
+  quem,
+  rotulos = ["Quem fechou", "Quem conferiu"],
+  className,
+}: {
+  quem?: string | null;
+  rotulos?: [string, string];
+  className?: string;
+}) {
+  return (
+    <div className={className ?? "mt-10 grid grid-cols-2 gap-12 text-center text-[10px]"}>
+      <div className="border-t border-black pt-0.5">
+        {rotulos[0]}
+        {quem ? ` (${quem})` : ""}
+      </div>
+      <div className="border-t border-black pt-0.5">{rotulos[1]}</div>
+    </div>
+  );
+}
 
-function Seccao({ titulo, children }: { titulo: string; children: ReactNode }) {
+export type Linha = [string, string, boolean?];
+
+export function Seccao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="mt-3">
       <div className="border-b border-black pb-0.5 text-[11.5px] font-bold">{titulo}</div>
@@ -174,7 +198,7 @@ function Seccao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-function Tabela({ linhas }: { linhas: Linha[] }) {
+export function Tabela({ linhas }: { linhas: Linha[] }) {
   if (!linhas.length) return null;
   return (
     <table className="mt-1 w-full border-collapse">
@@ -191,7 +215,7 @@ function Tabela({ linhas }: { linhas: Linha[] }) {
 }
 
 /** Uma tabela com cabeçalhos; as colunas de números (por omissão, as que não são a primeira) à direita. Sem linhas, não aparece. */
-function Grelha({ titulo, cab, linhas, numeros, riscadas }: { titulo: string; cab: string[]; linhas: string[][]; numeros?: number[]; riscadas?: boolean[] }) {
+export function Grelha({ titulo, cab, linhas, numeros, riscadas }: { titulo: string; cab: string[]; linhas: string[][]; numeros?: number[]; riscadas?: boolean[] }) {
   if (!linhas.length) return null;
   const direita = (i: number) => (numeros ? numeros.includes(i) : i > 0);
   return (
