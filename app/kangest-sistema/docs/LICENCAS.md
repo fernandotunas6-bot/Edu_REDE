@@ -7,12 +7,32 @@ assinado pelo produtor; ninguém consegue alterar as datas, o plano ou os postos
 
 | Situação | O que acontece |
 |---|---|
-| Acabou de instalar | 30 dias de experiência com tudo. Aviso nos últimos 15 dias. |
-| Licença activa | Usa normalmente. Aviso nos últimos 15 dias para renovar. |
+| Acabou de instalar | 30 dias de experiência com tudo. Um lembrete discreto nos primeiros 15 dias e o aviso nos últimos 15. |
+| Licença activa | Usa normalmente. A partir dos 90 dias antes do fim, avisa que está a acabar (ver abaixo). |
 | Assinatura terminada | Mais 15 dias de tolerância a facturar, com aviso. |
 | Depois da tolerância | **Modo de consulta**: vê, imprime 2.ªs vias, relatórios e SAF-T; não emite documentos novos. |
 | Relógio atrasado | Não emite até acertar a data e a hora (o KanGest guarda a última data vista). |
 | Licença de outro NIF ou computador | É recusada; o ecrã explica porquê. |
+
+### Os avisos do fim da assinatura (1.4.12)
+
+Pedido do dono a 1/12: «notificar faltando 90 dias». Antes, o aviso só aparecia nos últimos 15 dias.
+
+| Faltam | Faixa no topo | No POS | Adia-se |
+|---|---|---|---|
+| 90 a 31 dias | Lembrete discreto | Não | Uma semana |
+| 30 a 8 dias | Aviso em todos os ecrãs | Sim, compacto | Um dia |
+| 7 a 1 dias, e a tolerância | Urgente | Sim | Não |
+| Depois da tolerância | Modo de consulta | Sim | Não |
+
+- **A notificação do sistema:** o computador que guarda a base avisa aos 90, 60, 30, 15, 7, 3 e 1 dias. Avisa uma
+  vez em cada marco, mesmo sem ninguém com sessão aberta. Na experiência, só a partir dos 15.
+- **Quando volta a avisar:** uma licença nova (a renovação) recomeça os avisos, e a tolerância avisa outra vez.
+- **O adiamento:** «Lembrar amanhã» e «Lembrar daqui a uma semana» valem para esse nível e esse computador. Quando o
+  nível sobe, a faixa volta.
+- **A empresa da livraria** (a edição) não tem prazo, por isso não tem avisos.
+- **O código:** `licenca::nivel_do_aviso`, `marco_do_aviso` e `avisar_marco` (o último marco avisado fica em
+  `licenca.aviso_marco`), e no ecrã `components/AvisoLicenca.tsx`.
 
 Tudo se faz em **Sistema → Licença e Assinatura**: estado, registo online, código do pedido (`KG-<NIF>-<computador>`)
 para copiar, botão para pedir a licença no site e o campo para colar a licença recebida.
