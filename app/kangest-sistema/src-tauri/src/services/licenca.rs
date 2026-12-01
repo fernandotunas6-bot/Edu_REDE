@@ -42,8 +42,11 @@ pub const HORAS_SINCRONIZAR: i64 = 12;
 pub const DIAS_EXPERIENCIA: i64 = 30;
 /// Quanto o relógio pode estar atrás da última data vista antes de se suspeitar de batota.
 const HORAS_RELOGIO: i64 = 36;
-/// Avisar quando faltam estes dias.
-const DIAS_AVISO: i64 = 15;
+/// Avisar quando faltam estes dias (o dono, 1/12: «notificar faltando 90 dias»; antes eram 15). Os níveis do aviso
+/// sobem à medida que o fim chega: ver `nivel_do_aviso`.
+const DIAS_AVISO: i64 = 90;
+/// Os marcos em que o computador que guarda a base mostra uma notificação do sistema, uma vez cada por assinatura.
+pub const MARCOS_AVISO: [i64; 7] = [90, 60, 30, 15, 7, 3, 1];
 /// NIF das empresas da Livraria Editora Adventista (o `company_nif` das configurações do site). Para estas, o KanGest
 /// Livraria tem a licença da edição. Acrescentar um NIF é um PR, com o instalador publicado outra vez.
 pub const NIFS_DA_LIVRARIA: &[&str] = &["5125004375"];
@@ -177,7 +180,13 @@ pub struct Estado {
     pub pode_emitir: bool,
     /// Dias que faltam até deixar de poder emitir (0 quando já não pode).
     pub dias: i64,
+    /// A faixa de aviso aparece em todos os ecrãs: faltam 30 dias ou menos, ou está na tolerância.
     pub aviso: bool,
+    /// NENHUM · LEMBRETE (faltam até 90 dias) · AVISO (até 30) · URGENTE (até 7, ou na tolerância) · BLOQUEADO
+    /// (já não emite). Ver `nivel_do_aviso`.
+    pub nivel: &'static str,
+    /// O marco de aviso em que a assinatura está (90, 60, 30, 15, 7, 3 ou 1 dias), para avisar uma vez em cada.
+    pub marco: Option<i64>,
     pub mensagem: String,
     pub fim: Option<String>,
     pub plano: String,
@@ -369,7 +378,66 @@ fn dmy(d: NaiveDate) -> String {
     d.format("%d/%m/%Y").to_string()
 }
 
+/// O nível do aviso da assinatura (ou da experiência), pelos dias que faltam para deixar de emitir:
+/// - **LEMBRETE** a partir dos 90 dias: uma faixa discreta, que se pode adiar uma semana, e fora do POS;
+/// - **AVISO** a partir dos 30: a faixa em todos os ecrãs, que se pode adiar um dia;
+/// - **URGENTE** a partir dos 7, e na tolerância depois do fim: a faixa sempre, também no POS;
+/// - **BLOQUEADO** quando já não emite.
+///
+/// Na experiência (30 dias), os primeiros 15 são só lembrete, como antes da 1.4.12.
+pub fn nivel_do_aviso(modo: &str, pode_emitir: bool, dias: i64) -> &'static str {
+    if !pode_emitir {
+        return "BLOQUEADO";
+    }
+    if modo == "TOLERANCIA" {
+        return "URGENTE";
+    }
+    if !matches!(modo, "ACTIVA" | "EXPERIENCIA") || dias <= 0 || dias > DIAS_AVISO {
+        return "NENHUM";
+    }
+    if dias <= 7 {
+        "URGENTE"
+    } else if dias <= 30 && !(modo == "EXPERIENCIA" && dias > 15) {
+        "AVISO"
+    } else {
+        "LEMBRETE"
+    }
+}
+
+/// O marco de aviso em que está quem tem `dias` por usar: o mais pequeno dos `MARCOS_AVISO` que ainda os cobre (com
+/// 45 dias, o de 60). Nenhum acima de 90 dias.
+pub fn marco_do_aviso(dias: i64) -> Option<i64> {
+    if dias <= 0 {
+        return None;
+    }
+    MARCOS_AVISO.iter().rev().copied().find(|m| dias <= *m)
+}
+
+/// Completa o estado com o nível, o marco e a faixa, e explica na mensagem quanto falta e o que fazer.
+fn completar_aviso(e: &mut Estado, fim: Option<NaiveDate>) {
+    e.nivel = nivel_do_aviso(e.modo, e.pode_emitir, e.dias);
+    e.marco = if matches!(e.modo, "ACTIVA" | "EXPERIENCIA" | "TOLERANCIA") && e.pode_emitir { marco_do_aviso(e.dias) } else { None };
+    e.aviso = matches!(e.nivel, "AVISO" | "URGENTE");
+    if e.modo == "ACTIVA" && e.nivel != "NENHUM" {
+        if let Some(fim) = fim {
+            let faltam = if e.dias == 1 { "falta 1 dia".to_string() } else { format!("faltam {} dias", e.dias) };
+            e.mensagem = format!(
+                "A assinatura {} termina a {} ({faltam}). Renove a tempo para não parar de facturar.",
+                nome_plano(&e.plano),
+                dmy(fim)
+            );
+        }
+    }
+}
+
 pub async fn calcular(st: &AppState) -> AppResult<Estado> {
+    let mut e = calcular_sem_aviso(st).await?;
+    let fim = e.fim.as_deref().and_then(data);
+    completar_aviso(&mut e, fim);
+    Ok(e)
+}
+
+async fn calcular_sem_aviso(st: &AppState) -> AppResult<Estado> {
     let p = &st.pool;
     let hoje = data(&db::hoje()).ok_or_else(|| AppError::msg("Data do sistema inválida."))?;
     let nif_empresa: Option<String> = sqlx::query_scalar("SELECT nif FROM empresa WHERE id = 1").fetch_optional(p).await?;
@@ -380,6 +448,8 @@ pub async fn calcular(st: &AppState) -> AppResult<Estado> {
         pode_emitir: true,
         dias: 0,
         aviso: false,
+        nivel: "NENHUM",
+        marco: None,
         mensagem: String::new(),
         fim: None,
         plano: "EXPERIENCIA".into(),
@@ -459,17 +529,14 @@ pub async fn calcular(st: &AppState) -> AppResult<Estado> {
                     } else if hoje <= fim && lic.plano == "EXPERIENCIA" {
                         e.modo = "EXPERIENCIA";
                         e.dias = (fim - hoje).num_days() + 1;
-                        e.aviso = e.dias <= DIAS_AVISO;
                         e.mensagem = format!("Período de experiência: faltam {} {} (até {}).", e.dias, if e.dias == 1 { "dia" } else { "dias" }, dmy(fim));
                     } else if hoje <= fim {
                         e.modo = "ACTIVA";
                         e.dias = (fim - hoje).num_days() + 1;
-                        e.aviso = e.dias <= DIAS_AVISO;
                         e.mensagem = format!("Licença {} válida até {}.", nome_plano(&lic.plano), dmy(fim));
                     } else if hoje <= limite {
                         e.modo = "TOLERANCIA";
                         e.dias = (limite - hoje).num_days() + 1;
-                        e.aviso = true;
                         e.mensagem = format!("A assinatura terminou a {}. Pode continuar a facturar até {}: renove para não parar.", dmy(fim), dmy(limite));
                     } else if lic.plano == "EXPERIENCIA" {
                         e.modo = "EXPIRADA";
@@ -492,7 +559,6 @@ pub async fn calcular(st: &AppState) -> AppResult<Estado> {
     e.fim = Some(fim.format("%Y-%m-%d").to_string());
     if hoje <= fim {
         e.dias = (fim - hoje).num_days() + 1;
-        e.aviso = e.dias <= DIAS_AVISO;
         e.mensagem = format!("Período de experiência: faltam {} {} (até {}).", e.dias, if e.dias == 1 { "dia" } else { "dias" }, dmy(fim));
     } else {
         e.modo = "EXPIRADA";
@@ -774,6 +840,34 @@ async fn falar_com_o_servidor(st: &AppState, antes: &Estado, utilizador: Option<
     Ok(json!({ "mudou": mudou, "mensagem": v.get("mensagem"), "estado": calcular(st).await?, "equipa": equipa }))
 }
 
+fn dias_texto(dias: i64) -> String {
+    if dias == 1 { "1 dia".into() } else { format!("{dias} dias") }
+}
+
+/// A notificação do sistema quando a assinatura chega a um marco: 90, 60, 30, 15, 7, 3 e 1 dias antes de deixar de
+/// emitir (o dono, 1/12). Na experiência, só a partir dos 15. Avisa uma vez por marco: o último fica em
+/// `licenca.aviso_marco` (a licença, o fim, o modo e o marco), por isso uma licença nova, ou a tolerância depois do fim,
+/// avisam outra vez. Devolve se avisou.
+pub async fn avisar_marco(st: &AppState) -> AppResult<bool> {
+    let e = calcular(st).await?;
+    let Some(marco) = e.marco else { return Ok(false) };
+    if e.modo == "EXPERIENCIA" && marco > 15 {
+        return Ok(false);
+    }
+    let chave = format!("{}|{}|{}|{marco}", e.licenca_id.as_deref().unwrap_or("experiencia"), e.fim.as_deref().unwrap_or(""), e.modo);
+    if cfg_ler(&st.pool, "licenca.aviso_marco").await?.as_deref() == Some(chave.as_str()) {
+        return Ok(false);
+    }
+    cfg_gravar(&st.pool, "licenca.aviso_marco", &chave).await?;
+    let titulo = match e.modo {
+        "EXPERIENCIA" => format!("A experiência do KanGest acaba daqui a {}", dias_texto(e.dias)),
+        "TOLERANCIA" => "A assinatura do KanGest terminou: renove para não parar".to_string(),
+        _ => format!("A assinatura do KanGest termina daqui a {}", dias_texto(e.dias)),
+    };
+    crate::nativo::notificar("licenca-prazo", &titulo, &e.mensagem);
+    Ok(true)
+}
+
 /// Verifica a licença e a equipa gerida no site sozinho, de hora a hora (o servidor só se contacta a cada
 /// HORAS_SINCRONIZAR horas, ou mais vezes enquanto as tentativas falham), mesmo sem ninguém com sessão aberta: o
 /// computador-servidor da loja, que arranca com o sistema, fica com a licença e a equipa em dia. Só no computador que
@@ -791,6 +885,9 @@ pub fn iniciar(st: Arc<AppState>) {
                     }
                     Ok(_) => {}
                     Err(e) => eprintln!("Licença: sem verificar no servidor ({e})"),
+                }
+                if let Err(e) = avisar_marco(&st).await {
+                    eprintln!("Licença: sem avisar do prazo ({e})");
                 }
             }
             tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
@@ -959,6 +1056,49 @@ mod testes_sincronizacao {
         assert!(estado["sincronizacao_erro"].as_str().is_some_and(|m| m.contains("NIF")), "{estado}");
         assert!(estado["sincronizacao_erro_em"].is_string(), "{estado}");
         let _ = std::fs::remove_dir_all(&pasta);
+    }
+
+    /// O aviso do fim da assinatura (o dono, 1/12): lembrete a partir dos 90 dias, aviso a partir dos 30, urgente a
+    /// partir dos 7 e na tolerância; na experiência, os primeiros 15 dias são só lembrete.
+    #[test]
+    fn niveis_do_aviso() {
+        use super::nivel_do_aviso as n;
+        assert_eq!(n("ACTIVA", true, 366), "NENHUM");
+        assert_eq!(n("ACTIVA", true, 91), "NENHUM");
+        assert_eq!(n("ACTIVA", true, 90), "LEMBRETE");
+        assert_eq!(n("ACTIVA", true, 31), "LEMBRETE");
+        assert_eq!(n("ACTIVA", true, 30), "AVISO");
+        assert_eq!(n("ACTIVA", true, 8), "AVISO");
+        assert_eq!(n("ACTIVA", true, 7), "URGENTE");
+        assert_eq!(n("ACTIVA", true, 1), "URGENTE");
+        assert_eq!(n("TOLERANCIA", true, 11), "URGENTE");
+        assert_eq!(n("EXPIRADA", false, 0), "BLOQUEADO");
+        assert_eq!(n("RELOGIO", false, 0), "BLOQUEADO");
+        assert_eq!(n("EXPERIENCIA", true, 30), "LEMBRETE", "a experiência acabada de começar não assusta");
+        assert_eq!(n("EXPERIENCIA", true, 15), "AVISO");
+        assert_eq!(n("EXPERIENCIA", true, 3), "URGENTE");
+        // a edição da livraria: sem prazo (dias 0)
+        assert_eq!(n("ACTIVA", true, 0), "NENHUM");
+    }
+
+    #[test]
+    fn marcos_do_aviso() {
+        use super::marco_do_aviso as m;
+        assert_eq!(m(366), None);
+        assert_eq!(m(91), None);
+        assert_eq!(m(90), Some(90));
+        assert_eq!(m(61), Some(90));
+        assert_eq!(m(60), Some(60));
+        assert_eq!(m(45), Some(60));
+        assert_eq!(m(16), Some(30));
+        assert_eq!(m(15), Some(15));
+        assert_eq!(m(8), Some(15));
+        assert_eq!(m(7), Some(7));
+        assert_eq!(m(4), Some(7));
+        assert_eq!(m(3), Some(3));
+        assert_eq!(m(2), Some(3));
+        assert_eq!(m(1), Some(1));
+        assert_eq!(m(0), None);
     }
 
     #[test]

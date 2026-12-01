@@ -2363,10 +2363,27 @@ async fn licencas_experiencia_e_assinatura() {
     rpc(&st, "posto.guardar", json!({ "descricao": "Posto#2", "armazem_id": 1, "serie_prefixo": "P2" })).await;
     assert!(rpc_err(&st, "posto.guardar", json!({ "descricao": "Posto#3", "armazem_id": 1, "serie_prefixo": "P3" })).await.contains("permite 2 postos"));
 
+    // o aviso do fim (o dono, 1/12: «notificar faltando 90 dias»): lembrete até 90 dias, aviso até 30, urgente até 7
+    let e = rpc(&st, "licenca.estado", Value::Null).await;
+    assert_eq!((e["nivel"].as_str(), e["marco"].as_i64(), e["aviso"].as_bool()), (Some("NENHUM"), None, Some(false)), "com um ano pela frente: {e}");
+    for (fim, nivel, marco, aviso) in [(79, "LEMBRETE", 90, false), (45, "LEMBRETE", 60, false), (24, "AVISO", 30, true), (4, "URGENTE", 7, true)] {
+        gravar("licenca.chave", licenca("5417189230", -300, fim, json!({}))).await;
+        let e = rpc(&st, "licenca.estado", Value::Null).await;
+        assert_eq!((e["nivel"].as_str(), e["marco"].as_i64(), e["aviso"].as_bool()), (Some(nivel), Some(marco), Some(aviso)), "{e}");
+        assert!(e["mensagem"].as_str().unwrap().contains("Renove a tempo"), "{e}");
+    }
+    // a notificação do sistema: uma vez por marco, e outra vez no marco seguinte
+    assert!(super::licenca::avisar_marco(&st).await.unwrap(), "o marco dos 7 dias avisa");
+    assert!(!super::licenca::avisar_marco(&st).await.unwrap(), "e não repete");
+    gravar("licenca.chave", licenca("5417189230", -300, 2, json!({}))).await;
+    assert!(super::licenca::avisar_marco(&st).await.unwrap(), "o dos 3 dias avisa outra vez");
+
     // terminada há 5 dias, com 15 de tolerância: ainda factura, com aviso
     gravar("licenca.chave", licenca("5417189230", -365, -5, json!({}))).await;
     let e = rpc(&st, "licenca.estado", Value::Null).await;
     assert_eq!((e["modo"].as_str(), e["pode_emitir"].as_bool(), e["aviso"].as_bool(), e["dias"].as_i64()), (Some("TOLERANCIA"), Some(true), Some(true), Some(11)), "{e}");
+    assert_eq!((e["nivel"].as_str(), e["marco"].as_i64()), (Some("URGENTE"), Some(15)), "{e}");
+    assert!(super::licenca::avisar_marco(&st).await.unwrap(), "a tolerância avisa outra vez, mesmo no marco dos 15 já passado");
     rpc(&st, "documentos.emitir", venda.clone()).await;
 
     // experiência emitida pelo servidor (plano EXPERIENCIA): mostra-se como experiência, sem limite de postos
