@@ -239,6 +239,20 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 
 **Os avisos ao colportor** chegam ao sino da área do colportor, por WhatsApp para o telefone dele e por push. O texto diz onde é a entrega, a distância, quanto ganha, se tem os livros consigo e o prazo. O WhatsApp só deixa mandar texto livre a quem escreveu à Livraria nas últimas 24 horas. Por isso, quando há um template aprovado em Aplicações → WhatsApp («Template dos avisos à equipa e aos colportores», com 2 campos: título e texto), os avisos vão por esse modelo, como os da equipa.
 
+**Receber e aceitar (1/12):**
+- **A janela da entrega:** quando chega a oferta (ou o lembrete), abre-se uma janela em qualquer página do site e da app (`components/colportagem/AlertaDeEntrega.jsx`).
+  - Mostra onde é a entrega, a distância, de onde saem os livros, o tempo que falta e quanto ganha.
+  - Tem «Aceitar» e «Recusar» ali mesmo; ao aceitar, abre a entrega na área do colportor.
+  - O telemóvel vibra e toca, quando o deixa.
+  - Cada aviso abre a janela uma vez; «Depois» deixa-o no sino.
+  - No separador Entregas não abre, porque a oferta já está à vista.
+- **O lembrete:** a 30 minutos (ou menos) do prazo, quem ainda não respondeu recebe um segundo aviso, uma vez só («Faltam 25 min para aceitar»). Uma oferta feita já com menos de 45 minutos de prazo não o recebe. Fica em `colporteur_deliveries.reminded_at` (migração `20261201130000`).
+- **Cada aviso abre a sua entrega:** a ligação leva a encomenda (`/colportor?tab=entregas&encomenda=…`), e a área do colportor abre com ela realçada.
+- **A localização do colportor:**
+  - «Registar a minha localização» espera pela leitura do GPS: até ±20 m, ou a melhor em 15 segundos (`lib/melhorLeitura.js`). Antes ficava com a primeira, muitas vezes pela rede e com centenas de metros de erro.
+  - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada: ao abrir a área, se tiver mais de 12 horas (ou nenhuma).
+- **As notificações no telemóvel com a app fechada** precisam do Firebase, que ainda não está configurado: falta o `GOOGLE_SERVICES_JSON` no GitHub e o `FCM_SERVICE_ACCOUNT` no Supabase. Os passos estão em [APPS.md](APPS.md). Até lá, o aviso chega ao sino, à janela (com a app aberta) e ao WhatsApp.
+
 **Depois de aceitar:**
 - O colportor passa a ver o nome, o telefone, a morada, o contacto próximo, a nota e a localização do cliente. Antes de aceitar vê só a zona e os livros.
 - **Livros do stock dele** (tem todos à consignação): sai logo. Quando marca «Entregue», o sistema faz sozinho uma guia de devolução (GUI-). Os livros saem do stock dele e voltam ao da loja, que já os tinha descontado ao encomendar, e deixam de lhe ser cobrados na conta corrente.

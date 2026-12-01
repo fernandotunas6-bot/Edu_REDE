@@ -506,5 +506,37 @@ await svc(`select public.colporteur_delivery_respond($1::uuid, $2::uuid, true)`,
 s12 = await sinais();
 check('resposta do colportor: novo sinal', s12.some((x) => x.topic === 'painel') && s12.some((x) => x.topic === `conta:${dono12}`), s12);
 
+// 10. O lembrete antes do prazo e o aviso que abre a entrega (20261201130000) ---------------------------------
+const oL1 = await encomenda();
+await pagar(oL1);
+const dL1 = await activa(oL1);
+const donoL1 = (await q(`select profile_id from public.colporteurs where id = $1`, [dL1.colporteur_id]))[0].profile_id;
+const avisosL1 = async () => q(`select title, href from public.customer_notifications where customer_id = $1 and order_id = $2 order by created_at, id`, [donoL1, oL1.id]);
+let aL1 = await avisosL1();
+check('o aviso da oferta abre a entrega certa', aL1.some((x) => x.href === `/colportor?tab=entregas&encomenda=${oL1.id}`), aL1);
+// a 20 minutos do prazo (oferecida há 2 h): um lembrete, e só um
+await q(`update public.colporteur_deliveries set offered_at = now() - interval '100 minutes', expires_at = now() + interval '20 minutes' where id = $1`, [dL1.id]);
+await q(`select private.colporteur_deliveries_tick()`);
+await q(`select private.colporteur_deliveries_tick()`);
+aL1 = await avisosL1();
+const lembretes = aL1.filter((x) => x.title.startsWith('Faltam '));
+check('a 20 min do prazo: um lembrete, uma vez só', lembretes.length === 1 && /^Faltam (19|20) min para aceitar/.test(lembretes[0].title), aL1);
+check('o lembrete fica marcado na entrega', !!(await q(`select reminded_at from public.colporteur_deliveries where id = $1`, [dL1.id]))[0].reminded_at);
+// uma oferta feita já perto do fecho do horário (prazo curto) não recebe lembrete por cima do primeiro aviso
+const oL2 = await encomenda();
+await pagar(oL2);
+const dL2 = await activa(oL2);
+await q(`update public.colporteur_deliveries set offered_at = now() - interval '10 minutes', expires_at = now() + interval '15 minutes' where id = $1`, [dL2.id]);
+await q(`select private.colporteur_deliveries_tick()`);
+const lL2 = await q(`select count(*)::int n from public.customer_notifications where order_id = $1 and title like 'Faltam %'`, [oL2.id]);
+check('prazo curto desde o início: sem lembrete', lL2[0].n === 0, lL2);
+// já respondida: sem lembrete
+await q(`update public.colporteur_deliveries set offered_at = now() - interval '100 minutes', expires_at = now() + interval '20 minutes' where id = $1`, [dL2.id]);
+const donoL2 = (await q(`select profile_id from public.colporteurs where id = $1`, [dL2.colporteur_id]))[0].profile_id;
+await svc(`select public.colporteur_delivery_respond($1::uuid, $2::uuid, true)`, [dL2.id, donoL2]);
+await q(`select private.colporteur_deliveries_tick()`);
+const lL2b = await q(`select count(*)::int n from public.customer_notifications where order_id = $1 and title like 'Faltam %'`, [oL2.id]);
+check('oferta já aceite: sem lembrete', lL2b[0].n === 0, lL2b);
+
 console.log(`\n${ok} cenários certos, ${fail} falhados`);
 process.exit(fail ? 1 : 0);
