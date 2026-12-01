@@ -328,6 +328,8 @@ interface EstadoAtualizacao {
   disponivel?: string | null;
   /** descarregar sozinho a versão nova que a procura encontrar (pronta a instalar) */
   descarregar?: boolean;
+  /** instalar sozinho a versão descarregada quando não parar ninguém (1.4.13) */
+  instalar?: boolean;
   /** a versão nova já descarregada e conferida pela procura sozinha */
   descarregada?: { ficheiro: string; versao: string } | null;
   /** a mesma publicação sem o domínio .ao, quando a oficial não responde */
@@ -353,7 +355,7 @@ function Atualizacoes() {
   const [chave, setChave] = useState("");
   const [v, setV] = useState<Verificacao | null>(null);
   const [baixado, setBaixado] = useState<{ ficheiro: string; versao: string; copia: string | null } | null>(null);
-  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "automatica" | "descarregarSozinho">("");
+  const [busy, setBusy] = useState<"" | "gravar" | "verificar" | "descarregar" | "automatica" | "descarregarSozinho" | "instalarSozinho">("");
   // «Actualizar agora», o mesmo da faixa do topo (components/AvisoActualizacao.tsx)
   const aviso = useAviso();
   const [actualizar, setActualizar] = useState(false);
@@ -404,6 +406,13 @@ function Atualizacoes() {
       await call("atualizacao.automatica", { descarregar: ligado });
       qc.invalidateQueries({ queryKey: ["atualizacao"] });
       toast.success(ligado ? "A versão nova descarrega-se sozinha e fica pronta a instalar." : "A versão nova descarrega-se só à mão.");
+    });
+  const instalarSozinho = (ligado: boolean) =>
+    executar("instalarSozinho", async () => {
+      await call("atualizacao.automatica", { instalar: ligado });
+      qc.invalidateQueries({ queryKey: ["atualizacao"] });
+      qc.invalidateQueries({ queryKey: ["atualizacao-aviso"] });
+      toast.success(ligado ? "A versão nova instala-se sozinha quando ninguém estiver a usar o KanGest." : "A versão nova instala-se só com «Actualizar agora».");
     });
 
   return (
@@ -478,6 +487,25 @@ function Atualizacoes() {
                   Instalar é um clique, em «Actualizar agora» (no topo ou aqui): o KanGest faz antes uma cópia da base e
                   verifica-a, fecha, instala e volta a abrir na versão nova.
                   {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação sem o domínio .ao." : ""}
+                </span>
+              </span>
+            </label>
+          )}
+          {!estado?.posto_cliente && (
+            <label className={cn("flex items-start gap-2 text-[13px]", (!admin || estado?.descarregar === false) && "opacity-60")}>
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                disabled={!admin || busy === "instalarSozinho" || !estado || estado.automatica === false || estado.descarregar === false}
+                checked={estado?.instalar ?? true}
+                onChange={(e) => instalarSozinho(e.target.checked)}
+              />
+              <span>
+                Instalar sozinho a versão nova quando ninguém estiver a usar o KanGest
+                <span className="block text-[12px] text-ink-3">
+                  Ao abrir o KanGest, antes de alguém entrar; sem ninguém a usá-lo há 10 minutos; ou de madrugada (das 2h às
+                  5h). Faz a cópia da base, instala e volta a abrir na versão nova. Com os postos em rede ligados a este
+                  computador, só de madrugada.
                 </span>
               </span>
             </label>

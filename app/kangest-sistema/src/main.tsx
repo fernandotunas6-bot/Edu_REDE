@@ -11,6 +11,7 @@ import VisorCliente from "./pages/VisorCliente";
 import { useAparencia } from "./lib/aparencia";
 import { registarServiceWorker } from "./lib/pwa";
 import { destinoDoSite } from "./lib/ligacoesWeb";
+import { AInstalarSozinho } from "./components/AvisoActualizacao";
 import "./index.css";
 
 // crypto.randomUUID só existe em páginas seguras (https/localhost); no browser por http da rede local
@@ -60,6 +61,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <App />
       </HashRouter>
       <Notificacoes />
+      <AInstalarSozinho />
     </QueryClientProvider>
   </React.StrictMode>
   ),

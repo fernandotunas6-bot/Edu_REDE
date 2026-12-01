@@ -89,8 +89,9 @@ fn dependentes() -> (bool, bool) {
     (crate::rede::config().modo == "servidor", crate::services::acesso_web::a_correr())
 }
 
-/// Há outros a depender deste computador agora (os postos em rede, o acesso pela Internet)?
-fn servem_se_dele() -> bool {
+/// Há outros a depender deste computador agora (os postos em rede, o acesso pela Internet)? Também na instalação
+/// sozinha das versões novas (services/atualizacao.rs), que de dia não pára os postos.
+pub(crate) fn servem_se_dele() -> bool {
     let (servidor, web) = dependentes();
     servidor || web
 }
