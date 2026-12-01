@@ -931,8 +931,8 @@ async fn instalar_sozinho(st: &AppState, nova: &str) -> AppResult<bool> {
         &format!("A versão {versao} instala-se agora. O KanGest volta a abrir sozinho dentro de um minuto."),
     );
     lancar_actualizacao(&f, true)?;
-    // o ecrã mostra o aviso «a actualizar» antes de fechar
-    fechar_em(std::time::Duration::from_secs(5));
+    // o ecrã mostra o aviso «a actualizar» antes de fechar; fecha antes de o instalador do Windows arrancar (3 s)
+    fechar_em(std::time::Duration::from_secs(2));
     Ok(true)
 }
 
