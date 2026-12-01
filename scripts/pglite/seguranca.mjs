@@ -74,7 +74,9 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // anuncios_publicos: a publicidade da livraria no site (20261130150000); só os anúncios em vigor, com o livro à venda
 // e, de um colportor, só o primeiro nome e a fotografia que ele autorizou (photo_ads). anuncio_clique: soma um clique a
 // um anúncio ligado, e nada mais.
-const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'colporteur_verify',
+// church_invite_peek: o link de acesso para cuidar de uma igreja (20261201140000); só com o token certo (dois uuid ao
+// acaso, guardado como SHA-256) diz o nome da igreja, o distrito e o papel, e se o link ainda serve; nada mais.
+const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
   'support_update_thread'];
 const abertas = (await q(`
