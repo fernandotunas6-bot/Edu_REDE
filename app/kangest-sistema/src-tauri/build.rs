@@ -119,7 +119,8 @@ fn chave_do_nativo() -> String {
         .filter(|p| p.is_file())
         .filter_map(|p| Some((p.strip_prefix(&raiz).ok()?.to_string_lossy().replace('\\', "/"), p)))
         .collect();
-    nomes.sort_by(|a, b| a.0.cmp(&b.0));
+    // por ordem do caminho, em bytes (os nomes não se repetem)
+    nomes.sort();
     let mut h = Sha256::new();
     for (nome, caminho) in nomes {
         let dados = std::fs::read(&caminho).unwrap_or_default();
