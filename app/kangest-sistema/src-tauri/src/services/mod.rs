@@ -445,6 +445,8 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "caixa.movimento" => caixa::movimento(st, p(params)?).await,
         "caixa.movimentoObter" => caixa::movimento_obter(st, p(params)?).await,
         "caixa.fechar" => caixa::fechar(st, p(params)?).await,
+        "caixa.leituraX" => caixa::leitura_x(st).await,
+        "caixa.resumoPeriodo" => caixa::resumo_periodo(st, p(params)?).await,
 
         // ---- recursos humanos ----
         "rh.tabelas" => rh::tabelas(st).await,

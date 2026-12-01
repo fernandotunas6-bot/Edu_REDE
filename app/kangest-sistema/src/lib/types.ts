@@ -81,6 +81,9 @@ export interface PostoOpcoes {
   fecho_cego?: boolean;
   /** o fecho de caixa inclui as vendas online da loja, à parte da gaveta (ligada por omissão: sem a chave, vale true) */
   fecho_online?: boolean;
+  /** acima de quanto (cêntimos) a diferença do fecho tem de vir explicada; sem a chave, qualquer diferença; `false`
+   * desliga (services/caixa.rs, `justificar_acima`) */
+  fecho_justificar_acima?: number | false;
 }
 
 export interface Posto {
@@ -436,6 +439,8 @@ export interface CaixaResumo {
     contagem?: Record<string, number> | null;
     contado_modos?: Record<string, number> | null;
     observacoes?: string | null;
+    /** Quem fechou (pode não ser quem abriu). */
+    fechado_por?: string | null;
   };
   /** Com o fecho cego e o caixa aberto, os totais vêm a null. */
   por_modo: { codigo: string; descricao: string; total: number | null }[];
@@ -471,6 +476,53 @@ export interface CaixaResumo {
     ficheiro_gravado?: string;
     erro_ficheiro?: string;
   };
+  /** A leitura X (o caixa aberto, a meio do dia): o número na sessão, quando e quem (services/caixa.rs, `leitura_x`). */
+  leitura_x?: { numero: number; em: string; por: string };
+  /** Com o caixa aberto: acima de quanto (cêntimos) a diferença do fecho tem de vir explicada; `null` quando não se pede
+   * (fecho cego, ou a opção do posto desligada). */
+  justificar_acima?: number | null;
+}
+
+/** O resumo de vários fechos (services/caixa.rs, `resumo_periodo`): os Z do período somados a partir do arquivo. */
+export interface ResumoFechos {
+  de: string | null;
+  ate: string | null;
+  fechos: number;
+  postos: string[];
+  total_vendido: number;
+  documentos: number;
+  por_modo: { codigo: string; descricao: string; total: number }[];
+  gaveta: {
+    fundo: number;
+    entradas: number;
+    saidas: number;
+    esperado: number;
+    contado: number;
+    diferenca: number;
+    sobras: number;
+    faltas: number;
+    com_diferenca: number;
+    sem_explicacao: number;
+  };
+  online: { quantidade: number; total: number };
+  vendas: { vendas: number; devolucoes: number; devolvido: number; descontos: number };
+  por_dia: { dia: string; fechos: number; vendido: number; diferenca: number }[];
+  por_operador: { nome: string; fechos: number; vendido: number; diferenca: number; sobras: number; faltas: number }[];
+  lista: {
+    id: number;
+    numero_z: number | null;
+    posto: string;
+    operador: string;
+    aberta_em: string;
+    fechada_em: string;
+    vendido: number;
+    esperado: number;
+    contado: number | null;
+    diferenca: number;
+    observacoes: string | null;
+    online: number;
+    reconstruido: boolean;
+  }[];
 }
 
 /** As análises do relatório completo do fecho: as notas de crédito abatem; sem os nomes dos clientes. */

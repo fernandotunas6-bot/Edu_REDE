@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FolderOpen, History, Lock, Plus, Printer, ShoppingCart, Trash2, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileText, FolderOpen, History, Lock, Plus, Printer, ShoppingCart, Sigma, Trash2, Wallet } from "lucide-react";
 import { call } from "@/lib/api";
 import { useTabelas, useTalao58 } from "@/lib/hooks";
 import { dataHora, extenso, kz, kzNum, parseKz, qtd } from "@/lib/format";
@@ -15,6 +15,7 @@ import { useSession } from "@/store/session";
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Stat, Table, Td, Th, cn, Carregando } from "@/components/ui";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { FechoA4 } from "@/components/FechoA4";
+import { ResumoDoPeriodo, type FiltrosFechos } from "@/components/FechoPeriodo";
 import { useEmpresa } from "@/components/PrintCabecalho";
 
 interface SessaoLista {
@@ -52,6 +53,15 @@ export default function Caixa() {
     try {
       await call("caixa.abrir", { valor_inicial: parseKz(inicial) });
       refetch();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  // a leitura X: o relatório do caixa aberto a meio do dia, sem o fechar (fica na auditoria, numerada)
+  async function leituraX() {
+    try {
+      setRelatorio(await call<CaixaResumo>("caixa.leituraX"));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -110,6 +120,11 @@ export default function Caixa() {
                 <Button variant="secondary" onClick={() => nav("/pos")}>
                   <ShoppingCart className="size-4" /> POS
                 </Button>
+                {(c.cego ? tem("caixa.ver_totais") : tem("pos.fecho_caixa") || tem("caixa.ver_totais")) && (
+                  <Button variant="secondary" onClick={leituraX} title="O relatório do caixa como está agora, sem o fechar">
+                    <FileText className="size-4" /> Leitura X
+                  </Button>
+                )}
                 {tem("pos.fecho_caixa") && (
                   <Button variant="danger" onClick={() => setFechar(true)}>
                     <Lock className="size-4" /> Fechar caixa
@@ -457,6 +472,10 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
   const valor = porNotas ? totalNotas : parseKz(contado || "0");
   const esperado = resumo.numerario_esperado;
   const dif = esperado === null ? null : valor - esperado;
+  // a diferença tem de vir explicada acima do limite do posto (por omissão, qualquer uma); nunca no fecho cego
+  const limiar = resumo.justificar_acima;
+  const explicar = dif !== null && limiar !== null && limiar !== undefined && Math.abs(dif) > limiar;
+  const faltaExplicar = explicar && !obs.trim();
   // outras formas de pagamento a conferir (talão do TPA, transferências…)
   const outrosModos = modos.filter((m) => m.codigo !== "NU" && m.codigo !== "CS" && (resumo.cego || (resumo.por_modo.find((p) => p.codigo === m.codigo)?.total ?? 0) !== 0));
 
@@ -493,7 +512,7 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
       title="Fecho de caixa"
       width="max-w-2xl"
       footer={
-        <Button variant="danger" loading={busy} onClick={fechar}>
+        <Button variant="danger" loading={busy} onClick={fechar} disabled={faltaExplicar} title={faltaExplicar ? "Explique a diferença nas observações" : undefined}>
           Finalizar fecho
         </Button>
       }
@@ -536,8 +555,17 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
           ))}
         </div>
       )}
-      <Field label="Observações" className="mt-3">
-        <Input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: nota de 1000 Kz rasgada; reforço de trocos" />
+      <Field
+        label={explicar ? "Explique a diferença (obrigatório)" : "Observações"}
+        className="mt-3"
+        hint={explicar && dif !== null ? `O contado ${dif < 0 ? "fica abaixo" : "passa"} do sistema em ${kz(Math.abs(dif))}. Diga porquê: fica no relatório e na auditoria.` : undefined}
+      >
+        <Input
+          value={obs}
+          onChange={(e) => setObs(e.target.value)}
+          placeholder="Ex.: nota de 1000 Kz rasgada; reforço de trocos"
+          className={cn(faltaExplicar && "border-danger")}
+        />
       </Field>
       {online && (online.cego || (online.quantidade ?? 0) > 0) && (
         <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
@@ -577,6 +605,9 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
 
 function Historico({ onClose, onAbrir }: { onClose: () => void; onAbrir: (id: number) => void }) {
   const postos = useTabelas().data?.postos ?? [];
+  const tem = useSession((s) => s.tem);
+  // o resumo dos fechos do período (os mesmos filtros, sem o n.º Z): para quem vê os relatórios ou os totais do caixa
+  const [resumo, setResumo] = useState<FiltrosFechos | null>(null);
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [posto, setPosto] = useState("");
@@ -610,7 +641,13 @@ function Historico({ onClose, onAbrir }: { onClose: () => void; onAbrir: (id: nu
         <Button variant="secondary" size="sm" onClick={() => call("sistema.exportarAbrir", { pasta: "fechos" }).catch((e) => toast.error((e as Error).message))}>
           <FolderOpen className="size-4" /> Abrir a pasta dos fechos
         </Button>
+        {(tem("relatorios.ver") || tem("caixa.ver_totais")) && (
+          <Button size="sm" onClick={() => setResumo({ de: filtros.de, ate: filtros.ate, posto_id: filtros.posto_id })} title="Os fechos do período somados: vendas, pagamentos, sobras e faltas, por dia e por quem fechou">
+            <Sigma className="size-4" /> Resumo do período
+          </Button>
+        )}
       </div>
+      {resumo && <ResumoDoPeriodo filtros={resumo} onClose={() => setResumo(null)} />}
       <Table className="max-h-[60vh]">
         <thead>
           <tr>
@@ -722,8 +759,9 @@ function RelatorioFecho({ r, onClose }: { r: CaixaResumo; onClose: () => void })
       )}
       {segundaVia && r.sessao.estado !== "ABERTA" && <div className="mt-2 text-right font-bold">2.ª via em conformidade com o original</div>}
       <div className="mt-2 text-[12.5px] font-bold">
-        {r.sessao.estado === "ABERTA" ? "CAIXA EM ABERTO (X)" : `FECHO DE CAIXA (Z) Nº ${r.sessao.numero_z ?? r.sessao.id}`}
+        {r.sessao.estado !== "ABERTA" ? `FECHO DE CAIXA (Z) Nº ${r.sessao.numero_z ?? r.sessao.id}` : r.leitura_x ? `LEITURA X Nº ${r.leitura_x.numero}` : "CAIXA EM ABERTO (X)"}
       </div>
+      {r.leitura_x && r.sessao.estado === "ABERTA" && <div>Caixa em aberto · lida a {dataHora(r.leitura_x.em)} por {r.leitura_x.por}</div>}
       {r.arquivo?.reconstruido && <div className="mt-1 border border-black px-1 text-[0.9em]">Reconstruído: fecho de antes do arquivo, refeito com os valores do dia em que se arquivou.</div>}
       {linha("Data Abertura:", dataHora(r.sessao.aberta_em))}
       {linha("Data de Fecho:", r.sessao.fechada_em ? dataHora(r.sessao.fechada_em) : "(em aberto)")}
@@ -824,6 +862,12 @@ function RelatorioFecho({ r, onClose }: { r: CaixaResumo; onClose: () => void })
             {linha(`Total online (${online.quantidade}):`, kz(online.total ?? 0), true)}
           </div>
         </>
+      )}
+      {r.sessao.estado !== "ABERTA" && (
+        <div className="mt-7 space-y-6 text-center text-[0.9em]">
+          <div className="border-t border-black pt-0.5">Quem fechou ({r.sessao.fechado_por || r.sessao.utilizador})</div>
+          <div className="border-t border-black pt-0.5">Quem conferiu</div>
+        </div>
       )}
       {e?.rodape && <div className="mt-2 text-center">{e.rodape}</div>}
       {r.arquivo && <div className="mt-2 break-all text-[0.8em]">Arquivado em {dataHora(r.arquivo.criado_em)} · selo {r.arquivo.selo.slice(0, 16)}</div>}

@@ -7360,6 +7360,57 @@ async fn actualizacoes_procuram_se_sozinhas() {
 /// O fecho arquivado (migração 0061, services/caixa_fechos.rs): o instantâneo com o selo, que não se altera; um
 /// documento anulado depois já não muda o Z; as devoluções abatem os artigos; o ficheiro do fecho na pasta; a
 /// reimpressão sai 2.ª via e fica na auditoria; as vendas online à parte, fora do numerário, e cada uma fecha uma vez.
+/// A leitura X a meio do dia, a diferença que tem de vir explicada e o resumo de vários fechos (o dono, 1/12:
+/// «melhorar os relatórios de fecho de caixa»).
+#[tokio::test]
+async fn leitura_x_diferenca_explicada_e_resumo_do_periodo() {
+    let (st, pasta) = base_com_admin("leitura-x").await;
+    let a = rpc(&st, "artigos.guardar", json!({ "descricao": "Livro A", "tipo": "S", "taxa_iva_id": 1, "preco1": 100000 })).await["id"].as_i64().unwrap();
+    rpc(&st, "posto.guardar", json!({ "id": 1, "descricao": "Caixa 1", "armazem_id": 1, "opcoes": {} })).await;
+    assert!(rpc_err(&st, "caixa.leituraX", Value::Null).await.contains("Não há caixa aberto"));
+    rpc(&st, "caixa.abrir", json!({ "valor_inicial": 500000 })).await;
+    rpc(&st, "documentos.emitir", json!({ "tipo": "FR", "linhas": [{ "artigo_id": a, "quantidade": 1 }], "pagamentos": [{ "modo": "NU", "valor": 114000 }] })).await;
+
+    // a leitura X: o que o sistema espera agora, numerada e na auditoria, sem fechar o caixa
+    let x1 = rpc(&st, "caixa.leituraX", Value::Null).await;
+    assert_eq!(
+        (x1["leitura_x"]["numero"].as_i64(), x1["numerario_esperado"].as_i64(), x1["sessao"]["estado"].as_str()),
+        (Some(1), Some(614000), Some("ABERTA")),
+        "{x1}"
+    );
+    assert_eq!(rpc(&st, "caixa.leituraX", Value::Null).await["leitura_x"]["numero"], 2);
+    let leituras: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'LEITURA_X'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(leituras, 2);
+
+    // o diálogo sabe que a diferença tem de vir explicada (por omissão, qualquer uma)
+    assert_eq!(rpc(&st, "caixa.estado", Value::Null).await["justificar_acima"], 0);
+    // 40 Kz a menos sem explicar não fecha; com a explicação, fecha
+    assert!(rpc_err(&st, "caixa.fechar", json!({ "valor_contado": 610000 })).await.contains("Explique a diferença"));
+    assert_eq!(rpc(&st, "caixa.estado", Value::Null).await["sessao"]["estado"], "ABERTA", "o caixa continua aberto");
+    let z1 = rpc(&st, "caixa.fechar", json!({ "valor_contado": 610000, "observacoes": "Faltam 40 Kz: troco a mais" })).await;
+    assert_eq!(z1["sessao"]["numero_z"], 1);
+
+    // a opção do posto: só acima de 50 Kz
+    rpc(&st, "posto.guardar", json!({ "id": 1, "descricao": "Caixa 1", "armazem_id": 1, "opcoes": { "fecho_justificar_acima": 5000 } })).await;
+    rpc(&st, "caixa.abrir", json!({ "valor_inicial": 0 })).await;
+    rpc(&st, "documentos.emitir", json!({ "tipo": "FR", "linhas": [{ "artigo_id": a, "quantidade": 2 }], "pagamentos": [{ "modo": "NU", "valor": 228000 }] })).await;
+    assert_eq!(rpc(&st, "caixa.estado", Value::Null).await["justificar_acima"], 5000);
+    let z2 = rpc(&st, "caixa.fechar", json!({ "valor_contado": 230000 })).await;
+    assert_eq!(z2["sessao"]["numero_z"], 2, "20 Kz a mais, abaixo dos 50, fecha sem explicar");
+
+    // o resumo do período: os dois Z somados a partir do arquivo
+    let r = rpc(&st, "caixa.resumoPeriodo", json!({})).await;
+    assert_eq!((r["fechos"].as_i64(), r["total_vendido"].as_i64()), (Some(2), Some(342000)), "{r}");
+    assert_eq!(
+        (r["gaveta"]["faltas"].as_i64(), r["gaveta"]["sobras"].as_i64(), r["gaveta"]["sem_explicacao"].as_i64()),
+        (Some(4000), Some(2000), Some(1)),
+        "{r}"
+    );
+    assert_eq!(r["lista"][0]["observacoes"], "Faltam 40 Kz: troco a mais");
+    assert_eq!(r["por_operador"][0]["fechos"], 2);
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
 #[tokio::test]
 async fn fecho_arquivado_com_vendas_online_a_parte() {
     let (st, pasta) = base_com_admin("fecho-arquivado").await;
