@@ -15,6 +15,9 @@ name: KanGest Livraria
 #   guarda tudo numa Release «kangest-livraria-v…» e publica o site outra vez. O deploy do site
 #   (deploy-cloudflare.yml) copia-os para https://livrariaadventista.ao/kangest/actualizacoes/: é de lá que o painel
 #   o dá a descarregar (Sistema → Ligação ao KanGest) e que o programa vai buscar as versões novas.
+# - ecrã: à mão e só a partir do main («publicar só o ecrã»). As correcções do ecrã (a interface) chegam aos KanGest
+#   da versão publicada sem instalador (src-tauri/src/interface.rs; o dono, 1/12). Só se o código nativo (o Rust) for
+#   o mesmo da versão publicada: senão, recusa e pede um instalador.
 on:
   pull_request:
     paths:
@@ -35,6 +38,14 @@ on:
         description: "Publicar o instalador no site, para descarregar e para as actualizações (só no main)"
         type: boolean
         default: false
+      ecra:
+        description: "Publicar só o ecrã, sem instalador: chega aos KanGest da versão publicada (só no main)"
+        type: boolean
+        default: false
+      notas_ecra:
+        description: "O que muda no ecrã (aparece no KanGest antes de aplicar)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -271,9 +282,11 @@ jobs:
           python3 app/kangest-sistema/scripts/manifesto-atualizacao.py "$P" "$versao" "app/kangest-sistema/docs/versoes/v${versao}.md"
           agt=false
           [ "$AGT" = sim ] && agt=true
-          jq --argjson agt "$agt" \
+          # a chave do código nativo desta versão: o «publicar só o ecrã» só junta pacotes do ecrã com a mesma
+          nativo="$(node app/kangest-sistema/scripts/pacote-interface.mjs nativo app/kangest-sistema/src-tauri)"
+          jq --argjson agt "$agt" --arg nativo "$nativo" \
             --argjson w "$(stat -c %s "$P/$exe")" --argjson a "$(stat -c %s "$P/$mac_as")" --argjson i "$(stat -c %s "$P/$mac_intel")" \
-            '.certificado_agt = $agt | .pacotes["windows-x86_64"].tamanho = $w | .pacotes["macos-aarch64"].tamanho = $a | .pacotes["macos-x86_64"].tamanho = $i' \
+            '.certificado_agt = $agt | .nativo = $nativo | .pacotes["windows-x86_64"].tamanho = $w | .pacotes["macos-aarch64"].tamanho = $a | .pacotes["macos-x86_64"].tamanho = $i' \
             "$P/kangest-atualizacao.json" > "$P/manifesto.json"
           mv "$P/manifesto.json" "$P/kangest-atualizacao.json"
           cat "$P/kangest-atualizacao.json"
@@ -299,6 +312,111 @@ jobs:
 
       # O deploy do site copia o instalador e o manifesto desta Release para /kangest/actualizacoes/.
       - name: Publicar o site com o instalador novo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-cloudflare.yml --ref main
+
+  # O ecrã sem instalador (src-tauri/src/interface.rs): o `vite build` do main num pacote assinado, junto à Release da
+  # versão publicada, com o manifesto dela a apontar para ele. Os KanGest dessa versão descarregam-no sozinhos e
+  # aplicam-no ao abrir (ou com «Aplicar agora»). Recusa se o código nativo mudou desde a versão publicada: o ecrã novo
+  # pediria comandos que esse programa não tem.
+  ecra:
+    name: Publicar só o ecrã
+    if: github.event_name == 'workflow_dispatch' && inputs.ecra && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/kangest-sistema/package-lock.json
+
+      - name: A versão publicada e a chave do nativo
+        id: versao
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # a mesma Release que o deploy do site serve (deploy-cloudflare.yml): a certificada, ou a de ensaio sem ela
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-livraria-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          if [ -z "$tag" ]; then
+            echo "::error::Ainda não há nenhuma versão do KanGest Livraria publicada: publique primeiro um instalador."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/ecra"
+          gh release download "$tag" --pattern kangest-atualizacao.json --dir "$RUNNER_TEMP/ecra" --clobber
+          publicado="$(jq -r '.nativo // empty' "$RUNNER_TEMP/ecra/kangest-atualizacao.json")"
+          aqui="$(node app/kangest-sistema/scripts/pacote-interface.mjs nativo app/kangest-sistema/src-tauri)"
+          if [ -z "$publicado" ]; then
+            echo "::error::A versão publicada ($tag) é de antes do ecrã sem instalador: publique primeiro um instalador (1.4.12 ou mais recente)."
+            exit 1
+          fi
+          if [ "$publicado" != "$aqui" ]; then
+            echo "::error::O código nativo (src-tauri) mudou desde a versão publicada ($tag): o ecrã novo precisa do programa novo. Publique um instalador."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "versao=$(jq -r .versao "$RUNNER_TEMP/ecra/kangest-atualizacao.json")" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+
+      # o mesmo do instalador: os tipos e o vite build (beforeBuildCommand do tauri.conf.json); e as verificações do
+      # «verificar»: o CSS para o WebKit do macOS 12 e nenhuma credencial privilegiada no ecrã compilado
+      - run: npm run build
+      - run: node scripts/verificar-css.mjs
+      - run: node ../../scripts/verificar-segredos.mjs --pasta dist
+
+      - name: Fazer, assinar e juntar o pacote à Release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_SENHA }}
+          CHAVE_PUBLICA: ${{ vars.KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES }}
+          TAG: ${{ steps.versao.outputs.tag }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+          NOTAS: ${{ inputs.notas_ecra }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$CHAVE_PUBLICA" ]; then
+            echo "::error::Falta a chave das actualizações (docs/KANGEST.md): sem ela, nenhum KanGest aceita o pacote."
+            exit 1
+          fi
+          E="$RUNNER_TEMP/ecra"
+          numero="$GITHUB_RUN_NUMBER"
+          f="kangest-interface-${numero}.kgi"
+          resumo="$(node app/kangest-sistema/scripts/pacote-interface.mjs pacote app/kangest-sistema/dist "$E/$f" --versao "${VERSAO}+e${numero}" --numero "$numero" --notas "$NOTAS")"
+          echo "$resumo"
+          t=$(stat -c %s "$E/$f")
+          if [ "$t" -gt 26214400 ]; then
+            echo "::error::$f tem $t bytes e o site só serve ficheiros até 25 MiB."
+            exit 1
+          fi
+          cli="$(node -p "require('./app/kangest-sistema/package-lock.json').packages['node_modules/@tauri-apps/cli'].version")"
+          npx --yes "@tauri-apps/cli@$cli" signer sign "$E/$f"
+          printf '%s' "$CHAVE_PUBLICA" > "$RUNNER_TEMP/chave.pub"
+          node scripts/kangest/verificar-assinatura.mjs "$RUNNER_TEMP/chave.pub" "$E/$f.sig" "$E/$f"
+          jq --argjson r "$resumo" --arg ficheiro "$f" --arg assinatura "$(cat "$E/$f.sig")" --arg notas "$NOTAS" \
+            '.interface = { versao: $r.versao, numero: $r.numero, nativo: $r.nativo, ficheiro: $ficheiro, sha256: $r.sha256, tamanho: $r.tamanho, assinatura: $assinatura, notas: (if $notas == "" then null else $notas end) }' \
+            "$E/kangest-atualizacao.json" > "$E/manifesto.json"
+          mv "$E/manifesto.json" "$E/kangest-atualizacao.json"
+          cat "$E/kangest-atualizacao.json"
+          gh release upload "$TAG" "$E/$f" "$E/$f.sig" "$E/kangest-atualizacao.json" --clobber
+          {
+            echo "Ecrã **${VERSAO}+e${numero}** junto a **${TAG}**, sem instalador."
+            echo ""
+            echo "O site é publicado outra vez; os KanGest ${VERSAO} descarregam-no sozinhos e aplicam-no ao abrir (ou com «Aplicar agora»)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar o site com o ecrã novo
+        working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-cloudflare.yml --ref main

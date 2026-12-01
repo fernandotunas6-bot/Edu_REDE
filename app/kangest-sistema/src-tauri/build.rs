@@ -92,4 +92,68 @@ fn main() {
         );
     }
     tauri_build::try_build(atributos).expect("tauri-build");
+    // a chave do código nativo: um pacote do ecrã só se usa com o programa para que foi feito (src/interface.rs)
+    println!("cargo:rustc-env=KANGEST_NATIVO={}", chave_do_nativo());
+}
+
+/// O que conta para a chave do código nativo: o que o ecrã chama e como o programa arranca. Tem de ser igual em
+/// app/kangest-sistema/scripts/pacote-interface.mjs (o teste `a_chave_do_nativo_e_a_do_script` confere-o).
+const FICHEIROS_DO_NATIVO: [&str; 4] = ["Cargo.toml", "Cargo.lock", "tauri.conf.json", "build.rs"];
+const PASTAS_DO_NATIVO: [&str; 3] = ["src", "migrations", "capabilities"];
+
+/// O SHA-256 das fontes do nativo, por ordem do caminho: para cada ficheiro, o caminho, o tamanho e o conteúdo, com as
+/// quebras de linha do Windows (CRLF) como LF, para dar o mesmo em todos os sistemas.
+fn chave_do_nativo() -> String {
+    use sha2::{Digest, Sha256};
+    let raiz = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let mut ficheiros: Vec<std::path::PathBuf> = FICHEIROS_DO_NATIVO.iter().map(|f| raiz.join(f)).collect();
+    for f in &ficheiros {
+        println!("cargo:rerun-if-changed={}", f.display());
+    }
+    for pasta in PASTAS_DO_NATIVO {
+        println!("cargo:rerun-if-changed={}", raiz.join(pasta).display());
+        juntar_ficheiros(&raiz.join(pasta), &mut ficheiros);
+    }
+    let mut nomes: Vec<(String, std::path::PathBuf)> = ficheiros
+        .into_iter()
+        .filter(|p| p.is_file())
+        .filter_map(|p| Some((p.strip_prefix(&raiz).ok()?.to_string_lossy().replace('\\', "/"), p)))
+        .collect();
+    nomes.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut h = Sha256::new();
+    for (nome, caminho) in nomes {
+        let dados = std::fs::read(&caminho).unwrap_or_default();
+        let mut limpos = Vec::with_capacity(dados.len());
+        let mut i = 0;
+        while i < dados.len() {
+            if dados[i] == b'\r' && dados.get(i + 1) == Some(&b'\n') {
+                i += 1;
+                continue;
+            }
+            limpos.push(dados[i]);
+            i += 1;
+        }
+        h.update(nome.as_bytes());
+        h.update(b"\n");
+        h.update(limpos.len().to_string().as_bytes());
+        h.update(b"\n");
+        h.update(&limpos);
+        h.update(b"\n");
+    }
+    h.finalize().iter().fold(String::new(), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
+}
+
+fn juntar_ficheiros(pasta: &std::path::Path, v: &mut Vec<std::path::PathBuf>) {
+    let Ok(entradas) = std::fs::read_dir(pasta) else { return };
+    for e in entradas.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            juntar_ficheiros(&p, v);
+        } else {
+            v.push(p);
+        }
+    }
 }

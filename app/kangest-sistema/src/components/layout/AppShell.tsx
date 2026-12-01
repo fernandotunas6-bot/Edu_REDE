@@ -19,6 +19,7 @@ import { AvisoIdentidade } from "@/components/AvisoIdentidade";
 import { CapasDoSite } from "@/components/CapasDoSite";
 import { EstadoLivraria } from "@/components/EstadoLivraria";
 import { AvisoActualizacao, BotaoActualizar } from "@/components/AvisoActualizacao";
+import { AvisoEcra } from "@/components/AvisoEcra";
 import { PaletaComandos } from "@/components/Comandos";
 import DocumentoModal from "@/components/DocumentoModal";
 import DoisPassos from "@/components/DoisPassos";
@@ -303,6 +304,8 @@ export default function AppShell() {
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 lg:px-8 lg:py-6">
             <AvisoActualizacao />
+            {/* melhorias do ecrã sem instalador (components/AvisoEcra.tsx, src-tauri/src/interface.rs) */}
+            <AvisoEcra />
             {loc.pathname !== "/licenca" && <AvisoLicenca />}
             <AvisoIdentidade />
             {/* as capas dos livros do site como fotografias dos artigos, sozinhas (components/CapasDoSite.tsx) */}

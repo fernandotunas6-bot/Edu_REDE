@@ -97,7 +97,8 @@ jobs:
           fi
           d=dist/app/web/kangest/actualizacoes
           mkdir -p "$d"
-          gh release download "$tag" --pattern '*_x64-setup.exe' --pattern '*_aarch64.dmg' --pattern '*_x64.dmg' --pattern kangest-atualizacao.json --pattern SHA256SUMS.txt --dir "$d" --clobber
+          # e os pacotes do ecrã sem instalador (o «publicar só o ecrã» do kangest-livraria.yml), se a Release os tiver
+          gh release download "$tag" --pattern '*_x64-setup.exe' --pattern '*_aarch64.dmg' --pattern '*_x64.dmg' --pattern kangest-atualizacao.json --pattern SHA256SUMS.txt --pattern 'kangest-interface-*' --dir "$d" --clobber
           ls -la "$d"
           echo "KanGest Livraria de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
 
