@@ -207,6 +207,7 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "auth.recuperarVerificar" => auth::recuperar_verificar(st, p(params)?).await,
         "auth.perfil" => auth::perfil(st).await,
         "auth.guardarPerfil" => auth::guardar_perfil(st, p(params)?).await,
+        "auth.meuPin" => auth::meu_pin(st, p(params)?).await,
         "aparencia.guardar" => aparencia::guardar(st, p(params)?).await,
         "auth.recuperarConcluir" => auth::recuperar_concluir(st, p(params)?).await,
         "auth.bloquear" => auth::bloquear(st).await,

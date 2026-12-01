@@ -9,6 +9,7 @@ import {
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
   clienteDoDocumento, limparImpressao, MAX_PAGAMENTOS, pesquisaDeDocumentos, pessoaisDaEntidade, enderecoWebDaLoja,
+  fichaDoArranque, pedidoDeArranque,
 } from "./kangestSinc.ts";
 
 const enc = new TextEncoder();
@@ -610,5 +611,30 @@ describe("abrir o KanGest pelo servidor da loja", () => {
   it("o estado do computador leva-o, limpo", () => {
     expect(limparEstadoComputador({ versao: "1.4.11 Livraria", endereco_web: "http://192.168.1.10:7799" })).toEqual({ versao: "1.4.11 Livraria", endereco_web: "http://192.168.1.10:7799" });
     expect(limparEstadoComputador({ endereco_web: "http://8.8.8.8:7799" })).toEqual({});
+  });
+});
+
+describe("o arranque de um KanGest novo (sinc/arranque.rs)", () => {
+  it("o pedido: o tipo, o cursor e a origem", () => {
+    expect(pedidoDeArranque({ tipo: "artigo" })).toEqual({ tipo: "artigo", depois: 0, origem: null });
+    const origem = "3b1e9a56-fc4a-4572-9590-5e9347a1f0cf";
+    expect(pedidoDeArranque({ tipo: "entidade", depois: 412, origem: origem.toUpperCase() })).toEqual({ tipo: "entidade", depois: 412, origem });
+    expect(pedidoDeArranque({ tipo: "documento" })).toBeNull();
+    expect(pedidoDeArranque({ tipo: "artigo", depois: -1 })).toBeNull();
+    expect(pedidoDeArranque({ tipo: "artigo", depois: 1.5 })).toBeNull();
+    expect(pedidoDeArranque({ tipo: "artigo", origem: "x' or 1=1" })?.origem).toBeNull();
+    expect(pedidoDeArranque(null)).toBeNull();
+    expect(pedidoDeArranque([])).toBeNull();
+  });
+
+  it("a ficha: os dados pessoais nas entidades e o stock só da mesma loja", () => {
+    const artigo = { chave: 7, dados: { referencia: "L001", descricao: "Bíblia", stock_total: 12 } };
+    expect(fichaDoArranque("artigo", artigo, null, true)?.dados.stock_total).toBe(12);
+    expect(fichaDoArranque("artigo", artigo, null, false)?.dados).not.toHaveProperty("stock_total");
+    expect(artigo.dados.stock_total).toBe(12);
+    const entidade = fichaDoArranque("entidade", { chave: 3, dados: { nome: "Igreja Central", tipo: "C" } }, { nif: "5000123456", telefone: "923000000" }, true);
+    expect(entidade).toEqual({ chave: 3, dados: { nome: "Igreja Central", tipo: "C", nif: "5000123456", telefone: "923000000" } });
+    expect(fichaDoArranque("artigo", { chave: 0, dados: {} }, null, true)).toBeNull();
+    expect(fichaDoArranque("artigo", { chave: 9, dados: "x" }, null, true)).toEqual({ chave: 9, dados: {} });
   });
 });

@@ -5,11 +5,12 @@
  * Livraria → Ligação ao site (docs/SINCRONIZACAO.md): emparelhar este KanGest com o posto criado no painel do site e
  * acompanhar o envio das facturas para a base central. Sem Internet, a loja vende como sempre e a fila espera.
  */
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, CloudOff, KeyRound, Link2, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Unplug } from "lucide-react";
-import { call } from "@/lib/api";
+import { listen } from "@tauri-apps/api/event";
+import { call, NA_APP } from "@/lib/api";
 import { dataHora } from "@/lib/format";
 import { Badge, Button, Card, Carregando, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 
@@ -219,6 +220,119 @@ function ConfiguracoesDeOutraLoja() {
         )}
         <Button size="sm" variant="secondary" loading={aTrazer} onClick={trazer} disabled={m.pedido}>
           {m.pedido ? "Pedido: chega na próxima volta" : "Trazer as configurações"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+interface TipoDoArranque {
+  tipo: "artigo" | "entidade";
+  feito_em: string | null;
+  origem: string;
+  mesma_loja: boolean;
+  novos: number;
+  existentes: number;
+  com_stock: number;
+  erro: string;
+}
+
+interface EstadoArranque {
+  ligada: boolean;
+  pedido?: boolean;
+  a_trazer?: boolean;
+  em?: string | null;
+  resultado?: { origem?: string; saltado?: string } | null;
+  tipos?: TipoDoArranque[];
+}
+
+const NOMES_DO_ARRANQUE: Record<TipoDoArranque["tipo"], string> = { artigo: "Artigos", entidade: "Clientes e fornecedores" };
+
+/**
+ * Os dados da livraria (sinc/arranque.rs): um KanGest novo, ligado e ainda sem documentos, traz sozinho da base central
+ * os artigos (com o stock, se vierem da mesma loja) e os clientes e os fornecedores. Depois, à mão, com «Trazer os dados
+ * da livraria»: só entra o que falta.
+ */
+function DadosDaLivraria() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["sinc-arranque"],
+    queryFn: () => call<EstadoArranque>("sinc.arranque"),
+    refetchInterval: (query) => (query.state.data?.a_trazer ? 5000 : 60000),
+  });
+  const [aTrazer, setATrazer] = useState(false);
+  // chegou uma página: os artigos, os clientes e este cartão actualizam-se já
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void listen("dados-da-livraria", () => void qc.invalidateQueries()).then((f) => {
+      if (fechado) f();
+      else desligar = f;
+    });
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, [qc]);
+  const a = q.data;
+  if (!a?.ligada) return null;
+  async function trazer() {
+    setATrazer(true);
+    try {
+      const r = await call<EstadoArranque>("sinc.arranque.pedir");
+      qc.setQueryData(["sinc-arranque"], r);
+      if (r.a_trazer) toast.info("A trazer os dados da livraria: só entra o que falta aqui.");
+      else toast.success("Os dados da livraria estão em dia.");
+      qc.invalidateQueries();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setATrazer(false);
+    }
+  }
+  const origem = a.resultado?.origem || a.tipos?.find((t) => t.origem)?.origem || "";
+  const mesmaLoja = a.tipos?.some((t) => t.mesma_loja);
+  return (
+    <Card>
+      <div className="space-y-3 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">Os dados da livraria</h2>
+          {a.a_trazer ? (
+            <Badge tone="brand">A trazer…</Badge>
+          ) : a.em && !a.resultado?.saltado ? (
+            <Badge tone="ok">Em dia</Badge>
+          ) : null}
+        </div>
+        <p className="text-[13px] text-ink-3">
+          Um KanGest novo traz sozinho da base central os artigos, com as famílias e os preços, e os clientes e os fornecedores. Se vierem
+          de outro computador desta loja, o stock entra como saldo inicial. Só entra o que falta aqui: nada se muda nem se apaga.
+        </p>
+        {a.resultado?.saltado && <p className="text-[13px] text-ink-2">{a.resultado.saltado}</p>}
+        {(a.tipos ?? []).some((t) => t.novos || t.existentes || t.erro) && (
+          <ul className="space-y-1 text-[13px]">
+            {(a.tipos ?? []).map((t) => (
+              <li key={t.tipo} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-medium text-ink">{NOMES_DO_ARRANQUE[t.tipo]}:</span>
+                <span className="text-ink-2">
+                  {t.novos} novo(s), {t.existentes} já estava(m)
+                  {t.tipo === "artigo" && t.com_stock > 0 ? `, ${t.com_stock} com stock` : ""}
+                  {!t.feito_em && a.a_trazer ? " (a trazer)" : ""}
+                </span>
+                {t.erro && <span className="text-danger">{t.erro}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {origem && (
+          <p className="text-[12.5px] text-ink-3">
+            De <b>{origem}</b>
+            {mesmaLoja ? " (esta loja)" : " (outra loja: sem o stock dela)"}
+            {a.em ? ` · ${dataHora(a.em)}` : ""}
+          </p>
+        )}
+        <Button size="sm" variant="secondary" loading={aTrazer} onClick={trazer} disabled={a.pedido}>
+          <RefreshCw className="size-4" /> {a.pedido ? "A trazer: segue nas próximas voltas" : "Trazer os dados da livraria"}
         </Button>
       </div>
     </Card>
@@ -532,6 +646,7 @@ export default function LigacaoLivraria() {
             </p>
           </Card>
 
+          <DadosDaLivraria />
           <SeriesDaRede />
           <ConfiguracoesDeOutraLoja />
 

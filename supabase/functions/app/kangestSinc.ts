@@ -963,3 +963,46 @@ export function limparConfiguracoes(x: unknown): { resumo: string; dados: Record
   if (JSON.stringify(v.dados).length > MAX_CONFIGURACOES) return null;
   return { resumo, dados: semSegredos(v.dados) as Record<string, unknown> };
 }
+
+// ------------------------------------------------------------------------------------------------ o arranque
+
+/**
+ * Os dados da livraria para um KanGest novo (sinc/arranque.rs; pedido do dono a 1/12): as fichas de outro posto, uma
+ * página de cada vez, pela ordem da chave. Primeiro os artigos, depois os clientes e os fornecedores.
+ */
+export const TIPOS_DO_ARRANQUE = ["artigo", "entidade"] as const;
+export type TipoDoArranque = (typeof TIPOS_DO_ARRANQUE)[number];
+export const ARRANQUE_LOTE = 200;
+
+/**
+ * O pedido do KanGest, já conferido: o tipo, a última chave que já tem (0 no princípio) e, depois da primeira página, o
+ * posto de onde está a trazer (para não mudar de origem a meio). `null` se não vier na forma certa.
+ */
+export function pedidoDeArranque(v: unknown): { tipo: TipoDoArranque; depois: number; origem: string | null } | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const p = v as Record<string, unknown>;
+  const tipo = TIPOS_DO_ARRANQUE.find((t) => t === p.tipo);
+  if (!tipo) return null;
+  const depois = Number(p.depois ?? 0);
+  if (!Number.isSafeInteger(depois) || depois < 0) return null;
+  const origem = typeof p.origem === "string" && uuidValido(p.origem) ? p.origem.toLowerCase() : null;
+  return { tipo, depois, origem };
+}
+
+/**
+ * Uma ficha para o arranque: os dados do posto de origem e, nas entidades, os dados pessoais já decifrados. O stock de
+ * um artigo só vai quando a origem é da mesma loja (uma loja nova não fica com o stock de outra).
+ */
+export function fichaDoArranque(
+  tipo: TipoDoArranque,
+  r: { chave: unknown; dados: unknown },
+  pessoais: Record<string, unknown> | null,
+  mesmaLoja: boolean,
+): { chave: number; dados: Record<string, unknown> } | null {
+  const chave = Number(r.chave);
+  if (!Number.isSafeInteger(chave) || chave <= 0) return null;
+  const dados: Record<string, unknown> = r.dados && typeof r.dados === "object" && !Array.isArray(r.dados) ? { ...(r.dados as Record<string, unknown>) } : {};
+  if (tipo === "entidade" && pessoais) Object.assign(dados, pessoais);
+  if (tipo === "artigo" && !mesmaLoja) delete dados.stock_total;
+  return { chave, dados };
+}

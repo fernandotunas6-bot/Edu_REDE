@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, ImagePlus, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, KeyRound, Trash2 } from "lucide-react";
 import { call } from "@/lib/api";
 import { fotoDePerfil, useMeuPerfil } from "@/lib/perfil";
 import type { Sessao } from "@/lib/types";
@@ -118,8 +118,98 @@ export default function MeuPerfil({ onClose }: { onClose: () => void }) {
               administrador.
             </p>
           </div>
+          <div className="sm:col-span-2">
+            <MeuPin temPin={!!perfil.data.tem_pin} />
+          </div>
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Um PIN de 6 dígitos que não seja dos fáceis (a mesma regra do servidor, `auth::pin_fraco`). */
+export function pinFraco(pin: string): string | null {
+  if (!/^\d{6}$/.test(pin)) return "O PIN tem 6 dígitos.";
+  const d = [...pin].map(Number);
+  const passos = d.slice(1).map((x, i) => x - d[i]);
+  if ([0, 1, -1].some((p) => passos.every((x) => x === p))) return "Esse PIN é fácil de adivinhar (algarismos iguais ou seguidos).";
+  return null;
+}
+
+/**
+ * O meu PIN (o dono, 1/12: «colocar a configuração do usuário do PIN, todas»): cada um define, muda ou tira o seu PIN de
+ * 6 dígitos, confirmando com a senha. Com ele entra-se no balcão e retoma-se a sessão ao abrir o KanGest sem ter saído.
+ */
+function MeuPin({ temPin }: { temPin: boolean }) {
+  const qc = useQueryClient();
+  const [aberto, setAberto] = useState(false);
+  const [f, setF] = useState({ senha: "", pin: "", repetir: "" });
+  const [busy, setBusy] = useState(false);
+  const fraco = f.pin.length === 6 ? pinFraco(f.pin) : null;
+  const diferentes = f.repetir.length === 6 && f.repetir !== f.pin;
+
+  async function enviar(pin: string) {
+    setBusy(true);
+    try {
+      const r = await call<{ tem_pin: boolean }>("auth.meuPin", { senha: f.senha, pin });
+      toast.success(r.tem_pin ? (temPin ? "PIN mudado." : "PIN definido.") : "PIN tirado: entra com a senha.");
+      setF({ senha: "", pin: "", repetir: "" });
+      setAberto(false);
+      qc.invalidateQueries({ queryKey: ["perfil"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const so = (v: string) => v.replace(/\D/g, "").slice(0, 6);
+  return (
+    <section className="rounded-lg border border-line p-4" aria-labelledby="meu-pin-titulo">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="meu-pin-titulo" className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+          <KeyRound className="size-4 text-brand" /> PIN de entrada
+        </h3>
+        <span className={cn("rounded-md px-2 py-0.5 text-[12px] font-medium", temPin ? "bg-ok-50 text-ok" : "bg-sunken text-ink-2")}>
+          {temPin ? "Definido" : "Sem PIN"}
+        </span>
+      </div>
+      <p className="mt-1 text-[12.5px] text-ink-3">
+        Com o PIN entra-se no balcão sem escrever a senha, e retoma-se a sessão ao abrir o KanGest sem ter carregado em «Sair». Pela Internet
+        entra-se sempre com a senha.
+      </p>
+      {!aberto ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setAberto(true)}>
+            {temPin ? "Mudar o PIN" : "Definir o meu PIN"}
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Field label="A sua senha" hint="Para confirmar que é você">
+            <Input type="password" autoComplete="current-password" value={f.senha} onChange={(e) => setF({ ...f, senha: e.target.value })} />
+          </Field>
+          <Field label="PIN novo" hint="6 dígitos, só seus" erro={fraco}>
+            <Input inputMode="numeric" autoComplete="off" className="num tracking-[0.3em]" value={f.pin} onChange={(e) => setF({ ...f, pin: so(e.target.value) })} />
+          </Field>
+          <Field label="Repita o PIN" erro={diferentes ? "Os dois PIN não são iguais." : null}>
+            <Input inputMode="numeric" autoComplete="off" className="num tracking-[0.3em]" value={f.repetir} onChange={(e) => setF({ ...f, repetir: so(e.target.value) })} />
+          </Field>
+          <div className="flex flex-wrap gap-2 sm:col-span-3">
+            <Button size="sm" loading={busy} disabled={!f.senha || f.pin.length !== 6 || !!fraco || f.repetir !== f.pin} onClick={() => enviar(f.pin)}>
+              Guardar o PIN
+            </Button>
+            {temPin && (
+              <Button size="sm" variant="ghost" disabled={busy || !f.senha} onClick={() => enviar("-")}>
+                Tirar o PIN
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setAberto(false); setF({ senha: "", pin: "", repetir: "" }); }}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
