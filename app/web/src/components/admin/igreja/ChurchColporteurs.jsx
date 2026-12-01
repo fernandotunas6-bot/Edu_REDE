@@ -9,6 +9,7 @@ import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { CATEGORIES, STATUSES } from '@/lib/colporteurCommission';
 import { churchColporteurs, colporteurTopBooks, ratingText } from '@/lib/colporteurApi';
 import { Pill } from './registryUi';
+import AcessoDaIgreja from './AcessoDaIgreja';
 
 const kz = (v) => `${Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 0 })} Kz`;
 
@@ -60,6 +61,8 @@ export default function ChurchColporteurs({ church, idx, onClose }) {
           </div>
         )}
         {erro && <p className="text-sm text-destructive">{erro}</p>}
+        {/* quem cuida desta igreja e o link de acesso ao espaço dela (20261201140000) */}
+        <AcessoDaIgreja church={church} />
         {!info && !erro && <p className="text-sm text-muted-foreground">A carregar…</p>}
         {info && (
           <>

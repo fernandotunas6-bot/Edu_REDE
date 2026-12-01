@@ -9295,13 +9295,155 @@ async fn um_kangest_novo_traz_as_configuracoes_de_outra_loja() {
     let _ = std::fs::remove_dir_all(&pasta);
 }
 
+/// Um KanGest novo traz os dados da livraria da base central (sinc/arranque.rs): pede-os sozinho, uma página de cada
+/// vez; os artigos com as famílias e as unidades que faltam e o stock da mesma loja como saldo inicial; as entidades com
+/// os dados pessoais; só entra o que falta; e acaba na auditoria, sem pedir outra vez sozinho.
+#[tokio::test]
+async fn um_kangest_novo_traz_os_dados_da_livraria() {
+    use crate::sinc::arranque;
+    let (st, pasta) = base_com_admin("arranque-da-livraria").await;
+    assert!(arranque::proximo_pedido(&st).await.unwrap().is_none(), "sem ligação, não se pede");
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-12-01T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    assert!(arranque::devido(&st).await.unwrap());
+    let p1 = arranque::proximo_pedido(&st).await.unwrap().expect("um KanGest sem documentos pede-os sozinho");
+    assert_eq!(p1, json!({ "tipo": "artigo", "depois": 0, "origem": null }));
+    let origem = "3b1e9a56-fc4a-4572-9590-5e9347a1f0cf";
+    let artigo = |chave: i64, referencia: &str, extra: Value| {
+        let mut d = json!({
+            "referencia": referencia, "descricao": format!("Livro {referencia}"), "tipo": "P", "familia": "Bíblias", "subfamilia": "Capa dura",
+            "unidade": "UN", "taxa_iva": 14, "custo": 80000, "preco1": 100000, "controla_stock": 1, "ativo": 1, "stock_total": 12,
+        });
+        for (k, v) in extra.as_object().unwrap() {
+            d[k] = v.clone();
+        }
+        json!({ "chave": chave, "dados": d })
+    };
+    let pagina = json!({
+        "tipo": "artigo", "origem": "Loja do Huambo", "origem_id": origem, "mesma_loja": true, "seguinte": 3,
+        "itens": [
+            artigo(1, "L001", json!({})),
+            artigo(2, "L002", json!({ "taxa_iva": 99, "stock_total": 4 })),
+            artigo(3, "L001", json!({ "descricao": "Repetido" })),
+        ],
+    });
+    assert!(arranque::concluir(&st, &p1, &pagina).await.unwrap(), "há mais páginas");
+    let (id, pvp1, familia, unidade): (i64, Option<i64>, String, String) = sqlx::query_as(
+        "SELECT a.id, a.pvp1, f.descricao, u.abreviatura FROM artigos a JOIN familias f ON f.id = a.familia_id JOIN unidades u ON u.id = a.unidade_id
+          WHERE a.referencia = 'L001'",
+    )
+    .fetch_one(&st.pool)
+    .await
+    .unwrap();
+    assert_eq!((pvp1, familia.as_str(), unidade.as_str()), (Some(114000), "Bíblias", "UN"));
+    let stock: f64 = sqlx::query_scalar("SELECT quantidade FROM stock WHERE artigo_id = ?").bind(id).fetch_one(&st.pool).await.unwrap();
+    assert_eq!(stock, 12.0, "o stock da mesma loja entra como saldo inicial");
+    let mov: String = sqlx::query_scalar("SELECT descricao FROM movimentos_stock WHERE artigo_id = ?").bind(id).fetch_one(&st.pool).await.unwrap();
+    assert!(mov.starts_with("Saldo inicial da livraria"), "{mov}");
+    let sem_taxa: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM artigos WHERE referencia = 'L002'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(sem_taxa, 0, "uma taxa que este KanGest não tem fica para depois");
+    let p2 = arranque::proximo_pedido(&st).await.unwrap().unwrap();
+    assert_eq!(p2["depois"], 3, "{p2}");
+    assert_eq!(p2["origem"], origem, "a origem mantém-se");
+    // a última página dos artigos (um artigo sem stock)
+    let fim = json!({ "tipo": "artigo", "origem": "Loja do Huambo", "origem_id": origem, "mesma_loja": true, "seguinte": null, "itens": [artigo(4, "L004", json!({ "stock_total": 0 }))] });
+    assert!(arranque::concluir(&st, &p2, &fim).await.unwrap(), "faltam as entidades");
+    // as entidades: uma com NIF, outra sem, e uma repetida pelo NIF
+    let p3 = arranque::proximo_pedido(&st).await.unwrap().unwrap();
+    assert_eq!(p3["tipo"], "entidade");
+    let entidades = json!({
+        "tipo": "entidade", "origem": "Loja do Huambo", "origem_id": origem, "mesma_loja": true, "seguinte": null,
+        "itens": [
+            { "chave": 2, "dados": { "tipo": "C", "nome": "Igreja Central do Huambo", "nif": "5000123456", "telefone": "923000000", "limite_credito": 5000000 } },
+            { "chave": 3, "dados": { "tipo": "F", "nome": "Publicadora Servir", "nif": "999999999" } },
+            { "chave": 4, "dados": { "tipo": "C", "nome": "Outro nome, o mesmo NIF", "nif": "5000123456" } },
+        ],
+    });
+    assert!(!arranque::concluir(&st, &p3, &entidades).await.unwrap(), "acabou");
+    let (tel, limite): (Option<String>, i64) =
+        sqlx::query_as("SELECT telefone, limite_credito FROM entidades WHERE nif = '5000123456'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!((tel.as_deref(), limite), (Some("923000000"), 5000000));
+    let livraria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM entidades WHERE id_origem LIKE 'livraria:%'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(livraria, 2, "a repetida pelo NIF não entrou");
+    let auditoria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'ARRANQUE_LIVRARIA'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(auditoria, 1);
+    assert!(arranque::proximo_pedido(&st).await.unwrap().is_none(), "não se pede outra vez sozinho");
+    assert!(!arranque::devido(&st).await.unwrap());
+    let e = rpc(&st, "sinc.arranque", Value::Null).await;
+    assert_eq!(e["resultado"]["origem"], "Loja do Huambo", "{e}");
+    assert_eq!(e["tipos"][0]["novos"], 2, "{e}");
+    assert_eq!(e["tipos"][0]["com_stock"], 1, "{e}");
+    // outra vez (como «Trazer os dados da livraria»): nada se repete
+    sqlx::query("UPDATE sinc_ligacao SET arranque_pedido = 1 WHERE id = 1").execute(&st.pool).await.unwrap();
+    sqlx::query("UPDATE sinc_arranque SET depois = 0, feito_em = NULL, novos = 0, existentes = 0, com_stock = 0").execute(&st.pool).await.unwrap();
+    let p4 = arranque::proximo_pedido(&st).await.unwrap().unwrap();
+    arranque::concluir(&st, &p4, &fim).await.unwrap();
+    let artigos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM artigos WHERE id_origem LIKE 'livraria:%'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(artigos, 2);
+    // um site sem o arranque: acaba, sem perguntar outra vez
+    let p5 = arranque::proximo_pedido(&st).await.unwrap().unwrap();
+    assert!(!arranque::concluir(&st, &p5, &Value::Null).await.unwrap());
+    assert!(arranque::proximo_pedido(&st).await.unwrap().is_none());
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// O próprio define, muda e tira o seu PIN (o dono, 1/12), confirmando com a senha ou com o PIN de agora; os PIN fáceis e
+/// os repetidos recusam-se; e as regras do PIN (os dias da sessão guardada, as tentativas e a espera) guardam-se em
+/// Segurança.
+#[tokio::test]
+async fn cada_um_define_o_seu_pin_e_as_regras_mudam_se_em_seguranca() {
+    use super::auth::pin_fraco;
+    assert_eq!(pin_fraco("12345"), Some("O PIN tem de ter 6 dígitos."));
+    assert!(pin_fraco("111111").is_some() && pin_fraco("123456").is_some() && pin_fraco("987654").is_some());
+    assert_eq!(pin_fraco("402817"), None);
+    let (st, pasta) = base_com_admin("o-meu-pin").await;
+    assert_eq!(rpc(&st, "auth.perfil", Value::Null).await["tem_pin"], false);
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "errada", "pin": "402817" })).await;
+    assert!(erro.contains("não está certa"), "{erro}");
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "123456" })).await;
+    assert!(erro.contains("fácil de adivinhar"), "{erro}");
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "402817" })).await["tem_pin"], true);
+    assert_eq!(rpc(&st, "auth.perfil", Value::Null).await["tem_pin"], true);
+    // mudar com o PIN de agora
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "pin_actual": "402817", "pin": "730591" })).await["tem_pin"], true);
+    // um PIN que já é de outro: recusado
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false, "pin": "518273" })).await;
+    let erro = rpc_err(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "518273" })).await;
+    assert!(erro.contains("já é usado"), "{erro}");
+    // tirar
+    assert_eq!(rpc(&st, "auth.meuPin", json!({ "senha": "1234", "pin": "-" })).await["tem_pin"], false);
+    let registo: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM acessos WHERE evento = 'PIN'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(registo, 3, "definiu, mudou e tirou: três no registo de acessos");
+    // as regras do PIN em Segurança, dentro dos limites
+    let p = rpc(&st, "seguranca.obter", Value::Null).await;
+    assert_eq!((p["sessao_dias"].as_i64(), p["pin_tentativas"].as_i64(), p["pin_espera_min"].as_i64()), (Some(30), Some(5), Some(5)), "{p}");
+    let mut novo = p.clone();
+    novo["sessao_dias"] = json!(7);
+    novo["pin_tentativas"] = json!(50);
+    novo["pin_espera_min"] = json!(0);
+    let p2 = rpc(&st, "seguranca.guardar", novo).await;
+    assert_eq!((p2["sessao_dias"].as_i64(), p2["pin_tentativas"].as_i64(), p2["pin_espera_min"].as_i64()), (Some(7), Some(10), Some(1)), "{p2}");
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
 /// A sessão guardada num posto vale `DIAS_LEMBRADA` dias (e uma data no futuro, de um relógio mexido, não vale).
 #[test]
 fn a_sessao_guardada_vale_30_dias() {
     let agora = chrono::NaiveDateTime::parse_from_str("2026-12-01T10:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
-    assert!(super::auth::lembrada_valida("2026-11-20T09:00:00", agora));
-    assert!(super::auth::lembrada_valida("2026-11-01T10:00:00", agora), "30 dias certos");
-    assert!(!super::auth::lembrada_valida("2026-10-31T09:59:00", agora));
-    assert!(!super::auth::lembrada_valida("2026-12-05T10:00:00", agora), "no futuro");
-    assert!(!super::auth::lembrada_valida("lixo", agora));
+    assert!(super::auth::lembrada_valida("2026-11-20T09:00:00", agora, 30));
+    assert!(super::auth::lembrada_valida("2026-11-01T10:00:00", agora, 30), "30 dias certos");
+    assert!(!super::auth::lembrada_valida("2026-10-31T09:59:00", agora, 30));
+    assert!(!super::auth::lembrada_valida("2026-12-05T10:00:00", agora, 30), "no futuro");
+    assert!(!super::auth::lembrada_valida("lixo", agora, 30));
+    assert!(!super::auth::lembrada_valida("2026-11-30T10:00:00", agora, 0), "0 dias: a sessão nunca fica");
+    assert!(super::auth::lembrada_valida("2026-11-25T10:00:00", agora, 7) && !super::auth::lembrada_valida("2026-11-20T10:00:00", agora, 7));
 }

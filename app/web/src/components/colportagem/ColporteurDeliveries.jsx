@@ -15,6 +15,8 @@ import { Pill } from '@/components/admin/igreja/registryUi';
 import { kz } from '@/lib/colporteurCommission';
 import { safeLinkUrl } from '@/lib/safeLink';
 import { accountTopic } from '@/lib/realtimeSignals';
+import { accuracyLabel } from '@/lib/deliveryTracking';
+import { localizacaoAutorizada, melhorLeitura } from '@/lib/melhorLeitura';
 import CourierShare from '@/components/delivery/CourierShare';
 import {
   DELIVERY_OFFER_STATUS, deliveryStep, loadMyDeliveries, respondDelivery, setAcceptsDeliveries, setMyLocation,
@@ -46,6 +48,9 @@ function Items({ items }) {
     </ul>
   );
 }
+
+/** Com a localização autorizada, actualiza-se sozinha quando tem mais disto (12 h). */
+export const LOCALIZACAO_EM_DIA_MS = 12 * 3600000;
 
 /** A localização serve para escolher o colportor mais perto: com mais de 30 dias, pede-se que a confirme. */
 export const locationIsOld = (iso, now = Date.now()) => !!iso && now - new Date(iso).getTime() > 30 * 86400000;
@@ -121,24 +126,45 @@ export default function ColporteurDeliveries({ onChanged }) {
     }
   };
 
-  const locate = () => {
-    if (!navigator.geolocation) {
-      toast({ variant: 'destructive', title: 'Este aparelho não dá a localização.' });
-      return;
-    }
+  // A leitura mais precisa (até ±20 m, ou a melhor em 15 s): a primeira de um telemóvel é muitas vezes pela rede, com
+  // centenas de metros de erro, e era ela que decidia quem ficava «mais perto» do cliente.
+  const locate = async ({ silencioso = false } = {}) => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        run('local', () => setMyLocation(coords.latitude, coords.longitude), 'Localização registada');
-      },
-      () => {
-        setLocating(false);
-        toast({ variant: 'destructive', title: 'Sem acesso à localização', description: 'Autorize a localização no navegador e tente outra vez.' });
-      },
-      { enableHighAccuracy: true, timeout: 15000 },
-    );
+    try {
+      const fix = await melhorLeitura();
+      await setMyLocation(fix.lat, fix.lng);
+      await load();
+      if (!silencioso) {
+        toast({ title: 'Localização registada', description: `${accuracyLabel(fix.accuracy)}. Recebe as entregas mais perto daqui.` });
+      }
+    } catch (err) {
+      if (silencioso) return;
+      toast(err?.code === 1
+        ? { variant: 'destructive', title: 'Sem acesso à localização', description: 'Autorize a localização (no telemóvel: Definições → Apps → Livraria Adventista → Localização) e tente outra vez.' }
+        : { variant: 'destructive', title: 'Não foi possível ler a localização', description: err?.code === 0 ? err.message : 'Ligue o GPS, vá para um sítio aberto e tente outra vez.' });
+    } finally {
+      setLocating(false);
+    }
   };
+
+  // Sem a pessoa carregar em nada: quem aceita entregas e já autorizou a localização fica com ela em dia (mais de 12 h
+  // ou nenhuma). Assim a oferta vai mesmo ao mais perto, e não a quem esteve perto há uma semana.
+  const actualizou = useRef(false);
+  useEffect(() => {
+    if (!data?.accepts_deliveries || actualizou.current) return;
+    const idade = Date.now() - Date.parse(data.location_updated_at || '');
+    if (data.latitude != null && Number.isFinite(idade) && idade < LOCALIZACAO_EM_DIA_MS) return;
+    actualizou.current = true;
+    localizacaoAutorizada().then((sim) => { if (sim) locate({ silencioso: true }); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por abertura, com os dados já carregados
+  }, [data?.accepts_deliveries, data?.location_updated_at, data?.latitude]);
+
+  // A entrega do aviso (/colportor?tab=entregas&encomenda=…): fica realçada e à vista.
+  const doAviso = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('encomenda') || '' : '';
+  useEffect(() => {
+    if (!doAviso || !data) return;
+    document.getElementById(`entrega-${doAviso}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [doAviso, data]);
 
   // Com dados no ecrã, uma falha a actualizar (rede fraca) não os tira, nem à assinatura a meio.
   if (error && !data) return <p role="alert" className="text-sm text-destructive">{error}</p>;
@@ -164,13 +190,13 @@ export default function ColporteurDeliveries({ onChanged }) {
           <span className="text-muted-foreground">
             <MapPin className="mr-1 inline h-4 w-4" aria-hidden="true" />
             {data.latitude != null
-              ? `Localização registada a ${when(data.location_updated_at)}. Recebe as entregas mais perto daqui.`
+              ? `Localização de ${when(data.location_updated_at)}. Recebe as entregas mais perto daqui.`
               : 'Sem localização: recebe só as entregas do seu município e da sua província.'}
             {locationIsOld(data.location_updated_at) && (
               <strong className="mt-1 block font-medium text-amber-700 dark:text-amber-400">Tem mais de 30 dias: actualize-a se mudou de sítio.</strong>
             )}
           </span>
-          <Button size="sm" variant="outline" onClick={locate} disabled={locating || busy === 'local'}>
+          <Button size="sm" variant="outline" onClick={() => locate()} disabled={locating || busy === 'local'}>
             {locating || busy === 'local' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Navigation className="mr-1.5 h-4 w-4" />}
             {data.latitude != null ? 'Actualizar' : 'Registar a minha localização'}
           </Button>
@@ -181,7 +207,8 @@ export default function ColporteurDeliveries({ onChanged }) {
         <section aria-label="Entregas oferecidas" className="space-y-2">
           <h3 className="font-semibold">Para aceitar</h3>
           {offered.map((d) => (
-            <article key={d.id} className="rounded-xl border-2 border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20 p-3 space-y-2">
+            <article key={d.id} id={`entrega-${d.order_id}`}
+              className={`rounded-xl border-2 border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20 p-3 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-amber-500 ring-offset-2' : ''}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{d.order_number} · {d.place}</p>
                 <Pill tone="amber">{timeLeft(d.expires_at)}</Pill>
@@ -214,7 +241,8 @@ export default function ColporteurDeliveries({ onChanged }) {
             const waitingStore = d.source === 'loja' && !d.picked_up_at;
             const out = d.delivery_status === 'out_for_delivery';
             return (
-              <article key={d.id} className="rounded-xl border border-border p-3 space-y-2">
+              <article key={d.id} id={`entrega-${d.order_id}`}
+                className={`rounded-xl border border-border p-3 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{d.order_number}</p>
                   <Pill tone={out ? 'blue' : 'muted'}>{out ? 'Saiu para entrega' : waitingStore ? 'Levantar na loja' : 'Pronta para sair'}</Pill>

@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck,
+  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +20,7 @@ import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
+import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { adminPermissions } from '@/lib/adminSections';
 import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useReaderStatus } from '@/hooks/useReader';
@@ -35,6 +36,25 @@ function ReaderLevelLine() {
   const status = useReaderStatus();
   if (!status || status.level === 'novo') return null;
   return <ReaderBadge level={status.level} className="mt-1" />;
+}
+
+/** «A minha igreja», só para quem cuida de alguma (o espaço da igreja). Pergunta quando o menu abre. */
+function IgrejaItems({ userId }) {
+  const igrejas = useMinhasIgrejas(userId);
+  if (!igrejas?.length) return null;
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className={groupLabel}>Igreja</DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/igreja" className="cursor-pointer">
+            <Church className="mr-2" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </>
+  );
 }
 
 /** "Área do colportor", só para quem tem a ficha ligada à conta. Pergunta quando o menu abre. */
@@ -142,6 +162,7 @@ export function UserMenu({ compact = false, className }) {
         </DropdownMenuGroup>
 
         <ColporteurItems userId={user?.id} />
+        <IgrejaItems userId={user?.id} />
 
         {canAccessAdmin && (
           <>

@@ -65,6 +65,8 @@ const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
 const ColporteurApplyPage = lazy(() => import('@/pages/ColporteurApplyPage.jsx'));
 const ColporteurVerifyPage = lazy(() => import('@/pages/ColporteurVerifyPage.jsx'));
 const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
+// O espaço de cada igreja, para quem cuida dela (e o link de acesso: /igreja?convite=…)
+const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
@@ -78,6 +80,8 @@ const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUp
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
+// As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
+const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
 
 function PageLoader() {
   return (
@@ -257,6 +261,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
       <PwaInstallBanner />
       {NO_APP && <NativeAppBridge />}
       {showAssistant && <LivrariaAssistant />}
+      {afterLoad && <AlertaDeEntrega />}
       {afterLoad && <PublicidadeGlobal pathname={pathname} />}
       <MobileBottomNav />
       <ReaderActivity />
@@ -348,6 +353,7 @@ function App() {
               {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
               <Route path="/colportor" element={<ColporteurAreaPage />} />
               <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
+              <Route path="/igreja" element={<ChurchSpacePage />} />
               {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
               <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
               <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />

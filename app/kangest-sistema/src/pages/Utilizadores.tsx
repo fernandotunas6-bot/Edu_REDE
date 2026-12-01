@@ -59,6 +59,12 @@ interface Politica {
   inatividade_min: number;
   login_pin: boolean;
   dois_passos_internet: boolean;
+  /** dias que a sessão de quem não saiu fica no posto (0 = nunca); 30 por omissão */
+  sessao_dias?: number;
+  /** PIN errados seguidos até o posto esperar */
+  pin_tentativas?: number;
+  /** minutos de espera depois de demasiados PIN errados */
+  pin_espera_min?: number;
 }
 
 const VISTAS = [
@@ -647,7 +653,7 @@ function Seguranca() {
 
   const num = (k: keyof Politica, rotulo: string, hint: string, min: number, max: number) => (
     <Field label={rotulo} hint={hint}>
-      <Input type="number" min={min} max={max} className="num text-right" value={Number(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} />
+      <Input type="number" min={min} max={max} className="num text-right" value={p[k] === undefined ? "" : Number(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} />
     </Field>
   );
   return (
@@ -658,16 +664,24 @@ function Seguranca() {
         {num("bloqueio_min", "Minutos de bloqueio da conta", "Ou até o administrador a desbloquear", 1, 1440)}
         {num("inatividade_min", "Bloquear a sessão sem actividade (min)", "0 = nunca; a sessão retoma-se com a senha ou o PIN", 0, 480)}
       </div>
-      <label className="mt-5 flex items-start gap-3 rounded-lg border border-line p-3">
-        <input type="checkbox" className="mt-1" checked={p.login_pin} onChange={(e) => setP({ ...p, login_pin: e.target.checked })} />
-        <span>
-          <span className="font-medium">Permitir entrar com o PIN de 6 dígitos (ligado por omissão)</span>
-          <span className="block text-[12.5px] text-ink-3">
-            Cada pessoa entra com o PIN ou com a senha. Cada PIN é único; após 5 PIN errados o posto espera 5 minutos. Pela Internet entra-se sempre com a
-            senha. Quem fecha o KanGest sem «Sair» retoma neste posto só com o PIN (até 30 dias); depois de «Sair», entra com a senha.
+      <div className="mt-5 rounded-lg border border-line p-3">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-1" checked={p.login_pin} onChange={(e) => setP({ ...p, login_pin: e.target.checked })} />
+          <span>
+            <span className="font-medium">Permitir entrar com o PIN de 6 dígitos (ligado por omissão)</span>
+            <span className="block text-[12.5px] text-ink-3">
+              Cada pessoa entra com o PIN ou com a senha, e define o seu PIN em «O meu perfil» (ou o administrador, aqui na ficha). Cada PIN é
+              único. Pela Internet entra-se sempre com a senha. Quem fecha o KanGest sem «Sair» retoma neste posto só com o PIN; depois de
+              «Sair», entra com a senha.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+        <div className="mt-4 grid gap-5 sm:grid-cols-3">
+          {num("sessao_dias", "Dias para retomar só com o PIN", "0 = entra-se sempre com a senha", 0, 90)}
+          {num("pin_tentativas", "PIN errados até o posto esperar", "De 3 a 10", 3, 10)}
+          {num("pin_espera_min", "Minutos de espera", "Depois de demasiados PIN errados", 1, 60)}
+        </div>
+      </div>
       <label className="mt-3 flex items-start gap-3 rounded-lg border border-line p-3">
         <input type="checkbox" className="mt-1" checked={p.dois_passos_internet} onChange={(e) => setP({ ...p, dois_passos_internet: e.target.checked })} />
         <span>

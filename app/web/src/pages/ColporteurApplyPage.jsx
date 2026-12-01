@@ -16,7 +16,7 @@ import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { pageTitle } from '@/lib/brand';
 import { loadApplicationDirectory, submitApplication } from '@/lib/colporteurApi';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import TurnstileWidget, { TURNSTILE_WAIT, useTurnstileToken } from '@/components/TurnstileWidget';
+import TurnstileWidget, { TURNSTILE_WAIT, mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 import { CATEGORIES } from '@/lib/colporteurCommission';
 import { NativeSelect } from '@/components/admin/igreja/registryUi';
 
@@ -40,6 +40,7 @@ export default function ColporteurApplyPage() {
   const [form, setForm] = useState(EMPTY);
   const [notListed, setNotListed] = useState(false);
   const [sending, setSending] = useState(false);
+  const [aConfirmar, setAConfirmar] = useState(false);
   // Fora do fornecedor das definições (testes, páginas soltas) não há chave: sem Turnstile.
   const { settings = {} } = useSiteSettings() || {};
   const human = useTurnstileToken();
@@ -71,8 +72,19 @@ export default function ColporteurApplyPage() {
     if (!/^9\d{8}$/.test(phone)) return setError('O telefone tem 9 algarismos e começa por 9 (ex.: 923 456 789).');
     if (!form.church_id && form.church_other.trim().length < 2) return setError('Escolha a sua igreja ou escreva o nome.');
     if (!form.consent) return setError('Para continuar, aceite que a Livraria use estes dados para tratar a candidatura.');
-    if (settings.turnstile_site_key && !human.token) return setError(TURNSTILE_WAIT);
     setSending(true);
+    // O token do Cloudflare: se ainda não chegou, espera-se por ele (com o botão trancado) e a candidatura segue
+    // sozinha quando chega. Antes, o aviso vermelho ficava no ecrã e era preciso carregar outra vez.
+    let tokenHumano = '';
+    if (settings.turnstile_site_key) {
+      setAConfirmar(true);
+      tokenHumano = human.token || await human.aguardar();
+      setAConfirmar(false);
+      if (!tokenHumano) {
+        setSending(false);
+        return setError(mensagemSemToken(human.ultimoErro()));
+      }
+    }
     try {
       const out = await submitApplication({
         ...form,
@@ -80,7 +92,7 @@ export default function ColporteurApplyPage() {
         church_id: notListed ? '' : form.church_id,
         church_other: notListed ? form.church_other : '',
         weekly_hours: form.weekly_hours === '' ? null : Number(form.weekly_hours),
-        ...(human.token ? { turnstileToken: human.token } : {}),
+        ...(tokenHumano ? { turnstileToken: tokenHumano } : {}),
       });
       setDone(out);
     } catch (err) {
@@ -236,10 +248,15 @@ export default function ColporteurApplyPage() {
                 <span>Aceito que a Livraria Adventista use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
               </label>
 
-              <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} resetKey={human.resetKey} action="candidatura" />
+              <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="candidatura" />
+              {aConfirmar && (
+                <p role="status" className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+                  <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />{TURNSTILE_WAIT} A candidatura segue sozinha.
+                </p>
+              )}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               <Button type="submit" size="lg" disabled={sending} className="w-full sm:w-auto">
-                {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar candidatura
+                {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{aConfirmar ? 'A confirmar…' : 'Enviar candidatura'}
               </Button>
               <p className="text-sm text-muted-foreground">Já é colportor? <Link to="/colportor" className="text-primary hover:underline">Entre na sua área</Link>.</p>
             </form>

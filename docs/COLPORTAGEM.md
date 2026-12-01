@@ -239,6 +239,28 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 
 **Os avisos ao colportor** chegam ao sino da área do colportor, por WhatsApp para o telefone dele e por push. O texto diz onde é a entrega, a distância, quanto ganha, se tem os livros consigo e o prazo. O WhatsApp só deixa mandar texto livre a quem escreveu à Livraria nas últimas 24 horas. Por isso, quando há um template aprovado em Aplicações → WhatsApp («Template dos avisos à equipa e aos colportores», com 2 campos: título e texto), os avisos vão por esse modelo, como os da equipa.
 
+**Receber e aceitar (1/12):**
+- **A janela da entrega:** quando chega a oferta (ou o lembrete), abre-se uma janela em qualquer página do site e da app (`components/colportagem/AlertaDeEntrega.jsx`).
+  - Mostra onde é a entrega, a distância, de onde saem os livros, o tempo que falta e quanto ganha.
+  - Tem «Aceitar» e «Recusar» ali mesmo; ao aceitar, abre a entrega na área do colportor.
+  - O telemóvel vibra e toca, quando o deixa.
+  - Cada aviso abre a janela uma vez; «Depois» deixa-o no sino.
+  - No separador Entregas não abre, porque a oferta já está à vista.
+- **O lembrete:** a 30 minutos (ou menos) do prazo, quem ainda não respondeu recebe um segundo aviso, uma vez só («Faltam 25 min para aceitar»). Uma oferta feita já com menos de 45 minutos de prazo não o recebe. Fica em `colporteur_deliveries.reminded_at` (migração `20261201130000`).
+- **Cada aviso abre a sua entrega:** a ligação leva a encomenda (`/colportor?tab=entregas&encomenda=…`), e a área do colportor abre com ela realçada.
+- **A localização do colportor:**
+  - «Registar a minha localização» espera pela leitura do GPS: até ±20 m, ou a melhor em 15 segundos (`lib/melhorLeitura.js`). Antes ficava com a primeira, muitas vezes pela rede e com centenas de metros de erro.
+  - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada: ao abrir a área, se tiver mais de 12 horas (ou nenhuma).
+- **As notificações no telemóvel com a app fechada** precisam do Firebase, que ainda não está configurado: falta o `GOOGLE_SERVICES_JSON` no GitHub e o `FCM_SERVICE_ACCOUNT` no Supabase. Os passos estão em [APPS.md](APPS.md). Até lá, o aviso chega ao sino, à janela (com a app aberta) e ao WhatsApp.
+
+**A loja passa ou escolhe (1/12).** A oferta segue sozinha para o mais perto. No KanGest (Loja online → a encomenda → «Entrega por colportor») e no painel (a encomenda → «Entrega por colportor»), quem gere as encomendas também pode:
+- **«Passar ao seguinte»** sem esperar pelo prazo, quando o mais perto não está disponível. A oferta dele fecha como recusada («Passada pela loja»), e ele é avisado de que já não precisa de responder.
+- **«Escolher o colportor»:** abre a lista dos possíveis, pela mesma ordem da oferta automática, com a distância, se tem os livros e quantas entregas tem em curso. «Oferecer» dá a entrega ao escolhido, com o mesmo prazo e os mesmos avisos.
+- **Numa encomenda que ficou com a loja** (ninguém aceitou), voltar a oferecê-la aos colportores («Oferecer aos colportores»).
+- **«Retirar ao colportor»** uma entrega já aceite, com o motivo. Uma entrega aceite não se passa: retira-se primeiro.
+
+Fica em `public.order_delivery_candidates`, `public.colporteur_delivery_pass` e `private.offer_delivery_to` (migração `20261201150000`), e na rota `/admin/colportores/entregas/passar`. Testes: `scripts/pglite/entregas-passar.mjs`.
+
 **Depois de aceitar:**
 - O colportor passa a ver o nome, o telefone, a morada, o contacto próximo, a nota e a localização do cliente. Antes de aceitar vê só a zona e os livros.
 - **Livros do stock dele** (tem todos à consignação): sai logo. Quando marca «Entregue», o sistema faz sozinho uma guia de devolução (GUI-). Os livros saem do stock dele e voltam ao da loja, que já os tinha descontado ao encomendar, e deixam de lhe ser cobrados na conta corrente.
@@ -384,6 +406,46 @@ Cada colportor tem uma fotografia tipo passe (migração `20261130140000_fotogra
   motivo). A oculta deixa de aparecer no site e de contar para a média, também para a equipa que
   abre a página do livro. O autor continua a vê-la em «A sua avaliação», com o aviso de que a
   equipa a ocultou (sem o motivo), e não a volta a mostrar.
+
+## 10. O espaço de cada igreja (1/12)
+
+Pedido do dono: «cada igreja pode ter um espaço; ao criar uma conta, dar acesso ou permissões para cuidar de uma igreja».
+
+**Quem cuida de uma igreja** é o pastor, o ancião ou o secretário. Não é da equipa: tem uma conta normal do site, e cuidar
+da igreja é ter uma linha activa em `church_caretakers`, como ser colportor é ter uma linha activa em `colporteurs`.
+
+**Como se dá o acesso:**
+1. Na ficha da igreja (Igreja → Registo da Igreja → Igrejas → coluna Colportores), em **«Quem cuida desta igreja»**,
+   escolhe-se o papel (Responsável, Pastor, Ancião ou Secretário), escreve-se para quem é e carrega-se em **«Gerar link
+   de acesso»**.
+2. O link (`/igreja?convite=…`) só se mostra nesse momento. Copia-se, ou manda-se por WhatsApp.
+3. Quem o abre vê de que igreja é, mesmo sem conta. Entra, ou cria a conta (também com o Google), e carrega em
+   **«Aceitar e cuidar desta igreja»**.
+- O link **serve uma vez e vale 7 dias**. Os que ficarem por usar anulam-se na mesma ficha.
+- **Retirar o acesso:** na mesma lista. A pessoa também pode deixar de cuidar da igreja.
+- Dar, aceitar e retirar ficam no registo de segurança. O token só se guarda como resumo (SHA-256).
+- Quem pode dar o acesso: a equipa com **Registo da Igreja** ou **Colportagem**.
+
+**O espaço da igreja (`/igreja`, «A minha igreja» no menu da conta):**
+- o **link de candidatura** da igreja, com «Copiar» e «WhatsApp»: quem o abre candidata-se já com a igreja escolhida;
+- os números do ano: os colportores activos, as candidaturas, as horas, as vendas e as entregas;
+- as **candidaturas por decidir**, com o contacto, a categoria pedida, a motivação e quem recomendou:
+  - quem cuida da igreja responde **«Confirmo»** ou **«Não confirmo»**, com uma nota para a Livraria;
+  - é o passo «a equipa confirma a recomendação» que antes se fazia por telefone;
+  - **aprovar continua a ser da Livraria** (o código CPT-, a categoria, a conta corrente);
+  - a resposta aparece na lista dos colportores e na ficha de cada um («igreja confirma» ou «igreja não confirma», com a
+    nota);
+- os colportores aprovados da igreja, com o estado, a categoria e o telefone;
+- os **contactos da igreja**: o telefone, o email, o responsável e o número de membros.
+
+**Técnico:** migração `20261201140000_espaco_da_igreja.sql`.
+- As tabelas `church_caretakers` e `church_invites`, e as colunas `colporteurs.church_confirmed*` e `church_note`.
+- As funções `church_invite_create`, `church_invite_revoke`, `church_access_list`, `church_caretaker_revoke`,
+  `church_invite_peek`, `church_invite_accept`, `my_churches`, `church_space`, `church_confirm_candidate` e
+  `church_update_contacts`.
+- A `church_colporteurs` passa a abrir também a quem cuida da igreja (`private.cuida_da_igreja`).
+- O ecrã está em `pages/ChurchSpacePage.jsx` e o painel em `components/admin/igreja/AcessoDaIgreja.jsx`.
+- Testes: o cenário `scripts/pglite/espaco-da-igreja.mjs` (31) e o `ChurchSpacePage.test.jsx`.
 
 ## Técnico
 

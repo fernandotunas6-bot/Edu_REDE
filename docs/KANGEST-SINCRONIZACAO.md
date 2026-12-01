@@ -832,3 +832,39 @@ procede assim:
 
 O painel avisa das séries emitidas por mais de um posto (`kangest_series_em_colisao`). O módulo completo está em
 `docs/LOJAS.md` («Criar lojas novas sem colisões»).
+
+## 28. Os dados da livraria num KanGest novo (1/12)
+
+Pedido do dono: «todas as versões ligadas com a livraria não podem precisar de importar dados ao instalar: devem importar
+os dados automaticamente do banco de dados, todos os dados».
+
+- **Quando:**
+  - **automático:** uma vez, num KanGest ligado ao site e ainda sem documentos feitos nele;
+  - **à mão:** a qualquer altura, com «Trazer os dados da livraria» em *Ligação à livraria*. Volta a percorrer tudo, e
+    só entra o que falta.
+- **O pedido e a resposta:**
+  - a volta leva `arranque: {tipo, depois, origem}`, e a resposta selada traz uma página de `kangest_registos` da origem,
+    no máximo 200;
+  - primeiro vêm os artigos e depois as entidades;
+  - os dados pessoais das entidades vão decifrados dentro da resposta selada (`pessoaisDaEntidade`);
+  - a página vem na mesma volta que as configurações (§modelo), e aplica-se depois delas. Assim, as taxas de IVA já lá
+    estão quando os artigos chegam.
+- **A origem** (`origemDoArranque` em `supabase/functions/app/index.ts`):
+  - outro posto da mesma loja, activo ou revogado, o que tem as fichas mais recentes. É um computador novo na loja, e
+    traz também o stock;
+  - sem esse, o modelo escolhido no painel ou o posto que manda no catálogo. É uma loja nova, e traz o catálogo e as
+    entidades, sem o stock de outra loja (`fichaDoArranque` tira o `stock_total`);
+  - o KanGest manda de volta a origem da primeira página, para não mudar a meio.
+- **No KanGest** (`sinc/arranque.rs`, migração SQLite 0084: `sinc_arranque` e `sinc_ligacao.arranque_*`), só entra o
+  que falta:
+  - os artigos, pelo `id_origem` (`livraria:<origem>:<chave>`), pela referência ou pelo código de barras;
+  - as entidades, pelo `id_origem`, pelo NIF ou pelo nome;
+  - as famílias, as subfamílias e as unidades que faltem criam-se;
+  - a taxa de IVA procura-se pela percentagem. Um artigo com uma taxa que o KanGest não tem fica para depois: uma taxa
+    errada é pior do que um artigo a menos;
+  - o stock da mesma loja entra como saldo inicial («Saldo inicial da livraria (…)» em `movimentos_stock`);
+  - o fim fica na auditoria (`ARRANQUE_LIVRARIA`).
+- **Ainda não vêm:**
+  - os documentos (estão no painel, em Relatórios → Documentos do KanGest);
+  - os utilizadores, que entram com a conta do site;
+  - a tesouraria.

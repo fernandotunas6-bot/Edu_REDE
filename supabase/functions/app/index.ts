@@ -73,6 +73,7 @@ import {
   limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparSessoesKanGest,
   clienteDoDocumento, consumidorFinal, enderecoWebDaLoja, indiceCego, pesquisaDeDocumentos, pessoaisDaEntidade, prepararRegistos,
   MAX_DOCUMENTOS, mensagemAssinada, nonceValido, normalizarCodigo, prepararLote, selarResposta, sha256Hex as resumoSinc, uuidValido,
+  ARRANQUE_LOTE, fichaDoArranque, pedidoDeArranque, type TipoDoArranque,
   type CifraDados, type FotoKanGest,
 } from "./kangestSinc.ts";
 import { describeDevice, deviceKey } from "./devices.ts";
@@ -3965,6 +3966,64 @@ async function modeloDeConfiguracoes(p: Row): Promise<Row> {
   return { posto: po?.nome ?? "", resumo: c.resumo, recebido_em: c.recebido_em, dados: c.dados };
 }
 
+/**
+ * De onde vêm os dados da livraria para um KanGest novo (sinc/arranque.rs; pedido do dono a 1/12):
+ * 1. outro posto da mesma loja (activo ou já revogado), o que tem as fichas mais recentes: um computador novo na loja
+ *    traz tudo, com o stock;
+ * 2. sem esse, o modelo escolhido no painel ou o posto que manda no catálogo: uma loja nova traz o catálogo e as
+ *    entidades, sem o stock de outra loja.
+ * O KanGest manda de volta a origem da primeira página, para não mudar a meio; só se aceita se for uma destas.
+ */
+async function origemDoArranque(p: Row, pedida: string | null): Promise<{ id: string; nome: string; mesma_loja: boolean } | null> {
+  const comFichas = async (ids: string[]) => {
+    if (!ids.length) return null;
+    const { data } = await db.from("kangest_registos").select("posto_id, recebido_em").in("posto_id", ids)
+      .order("recebido_em", { ascending: false }).limit(1).maybeSingle();
+    return (data?.posto_id as string | undefined) ?? null;
+  };
+  const posto = async (id: string | null) => {
+    if (!id || id === p.id) return null;
+    const { data } = await db.from("kangest_postos").select("id, nome, store_id").eq("id", id).maybeSingle();
+    return data ? { id: data.id as string, nome: String(data.nome ?? ""), mesma_loja: !!p.store_id && data.store_id === p.store_id } : null;
+  };
+  const candidatos: string[] = [];
+  if (p.store_id) {
+    const { data } = await db.from("kangest_postos").select("id").eq("store_id", p.store_id).neq("id", p.id);
+    const id = await comFichas((data || []).map((x: Row) => x.id as string));
+    if (id) candidatos.push(id);
+  }
+  let modelo = (p.modelo_posto_id as string | null) || null;
+  if (!modelo) {
+    const { data } = await db.from("kangest_postos").select("id").eq("manda_catalogo", true).neq("id", p.id).limit(1).maybeSingle();
+    modelo = (data?.id as string | undefined) ?? null;
+  }
+  if (modelo && modelo !== p.id && await comFichas([modelo])) candidatos.push(modelo);
+  if (pedida && candidatos.includes(pedida)) return await posto(pedida);
+  return await posto(candidatos[0] ?? null);
+}
+
+/** Uma página das fichas da origem, com os dados pessoais das entidades decifrados (vão dentro da resposta selada). */
+async function arranqueDoPosto(p: Row, pedido: { tipo: TipoDoArranque; depois: number; origem: string | null }, cifra: CifraDados | null): Promise<Row> {
+  const origem = await origemDoArranque(p, pedido.origem);
+  if (!origem) return { tipo: pedido.tipo, erro: "Ainda não há outro posto com dados no site: este KanGest começa só com o que tem." };
+  const { data, error } = await db.from("kangest_registos")
+    .select(pedido.tipo === "entidade" ? "chave, dados, pessoais_cifrado" : "chave, dados")
+    .eq("posto_id", origem.id).eq("tipo", pedido.tipo).gt("chave", pedido.depois)
+    .order("chave", { ascending: true }).limit(ARRANQUE_LOTE);
+  if (error) throw new Error(error.message);
+  const itens: Row[] = [];
+  for (const r of (data || []) as Row[]) {
+    const pessoais = pedido.tipo === "entidade" ? await pessoaisDaEntidade(cifra, r.pessoais_cifrado) : null;
+    const f = fichaDoArranque(pedido.tipo, r as { chave: unknown; dados: unknown }, pessoais, origem.mesma_loja);
+    if (f) itens.push(f);
+  }
+  const ultima = (data || []).length ? Number((data as Row[])[(data as Row[]).length - 1].chave) : pedido.depois;
+  return {
+    tipo: pedido.tipo, origem: origem.nome, origem_id: origem.id, mesma_loja: origem.mesma_loja, itens,
+    seguinte: (data || []).length === ARRANQUE_LOTE ? ultima : null,
+  };
+}
+
 route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Livraria (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
   const chaves = chavesSinc();
   const cifra = await cifraDadosKanGest();
@@ -4144,6 +4203,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
       console.error("KanGest: tarefas do posto", posto, (e as Error).message);
     }
   }
+  const pedidoArranque = pedidoDeArranque(aberto.dados?.arranque);
   const { data: loja } = p.store_id ? await db.from("physical_stores").select("name, codigo").eq("id", p.store_id).maybeSingle() : { data: null };
   const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
   return json(await selarResposta(aberto.chaveResposta, nonce, {
@@ -4151,6 +4211,11 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
     configuracoes,
     // as configurações de outro posto, só quando o KanGest as pede (um KanGest novo, ou «Trazer as configurações»)
     modelo_configuracoes: aberto.dados?.pedir_modelo === true ? await modeloDeConfiguracoes(p) : undefined,
+    // os dados da livraria, uma página de cada vez, num KanGest novo ou a pedido (sinc/arranque.rs)
+    arranque: pedidoArranque ? await arranqueDoPosto(p, pedidoArranque, cifra).catch((e) => {
+      console.error("KanGest: o arranque do posto", posto, (e as Error).message);
+      return { tipo: pedidoArranque.tipo, erro: "O site não conseguiu ler os dados agora: fica para a volta seguinte.", repetir: true };
+    }) : undefined,
     // a versão mínima do KanGest (fase E): abaixo dela, o KanGest avisa e só lê (sinc/versao.rs)
     kangest_min_version: (Deno.env.get("KANGEST_MIN_VERSION") || "").trim() || null,
     site, auth: authParaPostos(), tempo_real: { topico: p.topico ?? null },
@@ -4618,6 +4683,19 @@ route("POST", "/admin/colportores/entregas/retirar", permissaoCom("Sem permissã
   const result = await colporteurRpc("colporteur_delivery_take_back", {
     p_delivery: clipText(body.deliveryId, 60), p_reason: clipText(body.reason, 280),
   }, auth!.id);
+  dispatchDeliveryNotices();
+  return json(result);
+});
+
+// Passar a oferta ao colportor seguinte, ou a um escolhido da lista (migração 20261201150000; o dono, 1/12: «no KanGest,
+// receber e direcionar ao colportor caso o que estiver mais próximo não estiver disponível»). Também volta a oferecer
+// aos colportores uma encomenda que ficou com a loja. Uma entrega já aceite retira-se primeiro.
+route("POST", "/admin/colportores/entregas/passar", permissaoCom("Sem permissão.", "manage_orders", "manage_colporteurs"), async ({ auth, body }) => {
+  const orderId = clipText(body.orderId, 64);
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(orderId)) throw bad("Indique a encomenda.");
+  const colporteurId = body.colporteurId ? String(body.colporteurId) : "";
+  if (colporteurId && !uuidValido(colporteurId)) throw bad("Colportor inválido.");
+  const result = await colporteurRpc("colporteur_delivery_pass", { p_order_id: orderId, p_colporteur: colporteurId || null }, auth!.id);
   dispatchDeliveryNotices();
   return json(result);
 });
@@ -6129,8 +6207,30 @@ route("GET", "/admin/users", permissao("manage_users"), async ({ auth, url }) =>
     p_offset: (page - 1) * perPage,
   });
   if (error) throw bad(error.message);
-  return json({ ...data, page, per_page: perPage });
+  return json({ ...comAparelhos(data, await aparelhosEmUso(data?.items)), page, per_page: perPage });
 });
+
+/**
+ * Em que aparelhos cada pessoa da página usa a livraria (pedido do dono a 1/12): a app do telemóvel, o KanGest no
+ * computador e o navegador, com a última vez vista (migração 20261201120000). Sem a migração, ou se falhar, a lista
+ * sai como antes: é só um sinal.
+ */
+async function aparelhosEmUso(items: unknown): Promise<Row> {
+  const ids = Array.isArray(items) ? items.map((u: Row) => u?.id).filter((id) => typeof id === "string" && uuidValido(id)) : [];
+  if (!ids.length) return {};
+  const { data, error } = await db.rpc("admin_aparelhos_em_uso", { p_ids: ids });
+  if (error) {
+    console.warn("aparelhos em uso:", error.message);
+    return {};
+  }
+  return data && typeof data === "object" ? data as Row : {};
+}
+
+/** A lista com `aparelhos` em cada pessoa que tem algum (as outras ficam iguais). */
+function comAparelhos(data: Row | null, aparelhos: Row): Row {
+  const items = Array.isArray(data?.items) ? data!.items : [];
+  return { ...(data || {}), items: items.map((u: Row) => (u?.id && aparelhos[u.id] ? { ...u, aparelhos: aparelhos[u.id] } : u)) };
+}
 
 route("GET", "/admin/users/orders", permissao("manage_users", "manage_orders"), async ({ auth, url }) => {
   const email = normalizeEmail(url.searchParams.get("email") || "");

@@ -70,6 +70,12 @@ pub struct Politica {
     pub login_pin: bool,
     /// exigir a verificação em dois passos a quem entra pela Internet (acesso por subdomínio)
     pub dois_passos_internet: bool,
+    /// dias que a sessão de quem não saiu fica neste posto, para retomar só com o PIN (0 = nunca fica)
+    pub sessao_dias: i64,
+    /// PIN errados seguidos, num posto, até ter de esperar
+    pub pin_tentativas: i64,
+    /// minutos de espera depois de demasiados PIN errados
+    pub pin_espera_min: i64,
 }
 
 pub async fn politica(st: &AppState) -> AppResult<Politica> {
@@ -84,6 +90,11 @@ pub async fn politica(st: &AppState) -> AppResult<Politica> {
         // ligada por omissão (o dono, 1/12: «entrar com PIN de 6 dígitos, ou senha»); desliga-se em Segurança
         login_pin: v("seguranca.login_pin") != "0",
         dois_passos_internet: v("seguranca.dois_passos_internet") == "1",
+        // as regras do PIN (o dono, 1/12: «colocar a configuração do usuário do PIN, todas»): eram fixas (30 dias, 5 PIN
+        // errados, 5 minutos) e passam a mudar-se em Segurança
+        sessao_dias: n("seguranca.sessao_dias", DIAS_LEMBRADA).clamp(0, 90),
+        pin_tentativas: n("seguranca.pin_tentativas", 5).clamp(3, 10),
+        pin_espera_min: n("seguranca.pin_espera_min", 5).clamp(1, 60),
     })
 }
 
@@ -109,6 +120,20 @@ pub struct PoliticaIn {
     login_pin: bool,
     #[serde(default)]
     dois_passos_internet: bool,
+    #[serde(default = "dias_lembrada")]
+    sessao_dias: i64,
+    #[serde(default = "cinco")]
+    pin_tentativas: i64,
+    #[serde(default = "cinco")]
+    pin_espera_min: i64,
+}
+
+fn dias_lembrada() -> i64 {
+    DIAS_LEMBRADA
+}
+
+fn cinco() -> i64 {
+    5
 }
 
 pub async fn seguranca_guardar(st: &AppState, p: PoliticaIn) -> AppResult<Value> {
@@ -120,6 +145,9 @@ pub async fn seguranca_guardar(st: &AppState, p: PoliticaIn) -> AppResult<Value>
         ("seguranca.inatividade_min", p.inatividade_min.clamp(0, 480).to_string()),
         ("seguranca.login_pin", if p.login_pin { "1" } else { "0" }.to_string()),
         ("seguranca.dois_passos_internet", if p.dois_passos_internet { "1" } else { "0" }.to_string()),
+        ("seguranca.sessao_dias", p.sessao_dias.clamp(0, 90).to_string()),
+        ("seguranca.pin_tentativas", p.pin_tentativas.clamp(3, 10).to_string()),
+        ("seguranca.pin_espera_min", p.pin_espera_min.clamp(1, 60).to_string()),
     ];
     let mut tx = crate::db::transacao(&st.pool).await?;
     for (k, v) in valores {
@@ -404,8 +432,9 @@ async fn entrar(st: &AppState, row: &sqlx::sqlite::SqliteRow, como: &str) -> App
 
 // ------------------------------------------------------------------ a sessão que fica neste posto
 
-/// Dias que a sessão de quem não saiu fica neste posto (o dono, 1/12: «se ele não sair, que não seja muito stressado
-/// quando o KanGest for desligado: ao abrir outra vez, só o PIN; quando clicar em Sair, entra com a senha»).
+/// Dias que a sessão de quem não saiu fica neste posto, por omissão (o dono, 1/12: «se ele não sair, que não seja muito
+/// stressado quando o KanGest for desligado: ao abrir outra vez, só o PIN; quando clicar em Sair, entra com a senha»).
+/// Muda-se em Segurança (`seguranca.sessao_dias`, 0 a 90; 0 = nunca fica).
 pub const DIAS_LEMBRADA: i64 = 30;
 
 fn chave_lembrada(st: &AppState) -> String {
@@ -415,6 +444,10 @@ fn chave_lembrada(st: &AppState) -> String {
 /// Guarda neste posto quem entrou. Pela Internet, não: aí entra-se sempre com a senha (e os dois passos).
 async fn lembrar(st: &AppState, id: i64) {
     if crate::state::pela_internet() {
+        return;
+    }
+    if politica(st).await.is_ok_and(|p| p.sessao_dias == 0) {
+        esquecer_lembrada(st).await;
         return;
     }
     let valor = json!({ "id": id, "desde": db::agora() }).to_string();
@@ -432,10 +465,11 @@ async fn esquecer_lembrada(st: &AppState) {
     let _ = sqlx::query("DELETE FROM config WHERE chave = ?").bind(chave_lembrada(st)).execute(&st.pool).await;
 }
 
-/// A sessão guardada há menos de `DIAS_LEMBRADA` dias? (`desde` no formato de `db::agora`.)
-pub fn lembrada_valida(desde: &str, agora: chrono::NaiveDateTime) -> bool {
-    chrono::NaiveDateTime::parse_from_str(desde.get(..19).unwrap_or(desde), "%Y-%m-%dT%H:%M:%S")
-        .is_ok_and(|d| agora - d <= chrono::Duration::days(DIAS_LEMBRADA) && d <= agora + chrono::Duration::minutes(5))
+/// A sessão guardada há menos de `dias` dias? (`desde` no formato de `db::agora`; 0 dias = nunca vale.)
+pub fn lembrada_valida(desde: &str, agora: chrono::NaiveDateTime, dias: i64) -> bool {
+    dias > 0
+        && chrono::NaiveDateTime::parse_from_str(desde.get(..19).unwrap_or(desde), "%Y-%m-%dT%H:%M:%S")
+            .is_ok_and(|d| agora - d <= chrono::Duration::days(dias) && d <= agora + chrono::Duration::minutes(5))
 }
 
 /// O utilizador da sessão guardada neste posto, se ainda vale e a conta está activa.
@@ -446,7 +480,8 @@ async fn lembrada_de(st: &AppState) -> AppResult<Option<sqlx::sqlite::SqliteRow>
     let valor: Option<String> = sqlx::query_scalar("SELECT valor FROM config WHERE chave = ?").bind(chave_lembrada(st)).fetch_optional(&st.pool).await?;
     let Some(v) = valor.and_then(|v| serde_json::from_str::<Value>(&v).ok()) else { return Ok(None) };
     let (Some(id), Some(desde)) = (v["id"].as_i64(), v["desde"].as_str()) else { return Ok(None) };
-    if !lembrada_valida(desde, chrono::Local::now().naive_local()) {
+    let dias = politica(st).await.map_or(DIAS_LEMBRADA, |p| p.sessao_dias);
+    if !lembrada_valida(desde, chrono::Local::now().naive_local(), dias) {
         esquecer_lembrada(st).await;
         return Ok(None);
     }
@@ -463,7 +498,7 @@ pub async fn lembrada(st: &AppState) -> AppResult<Value> {
             "nome": r.get::<String, _>("nome"),
             "login": r.get::<String, _>("login"),
             "tem_pin": r.get::<Option<String>, _>("pin_hash").is_some(),
-            "dias": DIAS_LEMBRADA,
+            "dias": politica(st).await.map_or(DIAS_LEMBRADA, |p| p.sessao_dias),
         }),
         None => Value::Null,
     })
@@ -868,8 +903,11 @@ pub async fn login_pin(st: &AppState, i: PinIn) -> AppResult<Value> {
         let mut g = FALHAS_PIN.lock().unwrap();
         let mapa = g.get_or_insert_with(Default::default);
         if let Some((n, quando)) = mapa.get(&posto) {
-            if *n >= 5 && chrono::Local::now() - *quando < chrono::Duration::minutes(5) {
-                return Err(AppError::msg("Demasiadas tentativas com PIN neste posto. Aguarde 5 minutos ou entre com a senha."));
+            if i64::from(*n) >= pol.pin_tentativas && chrono::Local::now() - *quando < chrono::Duration::minutes(pol.pin_espera_min) {
+                return Err(AppError::msg(format!(
+                    "Demasiadas tentativas com PIN neste posto. Aguarde {} minuto(s) ou entre com a senha.",
+                    pol.pin_espera_min
+                )));
             }
         }
     }
@@ -1002,8 +1040,9 @@ pub async fn alterar_senha(st: &AppState, i: SenhaIn) -> AppResult<Value> {
 /// O perfil de quem está a usar o programa: nome, contactos e fotografia (menu do utilizador → O meu perfil).
 pub async fn perfil(st: &AppState) -> AppResult<Value> {
     let s = st.sessao()?;
-    let r = sqlx::query("SELECT nome, login, email, telefone, foto FROM utilizadores WHERE id = ?").bind(s.id).fetch_one(&st.pool).await?;
+    let r = sqlx::query("SELECT nome, login, email, telefone, foto, pin_hash FROM utilizadores WHERE id = ?").bind(s.id).fetch_one(&st.pool).await?;
     Ok(json!({
+        "tem_pin": r.get::<Option<String>, _>("pin_hash").is_some(),
         "nome": r.get::<String, _>("nome"),
         "login": r.get::<String, _>("login"),
         "email": r.get::<Option<String>, _>("email").unwrap_or_default(),
@@ -1246,6 +1285,64 @@ pub struct UtilizadorIn {
 }
 
 /// O PIN identifica a pessoa (entrada por PIN e autorizações de supervisor): não pode repetir-se.
+/// Um PIN de 6 dígitos que não seja dos fáceis de adivinhar: todos iguais (111111) ou seguidos (123456, 987654).
+pub fn pin_fraco(pin: &str) -> Option<&'static str> {
+    if pin.len() != 6 || !pin.bytes().all(|b| b.is_ascii_digit()) {
+        return Some("O PIN tem de ter 6 dígitos.");
+    }
+    let d: Vec<i32> = pin.bytes().map(|b| i32::from(b - b'0')).collect();
+    let passos: Vec<i32> = d.windows(2).map(|w| w[1] - w[0]).collect();
+    if [0, 1, -1].iter().any(|p| passos.iter().all(|x| x == p)) {
+        return Some("Esse PIN é fácil de adivinhar (algarismos iguais ou seguidos). Escolha outro.");
+    }
+    None
+}
+
+#[derive(Deserialize)]
+pub struct MeuPinIn {
+    /// a senha de quem está na sessão
+    #[serde(default)]
+    senha: Option<String>,
+    /// ou o PIN de agora (para o mudar)
+    #[serde(default)]
+    pin_actual: Option<String>,
+    /// o PIN novo (6 dígitos), ou «-» para o tirar
+    pin: String,
+}
+
+/// O próprio define, muda ou tira o seu PIN (o dono, 1/12: «colocar a configuração do usuário do PIN, todas»). Antes só o
+/// administrador o fazia, em Utilizadores. Confirma-se com a senha (ou com o PIN de agora); o PIN novo tem 6 dígitos, é
+/// único e não pode ser dos fáceis. Fica no registo de acessos.
+pub async fn meu_pin(st: &AppState, i: MeuPinIn) -> AppResult<Value> {
+    let s = st.sessao()?;
+    let row = sqlx::query("SELECT senha_hash, pin_hash FROM utilizadores WHERE id = ?").bind(s.id).fetch_one(&st.pool).await?;
+    let pin_hash: Option<String> = row.get("pin_hash");
+    let confirmado = match (i.senha.as_deref().filter(|x| !x.is_empty()), i.pin_actual.as_deref().map(str::trim).filter(|x| !x.is_empty())) {
+        (Some(senha), _) => verificar(senha, &row.get::<String, _>("senha_hash")),
+        (None, Some(p)) => pin_hash.as_deref().is_some_and(|h| verificar(p, h)),
+        _ => return Err(AppError::msg("Confirme com a sua senha (ou com o PIN de agora).")),
+    };
+    if !confirmado {
+        registar(st, Some(s.id), &s.login, "FALHA", Some("confirmação errada ao mudar o PIN".into())).await;
+        return Err(AppError::msg("A senha (ou o PIN de agora) não está certa."));
+    }
+    let pin = i.pin.trim();
+    if pin == "-" {
+        sqlx::query("UPDATE utilizadores SET pin_hash = NULL WHERE id = ?").bind(s.id).execute(&st.pool).await?;
+        registar(st, Some(s.id), &s.login, "PIN", Some("tirou o seu PIN".into())).await;
+        return Ok(json!({ "tem_pin": false }));
+    }
+    if let Some(erro) = pin_fraco(pin) {
+        return Err(AppError::msg(erro));
+    }
+    if pin_em_uso(st, pin, Some(s.id)).await? {
+        return Err(AppError::msg("Este PIN já é usado por outro utilizador. Escolha outro."));
+    }
+    sqlx::query("UPDATE utilizadores SET pin_hash = ? WHERE id = ?").bind(hash_senha(pin)?).bind(s.id).execute(&st.pool).await?;
+    registar(st, Some(s.id), &s.login, "PIN", Some(if pin_hash.is_some() { "mudou o seu PIN" } else { "definiu o seu PIN" }.into())).await;
+    Ok(json!({ "tem_pin": true }))
+}
+
 async fn pin_em_uso(st: &AppState, pin: &str, excepto: Option<i64>) -> AppResult<bool> {
     let rows = sqlx::query("SELECT id, pin_hash FROM utilizadores WHERE pin_hash IS NOT NULL AND ativo = 1").fetch_all(&st.pool).await?;
     Ok(rows.iter().any(|r| Some(r.get::<i64, _>("id")) != excepto && verificar(pin, &r.get::<String, _>("pin_hash"))))
