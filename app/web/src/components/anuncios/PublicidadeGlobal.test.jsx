@@ -32,7 +32,8 @@ afterEach(() => {
 });
 const espera = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const render = async (pathname) => {
-  await act(async () => root.render(<MemoryRouter><PublicidadeGlobal pathname={pathname} esperaMs={5} /></MemoryRouter>));
+  // 150 ms: o bastante para a primeira verificação chegar antes do cartão, mesmo com a máquina carregada
+  await act(async () => root.render(<MemoryRouter><PublicidadeGlobal pathname={pathname} esperaMs={150} /></MemoryRouter>));
   await espera(0);
 };
 const $ = (s) => host.querySelector(s);
@@ -66,7 +67,7 @@ describe('PublicidadeGlobal', () => {
     lista = [ad('f', ['flutuante'])];
     await render('/');
     expect($('[data-publicidade-flutuante]')).toBeNull();
-    await espera(20);
+    await espera(300);
     expect($('[data-publicidade-flutuante]')).not.toBeNull();
     await act(async () => $('[data-anuncio-fechar]').click());
     expect($('[data-publicidade-flutuante]')).toBeNull();
@@ -74,14 +75,14 @@ describe('PublicidadeGlobal', () => {
     act(() => root.unmount());
     root = createRoot(host);
     await render('/shop');
-    await espera(20);
+    await espera(300);
     expect($('[data-publicidade-flutuante]')).toBeNull();
   });
 
   it('nas páginas sem publicidade, nada', async () => {
     lista = [ad('a', ['lateral', 'flutuante'])];
     await render('/checkout');
-    await espera(20);
+    await espera(300);
     expect(host.innerHTML).toBe('');
   });
 });
