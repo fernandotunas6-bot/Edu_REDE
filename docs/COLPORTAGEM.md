@@ -251,6 +251,12 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 - **A localização do colportor:**
   - «Registar a minha localização» espera pela leitura do GPS: até ±20 m, ou a melhor em 15 segundos (`lib/melhorLeitura.js`). Antes ficava com a primeira, muitas vezes pela rede e com centenas de metros de erro.
   - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada: ao abrir a área, se tiver mais de 12 horas (ou nenhuma).
+- **A pausa nas entregas (migração `20261201160000`):** na área do colportor → Entregas, quem não pode fazer entregas por umas horas (uma reunião, uma viagem, doente) carrega em «2 horas», «Até amanhã às 8h» ou «3 dias».
+  - Durante a pausa não recebe ofertas, nem aparece em «Escolher o colportor». No fim, volta a recebê-las sozinho; «Retomar já» acaba-a antes.
+  - As ofertas que tinha à espera passam logo ao colportor seguinte (fecham como recusadas, «Em pausa»), sem esperar pelo prazo. As entregas já aceites ficam com ele.
+  - A pausa vai no máximo até 30 dias; para mais tempo, desliga-se «Aceito fazer entregas», que agora também passa logo as ofertas à espera («Deixou de fazer entregas»).
+  - A ficha do colportor, no painel, diz «Em pausa até…».
+- **No Android, as ofertas chegam em destaque:** a oferta e o lembrete vão pelo canal «Ofertas de entrega» (com som e vibração, visível no ecrã bloqueado), criado ao abrir a área do colportor. Os avisos da mesma encomenda substituem-se no telemóvel: o lembrete toma o lugar da oferta, e «Oferta passada a outro» tira-a (`supabase/functions/app/colporteurPush.ts`).
 - **As notificações no telemóvel com a app fechada** precisam do Firebase, que ainda não está configurado: falta o `GOOGLE_SERVICES_JSON` no GitHub e o `FCM_SERVICE_ACCOUNT` no Supabase. Os passos estão em [APPS.md](APPS.md). Até lá, o aviso chega ao sino, à janela (com a app aberta) e ao WhatsApp.
 
 **A loja passa ou escolhe (1/12).** A oferta segue sozinha para o mais perto. No KanGest (Loja online → a encomenda → «Entrega por colportor») e no painel (a encomenda → «Entrega por colportor»), quem gere as encomendas também pode:
@@ -304,6 +310,7 @@ Fica em `public.order_delivery_candidates`, `public.colporteur_delivery_pass` e 
 - `private.delivery_candidates`, `private.offer_next_delivery` e os gatilhos `orders_entrega_colportor`, `orders_entrega_sem_pagamento`, `orders_entrega_equipa_expediu`, `colporteurs_entregas_fecham` e `colporteur_deliveries_trajeto_para`; `private.delivery_pickup_store` e `colporteur_deliveries.pickup_store_id` (a loja);
 - `private.colporteur_delivery_complete` (a guia, os portes e o fecho, usada pelo colportor e pelo gatilho; o passo do colportor liga `app.colporteur_step` para o gatilho não fechar a entrega duas vezes);
 - funções `colporteur_delivery_respond`, `colporteur_delivery_step`, `colporteur_delivery_handover` e `colporteur_delivery_take_back` (só service role) e `colporteur_my_deliveries`, `order_colporteur_deliveries`, `colporteur_deliveries_board` (o quadro; «Gerir encomendas» ou «Gerir colportores»), `colporteur_set_location` e `colporteur_set_accepts_deliveries`;
+- a pausa: `colporteurs.deliveries_paused_until`, `public.colporteur_delivery_pause` (só service role) e `private.colporteur_pass_offers`, na rota `/colportores/entregas/pausa`; testes em `scripts/pglite/entregas-pausa.mjs`;
 - rotas `/colportores/entregas/responder`, `/colportores/entregas/passo`, `/admin/colportores/entregas/entregue-ao-colportor` e `/admin/colportores/entregas/retirar`;
 - avisos do tipo `colportagem` (`dispatchColporteurNotifications`);
 - testes: 111 cenários em PGlite, em `scripts/pglite/entregas.mjs`; ecrãs em `ColporteurDeliveries.screen.test.jsx` e `DeliveriesPanel.test.jsx`.

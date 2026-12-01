@@ -31,7 +31,8 @@ export type ApnsConfig = {
 };
 
 /** `badge`: o número no ícone do app (os avisos por ler); sem ele o número não muda. */
-export type PushPayload = { title: string; body: string; url: string; tag?: string; badge?: number };
+/** `channel`: o canal do Android (fcm.ts); «entregas» são as ofertas de entrega aos colportores, em destaque. */
+export type PushPayload = { title: string; body: string; url: string; tag?: string; badge?: number; channel?: string };
 
 /** Um token de aparelho do APNs: hexadecimal, número par de algarismos (hoje 64). */
 export function isApnsToken(value: unknown): boolean {

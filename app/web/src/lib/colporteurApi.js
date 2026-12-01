@@ -315,6 +315,13 @@ export const setMyLocation = (lat, lng) => rpc('colporteur_set_location', { p_la
 /** O colportor aceita, ou deixa de aceitar, entregas. */
 export const setAcceptsDeliveries = (on) => rpc('colporteur_set_accepts_deliveries', { p_on: !!on });
 
+/**
+ * Pausa nas entregas até `until` (ISO; no máximo 30 dias): as ofertas à espera passam logo ao seguinte. `null` retoma
+ * já. Devolve { paused_until, passed }.
+ */
+export const pauseDeliveries = (until) =>
+  pb.send('/colportores/entregas/pausa', { method: 'POST', body: { until: until || null } });
+
 /** No painel: a quem foi oferecida uma encomenda e o que cada colportor fez. */
 export const loadOrderDeliveries = (orderId) => rpc('order_colporteur_deliveries', { p_order_id: orderId });
 

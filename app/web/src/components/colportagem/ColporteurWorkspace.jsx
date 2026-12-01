@@ -17,6 +17,7 @@ import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils'
 import { Pill } from '@/components/admin/igreja/registryUi';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportForm';
 import ColporteurDeliveries from './ColporteurDeliveries';
+import { criarCanalDasEntregas } from '@/lib/pushNotifications';
 import FotografiaColportor from './FotografiaColportor';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
@@ -66,6 +67,8 @@ function MinhaFotografia({ me }) {
 }
 
 export default function ColporteurWorkspace({ me }) {
+  // Android: o canal «Ofertas de entrega» (em destaque, com som), para as ofertas que chegam com a app fechada.
+  useEffect(() => { criarCanalDasEntregas(); }, []);
   // O separador fica no endereço (/colportor?tab=entregas): os avisos de entrega abrem-no
   // directamente, e recarregar ou voltar atrás mantém-no. As vistas vêm de lib/siteAreas.js.
   const [params, setParams] = useSearchParams();

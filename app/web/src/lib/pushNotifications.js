@@ -141,6 +141,20 @@ async function subscreverNoApp({ appUpdates, pedida = false } = {}) {
   return { token };
 }
 
+/**
+ * Android: o canal «Ofertas de entrega» (as entregas oferecidas ao colportor, com prazo para aceitar): em destaque, com
+ * som e vibração, e visível no ecrã bloqueado. O servidor manda para ele a oferta e o lembrete (colporteurPush.ts).
+ * Cria-se na área do colportor; sem ele, o Android mostra-as no canal genérico.
+ */
+export async function criarCanalDasEntregas() {
+  if (!eAppAndroid()) return;
+  const push = await pluginPush();
+  await push?.createChannel?.({
+    id: 'entregas', name: 'Ofertas de entrega', description: 'As entregas oferecidas a si, com prazo para aceitar',
+    importance: 5, visibility: 1, vibration: true, lights: true,
+  })?.catch?.(() => {});
+}
+
 /** As notificações estão ligadas neste aparelho: permissão dada e não desligadas no perfil. */
 export async function pushNativoLigado() {
   return !desligadoPelaPessoa() && await permissaoDoPushNativo() === 'granted';

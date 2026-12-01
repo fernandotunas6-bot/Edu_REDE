@@ -55,8 +55,13 @@ export function fcmConfig(env: (name: string) => string | undefined): FcmConfig 
   }
 }
 
-/** A mensagem do FCM: o aviso, a página a abrir ao tocar e o canal dos avisos do app. */
+/**
+ * A mensagem do FCM: o aviso, a página a abrir ao tocar e o canal do app. As ofertas de entrega aos
+ * colportores (`channel: "entregas"`) vão pelo canal «Ofertas de entrega», em destaque (no Android 7
+ * e anteriores, que não têm canais, pela prioridade máxima); o resto, pelo «Avisos da livraria».
+ */
 export function fcmMessage(token: string, payload: PushPayload) {
+  const entregas = payload.channel === "entregas";
   return {
     message: {
       token,
@@ -69,7 +74,8 @@ export function fcmMessage(token: string, payload: PushPayload) {
         priority: "high",
         ttl: "86400s",
         notification: {
-          channel_id: "livraria",
+          channel_id: entregas ? "entregas" : "livraria",
+          ...(entregas ? { notification_priority: "PRIORITY_MAX", visibility: "PUBLIC" } : {}),
           ...(payload.tag ? { tag: String(payload.tag).slice(0, 64) } : {}),
         },
       },
