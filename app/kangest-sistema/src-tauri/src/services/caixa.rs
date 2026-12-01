@@ -270,6 +270,10 @@ pub(crate) async fn resumo(st: &AppState, sid: i64) -> AppResult<Value> {
         // as vendas online também: só fica o que vem marcado
         v["online"] = json!({ "incluidas": fecho_online(st), "cego": true });
     }
+    if aberta {
+        // o diálogo de fecho pede a explicação da diferença acima disto (nunca no fecho cego)
+        v["justificar_acima"] = if v["cego"] == json!(true) || fecho_cego(st) { Value::Null } else { json!(justificar_acima(st)) };
+    }
     Ok(v)
 }
 
@@ -284,6 +288,17 @@ fn fecho_online(st: &AppState) -> bool {
     st.posto().opcoes.get("fecho_online").and_then(|v| v.as_bool()).unwrap_or(true)
 }
 
+/// Acima de quanto (cêntimos) a diferença do fecho tem de vir explicada nas observações (o dono, 1/12: «melhorar os
+/// relatórios de fecho de caixa»). Opção do posto «fecho_justificar_acima»: por omissão, qualquer diferença; `false`
+/// desliga. No fecho cego não se pede: quem conta não vê a diferença.
+fn justificar_acima(st: &AppState) -> Option<i64> {
+    match st.posto().opcoes.get("fecho_justificar_acima") {
+        None | Some(Value::Null) => Some(0),
+        Some(Value::Bool(false)) => None,
+        Some(v) => Some(v.as_i64().unwrap_or(0).max(0)),
+    }
+}
+
 /// Notas e moedas de kwanza aceites na contagem.
 pub const DENOMINACOES: [i64; 12] = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -293,6 +308,45 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         Some(id) => resumo(st, id).await,
         None => Ok(Value::Null),
     }
+}
+
+/// A leitura X: o relatório do caixa aberto a meio do dia, sem o fechar (o dono, 1/12: «melhorar os relatórios de
+/// fecho de caixa»). Com o fecho cego, só quem pode ver os totais (a leitura mostra o esperado); sem ele, quem fecha o
+/// caixa. Fica na auditoria (`LEITURA_X`), com o vendido e o esperado desse momento, e numerada na sessão.
+pub async fn leitura_x(st: &AppState) -> AppResult<Value> {
+    let u = st.sessao()?;
+    let cego = fecho_cego(st);
+    let pode = if cego { u.tem("caixa.ver_totais") } else { u.tem("pos.fecho_caixa") || u.tem("caixa.ver_totais") };
+    if !pode {
+        return Err(AppError::msg(if cego {
+            "O fecho deste posto é cego: a leitura X mostra o valor esperado, por isso precisa da permissão «Ver o valor esperado do caixa antes de fechar»."
+        } else {
+            "A leitura X precisa da permissão «Fecho de caixa»."
+        }));
+    }
+    let sid = sessao_aberta(st).await?.ok_or_else(|| AppError::msg("Não há caixa aberto."))?;
+    let mut v = resumo(st, sid).await?;
+    let mut con = st.pool.acquire().await?;
+    let anteriores: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'LEITURA_X' AND entidade = 'caixa_sessoes' AND registo_id = ?")
+            .bind(sid.to_string())
+            .fetch_one(&mut *con)
+            .await?;
+    let numero = anteriores + 1;
+    let vendido = v["total_vendido"].as_i64().unwrap_or(0);
+    let esperado = v["numerario_esperado"].as_i64().unwrap_or(0);
+    super::auditoria::registar_evento_em(
+        &mut con,
+        st,
+        "LEITURA_X",
+        "caixa_sessoes",
+        sid,
+        &format!("Leitura X n.º {numero} (sessão {sid}): vendido {}, esperado na gaveta {}", crate::agt::total_fmt(vendido), crate::agt::total_fmt(esperado)),
+        Some(&json!({ "numero": numero, "total_vendido": vendido, "numerario_esperado": esperado, "documentos": v["documentos"] })),
+    )
+    .await?;
+    v["leitura_x"] = json!({ "numero": numero, "em": db::agora(), "por": u.nome });
+    Ok(v)
 }
 
 /// Uma sessão para ver ou reimprimir: um fecho lê o arquivo (o Z como ficou no fecho, services/caixa_fechos.rs); o
@@ -352,6 +406,155 @@ pub async fn sessoes(st: &AppState, f: SessoesIn) -> AppResult<Value> {
     .fetch_all(&st.pool)
     .await?;
     Ok(db::rows_json(&rows))
+}
+
+/// O resumo de vários fechos (o dono, 1/12: «melhorar os relatórios de fecho de caixa»): os Z do período e do posto
+/// escolhidos, somados a partir do arquivo de cada um (o Z tal como ficou no fecho). Dá as vendas, as formas de
+/// pagamento, a gaveta (o esperado, o contado, as sobras e as faltas), as entradas e as saídas, as vendas online, o
+/// resumo por dia e por quem fechou, e a lista dos Z com a diferença e a explicação. Para quem vê os relatórios ou os
+/// totais do caixa.
+pub async fn resumo_periodo(st: &AppState, f: SessoesIn) -> AppResult<Value> {
+    let u = st.sessao()?;
+    if !(u.tem("relatorios.ver") || u.tem("caixa.ver_totais")) {
+        return Err(AppError::msg("O resumo dos fechos precisa da permissão «Relatórios»."));
+    }
+    let data = |d: Option<String>| d.map(|x| x.trim().to_string()).filter(|x| x.len() == 10);
+    let (de, ate) = (data(f.de), data(f.ate));
+    let rows = sqlx::query(
+        "SELECT f.instantaneo, f.reconstruido FROM caixa_fechos f JOIN caixa_sessoes c ON c.id = f.sessao_id
+         WHERE c.estado = 'FECHADA' AND (?1 IS NULL OR c.fechada_em >= ?1) AND (?2 IS NULL OR c.fechada_em < date(?2, '+1 day'))
+           AND (?3 IS NULL OR c.posto_id = ?3)
+         ORDER BY c.fechada_em, c.id LIMIT 5000",
+    )
+    .bind(de.clone())
+    .bind(ate.clone())
+    .bind(f.posto_id)
+    .fetch_all(&st.pool)
+    .await?;
+    let fechos: Vec<(Value, bool)> = rows
+        .iter()
+        .filter_map(|r| {
+            let texto: Option<String> = r.get("instantaneo");
+            let reconstruido = r.get::<Option<i64>, _>("reconstruido").unwrap_or(0) != 0;
+            texto.and_then(|t| serde_json::from_str::<Value>(&t).ok()).map(|v| (v, reconstruido))
+        })
+        .collect();
+    Ok(somar_fechos(&fechos, de, ate))
+}
+
+/// Soma os instantâneos dos Z (ver `resumo_periodo`). Os valores em cêntimos; as faltas, em positivo.
+fn somar_fechos(fechos: &[(Value, bool)], de: Option<String>, ate: Option<String>) -> Value {
+    use std::collections::BTreeMap;
+    let n = |v: &Value| v.as_i64().unwrap_or(0);
+    // pela ordem em que aparecem: o código, a descrição e o total
+    let mut por_modo: Vec<(String, String, i64)> = Vec::new();
+    // o dia: os fechos, o vendido e a diferença
+    let mut por_dia: BTreeMap<String, [i64; 3]> = BTreeMap::new();
+    // quem fechou: os fechos, o vendido, a diferença, as sobras e as faltas
+    let mut por_operador: BTreeMap<String, [i64; 5]> = BTreeMap::new();
+    let mut postos: Vec<String> = Vec::new();
+    let mut lista = Vec::new();
+    let (mut vendido, mut documentos, mut fundo, mut entradas, mut saidas, mut esperado, mut contado) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut sobras, mut faltas, mut com_diferenca, mut sem_explicacao) = (0i64, 0i64, 0i64, 0i64);
+    let (mut online_qtd, mut online_total) = (0i64, 0i64);
+    let (mut vendas, mut devolucoes, mut devolvido, mut descontos) = (0i64, 0i64, 0i64, 0i64);
+    for (z, reconstruido) in fechos {
+        let s = &z["sessao"];
+        let v = n(&z["total_vendido"]);
+        let esp = n(&z["numerario_esperado"]);
+        let cont = s["valor_contado"].as_i64();
+        let dif = cont.map(|c| c - esp).unwrap_or(0);
+        vendido += v;
+        documentos += n(&z["documentos"]);
+        fundo += n(&s["valor_inicial"]);
+        entradas += n(&z["entradas"]);
+        saidas += n(&z["saidas"]);
+        esperado += esp;
+        contado += cont.unwrap_or(0);
+        let obs = s["observacoes"].as_str().map(str::trim).filter(|o| !o.is_empty());
+        if dif > 0 {
+            sobras += dif;
+        } else {
+            faltas -= dif;
+        }
+        if dif != 0 {
+            com_diferenca += 1;
+            if obs.is_none() {
+                sem_explicacao += 1;
+            }
+        }
+        for m in z["por_modo"].as_array().into_iter().flatten() {
+            let codigo = m["codigo"].as_str().unwrap_or_default().to_string();
+            let total = n(&m["total"]);
+            match por_modo.iter_mut().find(|x| x.0 == codigo) {
+                Some(x) => x.2 += total,
+                None => por_modo.push((codigo, m["descricao"].as_str().unwrap_or_default().to_string(), total)),
+            }
+        }
+        let online = if z["online"]["incluidas"] == json!(false) { 0 } else { n(&z["online"]["total"]) };
+        if online != 0 {
+            online_qtd += n(&z["online"]["quantidade"]);
+            online_total += online;
+        }
+        let r = &z["analise"]["resumo"];
+        vendas += n(&r["vendas"]);
+        devolucoes += n(&r["devolucoes"]);
+        devolvido += n(&r["devolvido"]);
+        descontos += n(&r["descontos"]);
+        let fechada = s["fechada_em"].as_str().unwrap_or_default();
+        let dia = por_dia.entry(fechada.get(..10).unwrap_or_default().to_string()).or_default();
+        dia[0] += 1;
+        dia[1] += v;
+        dia[2] += dif;
+        let quem = s["fechado_por"].as_str().or(s["utilizador"].as_str()).unwrap_or("—").to_string();
+        let o = por_operador.entry(quem.clone()).or_default();
+        o[0] += 1;
+        o[1] += v;
+        o[2] += dif;
+        if dif > 0 {
+            o[3] += dif;
+        } else {
+            o[4] -= dif;
+        }
+        let posto = s["posto"].as_str().unwrap_or("Posto").to_string();
+        if !postos.contains(&posto) {
+            postos.push(posto.clone());
+        }
+        lista.push(json!({
+            "id": s["id"], "numero_z": s["numero_z"], "posto": posto, "operador": quem,
+            "aberta_em": s["aberta_em"], "fechada_em": s["fechada_em"],
+            "vendido": v, "esperado": esp, "contado": cont, "diferenca": dif, "observacoes": obs,
+            "online": online, "reconstruido": reconstruido,
+        }));
+    }
+    por_modo.sort_by_key(|m| std::cmp::Reverse(m.2));
+    let por_modo: Vec<Value> =
+        por_modo.into_iter().filter(|m| m.2 != 0).map(|(codigo, descricao, total)| json!({ "codigo": codigo, "descricao": descricao, "total": total })).collect();
+    let por_dia: Vec<Value> =
+        por_dia.into_iter().map(|(dia, [z, v, d])| json!({ "dia": dia, "fechos": z, "vendido": v, "diferenca": d })).collect();
+    let por_operador: Vec<Value> = por_operador
+        .into_iter()
+        .map(|(nome, [z, v, d, mais, menos])| json!({ "nome": nome, "fechos": z, "vendido": v, "diferenca": d, "sobras": mais, "faltas": menos }))
+        .collect();
+    json!({
+        "de": de,
+        "ate": ate,
+        "fechos": fechos.len(),
+        "postos": postos,
+        "total_vendido": vendido,
+        "documentos": documentos,
+        "por_modo": por_modo,
+        "gaveta": {
+            "fundo": fundo, "entradas": entradas, "saidas": saidas, "esperado": esperado, "contado": contado,
+            "diferenca": sobras - faltas, "sobras": sobras, "faltas": faltas,
+            "com_diferenca": com_diferenca, "sem_explicacao": sem_explicacao,
+        },
+        "online": { "quantidade": online_qtd, "total": online_total },
+        "vendas": { "vendas": vendas, "devolucoes": devolucoes, "devolvido": devolvido, "descontos": descontos },
+        "por_dia": por_dia,
+        "por_operador": por_operador,
+        "lista": lista,
+    })
 }
 
 #[derive(Deserialize)]
@@ -586,6 +789,19 @@ pub async fn fechar(st: &AppState, f: FecharIn) -> AppResult<Value> {
     let modos: std::collections::BTreeMap<String, i64> = f.contado_modos.unwrap_or_default().into_iter().filter(|(k, v)| k != "NU" && *v >= 0).collect();
     let incluir_online = f.incluir_online.unwrap_or_else(|| fecho_online(st));
     let mut tx = crate::db::transacao(&st.pool).await?;
+    // a diferença vem explicada (o dono, 1/12): sem o fecho cego, quem fecha vê-a no diálogo antes de confirmar
+    if !fecho_cego(st) {
+        if let Some(limiar) = justificar_acima(st) {
+            let esperado = calcular(&mut tx, sid).await?["numerario_esperado"].as_i64().unwrap_or(0);
+            let dif = valor_contado - esperado;
+            if dif.abs() > limiar && f.observacoes.as_deref().map(str::trim).unwrap_or_default().is_empty() {
+                return Err(AppError::msg(format!(
+                    "O numerário contado difere do sistema em {}. Explique a diferença nas observações para fechar o caixa.",
+                    crate::agt::total_fmt(dif)
+                )));
+            }
+        }
+    }
     // fecha e numera numa só instrução (o n.º Z do posto e a marca de fechado, com o bloqueio de escrita já preso)
     let feito = sqlx::query(
         "UPDATE caixa_sessoes SET estado = 'FECHADA', fechada_em = ?, valor_contado = ?,
@@ -650,4 +866,48 @@ pub async fn fechar(st: &AppState, f: FecharIn) -> AppResult<Value> {
     // o fecho de caixa é um bom momento para uma cópia de segurança
     super::sistema::copia_evento(st, "Cópia no fecho de caixa").await;
     Ok(r)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    fn z(dia: &str, quem: &str, vendido: i64, esperado: i64, contado: i64, obs: Option<&str>) -> (serde_json::Value, bool) {
+        (
+            json!({
+                "sessao": { "id": 1, "numero_z": 1, "posto": "Caixa 1", "fechado_por": quem, "aberta_em": format!("{dia} 08:00:00"),
+                            "fechada_em": format!("{dia} 18:00:00"), "valor_inicial": 500000, "valor_contado": contado, "observacoes": obs },
+                "total_vendido": vendido, "documentos": 3, "entradas": 0, "saidas": 10000, "numerario_esperado": esperado,
+                "por_modo": [{ "codigo": "NU", "descricao": "Numerário", "total": vendido / 2 }, { "codigo": "MB", "descricao": "Multicaixa", "total": vendido / 2 }],
+                "online": { "incluidas": true, "quantidade": 1, "total": 5000 },
+                "analise": { "resumo": { "vendas": 3, "devolucoes": 0, "devolvido": 0, "descontos": 100 } },
+            }),
+            false,
+        )
+    }
+
+    /// O resumo de vários fechos soma o arquivo de cada Z: as sobras e as faltas à parte, por dia e por quem fechou.
+    #[test]
+    fn o_resumo_do_periodo_soma_os_z() {
+        let fechos = [
+            z("2026-12-01", "Ana", 200000, 600000, 600000, None),
+            z("2026-12-01", "Bento", 100000, 550000, 546000, Some("Faltam 40 Kz")),
+            z("2026-12-02", "Ana", 300000, 650000, 652000, None),
+        ];
+        let r = super::somar_fechos(&fechos, Some("2026-12-01".into()), None);
+        assert_eq!(r["fechos"], 3);
+        assert_eq!(r["total_vendido"], 600000);
+        assert_eq!(r["documentos"], 9);
+        assert_eq!((r["gaveta"]["sobras"].as_i64(), r["gaveta"]["faltas"].as_i64(), r["gaveta"]["diferenca"].as_i64()), (Some(2000), Some(4000), Some(-2000)));
+        assert_eq!((r["gaveta"]["com_diferenca"].as_i64(), r["gaveta"]["sem_explicacao"].as_i64()), (Some(2), Some(1)), "a sobra da Ana não foi explicada");
+        assert_eq!(r["por_modo"][0]["total"], 300000);
+        assert_eq!(r["online"]["total"], 15000);
+        assert_eq!(r["vendas"]["descontos"], 300);
+        assert_eq!(r["por_dia"].as_array().unwrap().len(), 2);
+        assert_eq!((r["por_dia"][0]["dia"].as_str(), r["por_dia"][0]["fechos"].as_i64()), (Some("2026-12-01"), Some(2)));
+        let ana = r["por_operador"].as_array().unwrap().iter().find(|o| o["nome"] == "Ana").unwrap().clone();
+        assert_eq!((ana["fechos"].as_i64(), ana["sobras"].as_i64(), ana["faltas"].as_i64()), (Some(2), Some(2000), Some(0)));
+        assert_eq!(r["lista"][1]["observacoes"], "Faltam 40 Kz");
+        assert_eq!(r["postos"], json!(["Caixa 1"]));
+    }
 }

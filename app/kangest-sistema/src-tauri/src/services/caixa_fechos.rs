@@ -564,6 +564,7 @@ pub(super) fn html(v: &Value) -> String {
          .nota{{color:#555;font-size:10.5px}}.anulado td{{color:#888;text-decoration:line-through}}.aviso{{border:1px solid #b45309;color:#b45309;padding:4px 6px;margin:8px 0}}\
          .online{{border:1px solid #0a748f;border-radius:6px;padding:4px 8px;margin-top:16px}}.online h2{{border-color:#0a748f;color:#0a748f}}\
          footer{{margin-top:18px;border-top:1px solid #999;padding-top:4px;color:#555;font-size:10px;word-break:break-all}}\
+         .assinaturas{{display:flex;gap:48px;margin-top:40px}}.assinaturas div{{flex:1;border-top:1px solid #111;padding-top:3px;text-align:center;font-size:10.5px}}\
          </style></head><body>",
         esc(titulo)
     ));
@@ -726,6 +727,12 @@ pub(super) fn html(v: &Value) -> String {
         h.push_str(&linha(&format!("Total online ({} venda(s))", o["quantidade"].as_i64().unwrap_or(0)), &kz(&o["total"]), true));
         h.push_str("</table></div>");
     }
+    // as assinaturas de quem fechou e de quem conferiu o dinheiro (o dono, 1/12)
+    let quem = [txt(s, "fechado_por"), txt(s, "utilizador")].into_iter().find(|x| !x.trim().is_empty()).unwrap_or_default();
+    h.push_str(&format!(
+        "<div class=\"assinaturas\"><div>Quem fechou{}</div><div>Quem conferiu</div></div>",
+        if quem.is_empty() { String::new() } else { format!(" ({})", esc(quem)) }
+    ));
     if !txt(e, "rodape").is_empty() {
         h.push_str(&format!("<p style=\"text-align:center\">{}</p>", esc(txt(e, "rodape"))));
     }
@@ -812,5 +819,6 @@ mod testes {
         assert!(h.contains("FECHO DE CAIXA (Z) N.º 3") && h.contains("Loja &lt;Teste&gt;") && h.contains("&lt;script&gt;"));
         assert!(!h.contains("<script>"));
         assert!(h.contains("Reconstruído") && h.contains("Vendas online") && h.contains("(paga na entrega)") && h.contains("Selo SHA-256 do arquivo: abc"));
+        assert!(h.contains("Quem fechou") && h.contains("Quem conferiu"), "as linhas das assinaturas");
     }
 }

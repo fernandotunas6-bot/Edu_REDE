@@ -57,6 +57,7 @@ import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
 
 const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
 const SlidesTab = lazy(() => import('@/components/admin/SlidesTab'));
+const PublicidadeTab = lazy(() => import('@/components/admin/publicidade/PublicidadeTab'));
 const SettingsTab = lazy(() => import('@/components/admin/SettingsTab'));
 const UsersTab = lazy(() => import('@/components/admin/UsersTab'));
 const PaymentsTab = lazy(() => import('@/components/admin/PaymentsTab'));
@@ -1147,6 +1148,14 @@ const AdminPage = () => {
                 {canManageCatalog && (
                 <AdminSection active={activeTab} value="slides">
                   <SlidesTab onChange={loadAll} />
+                </AdminSection>
+                )}
+
+                {perms.marketing && (
+                <AdminSection active={activeTab} value="publicidade">
+                  <Suspense fallback={spinner}>
+                    <PublicidadeTab />
+                  </Suspense>
                 </AdminSection>
                 )}
 

@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
@@ -274,6 +275,7 @@ const ShopPage = () => {
       )}
 
       <main className="container-custom py-6 md:py-10 min-h-screen">
+        <EspacoAnuncio posicao="loja-topo" className="mb-6 md:mb-8" />
         <AdvancedSearchPanel
           className="mb-4 md:mb-6"
           activeFilters={activeFilters}

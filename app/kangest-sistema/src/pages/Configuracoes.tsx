@@ -289,18 +289,23 @@ function Postos() {
   const termica = useQuery({ queryKey: ["impressao"], queryFn: () => call<{ impressoras: string[]; sistema: string }>("impressao.estado") });
   const [p, setP] = useState<Posto | null>(null);
   const [minimo, setMinimo] = useState("0,00");
+  // a diferença do fecho explicada acima deste valor (Kz); 0, qualquer diferença
+  const [justificar, setJustificar] = useState("0,00");
   const empresa = useEmpresa();
   const [previaLogo, setPreviaLogo] = useState<string | null>(null);
 
   function editar(x: Posto) {
     setP({ ...x, opcoes: { ...OPCOES_PADRAO, ...(x.opcoes ?? {}) } });
     setMinimo(toInputKz(x.opcoes?.valor_minimo_impressao ?? 0));
+    const j = x.opcoes?.fecho_justificar_acima;
+    setJustificar(toInputKz(typeof j === "number" ? j : 0));
   }
 
   async function gravar(fechar = true) {
     if (!p) return false;
     try {
       let opcoes: PostoOpcoes = { ...OPCOES_PADRAO, ...p.opcoes, valor_minimo_impressao: parseKz(minimo) };
+      if (opcoes.fecho_justificar_acima !== false) opcoes = { ...opcoes, fecho_justificar_acima: Math.max(0, parseKz(justificar)) };
       // logótipo do talão térmico: convertido aqui (o browser lê PNG e JPEG) para a largura do papel em uso
       const esc = opcoes.escpos;
       if (esc?.ativo && esc.logo_ativo) {
@@ -456,6 +461,17 @@ function Postos() {
               <label className="flex items-center gap-2" title="As vendas da loja online e as encomendas pagas no site para esta loja entram numa secção à parte do fecho, fora do numerário da gaveta. Quem fecha pode desmarcar só para esse fecho.">
                 <input type="checkbox" checked={o.fecho_online !== false} onChange={(e) => setO({ fecho_online: e.target.checked })} /> Incluir as vendas online no fecho de caixa
               </label>
+              <label className="flex items-center gap-2" title="Sem o fecho cego, uma diferença entre o contado e o sistema tem de vir explicada nas observações para fechar o caixa. Fica no relatório Z e na auditoria.">
+                <input type="checkbox" checked={o.fecho_justificar_acima !== false} onChange={(e) => setO({ fecho_justificar_acima: e.target.checked ? 0 : false })} /> Pedir a
+                explicação das diferenças no fecho
+              </label>
+              {o.fecho_justificar_acima !== false && (
+                <label className="ml-6 flex items-center gap-2 text-[13px] text-ink-2">
+                  Acima de
+                  <Input className="num h-8 w-24 text-right" inputMode="decimal" value={justificar} onChange={(e) => setJustificar(e.target.value)} />
+                  Kz (0: qualquer diferença)
+                </label>
+              )}
             </div>
             <div className="space-y-3">
               <div className="text-[12px] font-medium uppercase tracking-wide text-ink-2">Impressão</div>

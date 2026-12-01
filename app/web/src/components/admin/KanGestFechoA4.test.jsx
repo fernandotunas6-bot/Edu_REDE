@@ -57,6 +57,13 @@ describe('o relatório completo do fecho no site, como o KanGest o imprime', () 
     expect(t).not.toContain('Transferência');
   });
 
+  it('acaba com as linhas das assinaturas: quem fechou, com o nome, e quem conferiu', async () => {
+    await mount(<KanGestFechoA4 f={FECHO} loja="Huambo" />);
+    const a = host.querySelector('[data-assinaturas]');
+    expect(a.textContent).toContain('Quem fechou (Rui)');
+    expect(a.textContent).toContain('Quem conferiu');
+  });
+
   it('um fecho antes da 1.4.11 mostra-se sem as análises', async () => {
     await mount(<KanGestFechoA4 f={{ ...FECHO, resumo: { ...FECHO.resumo, analise: undefined } }} loja="" />);
     expect(host.textContent).not.toContain('Resumo das vendas');

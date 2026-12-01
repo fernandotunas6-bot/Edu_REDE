@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
@@ -1109,6 +1110,8 @@ function ProductDetailPage() {
         pages={product.sample_pages || []}
         title={product.title}
       />
+
+      <EspacoAnuncio posicao="produto" />
 
       {/* Primeiro o que é parecido com **este** livro (mesma colecção, autor, género), depois
           o que a pessoa já viu, e só no fim o catálogo a continuar. É a ordem de quem está em

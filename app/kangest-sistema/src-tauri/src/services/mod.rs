@@ -445,6 +445,8 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "caixa.movimento" => caixa::movimento(st, p(params)?).await,
         "caixa.movimentoObter" => caixa::movimento_obter(st, p(params)?).await,
         "caixa.fechar" => caixa::fechar(st, p(params)?).await,
+        "caixa.leituraX" => caixa::leitura_x(st).await,
+        "caixa.resumoPeriodo" => caixa::resumo_periodo(st, p(params)?).await,
 
         // ---- recursos humanos ----
         "rh.tabelas" => rh::tabelas(st).await,
@@ -576,6 +578,10 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "atualizacao.instalar" => atualizacao::instalar(st, p(params)?).await,
         "atualizacao.aviso" => atualizacao::aviso(st).await,
         "atualizacao.agora" => atualizacao::agora(st, p(params)?).await,
+        "atualizacao.ecra" => atualizacao::ecra(st).await,
+        "atualizacao.ecraProcurar" => atualizacao::ecra_procurar(st).await,
+        "atualizacao.ecraAplicar" => atualizacao::ecra_aplicar(st).await,
+        "atualizacao.ecraOriginal" => atualizacao::ecra_original(st).await,
         "sistema.exportar" => sistema::exportar(st, p(params)?).await,
         // a pasta dos documentos deste computador (local numa rede de postos, como as exportações)
         "sistema.exportarPasta" => sistema::exportar_pasta(st, p(params)?).await,

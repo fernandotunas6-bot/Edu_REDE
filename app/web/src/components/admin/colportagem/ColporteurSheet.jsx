@@ -11,11 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { PRODUCT_TYPES } from '@/lib/productTypes';
 import {
-  createInvite, deleteCandidate, inviteLink, inviteWhatsApp, saveColporteur, setColporteurCategory, setColporteurStatus, setOverride, unlinkAccount,
+  createInvite, deleteCandidate, inviteLink, inviteWhatsApp, saveColporteur, saveColporteurPhoto, setColporteurCategory, setColporteurPhotoAds,
+  setColporteurStatus, setOverride, unlinkAccount,
 } from '@/lib/colporteurApi';
 import { CATEGORIES, SALE_MODES, STATUSES, STATUS_FLOW, inForce, resolvePct, today } from '@/lib/colporteurCommission';
 import { FormField, NativeSelect, Pill, ProvinceMunicipality } from '@/components/admin/igreja/registryUi';
 import ColporteurExtras from './ColporteurExtras';
+import FotografiaColportor from '@/components/colportagem/FotografiaColportor';
 
 const NEEDS_REASON = ['recusado', 'suspenso', 'inactivo'];
 const ACTION_LABEL = { em_analise: 'Pôr em análise', activo: 'Aprovar', recusado: 'Recusar', suspenso: 'Suspender', inactivo: 'Desactivar', candidatura: 'Voltar a candidatura' };
@@ -28,6 +30,9 @@ const EVENT_TEXT = {
   percentagem: (d) => `Percentagem própria ${d.sale_mode ? SALE_MODES[d.sale_mode]?.label : 'todos os modos'}${d.product_type ? ` · ${d.product_type}` : ''}: ${d.pct == null ? 'retirada' : `${d.pct}%`} desde ${d.from}${d.reason ? ` (${d.reason})` : ''}`,
   nota: () => 'Nota',
   cartao: (d) => (d.accao === 'reemitido' ? 'Cartão reemitido (o anterior deixou de valer)' : 'Cartão emitido'),
+  fotografia: (d) => (d.publicidade !== undefined
+    ? (d.publicidade ? 'Autorizou a fotografia na publicidade da livraria' : 'Retirada a autorização da fotografia na publicidade')
+    : `Fotografia ${d.accao || 'mudada'}${d.pelo === 'colportor' ? ' pelo colportor' : ''}`),
 };
 
 export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, onClose }) {
@@ -81,6 +86,32 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
             {CATEGORIES[c.category]?.label}{c.start_date ? ` · desde ${new Date(c.start_date).toLocaleDateString('pt-AO')}` : ''} · candidatura de {new Date(c.created).toLocaleDateString('pt-AO')}
           </DialogDescription>
         </DialogHeader>
+
+        {/* A fotografia tipo passe (migração 20261130140000): no cartão, na verificação e, autorizada, na publicidade. */}
+        <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="ficha-fotografia">
+          <h3 id="ficha-fotografia" className="font-semibold">Fotografia</h3>
+          <FotografiaColportor
+            colporteurId={c.id}
+            nome={c.full_name}
+            photo={c.photo || ''}
+            onGravar={async (url) => {
+              await saveColporteurPhoto(c.id, url);
+              await run(async () => (url ? 'Fotografia gravada.' : 'Fotografia retirada.'));
+            }}
+            ajuda="Tipo passe: de frente, com o rosto descoberto e o fundo claro. Sai no cartão e na verificação do cartão. O colportor também a pode carregar na área dele."
+          />
+          <label className={`flex items-start gap-2 text-sm ${c.photo ? '' : 'opacity-60'}`}>
+            <Switch
+              checked={!!c.photo_ads}
+              disabled={!c.photo}
+              onCheckedChange={(v) => run(() => setColporteurPhotoAds(c.id, v), v ? 'A fotografia pode aparecer na publicidade.' : 'A fotografia já não aparece na publicidade.')}
+            />
+            <span>
+              Pode aparecer na publicidade da livraria
+              <span className="block text-xs text-muted-foreground">Só com a autorização do colportor. Fica no histórico da ficha.</span>
+            </span>
+          </label>
+        </section>
 
         <section className="space-y-2 rounded-xl border border-border p-4">
           <h3 className="font-semibold">Estado</h3>

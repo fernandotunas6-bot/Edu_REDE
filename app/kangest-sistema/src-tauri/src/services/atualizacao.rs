@@ -174,6 +174,19 @@ struct Manifesto {
     notas: Option<String>,
     #[serde(default)]
     pacotes: std::collections::HashMap<String, Pacote>,
+    /// O pacote do ecrã, sem instalador (src/interface.rs): só serve ao programa com o mesmo código nativo.
+    #[serde(default)]
+    interface: Option<PacoteDoEcra>,
+}
+
+/// O pacote do ecrã no manifesto (scripts/pacote-interface.mjs e o «publicar o ecrã» do kangest-livraria.yml).
+#[derive(Debug, Deserialize)]
+struct PacoteDoEcra {
+    numero: i64,
+    nativo: String,
+    ficheiro: String,
+    sha256: String,
+    assinatura: String,
 }
 
 /// As origens a tentar, por ordem: a efectiva e, quando é a oficial, a de recurso.
@@ -653,6 +666,75 @@ else
 fi
 "#;
 
+// ------------------------------------------------------------------ o ecrã sem instalador (src/interface.rs)
+
+/// Descarrega e confere o pacote do ecrã do manifesto quando é para este código nativo e mais novo do que o que está em
+/// uso ou à espera. Fica à espera de se aplicar: ao abrir o KanGest, ou com «Aplicar agora». Devolve o número do pacote
+/// novo, se houver.
+fn descarregar_ecra(dados: &Path, i: Option<&PacoteDoEcra>, base: &str) -> AppResult<Option<i64>> {
+    let Some(i) = i.filter(|i| i.nativo == crate::interface::NATIVO && i.numero > crate::interface::numero_mais_recente()) else {
+        return Ok(None);
+    };
+    let bytes = ler_origem(&juntar(base, &i.ficheiro))?;
+    if sha256_hex(&bytes) != i.sha256.trim().to_ascii_lowercase() {
+        return Err(AppError::msg("O pacote do ecrã não confere com o SHA-256 do manifesto: recusado."));
+    }
+    crate::interface::guardar(dados, &bytes, &i.assinatura).map_err(AppError::msg)?;
+    Ok(Some(i.numero))
+}
+
+/// O estado do ecrã (a faixa do topo e Sobre o KanGest): o da instalação, o pacote em uso e o que está à espera.
+pub async fn ecra(st: &AppState) -> AppResult<Value> {
+    let s = st.sessao()?;
+    Ok(json!({
+        "versao_atual": env!("CARGO_PKG_VERSION"),
+        "nativo": &crate::interface::NATIVO[..12.min(crate::interface::NATIVO.len())],
+        "activo": crate::interface::activo().map(|p| p.resumo()),
+        "pendente": crate::interface::pendente().map(|p| p.resumo()),
+        "pode_aplicar": s.tem("sistema.atualizacoes"),
+    }))
+}
+
+/// «Procurar melhorias do ecrã» (Sobre o KanGest): lê o manifesto e descarrega o pacote do ecrã, se houver um novo.
+pub async fn ecra_procurar(st: &AppState) -> AppResult<Value> {
+    st.exigir_perm("sistema.atualizacoes")?;
+    let (fonte, dados) = (ler_cfg(&st.pasta_dados).fonte, st.pasta_dados.clone());
+    let novo = tokio::task::spawn_blocking(move || -> AppResult<Option<i64>> {
+        let (m, base) = obter_manifesto(&fonte)?;
+        descarregar_ecra(&dados, m.interface.as_ref(), &base)
+    })
+    .await
+    .map_err(|e| AppError::msg(e.to_string()))??;
+    let mut v = ecra(st).await?;
+    v["novo"] = json!(novo);
+    Ok(v)
+}
+
+/// «Aplicar agora»: o pacote à espera passa a ser o do ecrã. O ecrã recarrega-se a seguir (não reinicia o programa).
+pub async fn ecra_aplicar(st: &AppState) -> AppResult<Value> {
+    st.exigir_perm("sistema.atualizacoes")?;
+    let antes = crate::interface::activo().map(|p| p.versao.clone());
+    let p = crate::interface::aplicar_pendente().ok_or_else(|| AppError::msg("Não há melhorias do ecrã à espera."))?;
+    let detalhe = format!("Ecrã do KanGest actualizado sem instalador: {} (n.º {})", p.versao, p.numero);
+    let depois = json!({ "de": antes, "para": p.versao, "numero": p.numero, "nativo": crate::interface::NATIVO });
+    if let Err(e) = super::auditoria::registar_evento(st, "ACTUALIZAR_ECRA", "config", 0, &detalhe, Some(&depois)).await {
+        eprintln!("Auditoria do ecrã: {e}");
+    }
+    Ok(json!({ "recarregar": true, "versao": p.versao, "numero": p.numero }))
+}
+
+/// «Voltar ao ecrã da instalação»: apaga o pacote e volta ao ecrã que veio com o programa.
+pub async fn ecra_original(st: &AppState) -> AppResult<Value> {
+    st.exigir_perm("sistema.atualizacoes")?;
+    let antes = crate::interface::activo().map(|p| p.versao.clone());
+    crate::interface::voltar_ao_embutido(&st.pasta_dados).map_err(AppError::msg)?;
+    let detalhe = format!("Ecrã do KanGest de volta ao da instalação ({})", env!("CARGO_PKG_VERSION"));
+    if let Err(e) = super::auditoria::registar_evento(st, "ACTUALIZAR_ECRA", "config", 0, &detalhe, Some(&json!({ "de": antes, "para": null }))).await {
+        eprintln!("Auditoria do ecrã: {e}");
+    }
+    Ok(json!({ "recarregar": true }))
+}
+
 // ------------------------------------------------------------------ a procura sozinha
 
 /// Já passou o intervalo desde a última procura (ou nunca se procurou)?
@@ -679,8 +761,24 @@ async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
         return Ok(None);
     }
     let fonte = c.fonte.clone();
-    let (m, _) = tokio::task::spawn_blocking(move || obter_manifesto(&fonte)).await.map_err(|e| AppError::msg(e.to_string()))??;
+    let (m, base) = tokio::task::spawn_blocking(move || obter_manifesto(&fonte)).await.map_err(|e| AppError::msg(e.to_string()))??;
     c.ultima_verificacao = Some(crate::db::agora());
+    // o ecrã sem instalador: descarrega-se e confere-se sozinho, e fica à espera de se aplicar
+    if c.descarrega_sozinho() {
+        let (pasta_dados, i) = (dir.to_path_buf(), m.interface);
+        match tokio::task::spawn_blocking(move || descarregar_ecra(&pasta_dados, i.as_ref(), &base)).await.map_err(|e| AppError::msg(e.to_string()))? {
+            Ok(Some(n)) => {
+                crate::nativo::avisar_ecra("interface-nova");
+                crate::nativo::notificar(
+                    &format!("interface-{n}"),
+                    "Há melhorias no ecrã do KanGest",
+                    "Aplicam-se ao abrir o KanGest da próxima vez, ou já, com «Aplicar agora» no topo. Não é preciso instalar nada.",
+                );
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("Descarregar o ecrã sozinho: {e}"),
+        }
+    }
     c.disponivel = (mais_recente(&m.versao, env!("CARGO_PKG_VERSION")) && m.pacotes.contains_key(&plataforma())).then(|| m.versao.clone());
     c.notas = c.disponivel.as_ref().and(m.notas.clone());
     let avisar = c.disponivel.is_some() && c.avisada != c.disponivel;
@@ -843,5 +941,32 @@ mod testes {
         let p = &m.pacotes[&plataforma()];
         assert_eq!(sha256_hex(&ler_origem(&juntar(&base, &p.ficheiro)).unwrap()), p.sha256);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// O pacote do ecrã do manifesto (src/interface.rs): o de outro código nativo nem se descarrega; o deste confere-se
+    /// pelo SHA-256 e pela assinatura (sem a chave das actualizações embutida, como nos testes, é recusado).
+    #[test]
+    fn o_ecra_do_manifesto() {
+        let pasta = std::env::temp_dir().join(format!("kangest-ecra-{}", std::process::id()));
+        std::fs::create_dir_all(&pasta).unwrap();
+        let kgi = crate::interface::testes::pacote(crate::interface::NATIVO, 9, &[("/index.html", b"<html></html>")]);
+        std::fs::write(pasta.join("kangest-interface-9.kgi"), &kgi).unwrap();
+        let base = pasta.display().to_string();
+        let i = |nativo: &str, sha: &str| PacoteDoEcra {
+            numero: 9,
+            nativo: nativo.into(),
+            ficheiro: "kangest-interface-9.kgi".into(),
+            sha256: sha.into(),
+            assinatura: "x".into(),
+        };
+        assert_eq!(descarregar_ecra(&pasta, Some(&i("outro", "0")), &base).unwrap(), None, "de outro nativo: nem se descarrega");
+        assert_eq!(descarregar_ecra(&pasta, None, &base).unwrap(), None, "sem pacote no manifesto");
+        assert!(descarregar_ecra(&pasta, Some(&i(crate::interface::NATIVO, "0")), &base).unwrap_err().to_string().contains("SHA-256"));
+        if crate::produtor::chave_actualizacoes().is_none() {
+            let certo = sha256_hex(&kgi);
+            assert!(descarregar_ecra(&pasta, Some(&i(crate::interface::NATIVO, &certo)), &base).unwrap_err().to_string().contains("instalador"));
+        }
+        assert!(crate::interface::pendente().is_none(), "nada ficou à espera");
+        let _ = std::fs::remove_dir_all(&pasta);
     }
 }

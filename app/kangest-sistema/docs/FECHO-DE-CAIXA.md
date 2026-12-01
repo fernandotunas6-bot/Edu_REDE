@@ -46,6 +46,39 @@ Imprime-se ou guarda-se em PDF como o talão, e a impressão fica registada com 
 **No site:** em *Fechos de caixa dos postos*, «Relatório completo» mostra o mesmo A4 a partir do resumo que o posto
 mandou (`KanGestFechoA4.jsx`), e imprime-o. O arquivo dos fechos filtra também por período.
 
+## A leitura X, a diferença explicada, as assinaturas e o resumo do período (1.4.12)
+
+Pedido do dono a 1/12: «melhorar os relatórios de fecho de caixa».
+
+- **A leitura X** (*Caixa → Leitura X*):
+  - é o relatório do caixa aberto a meio do dia, sem o fechar, no talão ou no A4 completo, com as mesmas análises do
+    Z;
+  - sai como «LEITURA X N.º 2», com a hora e quem a pediu, e fica na auditoria (`LEITURA_X`) com o vendido e o
+    esperado desse momento;
+  - **quem a pode pedir:** quem fecha o caixa. No fecho cego, só quem pode ver o valor esperado, porque a leitura o
+    mostra.
+- **A diferença explicada:**
+  - sem o fecho cego, quem fecha vê a diferença entre o contado e o sistema;
+  - por omissão, qualquer diferença tem de vir explicada nas observações, ou o caixa não fecha (no ecrã e no
+    servidor);
+  - a explicação fica no Z, no arquivo, no site e no resumo do período;
+  - **manual:** em *Configurações → Postos*, «Pedir a explicação das diferenças no fecho» desliga-se, ou só vale
+    acima de um valor (`fecho_justificar_acima`, em cêntimos);
+  - no fecho cego não se pede, porque quem conta não vê a diferença.
+- **As assinaturas:** o talão, o A4 e o ficheiro arquivado do Z acabam com as linhas de «Quem fechou» (com o nome) e de
+  «Quem conferiu».
+- **O resumo do período** (*Caixa → Fechos anteriores → Resumo do período*, com os mesmos filtros):
+  - soma os Z a partir do arquivo de cada um, ou seja, o Z tal como ficou no fecho;
+  - mostra:
+    - as vendas e as formas de pagamento;
+    - a gaveta: os fundos, as entradas e as saídas, o esperado e o contado, e as sobras e as faltas à parte;
+    - as vendas online;
+    - um quadro por dia e outro por quem fechou;
+    - a lista dos Z, com a explicação de cada diferença;
+  - avisa quantos fechos têm diferença sem explicação;
+  - imprime-se em A4, com as linhas para as assinaturas, e guarda-se em CSV para o Excel na pasta dos fechos;
+  - é para quem vê os relatórios ou os totais do caixa (`caixa.resumoPeriodo`).
+
 ## O arquivo
 
 **Automático:**
@@ -102,6 +135,14 @@ no mesmo pedido que os documentos e o catálogo (`src/sinc/fechos.rs`).
   KanGest*). São uma cópia que não se
   altera (`public.kangest_fechos`), e as encomendas que cada Z fechou ficam marcadas (`kangest_fecho_encomendas`).
 - **Quem os vê:** quem vê os relatórios, os de todas as lojas; o gerente da loja, só os da loja dele.
+- **O resumo do período** (1/12):
+  - «Resumo do período» soma os fechos dos filtros (as datas e a loja), como o KanGest: as vendas e os pagamentos, a
+    gaveta com as sobras e as faltas, um quadro por dia, por loja e por quem fechou, e a lista com a explicação de
+    cada diferença;
+  - imprime-se em A4, com as linhas das assinaturas, e descarrega-se em CSV para o Excel. O CSV leva o separador
+    `;`, a vírgula decimal e o texto protegido contra fórmulas;
+  - pede à base só as partes do resumo que a soma usa (`lib/kangestFechos.js`), até 2000 fechos;
+  - o A4 de cada Z também acaba com as linhas de «Quem fechou» e «Quem conferiu».
 
 ## Testes
 
@@ -118,4 +159,12 @@ no mesmo pedido que os documentos e o catálogo (`src/sinc/fechos.rs`).
 - `fechos_antigos_arquivados_ao_abrir_reconstruidos`.
 
 `services/caixa_fechos.rs`: o nome do ficheiro, o selo, a hora das encomendas do site e o documento (com os nomes
-escapados).
+escapados e as linhas das assinaturas).
+
+`services/tests.rs`, `leitura_x_diferenca_explicada_e_resumo_do_periodo`:
+- a leitura X numerada e na auditoria, com o caixa ainda aberto;
+- o fecho recusado sem a explicação e aceite com ela;
+- o limite do posto;
+- o resumo de dois Z.
+
+`services/caixa.rs`, `o_resumo_do_periodo_soma_os_z`: a soma, as sobras e as faltas, por dia e por quem fechou.

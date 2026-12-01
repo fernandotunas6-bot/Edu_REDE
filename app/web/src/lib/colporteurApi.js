@@ -5,9 +5,10 @@
  * Colportores — candidatura pública (Edge Function), painel (base de dados com RLS e funções
  * de 20261107101000_colportores.sql) e a área do próprio colportor.
  */
-import { APP_API_URL, supabase } from '@/lib/supabaseClient';
+import { APP_API_URL, mediaUrl, supabase } from '@/lib/supabaseClient';
 import pb from '@/lib/dataClient';
 import { registryError } from '@/lib/churchRegistryApi';
+import { nomeDaFotografia, reduzirFotografia } from '@/lib/fotografia';
 
 const MIGRATION = 'A colportagem ainda não está na base de dados (migração 20261107101000_colportores por aplicar).';
 const EDGE = 'O servidor ainda não tem a candidatura de colportores (Edge Function por publicar).';
@@ -108,6 +109,69 @@ export async function saveColporteur(row) {
   if (body.phone != null) body.phone = String(body.phone).replace(/\D/g, '').replace(/^244(?=9\d{8}$)/, '');
   const { error } = await supabase.from('colporteurs').update(body).eq('id', row.id);
   if (error) throw new Error(colporteurError(error));
+}
+
+// --- As fotografias (migração 20261130140000_fotografias_dos_colportores) ---------------------------------------
+
+/**
+ * Carrega a fotografia de um colportor, cortada em 3:4 e reduzida (lib/fotografia.js), para
+ * media/colporteurs/<id>/, e devolve o endereço público. A equipa grava-o na ficha (`saveColporteur`); o próprio
+ * colportor, com `setMyPhoto`.
+ */
+export async function uploadColporteurPhoto(colporteurId, ficheiro) {
+  const blob = await reduzirFotografia(ficheiro);
+  const nome = nomeDaFotografia();
+  const { error } = await supabase.storage.from('media').upload(`colporteurs/${colporteurId}/${nome}`, blob, {
+    contentType: 'image/jpeg', cacheControl: '31536000', upsert: false,
+  });
+  if (error) {
+    throw new Error(/row-level security|not authorized|unauthorized|403/i.test(error.message || '')
+      ? 'Sem permissão para carregar esta fotografia.'
+      : 'Não foi possível carregar a fotografia. Verifique a ligação e tente outra vez.');
+  }
+  return mediaUrl('colporteurs', colporteurId, nome);
+}
+
+/** O caminho no Storage de uma fotografia de colportor carregada aqui (`colporteurs/<id>/<ficheiro>`), ou ''. */
+export function photoStoragePath(url) {
+  const m = /\/storage\/v1\/object\/public\/media\/(colporteurs\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120})$/.exec(String(url || ''));
+  return m ? m[1] : '';
+}
+
+/** Apaga do Storage a fotografia antiga (ao trocar ou retirar). Se falhar, o ficheiro só fica lá esquecido. */
+export async function removeColporteurPhotoFile(url) {
+  const caminho = photoStoragePath(url);
+  if (!caminho) return;
+  try {
+    await supabase.storage.from('media').remove([caminho]);
+  } catch {
+    // sem rede ou sem permissão: não estraga nada
+  }
+}
+
+/**
+ * A equipa grava (ou retira, com '') a fotografia na ficha. Vai à parte da gravação da ficha: gravar os outros campos
+ * não pisa uma fotografia que o colportor tenha trocado entretanto. Lança o erro (o componente mostra-o e não apaga a
+ * fotografia antiga).
+ */
+export async function saveColporteurPhoto(id, photo) {
+  const { error } = await supabase.from('colporteurs').update({ photo: photo || '' }).eq('id', id);
+  if (error) throw new Error(colporteurError(error));
+}
+
+/** A autorização do colportor para a sua fotografia aparecer na publicidade da livraria (só a equipa a marca). */
+export async function setColporteurPhotoAds(id, allowed) {
+  const { error } = await supabase.from('colporteurs').update({ photo_ads: !!allowed }).eq('id', id);
+  if (error) throw new Error(colporteurError(error));
+}
+
+/** O próprio colportor grava (ou retira, com '') a sua fotografia. */
+export const setMyPhoto = (url) => rpc('colporteur_my_photo', { p_photo: url || '' });
+
+/** A fotografia do próprio colportor (o RLS deixa-o ler a sua ficha). */
+export async function myPhoto(id) {
+  const { data } = await supabase.from('colporteurs').select('photo').eq('id', id).maybeSingle();
+  return data?.photo || '';
 }
 
 export async function deleteCandidate(id) {

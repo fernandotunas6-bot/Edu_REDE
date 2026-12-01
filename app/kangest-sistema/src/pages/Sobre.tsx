@@ -15,6 +15,7 @@ import { useLicenca } from "@/lib/licenca";
 import { escolherPasta } from "@/lib/dialogos";
 import { RestaurarCopia } from "@/pages/Configuracoes";
 import { DialogoActualizar, useAviso } from "@/components/AvisoActualizacao";
+import { EcraDoKanGest } from "@/components/AvisoEcra";
 
 /**
  * A pasta onde o KanGest grava o que exporta (listas, relatórios, SAF-T, cópias portáteis): por omissão
@@ -233,7 +234,10 @@ export default function Sobre() {
               recebe-as ao recarregar a página.
             </Card>
           ) : (
-            <Atualizacoes />
+            <>
+              <Atualizacoes />
+              <EcraDoKanGest />
+            </>
           )}
           <VerificacaoBase />
         </div>

@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useState } from 'react';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
@@ -81,6 +82,7 @@ const CategoryPage = () => {
       </PageBannerSlider>
 
       <main className="container-custom py-12 min-h-screen">
+        <EspacoAnuncio posicao="loja-topo" className="mb-8" />
         <div className="flex flex-col lg:flex-row gap-8">
           <aside className="hidden lg:block w-64 shrink-0">
             <div className="sticky top-24 bg-card border border-border rounded-xl p-6">
