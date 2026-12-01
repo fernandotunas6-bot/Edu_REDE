@@ -209,6 +209,12 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
                   ? `Localização registada a ${new Date(form.location_updated_at).toLocaleDateString('pt-AO')}`
                   : 'Sem localização: entregas só pelo município e pela província'}
               </span>
+              {/* a pausa pedida por ele, na sua área (20261201160000): até lá não recebe ofertas */}
+              {form.accepts_deliveries && Date.parse(form.deliveries_paused_until || '') > Date.now() && (
+                <span className="w-full text-xs font-medium text-amber-700 dark:text-amber-400" data-pausa-entregas="">
+                  Em pausa até {new Date(form.deliveries_paused_until).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' })}: não recebe ofertas até lá.
+                </span>
+              )}
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-3">

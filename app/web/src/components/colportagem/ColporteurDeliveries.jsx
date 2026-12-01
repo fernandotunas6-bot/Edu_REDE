@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Truck, Undo2, X } from 'lucide-react';
+import { Check, CirclePause, CirclePlay, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Truck, Undo2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,8 +19,9 @@ import { accuracyLabel } from '@/lib/deliveryTracking';
 import { localizacaoAutorizada, melhorLeitura } from '@/lib/melhorLeitura';
 import CourierShare from '@/components/delivery/CourierShare';
 import {
-  DELIVERY_OFFER_STATUS, deliveryStep, loadMyDeliveries, respondDelivery, setAcceptsDeliveries, setMyLocation,
+  DELIVERY_OFFER_STATUS, deliveryStep, loadMyDeliveries, pauseDeliveries, respondDelivery, setAcceptsDeliveries, setMyLocation,
 } from '@/lib/colporteurApi';
+import { PAUSAS, fimDaPausa, mensagemDaPausa } from '@/lib/pausaDasEntregas';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const waLink = (phone) => {
@@ -184,8 +185,31 @@ export default function ColporteurDeliveries({ onChanged }) {
             <span className="block text-xs text-muted-foreground">Encomendas pagas perto de si. Ganha os portes da encomenda, ou o mínimo da Livraria se for maior.</span>
           </span>
           <Switch checked={!!data.accepts_deliveries} disabled={busy === 'aceita'}
-            onCheckedChange={(v) => run('aceita', () => setAcceptsDeliveries(v), v ? 'Passa a receber entregas' : 'Deixa de receber entregas')} />
+            onCheckedChange={(v) => run('aceita', () => setAcceptsDeliveries(v), v ? 'Passa a receber entregas'
+              : offered.length ? 'Deixa de receber entregas. As ofertas à espera passaram ao colportor seguinte.' : 'Deixa de receber entregas')} />
         </label>
+        {/* A pausa (20261201160000): umas horas ou uns dias sem ofertas, e volta sozinho; as à espera passam já. */}
+        {data.accepts_deliveries && (data.paused_until ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200" data-pausa-entregas="em-pausa">
+            <span>
+              <CirclePause className="mr-1 inline h-4 w-4" aria-hidden="true" />
+              Em pausa até {when(data.paused_until)}: não recebe ofertas até lá, e depois volta a recebê-las sozinho.
+            </span>
+            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run('pausa', () => pauseDeliveries(null), 'Volta a receber entregas')}>
+              {busy === 'pausa' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CirclePlay className="mr-1.5 h-4 w-4" />}Retomar já
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-pausa-entregas="">
+            <span className="text-muted-foreground">Não pode agora? Pausa nas entregas:</span>
+            {PAUSAS.map((p) => (
+              <Button key={p.id} size="sm" variant="outline" disabled={!!busy}
+                onClick={() => run('pausa', () => pauseDeliveries(fimDaPausa(p.id)), (r) => mensagemDaPausa(r, when))}>
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        ))}
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">
             <MapPin className="mr-1 inline h-4 w-4" aria-hidden="true" />

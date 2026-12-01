@@ -116,6 +116,7 @@ import { isPushEndpoint } from "./pushEndpoints.ts";
 import { appLink } from "./appLinks.ts";
 import { type PushPayload, apnsConfig, apnsEndpoint, apnsTokenOf, isApnsToken, sendApns } from "./apns.ts";
 import { fcmConfig, fcmEndpoint, fcmTokenOf, isFcmToken, sendFcm } from "./fcm.ts";
+import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
@@ -1320,7 +1321,7 @@ async function pushToSubscription(sender: PushSender, sub: Row, payload: Row): P
 }
 
 /** Push para os dispositivos de uma pessoa (cliente ou equipa). */
-async function sendUserPush(userId: string, settings: Row | null, payload: { title: string; body: string; url: string }) {
+async function sendUserPush(userId: string, settings: Row | null, payload: { title: string; body: string; url: string; tag?: string; channel?: string }) {
   if (!userId || !pushOn(settings)) return 0;
   const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, keys").eq("user", userId).limit(10);
   if (!subs?.length) return 0;
@@ -4646,6 +4647,19 @@ route("POST", "/colportores/entregas/responder", sessao("Entre na sua conta de c
   return json(result);
 });
 
+/**
+ * A pausa nas entregas: até `until` (no máximo 30 dias) não recebe ofertas, e as que tinha à espera passam
+ * logo ao seguinte, que é avisado já. Sem `until` (ou já passado), retoma.
+ */
+route("POST", "/colportores/entregas/pausa", sessao("Entre na sua conta de colportor."), async ({ auth, body, ip }) => {
+  if (!await checkRateLimit("colporteur-delivery", ip, 30)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
+  const ate = body.until == null || body.until === "" ? null : new Date(String(body.until));
+  if (ate && Number.isNaN(ate.getTime())) throw bad("A hora da pausa não é válida.");
+  const result = await colporteurRpc("colporteur_delivery_pause", { p_profile: auth!.id, p_until: ate ? ate.toISOString() : null }, auth!.id);
+  if (Number(result.passed) > 0) dispatchDeliveryNotices();
+  return json(result);
+});
+
 route("POST", "/colportores/entregas/passo", sessao("Entre na sua conta de colportor."), async ({ auth, body, ip }) => {
   if (!await checkRateLimit("colporteur-delivery", ip, 30)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const step = String(body.step || "");
@@ -4805,8 +4819,10 @@ async function dispatchColporteurNotifications(limit = 50) {
           ok = !!res.ok;
         }
       }
+      // a oferta e o lembrete pelo canal «Ofertas de entrega» do Android; os da mesma encomenda substituem-se
       const pushed = await sendUserPush(String(n.customer_id), settings, {
         title: String(n.title || "Colportagem"), body: clipText(String(n.body || ""), 160), url: String(n.href || "/colportor?tab=entregas"),
+        ...avisoDoColportor(n),
       });
       ok = ok || pushed > 0;
     } catch (err) {

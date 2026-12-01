@@ -43,6 +43,7 @@ O mesmo site, com o que o Android pede (`app/mobile/android`):
 | No app | Como | Onde |
 |--------|------|------|
 | Notificações | Firebase Cloud Messaging, pelos mesmos avisos do site; canal «Avisos da livraria» | `supabase/functions/app/fcm.ts`, `lib/pushNotifications.js` |
+| Ofertas de entrega | As ofertas aos colportores e o lembrete pelo canal «Ofertas de entrega», em destaque, com som e vibração; o lembrete substitui a oferta. O canal cria-se na área do colportor | `colporteurPush.ts`, `fcm.ts`, `lib/pushNotifications.js` ([COLPORTAGEM.md](COLPORTAGEM.md#5-entregas-por-colportor)) |
 | Entrar com a Google | Separador do Chrome, que volta ao app (a Google recusa o WebView) | `lib/nativeAuth.js`, `AndroidManifest.xml` |
 | Ecrã sem rede, partilhar, vibração, PDFs | Os mesmos do iPhone (plugins do Capacitor) | `app/mobile/www/offline.html`, `lib/nativeApp.js` |
 | Ligações que abrem no app | App Links do `.ao` (verificados) | `AndroidManifest.xml`, `scripts/ligacoes-app.mjs` |
