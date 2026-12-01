@@ -53,14 +53,35 @@ fn anfitriao(url: &str) -> Option<(bool, String)> {
     (!h.is_empty()).then_some((https, h))
 }
 
-/// A capa vem de uma origem conhecida? O site e o Supabase da livraria (os anfitriões da ligação) e o Google Drive. Sem
-/// HTTPS, só os da ligação (num ensaio local).
+/// Os domínios do site da livraria, além dos da ligação: o catálogo do KIGEST foi gravado com o domínio antigo (.com), e
+/// o de recurso do Cloudflare serve os mesmos ficheiros (o dono, 1/12: «colocar imagens em todos os livros do POS»).
+const DOMINIOS_DA_LIVRARIA: [&str; 5] =
+    ["livrariaadventista.ao", "www.livrariaadventista.ao", "livrariaadventista.com", "www.livrariaadventista.com", "livraria-editora-adventista-ben.pages.dev"];
+
+/// A capa vem de uma origem conhecida? O site e o Supabase da livraria (os anfitriões da ligação), os domínios da
+/// livraria e o Google Drive. Sem HTTPS, só os da ligação (num ensaio local).
 pub fn origem_permitida(url: &str, permitidos: &[String]) -> bool {
     let Some((https, h)) = anfitriao(url) else { return false };
     if permitidos.iter().any(|p| p == &h) {
         return true;
     }
-    https && (h == "drive.google.com" || h.ends_with(".googleusercontent.com"))
+    https && (h == "drive.google.com" || h.ends_with(".googleusercontent.com") || DOMINIOS_DA_LIVRARIA.contains(&h.as_str()))
+}
+
+/// Uma capa com o caminho do próprio site (`/images/capas/…`, como as do catálogo) passa ao endereço completo, com o
+/// site da ligação; as outras ficam como estão.
+pub fn capa_no_site(capa: &str, site: Option<&str>) -> String {
+    let c = capa.trim();
+    match site.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(s) if c.starts_with('/') && !c.starts_with("//") => format!("{}{c}", s.trim_end_matches('/')),
+        _ => c.to_string(),
+    }
+}
+
+/// O endereço do site na ligação (para as capas com o caminho do próprio site).
+async fn site_da_ligacao(pool: &SqlitePool) -> Option<String> {
+    let site: Option<Option<String>> = sqlx::query_scalar("SELECT site_url FROM sinc_ligacao WHERE id = 1").fetch_optional(pool).await.ok().flatten();
+    site.flatten()
 }
 
 /// O tipo da imagem pelos primeiros bytes (o servidor nem sempre o diz bem).
@@ -141,7 +162,7 @@ pub async fn descarregar(st: &AppState, i: ArtigoIn) -> AppResult<Value> {
     let Some(capa) = capa_do_artigo(&st.pool, i.artigo_id).await? else {
         return Err(AppError::msg("Este artigo não tem capa no site."));
     };
-    let Some(url) = endereco_da_capa(&capa) else {
+    let Some(url) = endereco_da_capa(&capa_no_site(&capa, site_da_ligacao(&st.pool).await.as_deref())) else {
         marcar_falha(&st.pool, i.artigo_id, &capa, "endereço da capa inválido").await;
         return Err(AppError::msg("O endereço da capa no site não é válido."));
     };
@@ -338,6 +359,21 @@ mod testes {
         assert!(!origem_permitida("https://outro.exemplo.com/x.jpg", &p));
         assert!(!origem_permitida("https://drive.google.com.mau.com/x", &p));
         assert!(!origem_permitida("http://192.168.1.1/admin", &p));
+        // os domínios da livraria, também o antigo (as capas do catálogo do KIGEST), só por HTTPS
+        assert!(origem_permitida("https://livrariaadventista.com/images/capas/kigest/x.webp", &[]));
+        assert!(origem_permitida("https://www.livrariaadventista.ao/images/capas/x.jpg", &[]));
+        assert!(!origem_permitida("http://livrariaadventista.com/images/capas/x.jpg", &[]));
+        assert!(!origem_permitida("https://livrariaadventista.com.mau.ao/x.jpg", &[]));
+    }
+
+    #[test]
+    fn a_capa_com_o_caminho_do_site() {
+        let site = Some("https://livrariaadventista.ao/");
+        assert_eq!(capa_no_site("/images/capas/COL-001.jpg", site), "https://livrariaadventista.ao/images/capas/COL-001.jpg");
+        assert_eq!(capa_no_site(" https://x.supabase.co/c.jpg ", site), "https://x.supabase.co/c.jpg");
+        assert_eq!(capa_no_site("//cdn.exemplo.com/c.jpg", site), "//cdn.exemplo.com/c.jpg", "sem protocolo não é do site");
+        assert_eq!(capa_no_site("/images/capas/x.jpg", None), "/images/capas/x.jpg", "sem a ligação, fica (e não se descarrega)");
+        assert_eq!(endereco_da_capa(&capa_no_site("/images/capas/x.jpg", site)).as_deref(), Some("https://livrariaadventista.ao/images/capas/x.jpg"));
     }
 
     #[test]
