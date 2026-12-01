@@ -572,7 +572,6 @@ async fn abrir_no_site(st: &AppState, i: AbrirIn) -> AppResult<Value> {
     }
 }
 
-/// Despachante dos métodos `loja.conta.*` (loja.rs).
 // ---------------------------------------------------------------------------------------------------------------
 // As entregas por colportor de uma encomenda
 // ---------------------------------------------------------------------------------------------------------------
@@ -680,6 +679,7 @@ async fn colportor_accao(st: &AppState, i: ColportorIn) -> AppResult<Value> {
     }
 }
 
+/// Despachante dos métodos `loja.conta.*` (loja.rs).
 pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value> {
     match metodo {
         // as entregas por colportor de uma encomenda (ver, passar ao seguinte ou a um escolhido, retirar)
