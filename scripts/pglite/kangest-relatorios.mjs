@@ -125,9 +125,10 @@ check('e as linhas delas', (await como(gerente, `select count(*)::int n from pub
 check('um cliente não lê nada', (await como(cliente, `select count(*)::int n from public.kangest_documentos`))[0].n === 0);
 
 // --- os mais e os menos vendidos, os sem vendas e as dívidas (20261125170000) ------------------------------------
-// uma encomenda do site paga hoje, com o mesmo livro, na loja do Huambo
-const [paga] = await q(`insert into public.orders (order_number, customer_email, customer_name, phone, items, total, shipping_method, store_id)
-         values ('LIV-901', 'c@x.ao', 'Cliente do Site', '923000001', $2::jsonb, 11400, 'pickup', $1) returning id`,
+// uma encomenda do site paga a 25/11, com o mesmo livro, na loja do Huambo. A data é fixa: sem pagamentos registados, a
+// encomenda conta pela data em que foi feita, e «agora» saía do período de Novembro a partir de 1/12.
+const [paga] = await q(`insert into public.orders (order_number, customer_email, customer_name, phone, items, total, shipping_method, store_id, created)
+         values ('LIV-901', 'c@x.ao', 'Cliente do Site', '923000001', $2::jsonb, 11400, 'pickup', $1, '2026-11-25T12:00:00+01:00') returning id`,
   [loja.id, JSON.stringify([{ book_id: livro.id, title: 'O Desejado', quantity: 2, price: 5700 }])]);
 // paga como o faz private.order_payments_sync (o estado resulta do que se pagou; ver kangest.mjs)
 await db.transaction(async (tx) => {
