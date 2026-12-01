@@ -2236,7 +2236,7 @@ mod testes_sem_stock {
         st.carregar_posto(1).await.unwrap();
         rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Loja, Lda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" } })).await;
         rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
-        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "4321" })).await;
+        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "432100" })).await;
         rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "caixa1", "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false })).await;
         // como os artigos importados do KIGEST: «Permite stock negativo» ligado na ficha
         let art = rpc(&st, "artigos.guardar", json!({ "descricao": "Arroz 5kg", "taxa_iva_id": 1, "preco1": 100000, "permite_negativo": true })).await["id"].as_i64().unwrap();
@@ -2265,7 +2265,7 @@ mod testes_sem_stock {
         let e = erro(&st, "documentos.emitir", venda(1.0, None)).await;
         assert!(e.contains("supervisor (PIN)"), "{e}");
         assert!(erro(&st, "documentos.emitir", venda(1.0, Some("0000"))).await.contains("Stock insuficiente"));
-        let d = rpc(&st, "documentos.emitir", venda(1.0, Some("4321"))).await;
+        let d = rpc(&st, "documentos.emitir", venda(1.0, Some("432100"))).await;
         assert_eq!(d["documento"]["autorizado_por_nome"], "Admin", "fica quem autorizou");
         assert_eq!(stock().await, -3.0);
 

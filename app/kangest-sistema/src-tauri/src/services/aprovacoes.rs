@@ -270,11 +270,11 @@ mod testes {
         assert!(regras.as_array().unwrap().iter().all(|r| r["ativo"] == false), "chegam desligadas: {regras}");
         // ninguém tem PIN: não se liga
         assert!(erro(&st, "aprovacoes.guardar", json!({ "regra": "anular", "ativo": true })).await.contains("Ninguém poderia aprovar"));
-        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "4321" })).await;
+        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "432100" })).await;
         // um operador que faz as operações mas não aprova nenhuma, e um gestor (aprova todas, pelo perfil)
         let operacoes = ["vendas.fatura_recibo", "vendas.nota_credito", "documentos.anular", "tesouraria.fluxo", "tesouraria.recibo", "tesouraria.regularizar", "caixa.movimentos"];
-        rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "op", "perfil": "CAIXA", "senha": "op12345", "mudar_senha": false, "pin": "1111", "permissoes": operacoes })).await;
-        rpc(&st, "utilizadores.guardar", json!({ "nome": "Gestora", "login": "gestora", "perfil": "GESTOR", "senha": "ge12345", "mudar_senha": false, "pin": "2222" })).await;
+        rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "op", "perfil": "CAIXA", "senha": "op12345", "mudar_senha": false, "pin": "111100", "permissoes": operacoes })).await;
+        rpc(&st, "utilizadores.guardar", json!({ "nome": "Gestora", "login": "gestora", "perfil": "GESTOR", "senha": "ge12345", "mudar_senha": false, "pin": "222200" })).await;
 
         // o que se vai anular, regularizar e creditar
         let art = rpc(&st, "artigos.guardar", json!({ "descricao": "Arroz 5kg", "taxa_iva_id": 1, "preco1": 100000, "custo": 50000 })).await["id"].as_i64().unwrap();
@@ -313,9 +313,9 @@ mod testes {
         let anular2 = json!({ "id": fr2, "motivo": "cliente desistiu" });
         let e = erro(&st, "documentos.anular", anular2.clone()).await;
         assert!(e.contains(PEDE_PIN) && e.contains("FR "), "{e}");
-        assert!(erro(&st, "documentos.anular", com_pin(anular2.clone(), "9999")).await.contains("PIN de autorização inválido"));
-        assert!(erro(&st, "documentos.anular", com_pin(anular2.clone(), "1111")).await.contains("não tem permissão"));
-        rpc(&st, "documentos.anular", com_pin(anular2, "4321")).await;
+        assert!(erro(&st, "documentos.anular", com_pin(anular2.clone(), "999999")).await.contains("PIN de autorização inválido"));
+        assert!(erro(&st, "documentos.anular", com_pin(anular2.clone(), "111100")).await.contains("não tem permissão"));
+        rpc(&st, "documentos.anular", com_pin(anular2, "432100")).await;
         rpc(&st, "auth.login", json!({ "login": "op", "senha": "op12345" })).await;
 
         // saídas: abaixo do mínimo e entradas passam; acima pede o PIN
@@ -323,27 +323,27 @@ mod testes {
         rpc(&st, "tesouraria.movimento", mov("SAIDA", 50_000)).await;
         rpc(&st, "tesouraria.movimento", mov("ENTRADA", 500_000)).await;
         assert!(erro(&st, "tesouraria.movimento", mov("SAIDA", 150_000)).await.contains(PEDE_PIN));
-        rpc(&st, "tesouraria.movimento", com_pin(mov("SAIDA", 150_000), "2222")).await;
+        rpc(&st, "tesouraria.movimento", com_pin(mov("SAIDA", 150_000), "222200")).await;
 
         // vales de caixa
         let vale = json!({ "tipo": "SAIDA", "valor": 120_000, "descricao": "Combustível", "beneficiario": "Motorista" });
         assert!(erro(&st, "caixa.movimento", vale.clone()).await.contains(PEDE_PIN));
-        rpc(&st, "caixa.movimento", com_pin(vale, "2222")).await;
+        rpc(&st, "caixa.movimento", com_pin(vale, "222200")).await;
         rpc(&st, "caixa.movimento", json!({ "tipo": "SAIDA", "valor": 20_000, "descricao": "Água" })).await;
 
         // créditos: a nota de crédito e a regularização
         let nc = json!({ "tipo": "NC", "entidade_id": cli, "doc_origem_id": fr3, "motivo": "Devolução de 1 unidade", "linhas": [{ "artigo_id": art, "quantidade": 1 }] });
         assert!(erro(&st, "documentos.emitir", nc.clone()).await.contains(PEDE_PIN));
-        let nc = rpc(&st, "documentos.emitir", com_pin(nc, "4321")).await;
+        let nc = rpc(&st, "documentos.emitir", com_pin(nc, "432100")).await;
         assert_eq!(nc["documento"]["autorizado_por_nome"], "Admin", "o documento mostra quem aprovou");
         let reg = json!({ "entidade_id": cli, "tipo": "CREDITO", "valor": 4000, "justificacao": "Arredondamento acordado" });
         assert!(erro(&st, "contas.regularizar", reg.clone()).await.contains(PEDE_PIN));
-        rpc(&st, "contas.regularizar", com_pin(reg, "4321")).await;
+        rpc(&st, "contas.regularizar", com_pin(reg, "432100")).await;
 
         // a gestora aprova com o próprio PIN
         rpc(&st, "auth.login", json!({ "login": "gestora", "senha": "ge12345" })).await;
         assert!(erro(&st, "tesouraria.movimento", mov("SAIDA", 300_000)).await.contains(PEDE_PIN));
-        rpc(&st, "tesouraria.movimento", com_pin(mov("SAIDA", 300_000), "2222")).await;
+        rpc(&st, "tesouraria.movimento", com_pin(mov("SAIDA", 300_000), "222200")).await;
 
         // anular só os de dias anteriores: a de hoje passa sem PIN
         rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
@@ -393,7 +393,7 @@ mod testes {
         st.carregar_posto(1).await.unwrap();
         rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Loja, Lda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" } })).await;
         rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
-        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "4321" })).await;
+        rpc(&st, "utilizadores.guardar", json!({ "id": 1, "nome": "Admin", "login": "admin", "perfil": "ADMIN", "pin": "432100" })).await;
         rpc(&st, "utilizadores.guardar", json!({ "nome": "Operador", "login": "op", "perfil": "CAIXA", "senha": "op12345", "mudar_senha": false, "permissoes": ["tesouraria.fluxo"] })).await;
         rpc(&st, "aprovacoes.guardar", json!({ "regra": "saidas", "ativo": true })).await;
         let banco: i64 = sqlx::query_scalar("SELECT id FROM contas ORDER BY id LIMIT 1").fetch_one(&st.pool).await.unwrap();
@@ -402,9 +402,9 @@ mod testes {
         rpc(&st, "auth.login", json!({ "login": "op", "senha": "op12345" })).await;
         let op: i64 = sqlx::query_scalar("SELECT id FROM utilizadores WHERE login = 'op'").fetch_one(&st.pool).await.unwrap();
         for _ in 0..5 {
-            assert!(erro(&st, "tesouraria.movimento", saida("0000")).await.contains("PIN de autorização inválido"));
+            assert!(erro(&st, "tesouraria.movimento", saida("000000")).await.contains("PIN de autorização inválido"));
         }
-        let e = erro(&st, "tesouraria.movimento", saida("4321")).await;
+        let e = erro(&st, "tesouraria.movimento", saida("432100")).await;
         assert!(e.contains("Demasiados PIN errados"), "{e}");
         let falhas: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM acessos WHERE utilizador_id = ? AND evento = 'FALHA' AND detalhe LIKE 'PIN de autorização errado%'")
             .bind(op)
@@ -415,12 +415,12 @@ mod testes {
 
         // outro utilizador no mesmo posto não fica preso
         rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
-        rpc(&st, "tesouraria.movimento", saida("4321")).await;
+        rpc(&st, "tesouraria.movimento", saida("432100")).await;
 
         // passados os 5 minutos, o PIN certo serve e o contador recomeça
         st.falhas_autorizacao.lock().unwrap().get_mut(&op).unwrap().1 -= chrono::Duration::minutes(6);
         rpc(&st, "auth.login", json!({ "login": "op", "senha": "op12345" })).await;
-        rpc(&st, "tesouraria.movimento", saida("4321")).await;
+        rpc(&st, "tesouraria.movimento", saida("432100")).await;
         assert!(!st.falhas_autorizacao.lock().unwrap().contains_key(&op));
         let _ = std::fs::remove_dir_all(&pasta);
     }
