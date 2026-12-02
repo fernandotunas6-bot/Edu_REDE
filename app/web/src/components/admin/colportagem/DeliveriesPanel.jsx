@@ -12,10 +12,52 @@ import { DataTable, NativeSelect, Pill, Spinner, Toolbar } from '@/components/ad
 import { downloadCsv } from '@/lib/churchRegistryApi';
 import { DELIVERY_OFFER_STATUS, colporteurRatings, handoverDelivery, loadDeliveriesBoard, ratingText } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
+import { ESTADOS, disponibilidade } from '@/lib/disponibilidadeColportores';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const PERIODS = { 7: 'Últimos 7 dias', 30: 'Últimos 30 dias', 90: 'Últimos 3 meses', 365: 'Último ano' };
 const orderHref = (number) => `/admin?tab=orders&encomenda=${encodeURIComponent(number)}`;
+
+const LOCALIZACAO = { antiga: 'há mais de 12 h', muito_antiga: 'há mais de 30 dias' };
+
+/**
+ * Quem pode receber entregas agora (2/12): disponíveis, em pausa (pedida por eles, até uma hora) e os que não fazem
+ * entregas, com a localização de cada um. A mesma regra da oferta automática (lib/disponibilidadeColportores.js).
+ */
+function Disponibilidade({ colporteurs, provinceName }) {
+  const d = disponibilidade(colporteurs);
+  if (!d.linhas.length) return null;
+  return (
+    <section aria-labelledby="entregas-disponibilidade" className="space-y-2" data-disponibilidade>
+      <h3 id="entregas-disponibilidade" className="text-sm font-semibold">Disponibilidade agora</h3>
+      <p className="text-sm text-muted-foreground">
+        <strong className="font-semibold text-foreground">{d.disponiveis}</strong> disponíveis ·{' '}
+        <strong className="font-semibold text-foreground">{d.emPausa}</strong> em pausa ·{' '}
+        <strong className="font-semibold text-foreground">{d.naoFazem}</strong> não fazem entregas
+        {d.semLocalizacaoEmDia > 0 && <> · {d.semLocalizacaoEmDia} disponíveis sem a localização em dia (recebem pelo município e pela província)</>}
+      </p>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium text-primary">Ver os colportores</summary>
+        <div className="mt-2">
+          <DataTable count={d.linhas.length} head={['Colportor', 'Província', 'Estado', 'Localização']}>
+            {d.linhas.map((l) => (
+              <tr key={l.id}>
+                <td className="px-3 py-2 font-medium"><CodeChip code={l.code} /> {l.name}</td>
+                <td className="px-3 py-2">{provinceName?.(l.province_id) || '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  <Pill tone={ESTADOS[l.estado].tone}>{ESTADOS[l.estado].label}</Pill>{l.pausa ? ` até ${when(l.pausa)}` : ''}
+                </td>
+                <td className="px-3 py-2 text-muted-foreground">
+                  {l.localizacao === 'sem' ? 'Sem localização' : `${when(l.location_updated_at)}${LOCALIZACAO[l.localizacao] ? ` (${LOCALIZACAO[l.localizacao]})` : ''}`}
+                </td>
+              </tr>
+            ))}
+          </DataTable>
+        </div>
+      </details>
+    </section>
+  );
+}
 
 /** Há quanto tempo: «há 3 h», «há 2 dias». */
 export function since(iso, now = Date.now()) {
@@ -45,7 +87,7 @@ export const countToPrepare = (active = []) => active.filter((d) => deliveryStag
  * ficaram com a equipa e, por colportor, quantas fez e quanto ganhou. Actualiza-se com os sinais em
  * tempo real; sem eles, de minuto a minuto. `onCount` recebe quantas há por preparar.
  */
-export default function DeliveriesPanel({ onCount }) {
+export default function DeliveriesPanel({ onCount, colporteurs = null, provinceName = null }) {
   const { toast } = useToast();
   const [days, setDays] = useState('30');
   const [board, setBoard] = useState(null);
@@ -138,6 +180,8 @@ export default function DeliveriesPanel({ onCount }) {
           <div key={l} className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold tabular-nums">{v}</p></div>
         ))}
       </div>
+
+      {colporteurs && <Disponibilidade colporteurs={colporteurs} provinceName={provinceName} />}
 
       <section aria-labelledby="entregas-em-curso" className="space-y-2">
         <h3 id="entregas-em-curso" className="text-sm font-semibold">Em curso</h3>

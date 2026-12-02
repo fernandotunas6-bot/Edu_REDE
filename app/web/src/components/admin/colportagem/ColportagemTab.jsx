@@ -124,7 +124,7 @@ export default function ColportagemTab() {
       {view === 'colportores' && <ColporteursPanel mode="colportores" {...props} />}
       {view === 'relatorios' && needsOps(<ReportsPanel {...opsProps} />)}
       {view === 'interessados' && needsOps(<InterestsPanel data={data} ops={ops} idx={idx} />)}
-      {view === 'entregas' && <DeliveriesPanel onCount={setToPrepare} />}
+      {view === 'entregas' && <DeliveriesPanel onCount={setToPrepare} colporteurs={data.colporteurs} provinceName={idx.provinceName} />}
       {view === 'guias' && needsOps(<GuidesPanel {...opsProps} />)}
       {view === 'contas' && needsOps(<AccountsPanel {...opsProps} />)}
       {view === 'reclassificacao' && needsOps(<ReclassPanel {...opsProps} />)}
