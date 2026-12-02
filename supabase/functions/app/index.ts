@@ -1696,6 +1696,11 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     shipping_free_threshold: settingNumber(rec.shipping_free_threshold, 20000),
     shipping_cost: settingNumber(rec.shipping_cost, 1500),
     shipping_express_cost: settingNumber(rec.shipping_express_cost, 0),
+    // Os prazos e as devoluções que o site promete (migração prazos_de_entrega; vazios, valem os de omissão do site).
+    shipping_days_local: String(rec.shipping_days_local ?? "").slice(0, 60),
+    shipping_days_other: String(rec.shipping_days_other ?? "").slice(0, 60),
+    shipping_days_express: String(rec.shipping_days_express ?? "").slice(0, 60),
+    returns_days: Number.isInteger(rec.returns_days) ? rec.returns_days : null,
     maintenance_mode: !!rec.maintenance_mode,
     // A chave pública do Turnstile: com ela, os formulários públicos mostram o widget (turnstile.ts).
     turnstile_site_key: turnstileSiteKey(),
@@ -6840,7 +6845,7 @@ async function chatCustomer(auth: Auth): Promise<{ name: string; email: string; 
 
 async function chatPaymentMethods() {
   return await cached("chat:payments", SHORT_TTL_MS, async () => {
-    const { data } = await db.from("payment_methods").select("name, instructions, enabled, sort_order").eq("enabled", true).order("sort_order").limit(20);
+    const { data } = await db.from("payment_methods").select("name, instructions, enabled, sort_order, shipping_methods").eq("enabled", true).order("sort_order").limit(20);
     return (data || []) as Row[];
   }) || [];
 }

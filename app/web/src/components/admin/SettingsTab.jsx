@@ -32,6 +32,8 @@ import { clearSecret, loadSecretStatus, secretsForSave, withoutSecrets } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { FLOATING_PAGES, hiddenPages } from '@/lib/floatingButtons';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { PRAZOS_POR_OMISSAO, listaPt } from '@/lib/informacaoDaLoja';
+import { useContextoDaLoja } from '@/hooks/useContextoDaLoja';
 
 /**
  * Campo de palavra-passe ou chave. Com a migração `segredos_fora_da_api` o valor guardado
@@ -115,6 +117,12 @@ const empty = {
   shop_show_low_stock: true,
   shop_grid_columns: 4,
   shipping_express_cost: 3000,
+  // Os prazos e as devoluções que o site, os termos e o assistente prometem (migração prazos_de_entrega):
+  // vazios, valem os de omissão de lib/informacaoDaLoja.js.
+  shipping_days_local: '',
+  shipping_days_other: '',
+  shipping_days_express: '',
+  returns_days: '',
   order_number_prefix: 'ENC-',
   checkout_notes_max: 2000,
   checkout_rate_per_minute: 15,
@@ -169,6 +177,8 @@ const clampInt = (value, min, max, fallback) => {
 };
 
 export default function SettingsTab() {
+  // As cidades das lojas activas, para mostrar onde vale o prazo «nas cidades com loja».
+  const { cidades: cidadesDoContexto } = useContextoDaLoja();
   const sv = useSectionView('settings');
   const { toast } = useToast();
   const { refresh } = useSiteSettings();
@@ -201,6 +211,8 @@ export default function SettingsTab() {
   const [hasPaymentRules, setHasPaymentRules] = useState(false);
   // Colunas da migração 20261106180000 (páginas sem os botões flutuantes).
   const [hasFloating, setHasFloating] = useState(false);
+  // Colunas da migração prazos_de_entrega.
+  const [hasPrazos, setHasPrazos] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   // Que segredos estão guardados (sem os valores). `null` = base de dados sem a migração.
@@ -227,6 +239,7 @@ export default function SettingsTab() {
         setHasStoreCountRule(hasColumn(r, 'store_count_valid_days'));
         setHasPaymentRules(hasColumn(r, 'unpaid_orders_per_contact'));
         setHasFloating(hasColumn(r, 'chat_hidden_on'));
+        setHasPrazos(hasColumn(r, 'shipping_days_local'));
         setHadLogoFile(!!r.logo);
         setHadFaviconFile(!!r.favicon);
         setLogoRemoved(false);
@@ -281,6 +294,10 @@ export default function SettingsTab() {
           shop_show_low_stock: r.shop_show_low_stock !== false,
           shop_grid_columns: r.shop_grid_columns ?? empty.shop_grid_columns,
           shipping_express_cost: r.shipping_express_cost ?? empty.shipping_express_cost,
+          shipping_days_local: r.shipping_days_local ?? '',
+          shipping_days_other: r.shipping_days_other ?? '',
+          shipping_days_express: r.shipping_days_express ?? '',
+          returns_days: r.returns_days ?? '',
           order_number_prefix: r.order_number_prefix ?? empty.order_number_prefix,
           checkout_notes_max: r.checkout_notes_max ?? empty.checkout_notes_max,
           checkout_rate_per_minute: r.checkout_rate_per_minute ?? empty.checkout_rate_per_minute,
@@ -452,6 +469,12 @@ export default function SettingsTab() {
       // dados. Ver `lib/optionalColumns.js` — e lá está também porque é que o padrão antigo
       // (um spread condicional depois do `...form`) não chegava a apagar nada.
       applyOptionalColumns(data, [
+        [hasPrazos, {
+          shipping_days_local: String(form.shipping_days_local || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+          shipping_days_other: String(form.shipping_days_other || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+          shipping_days_express: String(form.shipping_days_express || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+          returns_days: form.returns_days === '' || form.returns_days === null ? null : clampInt(form.returns_days, 0, 365, 30),
+        }],
         [hasAboutImages, {
           about_top_image_url: sanitizeImageUrlForSave(form.about_top_image_url),
           about_side_image_url: sanitizeImageUrlForSave(form.about_side_image_url),
@@ -998,6 +1021,33 @@ export default function SettingsTab() {
             <Label htmlFor="config-shipping-express-cost">Custo de envio expresso (Kz)</Label>
             <Input id="config-shipping-express-cost" type="number" value={form.shipping_express_cost} onChange={(e) => set('shipping_express_cost', e.target.value)} />
           </div>
+          {hasPrazos && (
+            <div className="space-y-4 rounded-xl border border-border p-4">
+              <div>
+                <p className="font-medium">Prazos e devoluções</p>
+                <p className="text-sm text-muted-foreground">
+                  O que as perguntas frequentes, a página Envios e devoluções, o checkout, os termos e o assistente prometem ao cliente.
+                  As cidades com loja vêm das lojas activas ({listaPt(cidadesDoContexto) || 'nenhuma'}). Vazio, vale o texto entre parênteses.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="config-shipping-days-local">Entrega nas cidades com loja</Label>
+                <Input id="config-shipping-days-local" maxLength={60} placeholder={PRAZOS_POR_OMISSAO.local} value={form.shipping_days_local} onChange={(e) => set('shipping_days_local', e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="config-shipping-days-other">Entrega nas outras províncias</Label>
+                <Input id="config-shipping-days-other" maxLength={60} placeholder={PRAZOS_POR_OMISSAO.outras} value={form.shipping_days_other} onChange={(e) => set('shipping_days_other', e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="config-shipping-days-express">Entrega expressa (nas cidades com loja)</Label>
+                <Input id="config-shipping-days-express" maxLength={60} placeholder={PRAZOS_POR_OMISSAO.expressa} value={form.shipping_days_express} onChange={(e) => set('shipping_days_express', e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="config-returns-days">Dias para devolver um livro</Label>
+                <Input id="config-returns-days" type="number" min={0} max={365} placeholder={String(PRAZOS_POR_OMISSAO.devolucaoDias)} value={form.returns_days} onChange={(e) => set('returns_days', e.target.value)} />
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="rules" className="space-y-5 max-w-xl">
