@@ -127,6 +127,33 @@ $$;
 revoke all on function public.colportagem_missao_retirar(uuid) from public, anon;
 grant execute on function public.colportagem_missao_retirar(uuid) to authenticated;
 
+-- Para o painel (Colportagem → Missões): a equipa de cada missão, com o nome e o email, e as contas que podem entrar
+-- (gestores com «Colportagem da missão»). Só quem gere a colportagem.
+create or replace function public.colportagem_missoes_painel()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.assert_colporteurs();
+  return jsonb_build_object(
+    'equipa', coalesce((
+      select jsonb_agg(jsonb_build_object('id', e.id, 'field_id', e.field_id, 'profile_id', e.profile_id, 'papel', e.papel,
+                                          'nome', coalesce(nullif(p.name, ''), p.email), 'email', p.email,
+                                          'com_permissao', p.role = 'admin' or coalesce((p.permissions -> 'colportagem_missao') = 'true'::jsonb, false))
+                       order by e.created)
+        from public.colportagem_missao_equipa e join public.profiles p on p.id = e.profile_id), '[]'::jsonb),
+    'candidatos', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'nome', coalesce(nullif(p.name, ''), p.email), 'email', p.email) order by coalesce(nullif(p.name, ''), p.email))
+        from public.profiles p
+       where p.role = 'manager' and coalesce((p.permissions -> 'colportagem_missao') = 'true'::jsonb, false)), '[]'::jsonb));
+end;
+$$;
+revoke all on function public.colportagem_missoes_painel() from public, anon;
+grant execute on function public.colportagem_missoes_painel() to authenticated;
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- 3. A missão de cada colportor
 -- ---------------------------------------------------------------------------------------------------------------

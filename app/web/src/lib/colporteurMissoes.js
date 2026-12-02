@@ -44,8 +44,8 @@ export function esperaPelaMissao({ report, missaoId, equipa = [], regra = true }
 
 /** O estado da missão num relatório, para a etiqueta: confirmado, à espera, ou nada (sem equipa na missão). */
 export function estadoDaMissao({ report, missaoId, equipa = [] }) {
-  if (report?.missao_confirmado_em) return { tone: 'success', label: 'Confirmado pela missão' };
-  if (report?.status === 'enviado' && missaoId && equipa.some((e) => e.field_id === missaoId)) return { tone: 'warning', label: 'Por confirmar pela missão' };
+  if (report?.missao_confirmado_em) return { tone: 'green', label: 'Confirmado pela missão' };
+  if (report?.status === 'enviado' && missaoId && equipa.some((e) => e.field_id === missaoId)) return { tone: 'amber', label: 'Por confirmar pela missão' };
   return null;
 }
 

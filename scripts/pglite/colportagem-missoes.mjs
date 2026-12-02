@@ -74,6 +74,10 @@ await raises('só quem gere a colportagem define a equipa da missão', () => asU
 await raises('um cliente não responde por uma missão', () => asUser(livraria, `select public.colportagem_missao_definir($1, $2)`, [mCentro.id, cliente]), /conta da equipa/);
 await asUser(livraria, `select public.colportagem_missao_definir($1, $2, 'director')`, [mCentro.id, centro]);
 await asUser(livraria, `select public.colportagem_missao_definir($1, $2, 'secretario')`, [mSul.id, sul]);
+const painel = (await asUser(livraria, `select public.colportagem_missoes_painel() as p`))[0].p;
+check('o painel das missões traz a equipa com nomes e os gestores que podem entrar',
+  painel.equipa.length === 2 && painel.equipa.every((e) => e.com_permissao && e.email) && painel.candidatos.length === 3, painel);
+await raises('a missão não abre o painel das missões', () => asUser(centro, `select public.colportagem_missoes_painel()`), /permiss|colport/i);
 const eq = await asUser(centro, `select field_id, papel from public.colportagem_missao_equipa`);
 check('o director da missão vê só a sua linha', eq.length === 1 && eq[0].field_id === mCentro.id && eq[0].papel === 'director', eq);
 
