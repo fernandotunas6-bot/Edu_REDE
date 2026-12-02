@@ -251,6 +251,7 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 - **A localização do colportor:**
   - «Registar a minha localização» espera pela leitura do GPS: até ±20 m, ou a melhor em 15 segundos (`lib/melhorLeitura.js`). Antes ficava com a primeira, muitas vezes pela rede e com centenas de metros de erro.
   - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada: ao abrir a área, se tiver mais de 12 horas (ou nenhuma).
+- **Na janela da oferta, «Não posso nas próximas 2 horas»** põe a pausa de 2 horas: a oferta passa logo ao seguinte e, durante esse tempo, não chegam mais.
 - **A pausa nas entregas (migração `20261201160000`):** na área do colportor → Entregas, quem não pode fazer entregas por umas horas (uma reunião, uma viagem, doente) carrega em «2 horas», «Até amanhã às 8h» ou «3 dias».
   - Durante a pausa não recebe ofertas, nem aparece em «Escolher o colportor». No fim, volta a recebê-las sozinho; «Retomar já» acaba-a antes.
   - As ofertas que tinha à espera passam logo ao colportor seguinte (fecham como recusadas, «Em pausa»), sem esperar pelo prazo. As entregas já aceites ficam com ele.
@@ -269,6 +270,9 @@ Fica em `public.order_delivery_candidates`, `public.colporteur_delivery_pass` e 
 
 **Depois de aceitar:**
 - O colportor passa a ver o nome, o telefone, a morada, o contacto próximo, a nota e a localização do cliente. Antes de aceitar vê só a zona e os livros.
+- **Se o cliente não marcou o ponto no mapa (2/12):**
+  - **«Pedir o ponto ao cliente»** abre o WhatsApp dele com a ligação para «Seguir encomenda», onde marca a porta. Quando a marca, o colportor é avisado e o mapa aparece logo na área dele.
+  - **«Navegar até à morada»** abre o Google Maps ou o Waze pela morada escrita. É aproximado. Ver [TRAJETO_GPS.md](TRAJETO_GPS.md).
 - **Livros do stock dele** (tem todos à consignação): sai logo. Quando marca «Entregue», o sistema faz sozinho uma guia de devolução (GUI-). Os livros saem do stock dele e voltam ao da loja, que já os tinha descontado ao encomendar, e deixam de lhe ser cobrados na conta corrente.
 - **Livros da loja** (não tem todos): a oferta já diz em que loja se levantam, e o colportor vê a morada, o horário, o contacto e o mapa. A equipa dessa loja recebe «Preparar para o colportor», prepara o pacote e marca **«Entregue ao colportor»** na encomenda. A encomenda fica «expedida» e só então ele pode sair. A loja é a dele (a da ficha: por omissão, a que serve a província dele — um colportor do Namibe levanta no Lubango, a sede da Missão Sul, mesmo a mais de 50 km; ver [LOJAS.md](LOJAS.md)); depois, a da província dele; depois, a mais perto por GPS (até `delivery_max_km`); depois, a da província do cliente. Uma loja escondida (a do Bié, até abrir) não conta. Fica decidida na oferta, mesmo que ele mude de localização.
 - O colportor marca «Saiu para entrega» e «Entregue», com o nome e a assinatura de quem recebe («Assine como está no Bilhete») e, se quiser, o número do Bilhete. O cliente é avisado de cada passo, como quando a equipa os marca.

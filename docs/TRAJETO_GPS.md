@@ -33,6 +33,17 @@ um mapa).
   o mapa com o ponto do cliente (e a precisão), a distância, e **Navegar (Google Maps)** e **Waze**.
 - **Equipa** (quem tem «Gerir encomendas»): Encomendas → abrir a encomenda → o mesmo bloco, nas
   entregas ao domicílio que não foram para um colportor.
+- **Quando o cliente não marcou o ponto no mapa (2/12)**, o mesmo bloco tem
+  (`components/delivery/SemPontoNoMapa.jsx`):
+  - **Pedir o ponto ao cliente:** abre o WhatsApp do cliente com a mensagem já escrita e a ligação
+    para «Seguir encomenda» (`/track?encomenda=…`), onde ele marca a porta no mapa;
+  - **Navegar até à morada** (Google Maps) e **Waze**, pela morada escrita: é aproximado, porque em
+    muitos bairros só chega à rua ou à zona.
+
+  Quando o cliente marca ou afina o ponto, o colportor que tem a entrega recebe logo o aviso «O
+  cliente afinou o ponto de entrega» (a rota `/track/destination` manda-o sem esperar pelo
+  agendador). Recebe também o sinal «entregas» (migração `20261202100000`), por isso o mapa aparece
+  na área dele sem recarregar. Testes: `scripts/pglite/ponto-do-cliente.mjs`.
 - Depois de marcar "Saiu para entrega" (ou expedida / em trânsito), **Partilhar a minha localização
   com o cliente**: o GPS do telemóvel manda a posição de 10 em 10 segundos quando anda pelo menos
   25 m, ou de 30 em 30 segundos parado — poupa a bateria e os dados de quem entrega. O ecrã fica

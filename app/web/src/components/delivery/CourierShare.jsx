@@ -14,6 +14,7 @@ import {
   estadoDoTrajetoNativo, iniciarTrajetoNativo, ouvirTrajetoNativo, pararTrajetoNativo, trajetoNativoDisponivel,
 } from '@/lib/trajetoNativo';
 import { eAppAndroid } from '@/lib/nativeApp';
+import SemPontoNoMapa from './SemPontoNoMapa';
 
 /** Enquanto o telemóvel partilha sozinho: como se sabe que continua (o sinal de cada sistema). */
 const SINAL_DA_PARTILHA = {
@@ -38,8 +39,12 @@ const etaFromKm = (km) => (km === null ? null : Math.max(1, Math.round(((km * 1.
  *
  * Dentro dos apps (lib/trajetoNativo.js) é o telemóvel que lê o GPS e manda a posição: continua
  * com o ecrã apagado, noutra página ou noutra app, até à entrega ou a «Parar de partilhar».
+ *
+ * Sem o ponto do cliente: navegar pela morada (aproximado) e pedir-lhe o ponto pelo WhatsApp (SemPontoNoMapa). Quando
+ * ele o marca, `pontoEm` (a hora do ponto, que a área do colportor recebe pelo sinal «entregas») muda, e o trajeto volta
+ * a ler-se, com o mapa.
  */
-export default function CourierShare({ orderId, deliveryStatus, compact = false }) {
+export default function CourierShare({ orderId, deliveryStatus, compact = false, pontoEm = null }) {
   const { toast } = useToast();
   const [info, setInfo] = useState(null);
   const [sharing, setSharing] = useState(false);
@@ -67,7 +72,8 @@ export default function CourierShare({ orderId, deliveryStatus, compact = false 
       else setError(err.message);
     }
   }, [orderId]);
-  useEffect(() => { load(); }, [load]);
+  // `pontoEm`: o cliente marcou ou afinou o ponto; lê-se outra vez, sem perder a partilha em curso
+  useEffect(() => { load(); }, [load, pontoEm]);
 
   const releaseLock = () => {
     lockRef.current?.release?.().catch?.(() => {});
@@ -239,6 +245,9 @@ export default function CourierShare({ orderId, deliveryStatus, compact = false 
           ? <>Ponto do cliente{destination.accuracy ? ` ${accuracyLabel(destination.accuracy)}` : ''}{km !== null ? ` · a ${distanceLabel(km)}, ${etaLabel(etaFromKm(km))}` : ''}.</>
           : 'O cliente não marcou o ponto no mapa: use a morada, a referência e o telefone.'}
       </p>
+      {!destination && info && (
+        <SemPontoNoMapa address={info.address} phone={info.phone} orderNumber={info.order_number} />
+      )}
       {links && (
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">

@@ -290,7 +290,7 @@ export default function ColporteurDeliveries({ onChanged }) {
                   )}
                 </div>
                 {/* O mapa até ao cliente e a partilha da posição (migração trajeto_gps). */}
-                {d.order_id && <CourierShare orderId={d.order_id} deliveryStatus={d.delivery_status} />}
+                {d.order_id && <CourierShare orderId={d.order_id} deliveryStatus={d.delivery_status} pontoEm={c.gps?.updated_at || null} />}
                 <Items items={d.items} />
                 {d.pickup_store && <PickupStore store={d.pickup_store} />}
                 <p className="text-xs text-muted-foreground">
