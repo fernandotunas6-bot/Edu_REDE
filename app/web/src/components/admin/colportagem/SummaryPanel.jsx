@@ -65,7 +65,7 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
   // O nome da missão para o cabeçalho: a escolhida; para a equipa de uma missão, a dos seus colportores.
   const missaoDoCabecalho = missao || (soMissao ? [...new Set(missaoDe.values())].filter(Boolean).length === 1 ? [...new Set(missaoDe.values())].filter(Boolean)[0] : '' : '');
   const uniaoDe = (fieldId) => {
-    const f = idx.fields.get(fieldId);
+    const f = fieldId ? idx.fields?.get(fieldId) : null;
     return (f?.parent_id && idx.fieldName(f.parent_id)) || (reg.fields || []).find((x) => x.kind === 'uniao')?.name || '';
   };
   const cabecalho = { uniao: uniaoDe(missaoDoCabecalho), missao: idx.fieldName(missaoDoCabecalho) };

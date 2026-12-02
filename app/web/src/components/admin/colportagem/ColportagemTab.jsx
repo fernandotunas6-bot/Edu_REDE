@@ -30,9 +30,9 @@ const EMPTY_REG = { fields: [], districts: [], churches: [], pastors: [], assign
 /** Colportagem: candidaturas, colportores, percentagens, definições e links de candidatura. */
 export default function ColportagemTab() {
   const { toast } = useToast();
-  const { isAdmin, hasPermission } = useAuth();
+  const auth = useAuth() || {};
   // A equipa de uma missão (sem «Colportagem»): só os seus colportores e os relatórios deles, para confirmar ou devolver.
-  const soMissao = !isAdmin && !hasPermission('manage_colporteurs') && hasPermission('colportagem_missao');
+  const soMissao = !!auth.hasPermission && !auth.isAdmin && !auth.hasPermission('manage_colporteurs') && auth.hasPermission('colportagem_missao');
   // A equipa de cada missão (o painel das Missões; para a livraria saber que relatórios esperam pela missão), ou as
   // missões da própria pessoa.
   const [missoes, setMissoes] = useState({ painel: null, minhas: [] });
