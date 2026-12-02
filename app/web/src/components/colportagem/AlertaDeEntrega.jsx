@@ -1,14 +1,15 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Clock, Loader2, MapPin, Package, Truck, X } from 'lucide-react';
+import { Check, CirclePause, Clock, Loader2, MapPin, Package, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useToast } from '@/hooks/use-toast';
 import { kz } from '@/lib/colporteurCommission';
-import { loadMyDeliveries, respondDelivery } from '@/lib/colporteurApi';
+import { loadMyDeliveries, pauseDeliveries, respondDelivery } from '@/lib/colporteurApi';
+import { fimDaPausa, mensagemDaPausa } from '@/lib/pausaDasEntregas';
 
 const VISTOS = 'entregas.alertas-vistos';
 /** Um aviso mais velho do que isto já não abre a janela (a oferta tem 2 h, em horário de funcionamento). */
@@ -147,6 +148,24 @@ export default function AlertaDeEntrega() {
       setBusy('');
     }
   };
+  // «Não posso nas próximas 2 horas»: a pausa (20261201160000) passa já esta oferta, e as outras à espera, ao seguinte, e
+  // durante 2 horas não chegam mais; depois voltam sozinhas
+  const pausar = async () => {
+    setBusy('pausa');
+    try {
+      const r = await pauseDeliveries(fimDaPausa('2h'));
+      markOne?.(aberta.aviso.id);
+      toast({
+        title: mensagemDaPausa(r, (iso) => new Date(iso).toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' })),
+        description: 'Retoma antes, se quiser, em Entregas.',
+      });
+      fechar();
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Não foi possível', description: err.message });
+    } finally {
+      setBusy('');
+    }
+  };
   const loja = d.pickup_store?.name || '';
   // a edição digital já não vem na lista do colportor (não a leva)
   const livros = d.items || [];
@@ -191,6 +210,9 @@ export default function AlertaDeEntrega() {
             {busy === 'recusar' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <X className="mr-1.5 h-4 w-4" />}Recusar
           </Button>
         </div>
+        <Button variant="ghost" size="sm" className="w-full" disabled={!!busy} onClick={pausar} data-pausa-2h>
+          {busy === 'pausa' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CirclePause className="mr-1.5 h-4 w-4" />}Não posso nas próximas 2 horas
+        </Button>
         <div className="flex justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={() => { fechar(); navigate(`/colportor?tab=entregas&encomenda=${encodeURIComponent(d.order_id)}`); }}>
             Ver os pormenores

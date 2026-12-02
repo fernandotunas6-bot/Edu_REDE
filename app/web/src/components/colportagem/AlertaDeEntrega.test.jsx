@@ -11,11 +11,15 @@ let avisos = [];
 const markOne = vi.fn();
 const loadMyDeliveries = vi.fn();
 const respondDelivery = vi.fn();
+const pauseDeliveries = vi.fn();
 const toast = vi.fn();
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthed: true, user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ items: avisos, markOne }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
-vi.mock('@/lib/colporteurApi', () => ({ loadMyDeliveries: (...a) => loadMyDeliveries(...a), respondDelivery: (...a) => respondDelivery(...a) }));
+vi.mock('@/lib/colporteurApi', () => ({
+  loadMyDeliveries: (...a) => loadMyDeliveries(...a), respondDelivery: (...a) => respondDelivery(...a),
+  pauseDeliveries: (...a) => pauseDeliveries(...a),
+}));
 
 const { default: AlertaDeEntrega, avisoDeOferta, encomendaDoAviso, tempoParaAceitar } = await import('./AlertaDeEntrega');
 
@@ -52,7 +56,7 @@ const oferta = (extra = {}) => ({
 
 beforeEach(() => {
   localStorage.clear();
-  [markOne, loadMyDeliveries, respondDelivery, toast].forEach((f) => f.mockReset());
+  [markOne, loadMyDeliveries, respondDelivery, pauseDeliveries, toast].forEach((f) => f.mockReset());
   avisos = [];
 });
 afterEach(() => {
@@ -142,5 +146,23 @@ describe('a janela de uma entrega nova', () => {
     await flush();
     expect(respondDelivery).toHaveBeenCalledWith('d1', false);
     expect(toast).toHaveBeenCalledWith({ title: 'Recusada: passa a outro colportor' });
+  });
+
+  it('«Não posso nas próximas 2 horas»: pausa de 2 horas, a oferta passa ao seguinte', async () => {
+    avisos = [{ ...avisoNovo, id: 'n6' }];
+    loadMyDeliveries.mockResolvedValue({ deliveries: [oferta()] });
+    pauseDeliveries.mockResolvedValue({ paused_until: daqui(120), passed: 1 });
+    await mount('/');
+    const antes = Date.now();
+    await act(async () => botao('Não posso nas próximas 2 horas').click());
+    await flush();
+    expect(pauseDeliveries).toHaveBeenCalledTimes(1);
+    const ate = Date.parse(pauseDeliveries.mock.calls[0][0]);
+    expect(ate - antes).toBeGreaterThan(119 * 60000);
+    expect(ate - antes).toBeLessThan(121 * 60000);
+    expect(respondDelivery).not.toHaveBeenCalled();
+    expect(markOne).toHaveBeenCalledWith('n6');
+    expect(toast.mock.calls[0][0].title).toMatch(/^Em pausa até .*A oferta que tinha à espera passou ao colportor seguinte\.$/);
+    expect(document.body.textContent).not.toContain('Nova entrega para si');
   });
 });

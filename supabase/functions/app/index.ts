@@ -1979,6 +1979,9 @@ route("POST", "/track/destination", publica("só com o número e o email da enco
     if (error.code === "P0001") throw bad(error.message);
     throw error;
   }
+  // «O cliente afinou o ponto de entrega» ao colportor que a tem sai já (push, WhatsApp), sem esperar pelo agendador:
+  // muitas vezes foi ele que pediu o ponto (SemPontoNoMapa.jsx) e está à espera para sair.
+  if (order.delivery_route === "colportor") dispatchDeliveryNotices();
   return json(data);
 });
 

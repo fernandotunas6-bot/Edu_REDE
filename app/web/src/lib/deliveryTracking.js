@@ -13,6 +13,8 @@
  */
 import { supabase, APP_API_URL } from '@/lib/supabaseClient';
 import { distanciaKm, formatarDistancia } from '@/lib/localizacao';
+import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
+import { whatsappLink } from '@/lib/stores';
 
 export const ON_THE_WAY = ['shipped', 'in_transit', 'out_for_delivery'];
 export const SEND_EVERY_MS = 10_000;
@@ -84,6 +86,36 @@ export function navigationLinks(point) {
     google: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`,
     waze: `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`,
   };
+}
+
+/**
+ * Navegar até à morada escrita, quando o cliente não marcou o ponto no mapa (2/12). É aproximado: o Google Maps e o
+ * Waze procuram a morada, e em muitos bairros só chegam à rua ou à zona. Sem morada, nada.
+ */
+export function addressNavigationLinks(address) {
+  const q = String(address || '').replace(/\s+/g, ' ').trim();
+  if (q.length < 3) return null;
+  const alvo = encodeURIComponent(/angola/i.test(q) ? q : `${q}, Angola`);
+  return {
+    google: `https://www.google.com/maps/dir/?api=1&destination=${alvo}&travelmode=driving`,
+    waze: `https://waze.com/ul?q=${alvo}&navigate=yes`,
+  };
+}
+
+/**
+ * A mensagem a pedir ao cliente que marque o ponto da entrega em «Seguir encomenda» (/track?encomenda=…, onde o marca
+ * e afina no mapa; LiveTracking.jsx). Vai sempre com o endereço público do site: no app, a página é a mesma.
+ */
+export function pedidoDoPonto(orderNumber) {
+  const n = String(orderNumber || '').trim();
+  return `Olá! Sou da Livraria Adventista e vou entregar a sua encomenda ${n}. Para chegar até si, marque no mapa `
+    + `o ponto da entrega (a sua porta), nesta página: ${CANONICAL_ORIGIN}/track?encomenda=${encodeURIComponent(n)}`;
+}
+
+/** O WhatsApp do cliente já com o pedido do ponto escrito; sem telefone ou sem encomenda, nada. */
+export function pedidoDoPontoLink(phone, orderNumber) {
+  if (!String(orderNumber || '').trim()) return '';
+  return whatsappLink(phone, pedidoDoPonto(orderNumber));
 }
 
 /** A frase de estado para quem recebe, a partir da vista de /track/live. */

@@ -45,6 +45,35 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 
+describe('CourierShare sem o ponto do cliente', () => {
+  it('pede o ponto pelo WhatsApp e navega pela morada (aproximado)', async () => {
+    info = { destination: null, address: 'Rua 1, Zango, Viana', phone: '923000000', order_number: 'LA-0042', sharing: null };
+    await mount('confirmed');
+    expect(host.textContent).toContain('O cliente não marcou o ponto no mapa');
+    const pedir = button('Pedir o ponto ao cliente').getAttribute('href');
+    expect(pedir.startsWith('https://wa.me/244923000000?text=')).toBe(true);
+    const texto = decodeURIComponent(pedir.split('?text=')[1]);
+    expect(texto).toContain('encomenda LA-0042');
+    expect(texto).toContain('https://livrariaadventista.ao/track?encomenda=LA-0042');
+    expect(button('Navegar até à morada').getAttribute('href'))
+      .toBe('https://www.google.com/maps/dir/?api=1&destination=Rua%201%2C%20Zango%2C%20Viana%2C%20Angola&travelmode=driving');
+    expect(button('Navegar (Google Maps)')).toBeFalsy();
+  });
+
+  it('com o ponto, não pede nada; quando o ponto muda, volta a ler o trajeto', async () => {
+    info = { destination: null, address: '', phone: '', order_number: 'LA-0042', sharing: null };
+    await mount('confirmed');
+    expect(host.querySelector('[data-sem-ponto]')).toBeNull();
+    expect(api.loadRouteInfo).toHaveBeenCalledTimes(1);
+    info = { ...info, destination: { lat: -8.9, lng: 13.37, accuracy: 12 } };
+    await act(async () => root.render(<CourierShare orderId="o1" deliveryStatus="confirmed" pontoEm="2026-12-02T10:00:00Z" />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(api.loadRouteInfo).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toContain('Ponto do cliente ±12 m');
+    expect(button('Pedir o ponto ao cliente')).toBeFalsy();
+  });
+});
+
 describe('CourierShare', () => {
   it('antes de sair: o ponto do cliente e navegar, sem partilha', async () => {
     await mount('confirmed');
