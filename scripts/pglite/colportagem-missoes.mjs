@@ -55,7 +55,8 @@ const [igreja] = await q(`insert into public.churches (cn, name, district_id) va
 
 const colportor = async (code, nome, conta, extra) => {
   const [c] = await q(`insert into public.colporteurs (code, full_name, phone, status, profile_id, church_id, church_other, province_id, start_date)
-    values ($1, $2, '923000001', 'activo', $3, $4, $5, $6, '2026-02-01') returning id`, [code, nome, conta, extra.church ?? null, extra.other ?? '', extra.province ?? null]);
+    values ($1, $2, $7, 'activo', $3, $4, $5, $6, '2026-02-01') returning id`,
+  [code, nome, conta, extra.church ?? null, extra.other ?? '', extra.province ?? null, `92300000${code.slice(-1)}`]);
   return c.id;
 };
 const A = await colportor('CPT-0001', 'Ana Colportora', contaA, { church: igreja.id });

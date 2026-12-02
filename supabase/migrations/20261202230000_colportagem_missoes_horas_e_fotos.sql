@@ -29,7 +29,7 @@
 --    colportagem e a da missão.
 --
 -- Reverter: drop das funções public.colportagem_missao_*, public.colporteur_work_*, public.colporteur_report_fotos,
--- private.missao_do_colportor, private.missoes_do_utilizador, private.colportor_na_minha_missao,
+-- private.missao_do_colportor, private.missoes_do_utilizador, private.can_missao_ver_colportor,
 -- private.colporteur_reports_missao*, private.pode_ler_colportagem_ficheiro; das tabelas colporteur_work_sessions e
 -- colportagem_missao_equipa; das colunas missao_* e fotos de colporteur_reports e missao_confirma_antes de
 -- colporteur_settings; das políticas novas; do balde «colportagem»; e repor private.permission_keys,
@@ -151,7 +151,7 @@ $$;
 revoke all on function private.missao_do_colportor(uuid) from public, anon;
 grant execute on function private.missao_do_colportor(uuid) to authenticated, service_role;
 
-create or replace function private.colportor_na_minha_missao(p_colporteur uuid)
+create or replace function private.can_missao_ver_colportor(p_colporteur uuid)
 returns boolean
 language sql
 stable
@@ -161,18 +161,18 @@ as $$
   select cardinality(private.missoes_do_utilizador()) > 0
      and private.missao_do_colportor(p_colporteur) = any (private.missoes_do_utilizador());
 $$;
-revoke all on function private.colportor_na_minha_missao(uuid) from public, anon;
-grant execute on function private.colportor_na_minha_missao(uuid) to authenticated, service_role;
+revoke all on function private.can_missao_ver_colportor(uuid) from public, anon;
+grant execute on function private.can_missao_ver_colportor(uuid) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 4. A leitura da equipa da missão
 -- ---------------------------------------------------------------------------------------------------------------
 drop policy if exists "colporteurs: a missão lê os seus" on public.colporteurs;
 create policy "colporteurs: a missão lê os seus" on public.colporteurs for select to authenticated
-  using ((select private.colportor_na_minha_missao(id)));
+  using ((select private.can_missao_ver_colportor(id)));
 drop policy if exists "colporteur_reports: a missão lê os seus" on public.colporteur_reports;
 create policy "colporteur_reports: a missão lê os seus" on public.colporteur_reports for select to authenticated
-  using ((select private.colportor_na_minha_missao(colporteur_id)));
+  using ((select private.can_missao_ver_colportor(colporteur_id)));
 
 -- O registo da Igreja (campos, distritos, igrejas, pastores): também a equipa da missão, só para ler.
 create or replace function private.can_read_church_registry()
@@ -215,7 +215,7 @@ declare
 begin
   select * into v_r from public.colporteur_reports where id = p_id for update;
   if v_r.id is null then raise exception 'Relatório não encontrado.' using errcode = '22023'; end if;
-  if not private.colportor_na_minha_missao(v_r.colporteur_id) then
+  if not private.can_missao_ver_colportor(v_r.colporteur_id) then
     raise exception 'Só a equipa da missão do colportor confirma o relatório.' using errcode = '42501';
   end if;
   if v_r.status not in ('enviado', 'validado') then
@@ -241,7 +241,7 @@ declare
 begin
   select * into v_r from public.colporteur_reports where id = p_id for update;
   if v_r.id is null then raise exception 'Relatório não encontrado.' using errcode = '22023'; end if;
-  if not private.colportor_na_minha_missao(v_r.colporteur_id) then
+  if not private.can_missao_ver_colportor(v_r.colporteur_id) then
     raise exception 'Só a equipa da missão do colportor devolve o relatório.' using errcode = '42501';
   end if;
   if length(btrim(coalesce(p_motivo, ''))) < 3 then raise exception 'Diga ao colportor o que corrigir.' using errcode = '22023'; end if;
@@ -310,7 +310,8 @@ begin
   where e.field_id = v_missao
     and p.role in ('admin', 'manager')
     -- quem já recebe o aviso da livraria (gere a colportagem) não o recebe duas vezes
-    and not (p.role = 'admin' or (p.permissions -> 'manage_colporteurs') = 'true'::jsonb);
+    and p.role <> 'admin'
+    and coalesce((p.permissions -> 'manage_colporteurs') = 'true'::jsonb, false) = false;
   return null;
 end;
 $$;
@@ -351,7 +352,7 @@ create policy "colporteur_work_sessions: o próprio, a colportagem e a missão l
   for select to authenticated
   using ((select private.can_manage_colporteurs())
          or exists (select 1 from public.colporteurs c where c.id = colporteur_id and c.profile_id = (select auth.uid()))
-         or (select private.colportor_na_minha_missao(colporteur_id)));
+         or (select private.can_missao_ver_colportor(colporteur_id)));
 
 -- Grava (ou corrige) uma sessão do próprio colportor activo. O mesmo client_id actualiza a mesma sessão: a fila do
 -- telemóvel pode mandá-la duas vezes sem a duplicar. Uma sessão de uma semana já validada não muda.
@@ -474,7 +475,7 @@ as $$
           or exists (select 1 from public.colporteurs c
                       where c.id::text = (storage.foldername(p_name))[2] and c.profile_id = (select auth.uid()))
           or exists (select 1 from public.colporteurs c
-                      where c.id::text = (storage.foldername(p_name))[2] and private.colportor_na_minha_missao(c.id)));
+                      where c.id::text = (storage.foldername(p_name))[2] and private.can_missao_ver_colportor(c.id)));
 $$;
 revoke all on function private.pode_ler_colportagem_ficheiro(text) from public, anon;
 grant execute on function private.pode_ler_colportagem_ficheiro(text) to authenticated, service_role;
