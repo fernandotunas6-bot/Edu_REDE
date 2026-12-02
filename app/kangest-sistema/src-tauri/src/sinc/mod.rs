@@ -1054,8 +1054,8 @@ mod testes {
         assert_eq!(espera_depois_de_falhas(5), 80);
         assert_eq!(espera_depois_de_falhas(6), 120);
         assert_eq!(espera_depois_de_falhas(50), 120);
-        // a volta seguinte, com uma venda na fila, sai em segundos (não espera pelos 30 de antes)
-        assert!(INTERVALO <= 5);
+        // a volta seguinte, com uma venda na fila, sai em segundos (não espera pelos 30 de antes); verificado ao compilar
+        const { assert!(INTERVALO <= 5) };
     }
 
     #[test]
