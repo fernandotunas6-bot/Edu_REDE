@@ -11,7 +11,7 @@ import com.getcapacitor.BridgeActivity;
 
 /**
  * O ecrã do app: o site publicado dentro do WebView do Capacitor (docs/APPS.md), mais os plugins
- * que vivem aqui no app (o Aparelho e o Trajeto). Os dos pacotes npm registam-se sozinhos.
+ * que vivem aqui no app (o Aparelho, o Trajeto e o LeitorDeTexto). Os dos pacotes npm registam-se sozinhos.
  *
  * Puxar para actualizar, como no iPhone (MainViewController.swift): o WebView fica dentro de um
  * SwipeRefreshLayout, e quem decide o que é actualizar é o site (NativeAppBridge.jsx): recarrega a
@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AparelhoPlugin.class);
         registerPlugin(TrajetoPlugin.class);
+        registerPlugin(LeitorDeTextoPlugin.class);
         super.onCreate(savedInstanceState);
         prepararPuxarParaActualizar();
     }

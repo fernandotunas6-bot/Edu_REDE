@@ -236,6 +236,7 @@ export default function ColporteurWorkspace({ me }) {
           {current?.status === 'devolvido' && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">A equipa devolveu este relatório: {current.return_reason}</p>}
           <RelatorioEmPapel
             me={me} semana={form.week_start} report={current} locked={!!locked} semanas={weeks} sessoes={sessoesComFila}
+            form={form} onFormulario={change}
             onUsarContado={(c) => change({
               ...form, hours: String(c.hours), visits: String(c.visits), prayers: String(c.prayers),
               free_literature: String(c.free_literature), bible_studies: String(c.bible_studies), interests: String(c.interests),
