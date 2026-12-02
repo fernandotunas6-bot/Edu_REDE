@@ -50,12 +50,13 @@ export default function ColportagemTab() {
 
   const reload = useCallback(async () => {
     try {
-      const [d, r, painel, minhas] = await Promise.all([
-        loadColporteurAdmin(), loadRegistry(), soMissao ? null : loadMissoesPainel(), soMissao ? minhasMissoes() : [],
-      ]);
+      // as missões vêm à parte: sem elas (ou sem a migração), o resto abre na mesma
+      (soMissao ? minhasMissoes().then((minhas) => ({ painel: null, minhas })) : loadMissoesPainel().then((painel) => ({ painel, minhas: [] })))
+        .then(setMissoes)
+        .catch(() => {});
+      const [d, r] = await Promise.all([loadColporteurAdmin(), loadRegistry()]);
       setData(d);
       setReg(r);
-      setMissoes({ painel, minhas });
       setError('');
       try {
         const [o, b] = await Promise.all([loadOperations({ missao: soMissao }), loadBooksForColportage()]);
