@@ -142,6 +142,7 @@ describe('área do colportor: entregas', () => {
     expect(el.textContent).toContain('Sem localização');
     expect(button(el, 'Registar a minha localização')).toBeTruthy();
     expect(el.textContent).toContain(`+${kz(1500)}`);
+    expect(el.querySelector('[data-resumo-entregas]').textContent).toBe(`1 entrega feita · ganhou ${kz(1500)}`);
   });
 });
 

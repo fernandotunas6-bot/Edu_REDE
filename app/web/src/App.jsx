@@ -82,6 +82,7 @@ const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/Nativ
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
 // As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
 const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
+const LocalizacaoEmDia = lazy(() => moduloOuNada(() => import('@/components/colportagem/LocalizacaoEmDia.jsx')));
 
 function PageLoader() {
   return (
@@ -262,6 +263,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
       {NO_APP && <NativeAppBridge />}
       {showAssistant && <LivrariaAssistant />}
       {afterLoad && <AlertaDeEntrega />}
+      {afterLoad && <LocalizacaoEmDia />}
       {afterLoad && <PublicidadeGlobal pathname={pathname} />}
       <MobileBottomNav />
       <ReaderActivity />
