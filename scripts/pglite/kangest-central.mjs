@@ -327,14 +327,17 @@ await livros(pA, [{ artigo_id: 7, referencia: 'LIV-STK', genero: 'Catálogo Gera
 check('géneros: um produto com género não muda', (await q(`select genre from public.stock_books where id = $1`, [livroS.id]))[0].genre === 'Fé & Doutrina');
 // as promoções do KanGest no site (20261127120000): a regra do preço, mas nunca por cima de uma do painel
 const promos = async (p, itens) => (await q(`select public.kangest_promocoes_do_posto($1, $2::jsonb) r`, [p, JSON.stringify(itens)]))[0].r;
+// As datas contam a partir de hoje, na hora de Luanda: com datas fixas, o cenário rebentou a 2/12/2026, porque uma
+// promoção que já acabou (fim antes de hoje) sai antes de se ver se acaba antes de começar.
+const dia = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Luanda' }).format(new Date(Date.now() + n * 86400000));
 const promoDe = async (id) => (await q(`select sale_price::numeric::text sp, to_char(sale_starts_at at time zone 'Africa/Luanda', 'YYYY-MM-DD HH24:MI') ini,
   to_char(sale_ends_at at time zone 'Africa/Luanda', 'YYYY-MM-DD HH24:MI') fim, kangest_promocao k from public.stock_books where id = $1`, [id]))[0];
 await q(`update public.stock_books set price = 3000, sale_price = null, sale_starts_at = null, sale_ends_at = null where id = $1`, [livroS.id]);
-r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 10, inicio: '2026-12-01', fim: '2026-12-24', preco1_iva: 300000 }, { artigo_id: 9, referencia: 'NAO-EXISTE', desconto: 5 }]);
+r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 10, inicio: dia(-1), fim: dia(22), preco1_iva: 300000 }, { artigo_id: 9, referencia: 'NAO-EXISTE', desconto: 5 }]);
 let pr = await promoDe(livroS.id);
 check('promoções: a do KanGest passa a preço promocional, do primeiro dia às 00:00 até ao dia a seguir ao último',
   JSON.stringify(r.map((x) => [x.artigo_id, x.estado])) === '[[7,"feita"],[9,"sem_produto"]]' && Number(pr.sp) === 2700
-  && pr.ini === '2026-12-01 00:00' && pr.fim === '2026-12-25 00:00' && pr.k === true, { r, pr });
+  && pr.ini === `${dia(-1)} 00:00` && pr.fim === `${dia(23)} 00:00` && pr.k === true, { r, pr });
 r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 0 }]);
 pr = await promoDe(livroS.id);
 check('promoções: sem promoção no KanGest, sai a que ele pôs', r[0].estado === 'retirada' && pr.sp === null && pr.k === false, { r, pr });
@@ -349,7 +352,7 @@ r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 15, preco
 await q(`update public.stock_books set sale_price = 2400 where id = $1`, [livroS.id]);
 check('promoções: mudada no painel, passa a ser do painel', r[0].estado === 'feita' && (await promoDe(livroS.id)).k === false);
 await q(`update public.stock_books set sale_price = null where id = $1`, [livroS.id]);
-r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 10, inicio: '2026-12-10', fim: '2026-12-01' }]);
+r = await promos(pA, [{ artigo_id: 7, referencia: 'LIV-STK', desconto: 10, inicio: dia(10), fim: dia(1) }]);
 check('promoções: a que acaba antes de começar é recusada, sem estragar o lote', r[0].estado === 'recusada' && (await promoDe(livroS.id)).sp === null, r);
 // as fichas do posto (20261127160000): o estado de agora, uma ficha estragada não leva as outras
 const fichas = async (p, itens) => (await q(`select public.kangest_registos_receber($1, $2::jsonb) r`, [p, JSON.stringify(itens)]))[0].r;
