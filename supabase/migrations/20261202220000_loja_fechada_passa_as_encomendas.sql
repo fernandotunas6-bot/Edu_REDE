@@ -5,17 +5,20 @@
 -- Até aqui, uma loja escondida também servia (20261114180000_lojas_donas_dos_dados): as entregas no Bié, no Cuando e no
 -- Cubango eram da loja do Bié, que não abriu, não tem funcionários nem KanGest, e ninguém as via na sua loja.
 --
--- 1. physical_stores.encomendas_para — para onde vão as encomendas de uma loja enquanto está escondida. Por omissão
---    (vazio), automático: para a loja visível mais perto (pelas coordenadas). A equipa escolhe outra no painel (Lojas →
---    a loja → «Enquanto estiver escondida»). Quando a loja passa a visível, volta a receber as suas, sem mexer em nada.
--- 2. private.loja_que_atende(loja) — a própria loja se está visível; se não, a escolhida (se estiver visível), ou a
---    visível mais perto; sem nenhuma visível, a própria (como antes).
+-- 1. physical_stores.encomendas_para — para onde vão as encomendas de uma loja enquanto está escondida, escolhido no
+--    painel (Lojas → a loja → «Enquanto estiver escondida»). Vazio: ficam com a própria loja, como até aqui (uma loja
+--    escondida também serve; esconder uma loja por um minuto não lhe muda as vendas). Quando a loja passa a visível,
+--    volta a receber as suas, sem mexer em nada.
+-- 2. private.loja_que_atende(loja) — a própria loja se está visível; se não, a escolhida (se estiver visível); sem
+--    escolha, ou com a escolhida também escondida, a própria.
 -- 3. private.loja_da_encomenda passa a usar a loja que atende nas entregas ao domicílio. O levantamento fica como estava:
 --    o cliente escolheu a loja, e uma loja escondida não aparece para levantar.
--- 4. As encomendas de entrega ainda abertas de uma loja escondida passam à que atende — agora, e sempre que uma loja
---    passa a escondida ou muda para onde passa as suas. As fechadas (entregues, canceladas, reembolsadas) ficam onde
---    estão: são a história da loja. Com a página da encomenda (20261202190000), cada passagem fica no registo dela.
--- 5. A loja do Bié passa as suas ao Huambo (a escolha do dono; o Huambo é também a mais perto).
+-- 4. As encomendas de entrega ainda abertas de uma loja escondida passam à escolhida — quando alguém escolhe para onde
+--    (ou esconde uma loja que já tem a escolha). Esconder uma loja sem escolha (por engano, ou por um minuto para mudar
+--    as fotografias) não mexe nas encomendas que ela já tem: só as novas vão para a visível mais perto. As fechadas
+--    (entregues, canceladas, reembolsadas) ficam onde estão: são a história da loja. Com a página da encomenda
+--    (20261202190000), cada passagem fica no registo dela.
+-- 5. A loja do Bié passa as suas ao Huambo (a escolha do dono).
 -- 6. public.provincias_de_lojas_fechadas() — para o carrinho dizer ao cliente a loja certa: as províncias que cada loja
 --    visível recebe de uma escondida. Pública: só diz o que o carrinho já diz (lojas visíveis e províncias).
 --
@@ -38,7 +41,7 @@ alter table public.physical_stores add constraint physical_stores_encomendas_par
 create index if not exists physical_stores_encomendas_para_idx on public.physical_stores (encomendas_para);
 comment on column public.physical_stores.encomendas_para is
   'Enquanto a loja está escondida, as encomendas de entrega da sua zona vão para esta loja (se estiver visível). Vazio: '
-  'para a loja visível mais perto. Migração loja_fechada_passa_as_encomendas.';
+  'ficam com a própria loja. Migração loja_fechada_passa_as_encomendas.';
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. A loja que atende
@@ -52,15 +55,7 @@ set search_path = ''
 as $$
   select case
     when s.active then s.id
-    else coalesce(
-      (select d.id from public.physical_stores d where d.id = s.encomendas_para and d.active),
-      (select d.id from public.physical_stores d
-        where d.active and d.id <> s.id
-        order by (s.latitude is null or s.longitude is null or d.latitude is null or d.longitude is null),
-                 power(d.latitude - s.latitude, 2) + power((d.longitude - s.longitude) * cos(radians(s.latitude)), 2),
-                 d.sort_order, d.created
-        limit 1),
-      s.id)
+    else coalesce((select d.id from public.physical_stores d where d.id = s.encomendas_para and d.active), s.id)
   end
   from public.physical_stores s
   where s.id = p_store;
@@ -122,7 +117,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not new.active and (old.active or new.encomendas_para is distinct from old.encomendas_para) then
+  -- só com uma escolha: esconder sem escolha não passa as encomendas que a loja já tem
+  if not new.active and new.encomendas_para is not null
+     and (old.active or new.encomendas_para is distinct from old.encomendas_para) then
     perform private.passar_encomendas_de_loja_fechada(new.id);
   end if;
   return null;
@@ -145,16 +142,6 @@ update public.physical_stores b
    and b.encomendas_para is null
    and not b.active;
 
--- E as de qualquer outra loja escondida que já tenha encomendas abertas (automático: a visível mais perto).
-do $$
-declare
-  s record;
-begin
-  for s in select id from public.physical_stores where not active loop
-    perform private.passar_encomendas_de_loja_fechada(s.id);
-  end loop;
-end;
-$$;
 
 -- ---------------------------------------------------------------------------------------------
 -- 6. Para o carrinho: as províncias que cada loja visível recebe de uma escondida
@@ -173,7 +160,8 @@ as $$
          s.name
   from public.physical_stores s
   where not s.active
-    and exists (select 1 from public.physical_stores d where d.id = private.loja_que_atende(s.id) and d.active);
+    and s.encomendas_para is not null
+    and exists (select 1 from public.physical_stores d where d.id = s.encomendas_para and d.active);
 $$;
 revoke all on function public.provincias_de_lojas_fechadas() from public;
 grant execute on function public.provincias_de_lojas_fechadas() to anon, authenticated, service_role;

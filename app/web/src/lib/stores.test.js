@@ -221,23 +221,19 @@ describe('as províncias que cada loja serve', () => {
     expect(provinciasRecebidas({})).toEqual([]);
   });
 
-  it('lojaQueAtende: a escolhida, se visível; senão a visível mais perto; a própria se visível', () => {
-    const comCoords = [
-      { id: 'hua', name: 'Huambo', active: true, latitude: -12.7761, longitude: 15.7392 },
-      { id: 'lub', name: 'Lubango', active: true, latitude: -14.9177, longitude: 13.4925 },
-      { id: 'cat', name: 'Catumbela', active: true, latitude: -12.4307, longitude: 13.5477 },
-      { id: 'bie', name: 'Bié', active: false, latitude: -12.3833, longitude: 16.9333, encomendas_para: null },
+  it('lojaQueAtende: a escolhida, se visível; sem escolha, a própria (uma loja escondida também serve)', () => {
+    const todas = [
+      { id: 'hua', name: 'Huambo', active: true },
+      { id: 'lub', name: 'Lubango', active: true },
+      { id: 'bie', name: 'Bié', active: false, encomendas_para: 'hua' },
     ];
-    expect(lojaQueAtende(comCoords, comCoords[3]).id).toBe('hua');
-    expect(lojaQueAtende(comCoords, { ...comCoords[3], encomendas_para: 'lub' }).id).toBe('lub');
+    expect(lojaQueAtende(todas, todas[2]).id).toBe('hua');
+    expect(lojaQueAtende(todas, { ...todas[2], encomendas_para: null }).id).toBe('bie');
     // a escolhida escondida não conta
-    const lubEscondido = comCoords.map((s) => (s.id === 'lub' ? { ...s, active: false } : s));
-    expect(lojaQueAtende(lubEscondido, { ...comCoords[3], encomendas_para: 'lub' }).id).toBe('hua');
-    expect(lojaQueAtende(comCoords, comCoords[0]).id).toBe('hua');
-    // sem coordenadas, a primeira visível; sem nenhuma visível, null
-    expect(lojaQueAtende(comCoords, { id: 'x', active: false }).id).toBe('hua');
-    expect(lojaQueAtende([comCoords[3]], comCoords[3])).toBeNull();
-    expect(lojaQueAtende(comCoords, null)).toBeNull();
+    const lubEscondido = todas.map((s) => (s.id === 'lub' ? { ...s, active: false } : s));
+    expect(lojaQueAtende(lubEscondido, { ...todas[2], encomendas_para: 'lub' }).id).toBe('bie');
+    expect(lojaQueAtende(todas, todas[0]).id).toBe('hua');
+    expect(lojaQueAtende(todas, null)).toBeNull();
   });
 
   it('provinciasServidas e juntarNomes', () => {

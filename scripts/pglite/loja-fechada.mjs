@@ -1,6 +1,6 @@
-// Uma loja escondida passa as encomendas da sua zona a outra (migração 20261202220000): as entregas no Bié, no Cuando e
-// no Cubango ficam com o Huambo enquanto a loja do Bié não abre; quando abre, as novas voltam a ser dela; as fechadas
-// não mudam de loja; sem escolha, vão para a loja visível mais perto:
+// Uma loja escondida passa as encomendas da sua zona à loja escolhida (migração 20261202220000): as entregas no Bié, no
+// Cuando e no Cubango ficam com o Huambo enquanto a loja do Bié não abre; quando abre, as novas voltam a ser dela; as
+// fechadas não mudam de loja; sem escolha, ficam com a própria loja, como antes:
 //   PGLITE_MODULE=… node scripts/pglite/loja-fechada.mjs supabase/migrations
 // Instruções em base.mjs.
 import { freshDb } from './base.mjs';
@@ -103,18 +103,22 @@ await q(`update public.physical_stores set active = false, encomendas_para = $2 
 check('ao esconder a loja, as entregas abertas passam à escolhida', (await lojaDe(e6)) === lubango, await lojaDe(e6));
 check('as entregues ficam na loja que as fez', (await lojaDe(e5)) === bie);
 await q(`update public.physical_stores set encomendas_para = null where id = $1`, [bie]);
-check('sem escolha, as novas vão para a loja visível mais perto (o Huambo)', (await lojaDe(await encomenda('Cuando'))) === huambo);
+check('sem escolha, a loja escondida fica com as suas, como antes', (await lojaDe(await encomenda('Cuando'))) === bie);
 check('e a que já passou ao Lubango, uma loja aberta, fica lá', (await lojaDe(e6)) === lubango);
+check('sem escolha, o carrinho não recebe províncias de lojas escondidas', (await anon(`select * from public.provincias_de_lojas_fechadas()`)).length === 0);
+const e7 = await encomenda('Huambo');
 await q(`update public.physical_stores set active = false where id = $1`, [huambo]);
-check('com o Huambo também escondido, a mais perto passa a ser a Catumbela', (await lojaDe(await encomenda('Bié'))) === catumbela);
+check('esconder uma loja sem escolha (por um minuto) não lhe muda as encomendas', (await lojaDe(e7)) === huambo
+  && (await lojaDe(await encomenda('Huambo'))) === huambo);
 await q(`update public.physical_stores set active = true where id = $1`, [huambo]);
-await q(`update public.physical_stores set encomendas_para = $2 where id = $1`, [bie, huambo]);
 
-// uma escolha escondida não conta: vai para a mais perto
+// uma escolha escondida não conta: fica com a própria
 await q(`update public.physical_stores set active = false where id = $1`, [lubango]);
 await q(`update public.physical_stores set encomendas_para = $2 where id = $1`, [bie, lubango]);
-check('a loja escolhida também escondida não recebe: vai para a visível mais perto', (await lojaDe(await encomenda('Bié'))) === huambo);
-await q(`update public.physical_stores set active = true, encomendas_para = $2 where id = $1`, [lubango, null]);
+check('a loja escolhida também escondida não recebe: fica com a própria', (await lojaDe(await encomenda('Bié'))) === bie);
+await q(`update public.physical_stores set active = true where id = $1`, [lubango]);
+await q(`update public.physical_stores set encomendas_para = $2 where id = $1`, [bie, huambo]);
+check('escolher o Huambo outra vez passa as abertas do Bié', (await lojaDe(await encomenda('Bié'))) === huambo);
 
 await raises('uma loja não passa as encomendas a si mesma', () => q(`update public.physical_stores set encomendas_para = id where id = $1`, [bie]), /encomendas_para_check/);
 

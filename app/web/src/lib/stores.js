@@ -259,23 +259,14 @@ export function lojaQueServe(stores, province) {
 
 /**
  * Para o painel: a loja que recebe as encomendas de uma loja escondida — a mesma regra que
- * private.loja_que_atende: a escolhida em «Enquanto estiver escondida» (se estiver visível); senão, a
- * visível mais perto pelas coordenadas; senão, a primeira visível. A própria, se estiver visível.
+ * private.loja_que_atende: a escolhida em «Enquanto estiver escondida», se estiver visível; sem escolha
+ * (ou com a escolhida também escondida), a própria. A própria, se estiver visível.
  */
 export function lojaQueAtende(stores, store) {
   if (!store) return null;
   if (store.active) return store;
-  const visiveis = (stores || []).filter((s) => s.active && s.id !== store.id);
-  const escolhida = visiveis.find((s) => s.id === store.encomendas_para);
-  if (escolhida) return escolhida;
-  if (!visiveis.length) return null;
-  if (!hasCoords(store)) return visiveis[0];
-  const lat = Number(store.latitude);
-  const cosLat = Math.cos((lat * Math.PI) / 180);
-  const d2 = (s) => (hasCoords(s)
-    ? (Number(s.latitude) - lat) ** 2 + ((Number(s.longitude) - Number(store.longitude)) * cosLat) ** 2
-    : Infinity);
-  return visiveis.reduce((melhor, s) => (d2(s) < d2(melhor) ? s : melhor), visiveis[0]);
+  const escolhida = (stores || []).find((s) => s.active && s.id !== store.id && s.id === store.encomendas_para);
+  return escolhida || store;
 }
 
 /** «Huíla, Namibe e Cunene». */

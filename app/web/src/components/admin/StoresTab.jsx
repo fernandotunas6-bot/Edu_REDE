@@ -581,13 +581,13 @@ export default function StoresTab() {
             {'encomendas_para' in form && (
               <FormSection title="Enquanto estiver escondida">
                 <p className="text-xs text-muted-foreground">
-                  Uma loja escondida (que ainda não abriu) não recebe encomendas: as entregas da sua zona vão para outra loja,
-                  e voltam a ser dela quando ficar visível. As que estiverem abertas passam já.
+                  Uma loja que ainda não abriu pode passar as entregas da sua zona a outra loja, que as prepara e envia. Voltam a ser
+                  dela quando ficar visível. Ao escolher, as entregas abertas passam já (as entregues ficam).
                 </p>
-                <Select value={form.encomendas_para || 'auto'} onValueChange={(v) => set('encomendas_para', v === 'auto' ? '' : v)}>
+                <Select value={form.encomendas_para || 'ficam'} onValueChange={(v) => set('encomendas_para', v === 'ficam' ? '' : v)}>
                   <SelectTrigger aria-label="Para onde vão as encomendas enquanto a loja estiver escondida"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="auto">Automático: a loja visível mais perto</SelectItem>
+                    <SelectItem value="ficam">Ficam com esta loja (não passam)</SelectItem>
                     {stores.filter((o) => o.id !== editing?.id && o.active).map((o) => (
                       <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
                     ))}
@@ -730,7 +730,7 @@ function EncomendasDeLojaFechada({ loja, lojas }) {
     return (
       <p className="text-xs flex items-start gap-1.5 text-amber-800 dark:text-amber-300">
         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-        <span>Escondida: as entregas de {juntarNomes(provinciasServidas(loja))} vão para a <strong>{destino.name}</strong>{loja.encomendas_para === destino.id ? '' : ' (a mais perto)'}.</span>
+        <span>Escondida: as entregas de {juntarNomes(provinciasServidas(loja))} vão para a <strong>{destino.name}</strong>.</span>
       </p>
     );
   }
