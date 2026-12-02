@@ -22,6 +22,7 @@ import {
   DELIVERY_OFFER_STATUS, deliveryStep, loadMyDeliveries, pauseDeliveries, respondDelivery, setAcceptsDeliveries, setMyLocation,
 } from '@/lib/colporteurApi';
 import { PAUSAS, fimDaPausa, mensagemDaPausa } from '@/lib/pausaDasEntregas';
+import { resumoDasEntregas } from '@/lib/localizacaoDoColportor';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const waLink = (phone) => {
@@ -372,6 +373,15 @@ export default function ColporteurDeliveries({ onChanged }) {
       {past.length > 0 && (
         <section aria-label="Entregas anteriores">
           <h3 className="font-semibold mb-1">Últimos 30 dias</h3>
+          {(() => {
+            const r = resumoDasEntregas(past);
+            return r.entregues > 0 && (
+              <p className="mb-1 text-sm text-muted-foreground" data-resumo-entregas>
+                {r.entregues === 1 ? '1 entrega feita' : `${r.entregues} entregas feitas`}
+                {r.ganhos > 0 ? <> · ganhou <strong className="font-semibold text-emerald-700 dark:text-emerald-400">{kz(r.ganhos)}</strong></> : ''}
+              </p>
+            );
+          })()}
           <ul className="divide-y divide-border text-sm">
             {past.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">

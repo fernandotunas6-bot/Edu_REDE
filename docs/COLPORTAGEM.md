@@ -250,7 +250,7 @@ Em cada nível, primeiro quem tem todos os livros à consignação, depois o mai
 - **Cada aviso abre a sua entrega:** a ligação leva a encomenda (`/colportor?tab=entregas&encomenda=…`), e a área do colportor abre com ela realçada.
 - **A localização do colportor:**
   - «Registar a minha localização» espera pela leitura do GPS: até ±20 m, ou a melhor em 15 segundos (`lib/melhorLeitura.js`). Antes ficava com a primeira, muitas vezes pela rede e com centenas de metros de erro.
-  - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada: ao abrir a área, se tiver mais de 12 horas (ou nenhuma).
+  - Quem aceita entregas e já autorizou a localização fica com ela em dia sem carregar em nada, se tiver mais de 12 horas (ou nenhuma). Desde 2/12 isto acontece ao abrir o site ou a app em qualquer página (`LocalizacaoEmDia.jsx`), e não só no separador Entregas. Por aparelho, faz-se no máximo de 6 em 6 horas, nunca durante a pausa, e a permissão nunca se pede aí.
 - **Na janela da oferta, «Não posso nas próximas 2 horas»** põe a pausa de 2 horas: a oferta passa logo ao seguinte e, durante esse tempo, não chegam mais.
 - **A pausa nas entregas (migração `20261201160000`):** na área do colportor → Entregas, quem não pode fazer entregas por umas horas (uma reunião, uma viagem, doente) carrega em «2 horas», «Até amanhã às 8h» ou «3 dias».
   - Durante a pausa não recebe ofertas, nem aparece em «Escolher o colportor». No fim, volta a recebê-las sozinho; «Retomar já» acaba-a antes.
@@ -298,7 +298,7 @@ Fica em `public.order_delivery_candidates`, `public.colporteur_delivery_pass` e 
 **Se o colportor deixar de estar activo** (suspenso, inactivo ou sem conta), as entregas dele fecham como «Devolvida» e deixa de ver os dados do cliente. Uma oferta, ou uma entrega que ainda não saiu, passa logo ao colportor seguinte. A que já saiu ou tem os livros da loja com ele fica com a equipa, com aviso urgente para os recuperar.
 
 **Onde se vê:**
-- área do colportor → Entregas: «Aceito fazer entregas», a localização («Registar a minha localização», só dentro de Angola), as ofertas com o tempo que falta, as entregas aceites e os últimos 30 dias, com o motivo de cada uma que fechou;
+- área do colportor → Entregas: «Aceito fazer entregas», a localização («Registar a minha localização», só dentro de Angola), as ofertas com o tempo que falta, as entregas aceites e os últimos 30 dias, com o motivo de cada uma que fechou e o resumo («3 entregas feitas · ganhou 4 500 Kz»);
 - painel → Colportagem → **Entregas** (`?tab=colportagem&vista=entregas`): o quadro da equipa. Os avisos «Preparar para o colportor» e «Entrega pela equipa» abrem-no. A vista mostra um número com as que há por preparar. O quadro, o painel da encomenda e a área do colportor actualizam-se sozinhos (sinal `entregas`, nos canais `painel` e `conta:<id>`) e, sem tempo real, de minuto a minuto.
   - **Disponibilidade agora (2/12):** quantos colportores estão disponíveis, em pausa (e até quando) e quantos não fazem entregas, com a localização de cada um. Mostra também quantos disponíveis não têm a localização em dia (mais de 12 horas), porque esses recebem as ofertas só pelo município e pela província. A regra é a da oferta automática: activo, com conta no site, «Aceito fazer entregas» ligado e sem pausa (`lib/disponibilidadeColportores.js`).
   - Em curso, por esta ordem: primeiro as que é preciso preparar na loja (com «Entregue ao colportor» ali mesmo), depois as ofertas à espera, com o prazo, depois as que estão com o colportor.
