@@ -162,3 +162,32 @@ describe('painel → Colportagem → Entregas', () => {
     expect(button(el, 'Excel').disabled).toBe(true);
   });
 });
+
+describe('disponibilidade agora', () => {
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const ficha = (extra) => ({ status: 'activo', code: 'CPT-1', profile_id: 'p', accepts_deliveries: true, latitude: -8.9, longitude: 13.3, location_updated_at: h(1), province_id: 'luanda', ...extra });
+  const COLPORTORES = [
+    ficha({ id: 'c1', full_name: 'Ana', code: 'CPT-0001' }),
+    ficha({ id: 'c2', full_name: 'Bento', code: 'CPT-0002', deliveries_paused_until: new Date(Date.now() + 7200000).toISOString() }),
+    ficha({ id: 'c3', full_name: 'Carla', code: 'CPT-0003', latitude: null }),
+    ficha({ id: 'c4', full_name: 'Duarte', code: 'CPT-0004', accepts_deliveries: false }),
+  ];
+
+  it('quantos estão disponíveis, em pausa e fora, e a lista com a pausa e a localização', async () => {
+    api.loadDeliveriesBoard.mockResolvedValue(BOARD);
+    const el = await mount({ colporteurs: COLPORTORES, provinceName: (id) => (id === 'luanda' ? 'Luanda' : '') });
+    const sec = el.querySelector('[data-disponibilidade]');
+    expect(sec.textContent).toContain('2 disponíveis · 1 em pausa · 1 não fazem entregas · 1 disponíveis sem a localização em dia');
+    const linhas = [...sec.querySelectorAll('tbody tr')].map((tr) => tr.textContent);
+    expect(linhas[0]).toMatch(/Ana.*Luanda.*Disponível/);
+    expect(linhas[1]).toMatch(/Carla.*Disponível.*Sem localização/);
+    expect(linhas[2]).toMatch(/Bento.*Em pausa até/);
+    expect(linhas[3]).toMatch(/Duarte.*Não faz entregas/);
+  });
+
+  it('sem a lista dos colportores, o quadro fica como antes', async () => {
+    api.loadDeliveriesBoard.mockResolvedValue(BOARD);
+    const el = await mount();
+    expect(el.querySelector('[data-disponibilidade]')).toBeNull();
+  });
+});
