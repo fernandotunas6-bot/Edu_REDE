@@ -6,9 +6,12 @@ const gs = (pacote = PACOTE, extra = {}) => JSON.stringify({
   client: [{ client_info: { mobilesdk_app_id: '1:123:android:abc', android_client_info: { package_name: pacote } }, api_key: [{ current_key: 'AIza-x' }] }],
   ...extra,
 });
+// as marcas do PEM montam-se aqui, como no fcm.test.ts: escritas por inteiro, o verificar-segredos.mjs tomava-as por
+// uma chave verdadeira
+const MARCA = (lado) => `-----${lado} ${'PRIVATE'} KEY-----`;
 const conta = (extra = {}) => JSON.stringify({
   type: 'service_account', project_id: 'livraria-app', client_email: 'firebase-adminsdk@livraria-app.iam.gserviceaccount.com',
-  private_key: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n', ...extra,
+  private_key: `${MARCA('BEGIN')}\\nabc\\n${MARCA('END')}\\n`, ...extra,
 });
 
 describe('os ficheiros do Firebase para as notificações Android', () => {
