@@ -1696,10 +1696,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     shipping_free_threshold: settingNumber(rec.shipping_free_threshold, 20000),
     shipping_cost: settingNumber(rec.shipping_cost, 1500),
     shipping_express_cost: settingNumber(rec.shipping_express_cost, 0),
-    // Os prazos e as devoluções que o site promete (migração prazos_de_entrega; vazios, valem os de omissão do site).
-    shipping_days_local: String(rec.shipping_days_local ?? "").slice(0, 60),
-    shipping_days_other: String(rec.shipping_days_other ?? "").slice(0, 60),
-    shipping_days_express: String(rec.shipping_days_express ?? "").slice(0, 60),
+    // Os prazos e as devoluções que o site promete (migração prazos_de_entrega; a base só aceita prazos válidos, e
+    // vazios valem os de omissão do site, em app/web/src/lib/informacaoDaLoja.js).
+    shipping_days: rec.shipping_days && typeof rec.shipping_days === "object" && !Array.isArray(rec.shipping_days) ? rec.shipping_days : null,
     returns_days: Number.isInteger(rec.returns_days) ? rec.returns_days : null,
     maintenance_mode: !!rec.maintenance_mode,
     // A chave pública do Turnstile: com ela, os formulários públicos mostram o widget (turnstile.ts).

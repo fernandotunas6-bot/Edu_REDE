@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { FAQ_SECTIONS } from './faqData';
-import { cidadesComLoja, contextoDaLoja, listaPt, metodosDePagamento, preencherTexto, prazosDeEntrega } from './informacaoDaLoja';
+import {
+  cidadesComLoja, contextoDaLoja, listaPt, metodosDePagamento, prazosDeEntrega, prazosParaGravar, prazosParaOFormulario, preencherTexto, textoDoPrazo,
+} from './informacaoDaLoja';
 import { termsSections } from './termsPolicy';
 import { SHIPPING_METHODS, descricaoDoEnvio } from './shipping';
 
@@ -31,11 +33,34 @@ describe('a informação da loja', () => {
     expect(metodosDePagamento(METODOS)).toEqual(['Pagamento na Entrega', 'Transferência Bancária', 'Pagar no Balcão (no levantamento na loja)']);
   });
 
-  it('os prazos: os da configuração, e os de omissão nos vazios', () => {
-    expect(prazosDeEntrega({})).toEqual({ local: '5 a 7 dias úteis', outras: '7 a 14 dias úteis', expressa: '24 a 48 horas', devolucaoDias: 30 });
-    expect(prazosDeEntrega({ shipping_days_local: ' 1 a 3 dias úteis ', returns_days: 15 })).toMatchObject({ local: '1 a 3 dias úteis', devolucaoDias: 15 });
-    expect(prazosDeEntrega({ returns_days: 'x' }).devolucaoDias).toBe(30);
-    expect(prazosDeEntrega({ returns_days: 0 }).devolucaoDias).toBe(0);
+  it('os prazos: os da configuração em números, e os de omissão no que falta ou não faz sentido', () => {
+    const p = prazosDeEntrega({});
+    expect([p.local.texto, p.outras.texto, p.expressa.texto, p.devolucao]).toEqual(['5 a 7 dias úteis', '7 a 14 dias úteis', '24 a 48 horas', '30 dias']);
+    const q = prazosDeEntrega({ shipping_days: { local: [1, 3], expressa: [0, 1] }, returns_days: 15 });
+    expect([q.local.texto, q.outras.texto, q.expressa.texto, q.devolucao]).toEqual(['1 a 3 dias úteis', '7 a 14 dias úteis', 'até 24 horas', '15 dias']);
+    expect(prazosDeEntrega({ shipping_days: { local: [3, 1] } }).local.dias).toEqual([5, 7]);
+    expect(prazosDeEntrega({ returns_days: 0 }).devolucaoDias).toBe(30);
+    expect(prazosDeEntrega({ returns_days: 1 }).devolucao).toBe('1 dia');
+  });
+
+  it('o texto de cada prazo', () => {
+    expect(textoDoPrazo([1, 1])).toBe('1 dia útil');
+    expect(textoDoPrazo([2, 2])).toBe('2 dias úteis');
+    expect(textoDoPrazo([0, 2])).toBe('até 2 dias úteis');
+    expect(textoDoPrazo([1, 2], { horas: true })).toBe('24 a 48 horas');
+    expect(textoDoPrazo([2, 2], { horas: true })).toBe('48 horas');
+    expect(textoDoPrazo([2, 5], { horas: true })).toBe('2 a 5 dias úteis');
+  });
+
+  it('o formulário das Configurações: ler, validar e gravar', () => {
+    const f = prazosParaOFormulario({ local: [1, 3] });
+    expect(f).toEqual({ local: { min: 1, max: 3 }, outras: { min: '', max: '' }, expressa: { min: '', max: '' } });
+    expect(prazosParaGravar(f)).toEqual({ valor: { local: [1, 3] } });
+    expect(prazosParaGravar(prazosParaOFormulario(null))).toEqual({ valor: null });
+    expect(prazosParaGravar({ outras: { min: '9', max: '4' } }).erro).toMatch(/outras províncias/);
+    expect(prazosParaGravar({ local: { min: '1.5', max: '3' } }).erro).toBeTruthy();
+    expect(prazosParaGravar({ expressa: { min: '', max: '2' } })).toEqual({ valor: { expressa: [0, 2] } });
+    expect(prazosParaGravar({ local: { min: '2', max: '' } })).toEqual({ valor: { local: [2, 2] } });
   });
 
   it('listaPt', () => {
@@ -45,13 +70,13 @@ describe('a informação da loja', () => {
   });
 
   it('as perguntas frequentes já não falam de Luanda nem do Multicaixa Express, e não ficam marcadores', () => {
-    const ctx = contextoDaLoja({ shipping_days_express: '24 a 48 horas' }, LOJAS, METODOS);
+    const ctx = contextoDaLoja({}, LOJAS, METODOS);
     const respostas = FAQ_SECTIONS.flatMap((s) => s.questions.map((q) => preencherTexto(q.answer.replaceAll('{free_threshold}', '20 000 Kz'), ctx)));
     const tudo = respostas.join(' ');
     expect(tudo).not.toMatch(/Luanda|Multicaixa|\{/);
     expect(tudo).toContain('5 a 7 dias úteis nas cidades com loja (Huambo, Catumbela e Lubango)');
     expect(tudo).toContain('Neste momento: Pagamento na Entrega, Transferência Bancária e Pagar no Balcão (no levantamento na loja).');
-    expect(tudo).toContain('até 30 dias a contar da entrega');
+    expect(tudo).toContain('em até 30 dias a contar da entrega');
   });
 
   it('sem lojas nem métodos (a carregar), frases que ainda fazem sentido', () => {
@@ -61,7 +86,7 @@ describe('a informação da loja', () => {
   it('os termos e o checkout usam a mesma configuração', () => {
     const devolucoes = termsSections({ returns_days: 14 }).find((x) => x.id === 'devolucoes');
     expect(JSON.stringify(devolucoes)).toContain('Tem 14 dias a contar da entrega');
-    expect(descricaoDoEnvio(SHIPPING_METHODS.express, { shipping_days_express: '48 horas' })).toBe('Prioridade — 48 horas nas cidades com loja');
+    expect(descricaoDoEnvio(SHIPPING_METHODS.express, { shipping_days: { expressa: [2, 2] } })).toBe('Prioridade — 48 horas nas cidades com loja');
     expect(descricaoDoEnvio(SHIPPING_METHODS.delivery, {})).toBe('Receba na sua morada');
     expect(JSON.stringify(SHIPPING_METHODS)).not.toContain('Luanda');
   });

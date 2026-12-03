@@ -85,7 +85,7 @@ const ShippingReturnsPage = () => {
                 <h3 className="text-lg font-semibold mb-1 text-foreground flex items-center gap-2">
                   <Zap className="h-4 w-4 text-primary" /> Entrega expressa
                 </h3>
-                <p className="text-muted-foreground">{formatCurrency(custoExpresso)} — prioridade, {prazos.expressa} nas cidades com loja.</p>
+                <p className="text-muted-foreground">{formatCurrency(custoExpresso)} — prioridade, {prazos.expressa.texto} nas cidades com loja.</p>
               </div>
 
               <div>
@@ -100,9 +100,9 @@ const ShippingReturnsPage = () => {
 
             <Seccao icone={Package} titulo="Prazos" atraso={0.1}>
               <ul className="space-y-2 text-muted-foreground list-disc list-inside">
-                <li><strong className="text-foreground">{ondeHaLoja}:</strong> {prazos.local}.</li>
-                <li><strong className="text-foreground">Outras províncias:</strong> {prazos.outras}.</li>
-                <li><strong className="text-foreground">Expressa:</strong> {prazos.expressa}, nas cidades com loja.</li>
+                <li><strong className="text-foreground">{ondeHaLoja}:</strong> {prazos.local.texto}.</li>
+                <li><strong className="text-foreground">Outras províncias:</strong> {prazos.outras.texto}.</li>
+                <li><strong className="text-foreground">Expressa:</strong> {prazos.expressa.texto}, nas cidades com loja.</li>
               </ul>
               <p className="text-muted-foreground">
                 A contagem começa depois de a encomenda ser confirmada. Pode acompanhá-la a qualquer momento na
@@ -113,9 +113,9 @@ const ShippingReturnsPage = () => {
 
             <Seccao icone={RotateCcw} titulo="Devoluções" atraso={0.15}>
               <div className="border-b border-border pb-5">
-                <h3 className="text-lg font-semibold mb-2 text-foreground">{prazos.devolucaoDias} dias para devolver</h3>
+                <h3 className="text-lg font-semibold mb-2 text-foreground">{prazos.devolucao} para devolver</h3>
                 <p className="text-muted-foreground">
-                  Aceitamos devoluções em até {prazos.devolucaoDias} dias a contar da entrega, desde que o livro esteja em
+                  Aceitamos devoluções em até {prazos.devolucao} a contar da entrega, desde que o livro esteja em
                   bom estado e na embalagem original.
                 </p>
               </div>

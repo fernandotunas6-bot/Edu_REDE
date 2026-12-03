@@ -28,7 +28,7 @@ export const FAQ_SECTIONS = [
   {
     category: "Devoluções",
     questions: [
-      { question: "Qual é a política de devolução?", answer: "Aceitamos devoluções em até {devolucao_dias} dias a contar da entrega, desde que o livro esteja em bom estado e na embalagem original." },
+      { question: "Qual é a política de devolução?", answer: "Aceitamos devoluções em até {devolucao_dias} a contar da entrega, desde que o livro esteja em bom estado e na embalagem original." },
       { question: "Como inicio uma devolução?", answer: "Use o formulário da página de Contacto e indique o número da encomenda." },
     ],
   },
@@ -47,7 +47,7 @@ export const SHIPPING_POLICY = [
   "Entrega expressa: {express_cost}, com prioridade, {prazo_expressa} {cidades_com_loja}.",
   "Levantamento na loja: grátis; o cliente escolhe a loja no checkout.",
   "Prazos: {prazo_local} {cidades_com_loja}; {prazo_outras} nas outras províncias; expressa {prazo_expressa}, nas cidades com loja. A contagem começa depois de a encomenda ser confirmada.",
-  "Devoluções: até {devolucao_dias} dias a contar da entrega, com o livro em bom estado e na embalagem original.",
+  "Devoluções: até {devolucao_dias} a contar da entrega, com o livro em bom estado e na embalagem original.",
   "Métodos de pagamento: {metodos_pagamento}.",
   "Como devolver: escrever pela página de Contacto com o número da encomenda; a recolha ou a entrega numa das lojas físicas é combinada com o cliente; o reembolso é feito depois de a loja receber e conferir o livro.",
 ];
@@ -55,8 +55,47 @@ export const SHIPPING_POLICY = [
 /** As mesmas regras do place_order: normal 1500 Kz se vazia; expressa, o dobro da normal se vazia. */
 const DEFAULTS = { free: 20000, shipping: 1500 };
 
-/** Os prazos enquanto a loja não escreve os seus (Configurações → Envio): iguais a app/web/src/lib/informacaoDaLoja.js. */
-export const PRAZOS_POR_OMISSAO = { local: "5 a 7 dias úteis", outras: "7 a 14 dias úteis", expressa: "24 a 48 horas", devolucaoDias: 30 };
+/**
+ * Os prazos (Configurações → Envio, em dias úteis) e o texto que dão: as mesmas regras de
+ * app/web/src/lib/informacaoDaLoja.js (o chatKnowledge.test.ts compara os dois).
+ */
+export const PRAZOS_POR_OMISSAO = { local: [5, 7], outras: [7, 14], expressa: [1, 2], devolucaoDias: 30 } as const;
+
+type Prazo = { dias: [number, number]; texto: string };
+
+function intervalo(v: unknown, omissao: readonly number[]): [number, number] {
+  const par = Array.isArray(v) ? v : null;
+  const a = Number.parseInt(String(par?.[0] ?? ""), 10);
+  const b = Number.parseInt(String(par?.[1] ?? par?.[0] ?? ""), 10);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 1 || b > 90 || a > b) return [omissao[0], omissao[1]];
+  return [a, b];
+}
+
+export function textoDoPrazo([min, max]: [number, number], horas = false): string {
+  if (horas && max <= 3) {
+    const [h1, h2] = [min * 24, max * 24];
+    if (h1 === h2) return `${h2} horas`;
+    return h1 ? `${h1} a ${h2} horas` : `até ${h2} horas`;
+  }
+  if (min === max) return `${max} ${max === 1 ? "dia útil" : "dias úteis"}`;
+  return min ? `${min} a ${max} dias úteis` : `até ${max} ${max === 1 ? "dia útil" : "dias úteis"}`;
+}
+
+export function prazosDeEntrega(settings: Row | null) {
+  const g = settings?.shipping_days && typeof settings.shipping_days === "object" ? settings.shipping_days : {};
+  const local = intervalo(g.local, PRAZOS_POR_OMISSAO.local);
+  const outras = intervalo(g.outras, PRAZOS_POR_OMISSAO.outras);
+  const expressa = intervalo(g.expressa, PRAZOS_POR_OMISSAO.expressa);
+  const dias = Number.parseInt(String(settings?.returns_days ?? ""), 10);
+  const devolucaoDias = Number.isFinite(dias) && dias >= 1 && dias <= 365 ? dias : PRAZOS_POR_OMISSAO.devolucaoDias;
+  return {
+    local: { dias: local, texto: textoDoPrazo(local) } as Prazo,
+    outras: { dias: outras, texto: textoDoPrazo(outras) } as Prazo,
+    expressa: { dias: expressa, texto: textoDoPrazo(expressa, true) } as Prazo,
+    devolucaoDias,
+    devolucao: `${devolucaoDias} ${devolucaoDias === 1 ? "dia" : "dias"}`,
+  };
+}
 
 /** «a», «a e b», «a, b e c». */
 export function listaPt(itens: string[]) {
@@ -64,6 +103,9 @@ export function listaPt(itens: string[]) {
   if (l.length <= 1) return l.join("");
   return `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`;
 }
+
+/** «nas cidades com loja (Huambo, Catumbela e Lubango)», ou só «nas cidades com loja». */
+export const nasCidadesComLoja = (cidades: string[]) => (cidades.length ? `nas cidades com loja (${listaPt(cidades)})` : "nas cidades com loja");
 
 export type Knowledge = {
   siteName: string;
@@ -76,7 +118,7 @@ export type Knowledge = {
   address: string;
   paymentMethods: { name: string; instructions: string; onlyPickup: boolean }[];
   stores: { name: string; province: string; address: string; phone: string; hours: string }[];
-  prazos: { local: string; outras: string; expressa: string; devolucaoDias: number };
+  prazos: ReturnType<typeof prazosDeEntrega>;
   cidades: string[];
 };
 
@@ -93,7 +135,6 @@ export function buildKnowledge(settings: Row | null, paymentMethods: Row[] = [],
   // (entrega grátis); só o campo vazio usa o valor por omissão. Expressa por configurar = dobro.
   const shippingCost = settingNumber(settings?.shipping_cost, DEFAULTS.shipping);
   const express = settingNumber(settings?.shipping_express_cost, 0);
-  const dias = Number.parseInt(String(settings?.returns_days ?? ""), 10);
   const lojas = stores.filter((s) => s && s.active !== false && str(s.name));
   const cidades: string[] = [];
   for (const l of lojas) {
@@ -116,12 +157,7 @@ export function buildKnowledge(settings: Row | null, paymentMethods: Row[] = [],
         name: str(m.name, 80), instructions: str(m.instructions, 300),
         onlyPickup: Array.isArray(m.shipping_methods) && m.shipping_methods.length === 1 && m.shipping_methods[0] === "pickup",
       })),
-    prazos: {
-      local: str(settings?.shipping_days_local, 60) || PRAZOS_POR_OMISSAO.local,
-      outras: str(settings?.shipping_days_other, 60) || PRAZOS_POR_OMISSAO.outras,
-      expressa: str(settings?.shipping_days_express, 60) || PRAZOS_POR_OMISSAO.expressa,
-      devolucaoDias: Number.isFinite(dias) && dias >= 0 && dias <= 365 ? dias : PRAZOS_POR_OMISSAO.devolucaoDias,
-    },
+    prazos: prazosDeEntrega(settings),
     cidades,
     stores: lojas
       .map((s) => ({
@@ -137,11 +173,11 @@ export const shippingText = (value: number) => (value > 0 ? kz(value) : "grátis
 function fill(text: string, k: Knowledge) {
   const metodos = k.paymentMethods.map((m) => (m.onlyPickup ? `${m.name} (no levantamento na loja)` : m.name));
   return text
-    .replaceAll("{prazo_local}", k.prazos.local)
-    .replaceAll("{prazo_outras}", k.prazos.outras)
-    .replaceAll("{prazo_expressa}", k.prazos.expressa)
-    .replaceAll("{devolucao_dias}", String(k.prazos.devolucaoDias))
-    .replaceAll("{cidades_com_loja}", k.cidades.length ? `nas cidades com loja (${listaPt(k.cidades)})` : "nas cidades com loja")
+    .replaceAll("{prazo_local}", k.prazos.local.texto)
+    .replaceAll("{prazo_outras}", k.prazos.outras.texto)
+    .replaceAll("{prazo_expressa}", k.prazos.expressa.texto)
+    .replaceAll("{devolucao_dias}", k.prazos.devolucao)
+    .replaceAll("{cidades_com_loja}", nasCidadesComLoja(k.cidades))
     .replaceAll("{metodos_pagamento}", metodos.length ? listaPt(metodos) : "os que aparecem no checkout")
     .replaceAll("{free_threshold}", kz(k.freeThreshold))
     .replaceAll("{shipping_cost}", shippingText(k.shippingCost))

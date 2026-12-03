@@ -16,7 +16,7 @@ export const FAQ_SECTIONS = [
   {
     category: 'Devoluções',
     questions: [
-      { question: 'Qual é a política de devolução?', answer: 'Aceitamos devoluções em até {devolucao_dias} dias a contar da entrega, desde que o livro esteja em bom estado e na embalagem original.' },
+      { question: 'Qual é a política de devolução?', answer: 'Aceitamos devoluções em até {devolucao_dias} a contar da entrega, desde que o livro esteja em bom estado e na embalagem original.' },
       { question: 'Como inicio uma devolução?', answer: 'Use o formulário da página de Contacto e indique o número da encomenda.' },
     ],
   },

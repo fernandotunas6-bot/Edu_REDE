@@ -4,34 +4,69 @@
 /**
  * O que se diz ao cliente sobre entregas, pagamentos e devoluções, a partir da configuração e não de texto escrito à
  * mão: os prazos (Configurações → Envio), as cidades com loja (as lojas activas), os métodos de pagamento ligados e o
- * prazo das devoluções. As perguntas frequentes, a página Envios e devoluções, o checkout, os termos e o assistente
- * dizem todos o mesmo.
+ * prazo das devoluções. As perguntas frequentes, a página Envios e devoluções, a página de cada produto (as datas de
+ * chegada), o checkout, os termos e o assistente dizem todos o mesmo.
  *
- * Antes, quatro sítios prometiam «5 a 7 dias úteis em Luanda» e «expressa em 24 a 48 horas em Luanda» (a livraria não
+ * Antes, sete sítios prometiam «5 a 7 dias úteis em Luanda» e «expressa em 24 a 48 horas em Luanda» (a livraria não
  * tem loja em Luanda) e o «Multicaixa Express», que está desligado.
+ *
+ * Os prazos são números (dias úteis, mínimo e máximo): dão o texto («5 a 7 dias úteis», «24 a 48 horas») e as datas
+ * da página de cada produto (lib/deliveryEstimate.js), que assim nunca discordam.
  *
  * supabase/functions/app/chatKnowledge.ts repete estas regras para o assistente (a Edge Function não importa o site):
  * o chatKnowledge.test.ts compara os dois.
  */
 
-/** Os prazos que valem enquanto a loja não escreve os seus (os que o site sempre mostrou). */
-export const PRAZOS_POR_OMISSAO = {
-  local: '5 a 7 dias úteis',
-  outras: '7 a 14 dias úteis',
-  expressa: '24 a 48 horas',
+/** Os prazos que valem enquanto a loja não escreve os seus (os que o site sempre mostrou), em dias úteis. */
+export const PRAZOS_POR_OMISSAO = Object.freeze({
+  local: Object.freeze([5, 7]),
+  outras: Object.freeze([7, 14]),
+  expressa: Object.freeze([1, 2]),
   devolucaoDias: 30,
-};
+});
 
 const texto = (v, max = 60) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-/** Os prazos da configuração, com os de omissão nos campos vazios. */
+/** [min, max] de um valor guardado ([5, 7] ou { min, max }), ou o de omissão. Entre 0 e 90 dias, min ≤ max. */
+function intervalo(v, omissao) {
+  const par = Array.isArray(v) ? v : (v && typeof v === 'object' ? [v.min, v.max] : null);
+  const a = Number.parseInt(par?.[0], 10);
+  const b = Number.parseInt(par?.[1] ?? par?.[0], 10);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 1 || b > 90 || a > b) return [...omissao];
+  return [a, b];
+}
+
+/** «5 a 7 dias úteis», «1 dia útil»; na expressa até 3 dias, em horas: «24 a 48 horas». */
+export function textoDoPrazo([min, max], { horas = false } = {}) {
+  if (horas && max <= 3) {
+    const [h1, h2] = [min * 24, max * 24];
+    if (h1 === h2) return `${h2} horas`;
+    return h1 ? `${h1} a ${h2} horas` : `até ${h2} horas`;
+  }
+  if (min === max) return `${max} ${max === 1 ? 'dia útil' : 'dias úteis'}`;
+  return min ? `${min} a ${max} dias úteis` : `até ${max} ${max === 1 ? 'dia útil' : 'dias úteis'}`;
+}
+
+/** «30 dias», «1 dia». */
+export const textoDosDias = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+
+/**
+ * Os prazos da configuração (site_settings.shipping_days = { local: [5, 7], outras: [7, 14], expressa: [1, 2] } e
+ * returns_days), com os de omissão no que faltar: { local: { dias, texto }, outras, expressa, devolucaoDias, devolucao }.
+ */
 export function prazosDeEntrega(settings = {}) {
+  const g = settings?.shipping_days && typeof settings.shipping_days === 'object' ? settings.shipping_days : {};
+  const local = intervalo(g.local, PRAZOS_POR_OMISSAO.local);
+  const outras = intervalo(g.outras, PRAZOS_POR_OMISSAO.outras);
+  const expressa = intervalo(g.expressa, PRAZOS_POR_OMISSAO.expressa);
   const dias = Number.parseInt(settings?.returns_days, 10);
+  const devolucaoDias = Number.isFinite(dias) && dias >= 1 && dias <= 365 ? dias : PRAZOS_POR_OMISSAO.devolucaoDias;
   return {
-    local: texto(settings?.shipping_days_local) || PRAZOS_POR_OMISSAO.local,
-    outras: texto(settings?.shipping_days_other) || PRAZOS_POR_OMISSAO.outras,
-    expressa: texto(settings?.shipping_days_express) || PRAZOS_POR_OMISSAO.expressa,
-    devolucaoDias: Number.isFinite(dias) && dias >= 0 && dias <= 365 ? dias : PRAZOS_POR_OMISSAO.devolucaoDias,
+    local: { dias: local, texto: textoDoPrazo(local) },
+    outras: { dias: outras, texto: textoDoPrazo(outras) },
+    expressa: { dias: expressa, texto: textoDoPrazo(expressa, { horas: true }) },
+    devolucaoDias,
+    devolucao: textoDosDias(devolucaoDias),
   };
 }
 
@@ -57,6 +92,9 @@ export function cidadesComLoja(lojas) {
   return nomes;
 }
 
+/** «nas cidades com loja (Huambo, Catumbela e Lubango)», ou só «nas cidades com loja». */
+export const nasCidadesComLoja = (cidades) => (cidades?.length ? `nas cidades com loja (${listaPt(cidades)})` : 'nas cidades com loja');
+
 /** Os métodos de pagamento ligados, em texto: o de levantamento diz que é só na loja. */
 export function metodosDePagamento(metodos) {
   return (metodos || [])
@@ -73,17 +111,56 @@ export function contextoDaLoja(settings = {}, lojas = [], metodos = []) {
 }
 
 /**
- * Preenche um texto com {prazo_local}, {prazo_outras}, {prazo_expressa}, {devolucao_dias}, {cidades_com_loja}
- * («nas cidades com loja (Huambo, Catumbela e Lubango)») e {metodos_pagamento}. Os outros marcadores ficam.
+ * Preenche um texto com {prazo_local}, {prazo_outras}, {prazo_expressa}, {devolucao_dias} («30 dias»),
+ * {cidades_com_loja} («nas cidades com loja (Huambo, Catumbela e Lubango)») e {metodos_pagamento}. Os outros marcadores
+ * ficam.
  */
 export function preencherTexto(t, ctx) {
-  const { prazos, cidades = [], metodos = [] } = ctx || {};
-  const p = prazos || PRAZOS_POR_OMISSAO;
+  const { prazos = prazosDeEntrega({}), cidades = [], metodos = [] } = ctx || {};
   return String(t ?? '')
-    .replaceAll('{prazo_local}', p.local)
-    .replaceAll('{prazo_outras}', p.outras)
-    .replaceAll('{prazo_expressa}', p.expressa)
-    .replaceAll('{devolucao_dias}', String(p.devolucaoDias))
-    .replaceAll('{cidades_com_loja}', cidades.length ? `nas cidades com loja (${listaPt(cidades)})` : 'nas cidades com loja')
+    .replaceAll('{prazo_local}', prazos.local.texto)
+    .replaceAll('{prazo_outras}', prazos.outras.texto)
+    .replaceAll('{prazo_expressa}', prazos.expressa.texto)
+    .replaceAll('{devolucao_dias}', prazos.devolucao)
+    .replaceAll('{cidades_com_loja}', nasCidadesComLoja(cidades))
     .replaceAll('{metodos_pagamento}', metodos.length ? listaPt(metodos) : 'os que aparecem no checkout');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// O formulário das Configurações → Envio
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const TIPOS_DE_PRAZO = [
+  { chave: 'local', rotulo: 'Entrega nas cidades com loja' },
+  { chave: 'outras', rotulo: 'Entrega nas outras províncias' },
+  { chave: 'expressa', rotulo: 'Entrega expressa (nas cidades com loja)' },
+];
+
+/** O que está guardado, para o formulário: { local: { min: '5', max: '7' }, … }; vazio onde não há nada. */
+export function prazosParaOFormulario(guardado) {
+  const g = guardado && typeof guardado === 'object' && !Array.isArray(guardado) ? guardado : {};
+  return Object.fromEntries(TIPOS_DE_PRAZO.map(({ chave }) => {
+    const v = Array.isArray(g[chave]) ? g[chave] : [];
+    return [chave, { min: v[0] ?? '', max: v[1] ?? '' }];
+  }));
+}
+
+/**
+ * O formulário para gravar: { local: [1, 3], … } só com os prazos preenchidos (null se nenhum), ou { erro } com a frase
+ * a mostrar. As mesmas regras da base (private.prazos_de_entrega_validos).
+ */
+export function prazosParaGravar(form) {
+  const out = {};
+  for (const { chave, rotulo } of TIPOS_DE_PRAZO) {
+    const f = form?.[chave] || {};
+    const vazio = (x) => x === '' || x === null || x === undefined;
+    if (vazio(f.min) && vazio(f.max)) continue;
+    const min = vazio(f.min) ? 0 : Number(f.min);
+    const max = vazio(f.max) ? min : Number(f.max);
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < 1 || max > 90 || min > max) {
+      return { erro: `${rotulo}: escreva dias inteiros, o mínimo não maior do que o máximo, e no máximo 90.` };
+    }
+    out[chave] = [min, max];
+  }
+  return { valor: Object.keys(out).length ? out : null };
 }

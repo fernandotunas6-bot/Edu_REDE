@@ -76,7 +76,7 @@ export function calcShippingCents(method, subtotalCents, settings = {}) {
 
 /** A descrição de uma forma de entrega no checkout, com o prazo da configuração na expressa. */
 export function descricaoDoEnvio(opt, settings = {}) {
-  if (opt?.id === 'express') return `Prioridade — ${prazosDeEntrega(settings).expressa} nas cidades com loja`;
+  if (opt?.id === 'express') return `Prioridade — ${prazosDeEntrega(settings).expressa.texto} nas cidades com loja`;
   return opt?.description || '';
 }
 
