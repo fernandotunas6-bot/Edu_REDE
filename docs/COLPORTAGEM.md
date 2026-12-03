@@ -182,7 +182,15 @@ A área do colportor (`/colportor`) abre agora em **Trabalho**:
   - Depois de escrita à mão, «Fotografar a folha» junta a fotografia ao relatório (até 6), num balde **privado**. Vêem-na só o colportor, a livraria e a missão.
   - O QR leva a fotografia à semana certa e recusa a folha de outro colportor.
   - A equipa e a missão vêem as fotografias e as horas contadas ao abrir o relatório.
-  - **A leitura automática dos números ainda não está feita:** por agora, o colportor (ou a equipa, ao lançar) escreve os números a partir da folha. As caixas da folha já estão preparadas para essa leitura.
+  - **A leitura automática dos números** (decisão do dono a 2/12) é feita pelo telemóvel, na aplicação Android:
+    - o leitor de texto do Google (ML Kit, pelos Google Play Services) no plugin `LeitorDeTexto`
+      (`app/mobile/android/…/LeitorDeTextoPlugin.java`). Lê sem Internet e a fotografia não vai a lado nenhum;
+    - o site procura o rótulo de cada caixa e o número escrito à mão à direita dele (`lib/leituraDaFolha.js`);
+    - os campos vazios do formulário ficam já com o que se leu; os que o colportor já tinha escrito com outro número
+      aparecem para ele escolher («Usar todos os números da folha»);
+    - os algarismos à mão nem sempre saem certos: o colportor confere antes de enviar, e a equipa vê a fotografia.
+  - No site, no iPhone e numa aplicação Android antiga (antes do APK com o plugin) não há leitor: o colportor escreve os
+    números a olhar para a fotografia, como antes. Precisa do **APK novo** (workflow «App Android»).
 
 ### Campanhas, grupos e conversas (2/12)
 

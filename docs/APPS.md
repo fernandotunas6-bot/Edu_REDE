@@ -97,6 +97,17 @@ nada disto acontece e nenhum código do app é descarregado.
   - «Mais tarde» adia o aviso 3 dias (`lib/versaoNativa.js`).
   - Na Play Store, as actualizações são da própria loja.
 
+## Plugins próprios do Android
+
+Vivem em `app/mobile/android/app/src/main/java/ao/livrariaadventista/app/` e registam-se no `MainActivity.java`:
+- **Aparelho:** o número no ícone, se o push está configurado, e o puxar para actualizar;
+- **Trajeto:** a localização do colportor durante uma entrega (serviço em primeiro plano);
+- **LeitorDeTexto:** a leitura da folha do relatório em papel (ML Kit pelos Google Play Services, versão em
+  `variables.gradle`). O modelo descarrega-se ao instalar (`com.google.mlkit.vision.DEPENDENCIES` no manifesto).
+  Sem os Play Services (alguns Huawei), o leitor recusa e o colportor escreve os números à mão.
+
+Um plugin novo só chega com um APK novo; o site pergunta primeiro e, sem ele, segue sem a função.
+
 ## O que fica de fora (por agora)
 
 - **Android**: o número no ícone (o Android mostra o das notificações por ler). O microfone da

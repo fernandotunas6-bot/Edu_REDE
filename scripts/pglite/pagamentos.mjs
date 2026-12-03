@@ -206,10 +206,13 @@ const o5n = await order(o5.id);
 check('artigo a mais depois de pago → pago em parte', Number(o5n.total) === 16500 && o5n.payment_status === 'partially_paid', { total: o5n.total, s: o5n.payment_status });
 
 // I. Relatório ----------------------------------------------------------------------------------------
+// O relatório conta o dia pela hora de Luanda: das 23h à meia-noite UTC, o «hoje» de Angola já é o dia seguinte, e o
+// current_date (UTC) deixava de fora os pagamentos de agora.
+const HOJE_LUANDA = "(now() at time zone 'Africa/Luanda')::date";
 const o6 = await encomenda({ payment_method_code: 'balcao', payment_method_name: 'Pagar no Balcão' }, undefined, 'pickup');
 await svc(`update public.orders set delivery_status = 'delivered' where id = $1`, [o6.id]);
 const caixaNome = (await q(`select coalesce(nullif(name, ''), email) n from public.profiles where id = $1`, [caixa]))[0].n;
-const rep = (await asUser(caixa, `select public.payments_report(current_date - 1, current_date) as r`))[0].r;
+const rep = (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA} - 1, ${HOJE_LUANDA}) as r`))[0].r;
 check('relatório: recebido líquido', Number(rep.received.net) === Number(rep.received.payments) - Number(rep.received.refunds), rep.received);
 check('relatório: por método', rep.by_method.some((m) => m.method_code === 'balcao' && Number(m.received) === 5500), rep.by_method);
 check('relatório: canal colportor', rep.by_channel.some((c) => c.channel === 'colportor'), rep.by_channel);
@@ -217,7 +220,7 @@ check('relatório: entregue sem pagamento', rep.delivered_unpaid.orders.some((o)
 check('relatório: por confirmar, com a lista', rep.to_confirm.count >= 1 && rep.to_confirm.items.length === rep.to_confirm.count, rep.to_confirm);
 check('relatório: movimentos com quem confirmou', rep.movements.some((m) => m.decided_by_name && m.decided_by_name === caixaNome), rep.movements.slice(0, 2));
 check('relatório: vendido não é recebido', Number(rep.sold.value) > Number(rep.received.net), { sold: rep.sold, net: rep.received.net });
-await raises('o cliente não lê o relatório', () => asUser(cliente, `select public.payments_report(current_date - 1, current_date)`), /Sem acesso/);
+await raises('o cliente não lê o relatório', () => asUser(cliente, `select public.payments_report(${HOJE_LUANDA} - 1, ${HOJE_LUANDA})`), /Sem acesso/);
 
 // J. Limites --------------------------------------------------------------------------------------------
 const o7 = await encomenda();
@@ -227,7 +230,7 @@ await raises('no máximo 10 referências por encomenda', async () => {
   await rpc(`public.order_payment_report($1, $2)`, [o7.id, 'REF-LIMITE-10'], null);
 }, /muitas referências/);
 await svc(`update public.orders set status = 'cancelled' where id = $1`, [o2.id]);
-check('paga e cancelada → por reembolsar no relatório', (await asUser(caixa, `select public.payments_report(current_date, current_date) as r`))[0].r.refund_due.count >= 1);
+check('paga e cancelada → por reembolsar no relatório', (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA}, ${HOJE_LUANDA}) as r`))[0].r.refund_due.count >= 1);
 await raises('cancelada: o cliente já não indica referência', () => rpc(`public.order_payment_report($1, $2)`, [o2.id, 'TARDE123'], null), /cancelada/);
 
 // L. Gateway de pagamentos (webhook) ------------------------------------------------------------------
@@ -266,7 +269,7 @@ await raises('gateway: a mesma transacção não entra à mão', async () => {
 }, /duplicate key|order_payments_transacao_unica/);
 check('gestor vê as chamadas do gateway', (await asUser(gestor, `select count(*)::int n from public.payment_gateway_events`))[0].n === 7);
 check('cliente não vê as chamadas do gateway', (await asUser(cliente, `select count(*)::int n from public.payment_gateway_events`))[0].n === 0);
-const repG = (await asUser(caixa, `select public.payments_report(current_date - 1, current_date) as r`))[0].r;
+const repG = (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA} - 1, ${HOJE_LUANDA}) as r`))[0].r;
 check('relatório: automático (gateway) e manual', Number(repG.received.automatic) === 15500 && Number(repG.received.manual) > 0, repG.received);
 check('relatório: chamadas do gateway', repG.gateway.recorded === 2 && repG.gateway.orphan === 1, repG.gateway);
 
