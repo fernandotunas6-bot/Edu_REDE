@@ -36,24 +36,27 @@ begin
         'sou_lider', g.lider_id is not null and g.lider_id = v_eu,
         'sou_membro', exists (select 1 from public.colportagem_grupo_membros m where m.grupo_id = g.id and m.colporteur_id = v_eu),
         'conversa_id', (select c.id from public.colportagem_conversas c where c.grupo_id = g.id),
-        'membros', (select coalesce(jsonb_agg(
-                      jsonb_build_object('id', x.id, 'code', x.code, 'full_name', x.full_name, 'photo', x.photo, 'lider', x.lider,
-                                         'minutos', x.minutos, 'horas_relatorio', x.horas)
-                      || case when x.ve_tudo then jsonb_build_object('visitas', x.visitas, 'visitas_contadas', x.visitas_contadas,
-                                                                     'estudos', x.estudos, 'vendas', x.vendas)
-                              else '{}'::jsonb end
-                      order by x.full_name), '[]'::jsonb)
-                      from private.colportagem_numeros_do_grupo(g.id, g.campanha_id) x),
-        'totais', (select jsonb_build_object(
-                      'horas', round(coalesce(sum(greatest(x.horas, x.minutos / 60.0)), 0), 1),
-                      'visitas', coalesce(sum(greatest(x.visitas, x.visitas_contadas)), 0),
-                      'estudos', coalesce(sum(x.estudos), 0),
-                      'vendas', coalesce(sum(x.vendas), 0),
-                      'membros', count(*))
-                      from private.colportagem_numeros_do_grupo(g.id, g.campanha_id) x)
+        'membros', n.membros,
+        'totais', n.totais
       ) order by g.nome)
-        from public.colportagem_grupos g
-       where private.can_ver_grupo(g.id)), '[]'::jsonb));
+        -- só os grupos que quem pergunta pode ver; os números de cada um contam-se uma vez (os membros e os totais)
+        from (select * from public.colportagem_grupos g0 where private.can_ver_grupo(g0.id)) g
+        cross join lateral (
+          select coalesce(jsonb_agg(
+                   jsonb_build_object('id', x.id, 'code', x.code, 'full_name', x.full_name, 'photo', x.photo, 'lider', x.lider,
+                                      'minutos', x.minutos, 'horas_relatorio', x.horas)
+                   || case when x.ve_tudo then jsonb_build_object('visitas', x.visitas, 'visitas_contadas', x.visitas_contadas,
+                                                                  'estudos', x.estudos, 'vendas', x.vendas)
+                           else '{}'::jsonb end
+                   order by x.full_name), '[]'::jsonb) as membros,
+                 jsonb_build_object(
+                   'horas', round(coalesce(sum(greatest(x.horas, x.minutos / 60.0)), 0), 1),
+                   'visitas', coalesce(sum(greatest(x.visitas, x.visitas_contadas)), 0),
+                   'estudos', coalesce(sum(x.estudos), 0),
+                   'vendas', coalesce(sum(x.vendas), 0),
+                   'membros', count(x.id)) as totais
+            from private.colportagem_numeros_do_grupo(g.id, g.campanha_id) x
+        ) n), '[]'::jsonb));
 end;
 $$;
 revoke all on function public.colportagem_campanhas_lista() from public, anon;
