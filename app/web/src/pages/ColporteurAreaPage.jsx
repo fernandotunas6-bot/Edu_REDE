@@ -103,11 +103,13 @@ export default function ColporteurAreaPage() {
     );
   } else {
     const status = STATUSES[me.status] || { label: me.status, tone: 'muted' };
-    body = (
+    const activo = me.status === 'activo';
+    const Titulo = activo ? 'h2' : 'h1';
+    const ficha = (
       <div className="space-y-6">
         <div className="rounded-2xl border border-border bg-linear-to-br from-primary/10 to-background p-6">
           <p className="text-sm text-muted-foreground">Colportor</p>
-          <h1 className="text-2xl font-bold">{me.full_name}</h1>
+          <Titulo className="text-2xl font-bold">{me.full_name}</Titulo>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => copy(me.code, 'Código')} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 font-mono text-lg font-bold text-primary-foreground" title="Copiar código">
               <BadgeCheck className="h-5 w-5" />{me.code}<Copy className="h-4 w-4 opacity-70" />
@@ -149,9 +151,16 @@ export default function ColporteurAreaPage() {
             ))}
           </ul>
         </div>
-        {me.status === 'activo' && <ColporteurWorkspace me={me} />}
       </div>
     );
+    // O colportor activo abre no Início da sua área (o trabalho, as vendas, o que falta fazer); a ficha passa para o
+    // separador «Perfil». Os outros estados continuam a ver a ficha.
+    body = activo ? (
+      <>
+        <h1 className="sr-only">Área do colportor</h1>
+        <ColporteurWorkspace me={me} perfil={ficha} />
+      </>
+    ) : ficha;
   }
 
   return (
@@ -159,7 +168,7 @@ export default function ColporteurAreaPage() {
       <Helmet><title>{pageTitle(`${viewLabel ? `${viewLabel} · ` : ''}Área do colportor`)}</title><meta name="robots" content="noindex" /></Helmet>
       <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
-      <main className="container mx-auto max-w-3xl px-4 py-10">
+      <main className="container mx-auto max-w-3xl px-4 py-6 sm:py-10">
         <AreaBreadcrumb items={[{ label: 'Área do colportor', to: '/colportor' }, viewLabel && { label: viewLabel }]} />
         {body}
       </main>

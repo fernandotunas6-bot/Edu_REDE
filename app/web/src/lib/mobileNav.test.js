@@ -19,8 +19,10 @@ describe('bottomNavVisible', () => {
       expect(bottomNavVisible(p), p).toBe(true);
   });
   it('não aparece na ficha do livro (tem a barra de compra) nem nos ecrãs de tarefa', () => {
-    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe'])
+    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe', '/colportor', '/colportor/'])
       expect(bottomNavVisible(p), p).toBe(false);
+    // A área do colportor tem a barra dela; a candidatura e a verificação do cartão ficam com a da loja.
+    for (const p of ['/colportor/candidatura', '/colportor/verificar/CPT-0007']) expect(bottomNavVisible(p), p).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, ClipboardList, Copy, Globe, Loader2, MessageCircle, MessagesSquare, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -17,6 +17,8 @@ import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas'
 import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import ConviteDaApp from '@/components/colportagem/ConviteDaApp';
+import BarraDoColportor from './BarraDoColportor';
+import InicioDoColportor from './InicioDoColportor';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportForm';
 import ColporteurDeliveries from './ColporteurDeliveries';
 import { criarCanalDasEntregas } from '@/lib/pushNotifications';
@@ -73,7 +75,7 @@ function MinhaFotografia({ me }) {
   );
 }
 
-export default function ColporteurWorkspace({ me }) {
+export default function ColporteurWorkspace({ me, perfil = null }) {
   // Android: o canal «Ofertas de entrega» (em destaque, com som), para as ofertas que chegam com a app fechada.
   useEffect(() => { criarCanalDasEntregas(); }, []);
   // O separador fica no endereço (/colportor?tab=entregas): os avisos de entrega abrem-no
@@ -188,53 +190,54 @@ export default function ColporteurWorkspace({ me }) {
   const statement = ledgerWithBalance(ops.ledger).reverse();
   const link = me.code ? referralLink(me.code) : '';
   const siteSales = ov.site_sales || [];
-  const copyLink = async () => {
-    try { await navigator.clipboard.writeText(link); toast({ title: 'Link copiado.' }); } catch { /* sem acesso à área de transferência */ }
+  const copiar = async (texto, rotulo = 'Link') => {
+    try { await navigator.clipboard.writeText(texto); toast({ title: `${rotulo} copiado.` }); } catch { /* sem acesso à área de transferência */ }
   };
   const shareText = `Encomende livros da Livraria Adventista com o meu código de colportor ${me.code}: ${link}`;
+  // Do Início e da barra: muda de separador e, para o relatório de uma semana, abre essa semana.
+  const irPara = (separador, semana) => {
+    if (separador === 'relatorio' && semana && semana !== form.week_start) change({ ...form, week_start: semana });
+    changeTab(separador);
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* sem janela */ }
+  };
+  const livrosNaMao = ov.in_hand.reduce((s, b) => s + b.qty, 0);
+  const separador = 'rounded-full px-3.5 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24 md:pb-0" data-area-do-colportor={tab}>
       <ConviteDaApp />
-      <MinhaFotografia me={me} />
-      {link && (
-        <div className="rounded-2xl border border-border p-4">
-          <p className="mb-1 font-semibold">O seu link de vendas</p>
-          <p className="mb-3 text-sm text-muted-foreground">Quem comprar no site por este link (ou escrever {me.code} no checkout) conta para si: ganha a sua percentagem quando a encomenda for paga e entregue.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-muted px-2 py-1 text-sm">{link}</code>
-            <Button size="sm" variant="outline" onClick={copyLink}><Copy className="mr-1.5 h-4 w-4" />Copiar</Button>
-            <Button size="sm" asChild><a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />Partilhar</a></Button>
-          </div>
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['À consignação', kz(ov.in_hand_value)], [balance >= 0 ? 'Deve à Livraria' : 'A Livraria deve-lhe', kz(Math.abs(balance))], ['Horas este ano', Number(ov.year_hours || 0)], ['Comissão este ano', kz(ov.year_commission)]].map(([l, v]) => (
-          <div key={l} className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="text-lg font-bold tabular-nums">{v}</p></div>
-        ))}
-      </div>
 
       <Tabs value={tab} onValueChange={changeTab}>
-        <TabsList className="h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="trabalho"><Timer className="mr-1.5 h-4 w-4" />Trabalho</TabsTrigger>
-          <TabsTrigger value="relatorio"><Send className="mr-1.5 h-4 w-4" />Relatório</TabsTrigger>
-          <TabsTrigger value="grupos"><Users className="mr-1.5 h-4 w-4" />Grupos</TabsTrigger>
-          <TabsTrigger value="conversas">
+        {/* No computador, os separadores em cima; no telemóvel, a barra de baixo (BarraDoColportor). */}
+        <TabsList className="mb-4 hidden h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-muted/60 p-1.5 md:flex">
+          <TabsTrigger value="inicio" className={separador}><Home className="mr-1.5 h-4 w-4" />Início</TabsTrigger>
+          <TabsTrigger value="trabalho" className={separador}><Timer className="mr-1.5 h-4 w-4" />Trabalho</TabsTrigger>
+          <TabsTrigger value="relatorio" className={separador}><Send className="mr-1.5 h-4 w-4" />Relatório</TabsTrigger>
+          <TabsTrigger value="grupos" className={separador}><Users className="mr-1.5 h-4 w-4" />Grupos</TabsTrigger>
+          <TabsTrigger value="conversas" className={separador}>
             <MessagesSquare className="mr-1.5 h-4 w-4" />Conversas
             {naoLidas > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{naoLidas}</span>}
           </TabsTrigger>
-          <TabsTrigger value="entregas"><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
-          <TabsTrigger value="livros"><BookOpen className="mr-1.5 h-4 w-4" />Livros ({ov.in_hand.reduce((s, b) => s + b.qty, 0)})</TabsTrigger>
-          <TabsTrigger value="historico"><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
-          <TabsTrigger value="site"><Globe className="mr-1.5 h-4 w-4" />No site ({siteSales.length})</TabsTrigger>
-          <TabsTrigger value="conta"><Scale className="mr-1.5 h-4 w-4" />Conta</TabsTrigger>
+          <TabsTrigger value="entregas" className={separador}><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
+          <TabsTrigger value="livros" className={separador}><BookOpen className="mr-1.5 h-4 w-4" />Livros ({livrosNaMao})</TabsTrigger>
+          <TabsTrigger value="historico" className={separador}><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
+          <TabsTrigger value="site" className={separador}><Globe className="mr-1.5 h-4 w-4" />No site ({siteSales.length})</TabsTrigger>
+          <TabsTrigger value="conta" className={separador}><Scale className="mr-1.5 h-4 w-4" />Conta</TabsTrigger>
+          <TabsTrigger value="perfil" className={separador}><IdCard className="mr-1.5 h-4 w-4" />Perfil</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="trabalho" className="rounded-2xl border border-border p-4">
+        <TabsContent value="inicio" className="mt-0">
+          <InicioDoColportor
+            me={me} ov={ov} reports={ops.reports} books={books} sessoes={sessoesComFila} rascunho={form} siteSales={siteSales}
+            naoLidas={naoLidas} link={link} shareText={shareText} onIr={irPara} onCopiar={copiar}
+          />
+        </TabsContent>
+
+        <TabsContent value="trabalho" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
         </TabsContent>
 
-        <TabsContent value="relatorio" className="rounded-2xl border border-border p-4">
+        <TabsContent value="relatorio" className="mt-0 rounded-2xl border border-border bg-card p-4">
           {current?.status === 'devolvido' && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">A equipa devolveu este relatório: {current.return_reason}</p>}
           <RelatorioEmPapel
             me={me} semana={form.week_start} report={current} locked={!!locked} semanas={weeks} sessoes={sessoesComFila}
@@ -267,19 +270,19 @@ export default function ColporteurWorkspace({ me }) {
           )}
         </TabsContent>
 
-        <TabsContent value="grupos" className="rounded-2xl border border-border p-4">
+        <TabsContent value="grupos" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <GruposDoColportor me={me} onConversa={abrirConversa} />
         </TabsContent>
 
-        <TabsContent value="conversas" className="rounded-2xl border border-border p-3 sm:p-4">
+        <TabsContent value="conversas" className="mt-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
           <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
         </TabsContent>
 
-        <TabsContent value="entregas" className="rounded-2xl border border-border p-4">
+        <TabsContent value="entregas" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <ColporteurDeliveries onChanged={load} />
         </TabsContent>
 
-        <TabsContent value="livros" className="rounded-2xl border border-border p-4">
+        <TabsContent value="livros" className="mt-0 rounded-2xl border border-border bg-card p-4">
           {ov.in_hand.length === 0 ? <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p> : (
             <ul className="divide-y divide-border text-sm">
               {ov.in_hand.map((b) => (
@@ -305,7 +308,16 @@ export default function ColporteurWorkspace({ me }) {
           )}
         </TabsContent>
 
-        <TabsContent value="historico" className="rounded-2xl border border-border p-4">
+        <TabsContent value="historico" className="mt-0 rounded-2xl border border-border bg-card p-4">
+          <div className="mb-4 grid grid-cols-3 gap-2" data-ano-validado>
+            {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => (
+              <div key={l} className="rounded-xl bg-muted/50 p-2.5">
+                <p className="text-[11px] text-muted-foreground">{l}</p>
+                <p className="truncate text-sm font-bold tabular-nums">{v}</p>
+              </div>
+            ))}
+          </div>
+          <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
           {ops.reports.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não enviou relatórios.</p> : (
             <ul className="divide-y divide-border text-sm">
               {[...ops.reports].sort((a, b) => String(b.week_start).localeCompare(String(a.week_start))).map((r) => (
@@ -321,8 +333,8 @@ export default function ColporteurWorkspace({ me }) {
           )}
         </TabsContent>
 
-        <TabsContent value="site" className="rounded-2xl border border-border p-4">
-          {siteSales.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o link acima.</p> : (
+        <TabsContent value="site" className="mt-0 rounded-2xl border border-border bg-card p-4">
+          {siteSales.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o seu link de vendas: está no Início.</p> : (
             <ul className="divide-y divide-border text-sm">
               {siteSales.map((s) => (
                 <li key={s.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -341,7 +353,7 @@ export default function ColporteurWorkspace({ me }) {
           )}
         </TabsContent>
 
-        <TabsContent value="conta" className="rounded-2xl border border-border p-4">
+        <TabsContent value="conta" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
             <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="mr-1.5 h-4 w-4" />Extracto</Button>
@@ -356,7 +368,14 @@ export default function ColporteurWorkspace({ me }) {
             {!statement.length && <li className="py-2 text-muted-foreground">Sem movimentos.</li>}
           </ul>
         </TabsContent>
+
+        <TabsContent value="perfil" className="mt-0 space-y-4">
+          <MinhaFotografia me={me} />
+          {perfil}
+        </TabsContent>
       </Tabs>
+
+      <BarraDoColportor tab={tab} onTab={changeTab} naoLidas={naoLidas} contadores={{ livros: livrosNaMao, site: siteSales.length }} />
     </div>
   );
 }
