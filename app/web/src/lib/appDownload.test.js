@@ -51,11 +51,12 @@ describe('appsParaDescarregar', () => {
 
   it('o botão diz para onde leva', () => {
     const apps = appsParaDescarregar({ app_android_url: APK, app_ios_url: 'https://testflight.apple.com/join/AbCd1234' });
-    expect(apps.android).toEqual({ url: APK, tipo: 'apk', linhas: ['Descarregar para', 'Android'], botao: 'Descarregar para Android' });
+    // A app Android é só para os colportores e para a equipa: não se oferece ao público, qualquer que seja a ligação.
+    expect(apps.android).toBeNull();
     expect(apps.ios).toEqual({
       url: 'https://testflight.apple.com/join/AbCd1234', tipo: 'testflight', linhas: ['Experimentar no', 'TestFlight'], botao: 'Experimentar no TestFlight',
     });
-    expect(appsParaDescarregar({ app_android_url: 'https://play.google.com/store/apps/details?id=x' }).android.botao).toBe('Disponível no Google Play');
+    expect(appsParaDescarregar({ app_android_url: 'https://play.google.com/store/apps/details?id=x' }).android).toBeNull();
     expect(appsParaDescarregar({ app_ios_url: 'https://apps.apple.com/ao/app/x/id1' }).ios.botao).toBe('Descarregar na App Store');
     expect(appsParaDescarregar({ app_ios_url: 'https://exemplo.ao/iphone' }).ios.botao).toBe('Descarregar para iPhone');
   });

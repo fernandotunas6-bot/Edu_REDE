@@ -90,9 +90,10 @@ nada disto acontece e nenhum código do app é descarregado.
   - Cada publicação do site chega a todos os telemóveis no próximo momento seguro (ao voltar à app ou ao mudar de
     página), sem perder o que está por gravar (`AppUpdateNotice`, `lib/appVersion.js`).
 - **A parte nativa** (permissões, plugins, o ícone) só muda com um APK novo.
-  - O deploy publica, ao lado do APK, `/downloads/livraria-adventista.json` com o número da versão (o build da
-    corrida do workflow «App Android»).
-  - A app Android compara-o com o seu e mostra «Há uma versão nova da aplicação — Actualizar», que descarrega o APK.
+  - O workflow «App Android» guarda, ao lado do APK, `android/livraria-adventista.json` com o número da versão (o
+    build da corrida), no balde privado «apps» do Supabase (ver «Só para os colportores e para a equipa»).
+  - A app Android pede-o à Edge Function (`GET /aplicacao/android`, com a sessão), compara-o com o seu e mostra
+    «Há uma versão nova da aplicação — Actualizar», que descarrega o APK por uma ligação assinada pedida na hora.
   - O Android instala-o **por cima**, sem desinstalar nem perder os dados, porque a chave de envio é a mesma.
   - «Mais tarde» adia o aviso 3 dias (`lib/versaoNativa.js`).
   - Na Play Store, as actualizações são da própria loja.
@@ -128,8 +129,9 @@ Tudo pelo GitHub Actions (`.github/workflows/android.yml`):
 - **Actions → App Android → Run workflow** (ou uma etiqueta `android-v1.0.0`): o AAB assinado com a
   chave de envio, nos artefactos da corrida; com a conta de serviço da Play Console, vai também para
   os **testes internos** como rascunho. A versão vem de `app/mobile/package.json`; o número, da corrida.
-  Sai também o **APK assinado**, publicado numa Release do GitHub: é o que a página `/app` do site dá
-  a descarregar (ver «A página /app»).
+  Sai também o **APK assinado**, guardado no balde **privado** «apps» do Supabase (job «apk»): é o que
+  a página `/app` do site dá a descarregar, só aos colportores e à equipa (ver «Só para os colportores e
+  para a equipa»). Não há Release no GitHub: o repositório é público.
 
 ### iPhone
 
@@ -355,36 +357,51 @@ Antes de carregar em «Adicionar para revisão», confirmar:
 o painel de download: um cartão para Android e outro para iPhone e iPad, o do telemóvel de quem
 visita primeiro e em destaque; no computador, um código QR para abrir a página no telemóvel.
 
-Para onde vai cada botão escolhe-se no painel, em **Configurações → PWA / telemóvel → Apps para
-descarregar** (`site_settings.app_android_url` e `app_ios_url`; só ligações `https://`):
+### Só para os colportores e para a equipa
+
+A app (Android e iPhone) é só para os **colportores activos** e para a **equipa** da livraria (admin e gestores),
+desde o pedido do dono de 3/12/2026 (PR «App Android só para colportores e equipa»):
+
+- **O APK não é público.** O workflow guarda-o no balde privado «apps» do Supabase
+  (`android/livraria-adventista.apk` e `android/livraria-adventista.json`; migração `20261203060000`). Já não vai
+  para Releases do GitHub nem para `/downloads/` do site; as ligações antigas para
+  `/downloads/livraria-adventista.apk` levam a `/app` (`public/_redirects`).
+- **Descarregar pede a conta.** O cartão do Android, em `/app`, pede a entrada; com a sessão, pergunta à Edge
+  Function (`GET /aplicacao/android`, `supabase/functions/app/appAndroid.ts`), que confere a conta e devolve uma
+  ligação assinada que vale **15 minutos**. A quem não pode, diz porquê (cliente, candidatura em análise, ficha
+  parada) e oferece a app web aos clientes.
+- **A app abre só para essas contas** (`components/PortaDaApp.jsx`, `lib/portaDaApp.js`). Sem sessão, as
+  boas-vindas e «Entrar»; com uma conta de cliente, «Esta app é para os colportores e para a equipa» e «Abrir o
+  site no navegador». A última confirmação fica 30 dias no telemóvel: sem Internet, o colportor confirmado
+  continua a trabalhar. Os dados continuam protegidos pela base de dados, como no site.
+- **No site, para toda a gente, nada muda**: a loja instala-se como app web (PWA). O «Instalar a app» do menu já não
+  leva ao APK no Android; a área do colportor, aberta num Android, convida a descarregar a app.
+- O APK de debug dos PRs fica nos artefactos das corridas (14 dias). O repositório é público: qualquer conta do
+  GitHub o pode descarregar, mas a app continua a abrir só para colportores e equipa.
+
+### iPhone: para onde vai o botão
+
+O botão do iPhone escolhe-se no painel, em **Configurações → PWA / telemóvel → Apps para descarregar**
+(`site_settings.app_ios_url`; só ligações `https://`). O campo do Android saiu: a app Android vem do balde privado.
 
 | Campo | O que pôr | O botão |
 |---|---|---|
-| Android | o APK servido pelo site: `https://livrariaadventista.ao/downloads/livraria-adventista.apk` | boneco do Android, «Descarregar para Android», com os passos para instalar |
-| Android (mais tarde) | a página da Google Play | logótipo da Google Play, «Disponível no Google Play» |
 | iPhone | o convite público do TestFlight (`https://testflight.apple.com/join/…`) | logótipo da Apple, «Experimentar no TestFlight» |
 | iPhone (mais tarde) | a página da App Store (`https://apps.apple.com/…`) | logótipo da Apple, «Descarregar na App Store» |
 
-O ícone de cada botão é o do sítio para onde ele leva (`components/StoreIcons.jsx`): o logótipo da
-Google Play só aparece quando a ligação é mesmo da Google Play, não no APK descarregado do site.
-
-- **Sem ligação**, o cartão diz que a app está a chegar e oferece a app web (PWA), que já se instalava.
-- **Com ligação para o telemóvel de quem visita**, o «Instalar a app» do menu passa a «Descarregar a
-  app» e leva a esta página.
+- **Sem ligação**, o cartão do iPhone diz que a app está a chegar e oferece a app web (PWA), que já se instalava.
 - **Dentro dos apps** a página só diz «Já está a usar a app», e a ligação para ela não aparece: não
   há nada para descarregar, e a Apple não deixa falar das outras lojas (regra 2.3.10).
 - **O iPhone não tem ficheiro para descarregar**: a Apple só deixa instalar pela App Store ou pelo
   TestFlight, e os dois precisam da conta Apple Developer (passo a passo acima). O convite público
   do TestFlight cria-se na App Store Connect → TestFlight → Testes externos → Ligação pública, depois
   de a Apple aprovar o primeiro build para testes externos.
-- **O APK do site e a Google Play não se misturam**: o APK é assinado com a chave de envio e a app
+- **O APK e a Google Play não se misturam**: o APK é assinado com a chave de envio e a app
   da Play Store com a chave da Google. Quem instalou o APK tem de o desinstalar antes de instalar
-  pela Play Store. Quando a app estiver na Play Store, trocar a ligação do Android pela da loja.
-- O APK só se publica com os segredos da chave de envio no GitHub (passo 2 do Android, acima). Cada
-  corrida do workflow publica uma Release nova e lança o deploy do site, que copia o APK da Release
-  mais recente para `/downloads/livraria-adventista.apk` (deploy-cloudflare.yml). O repositório é
-  privado: o endereço da Release (`…/releases/latest/download/…`) só abre com sessão no GitHub, por
-  isso a página `/app` usa o do site, que não muda de versão para versão.
+  pela Play Store. Uma app pública na Play Store abria-se a toda a gente: só com uma faixa de testes
+  fechada (as contas dos colportores), se um dia se quiser.
+- O APK só se guarda com o token do Supabase no GitHub (o `SUPABASE_ACCESS_TOKEN` do deploy): o job «apk» pede
+  com ele a chave de serviço e envia o APK e a versão para o balde.
 
 ## Experimentar no Android sem a Play Store
 

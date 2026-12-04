@@ -4,14 +4,14 @@
 /**
  * A parte nativa da aplicação Android (o APK). O que é do site actualiza-se sozinho dentro da aplicação
  * (AppUpdateNotice): a aplicação abre o site publicado. Só o que é nativo (permissões e plugins novos) pede um APK
- * novo. O deploy publica, ao lado do APK, /downloads/livraria-adventista.json com o número da versão
- * (deploy-cloudflare.yml); a aplicação compara-o com o seu e oferece «Actualizar», que descarrega o APK novo. O
- * Android instala-o por cima do antigo, sem perder os dados, porque a chave de assinatura é a mesma.
+ * novo. A app Android é só para os colportores e para a equipa: o APK e a versão vivem no balde privado «apps», e a
+ * Edge Function dá-os a essas contas (lib/appAndroid.js). A aplicação compara a versão publicada com a sua e oferece
+ * «Actualizar», que descarrega o APK novo por uma ligação assinada. O Android instala-o por cima do antigo, sem perder
+ * os dados, porque a chave de assinatura é a mesma.
  */
+import { pedirAppAndroid } from '@/lib/appAndroid';
 import { eAppNativa, pluginApp, plataformaNativa } from '@/lib/nativeApp';
 
-export const ENDERECO_DA_VERSAO = '/downloads/livraria-adventista.json';
-export const ENDERECO_DO_APK = '/downloads/livraria-adventista.apk';
 const CHAVE_ADIADO = 'livraria_app_actualizar_adiado';
 const CHAVE_ABRIR_COLPORTOR = 'livraria_app_abrir_colportor';
 const DIAS_ADIADO = 3;
@@ -29,21 +29,19 @@ export async function versaoInstalada() {
   }
 }
 
-/** A versão publicada no site, ou null (sem APK publicado, ou sem rede). */
-export async function versaoPublicada(fetcher = globalThis.fetch) {
+/**
+ * A versão publicada, com a ligação assinada para a descarregar: { version, build, url }. `null` sem sessão, para quem
+ * não é da equipa nem colportor activo, sem APK publicado, ou sem rede. A ligação vale 15 minutos: o «Actualizar»
+ * pede outra na hora (AppDoColportor).
+ */
+export async function versaoPublicada(pedir = pedirAppAndroid) {
   try {
-    const r = await fetcher(`${ENDERECO_DA_VERSAO}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r?.ok) return null;
-    const j = await r.json();
-    const build = Number.parseInt(j?.build, 10);
-    if (!Number.isFinite(build) || build <= 0) return null;
-    const url = typeof j?.url === 'string' && /^\/downloads\/[A-Za-z0-9._-]+\.apk$/.test(j.url) ? j.url : ENDERECO_DO_APK;
-    return { version: String(j?.version || ''), build, url };
+    const r = await pedir();
+    return r?.estado === 'pronta' ? { version: r.version, build: r.build, url: r.url } : null;
   } catch {
     return null;
   }
 }
-
 /** Há uma versão nativa mais nova do que a instalada? */
 export const haVersaoNova = (instalada, publicada) => !!instalada && !!publicada && publicada.build > instalada.build;
 

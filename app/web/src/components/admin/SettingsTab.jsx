@@ -782,12 +782,12 @@ export default function SettingsTab() {
               <div>
                 <h3 className="text-lg font-semibold">Apps para descarregar</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Para onde vão os botões da página <a href="/app" target="_blank" rel="noreferrer" className="font-medium text-primary underline">/app</a> («Descarregar a app»).
-                  Sem ligação, a página oferece a instalação da app web, como até aqui.
+                  A app <b>Android</b> é só para os colportores e para a equipa: descarrega-se com a conta na página{' '}
+                  <a href="/app" target="_blank" rel="noreferrer" className="font-medium text-primary underline">/app</a>, a partir do balde privado
+                  do Supabase (workflow «App Android»). Para o iPhone, a ligação abaixo. Quem não é colportor instala a app web, como até aqui.
                 </p>
               </div>
               {[
-                ['app_android_url', 'app-android', 'Android', 'O APK servido pelo site (workflow «App Android») ou a página da Google Play.', 'https://livrariaadventista.ao/downloads/livraria-adventista.apk'],
                 ['app_ios_url', 'app-ios', 'iPhone e iPad', 'A página da App Store ou o convite público do TestFlight.', 'https://apps.apple.com/…'],
               ].map(([campo, id, nome, ajuda, exemplo]) => {
                 const escrito = String(form[campo] || '').trim();
