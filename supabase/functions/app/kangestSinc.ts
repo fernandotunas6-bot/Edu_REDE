@@ -30,8 +30,13 @@ const utf8 = (s: string): Bytes => new Uint8Array(enc.encode(s));
 export const VERSAO = "kangest-sinc/1";
 /** Diferença máxima entre a hora do pedido e a do servidor. */
 export const JANELA_SEG = 300;
-/** Itens por lote: documentos, stock e artigos juntos. */
-export const MAX_DOCUMENTOS = 200;
+/**
+ * Itens por lote: documentos, stock, artigos, fechos e movimentos juntos. O KanGest 1.4.13 junta até 270 num pedido
+ * (100 documentos, 100 do catálogo, 20 fechos e 50 movimentos: sinc/mod.rs) e, com 200, o site recusava o pedido inteiro
+ * logo depois de ligar um KanGest com o histórico do KIGEST (400 «No máximo 200 itens por lote.», 3/12). O tamanho do
+ * pedido continua travado pelo MAX_BODY_BYTES do index.ts (1 MB) e pelo MAX_PEDIDO do KanGest (capas.rs).
+ */
+export const MAX_DOCUMENTOS = 300;
 export const MAX_LINHAS = 500;
 /** Armazéns por artigo no stock (um KanGest tem poucos; isto só trava um lote absurdo). */
 export const MAX_ARMAZENS = 100;

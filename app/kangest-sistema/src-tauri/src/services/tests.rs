@@ -9447,3 +9447,80 @@ fn a_sessao_guardada_vale_30_dias() {
     assert!(!super::auth::lembrada_valida("2026-11-30T10:00:00", agora, 0), "0 dias: a sessão nunca fica");
     assert!(super::auth::lembrada_valida("2026-11-25T10:00:00", agora, 7) && !super::auth::lembrada_valida("2026-11-20T10:00:00", agora, 7));
 }
+
+/// O tamanho do pedido ao site (sinc::montar_lote): logo depois de ligar um KanGest com histórico, as filas estão todas
+/// cheias e o pedido nunca passa `MAX_ITENS_LOTE`. A 3/12 a 1.4.13 juntava até 270 itens, o site (que aceitava 200)
+/// recusava o pedido inteiro, e o KanGest mostrava «Sem ligação».
+#[tokio::test]
+async fn sinc_o_pedido_cabe_no_que_o_site_aceita() {
+    use crate::sinc::{self, catalogo, financeiro, MAX_ITENS_LOTE};
+    let pasta = std::env::temp_dir().join(format!("kigest-sinc-lote-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let pool = db::abrir(&pasta.join("kigest.db")).await.expect("abrir base");
+    let mut st = AppState::new(pool);
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.expect("posto 1");
+    rpc(
+        &st,
+        "setup.inicializar",
+        json!({ "empresa": { "nome": "Livraria Teste, Lda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" } }),
+    )
+    .await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    let agora = chrono::Local::now().timestamp();
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-11-25T10:00:00')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+
+    // com pouco na fila, tudo cabe e a volta não pede outra
+    let lote = sinc::montar_lote(&st.pool, agora).await.unwrap();
+    assert!((lote.itens.len() as i64) < MAX_ITENS_LOTE && !lote.cheio, "{}", lote.itens.len());
+
+    // o histórico de uma loja: 60 artigos (o artigo e o stock: 120 no catálogo), 70 entradas de stock e 60 movimentos
+    let mut artigos = Vec::new();
+    for i in 0..60 {
+        let a = rpc(&st, "artigos.guardar", json!({ "descricao": format!("Livro {i}"), "referencia": format!("LIV-{i:03}"), "taxa_iva_id": 1, "preco1": 250000 })).await;
+        artigos.push(a["id"].as_i64().unwrap());
+    }
+    for i in 0..70 {
+        rpc(&st, "documentos.emitir", json!({ "tipo": "ES", "linhas": [{ "artigo_id": artigos[i % 60], "quantidade": 1, "preco_unitario": 120000 }] })).await;
+    }
+    let conta: i64 = sqlx::query_scalar("INSERT INTO contas (descricao, tipo) VALUES ('Caixa do teste', 'CAIXA') RETURNING id").fetch_one(&st.pool).await.unwrap();
+    for _ in 0..60 {
+        sqlx::query(
+            "INSERT INTO movimentos_tesouraria (data, data_hora, conta_id, tipo, valor, descricao, documento, utilizador_id)
+             VALUES ('2026-12-03', '2026-12-03T10:00:00', ?, 'ENTRADA', 1000, 'Venda', '', (SELECT MIN(id) FROM utilizadores))",
+        )
+        .bind(conta)
+        .execute(&st.pool)
+        .await
+        .unwrap();
+    }
+    // como ao emparelhar: tudo entra na fila uma vez
+    sinc::enfileirar_tudo(&st.pool).await.unwrap();
+    catalogo::enfileirar_tudo(&st.pool).await.unwrap();
+    financeiro::enfileirar_tudo(&st.pool).await.unwrap();
+    let documentos: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT documento_id) FROM sinc_saida WHERE estado = 'pendente'").fetch_one(&st.pool).await.unwrap();
+    assert!((70..100).contains(&documentos), "{documentos}");
+
+    // 70 documentos + 100 do catálogo + 50 movimentos seriam 220: os movimentos levam só o que sobra (30)
+    let lote = sinc::montar_lote(&st.pool, agora).await.unwrap();
+    assert_eq!(lote.itens.len() as i64, MAX_ITENS_LOTE, "o pedido enche, mas não passa");
+    assert_eq!(lote.ids.len() as i64, documentos);
+    assert_eq!(lote.catalogo.len() as i64, catalogo::LOTE);
+    let sobra = MAX_ITENS_LOTE - documentos - catalogo::LOTE;
+    assert_eq!(lote.financeiro.len() as i64, sobra);
+    assert!(lote.fechos.is_empty());
+    assert!(lote.cheio, "o resto segue na volta seguinte, logo a seguir");
+    assert_eq!(lote.itens.iter().filter(|i| i["tipo"] == "movimento").count() as i64, sobra);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}

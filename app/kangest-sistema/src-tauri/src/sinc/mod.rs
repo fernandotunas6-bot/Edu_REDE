@@ -11,6 +11,8 @@
 //!   (loja.rs) pedem-se de 2 em 2 minutos. O centro não grava nada em dobro, por isso repetir um lote é
 //!   seguro.
 //! - **O catálogo** (catalogo.rs): no mesmo lote, até 100 artigos cujo stock ou preço mudou, com o estado de agora.
+//! - **O tamanho do pedido.** Documentos, catálogo, fechos e movimentos juntos nunca passam `MAX_ITENS_LOTE` (`montar_lote`):
+//!   o que não cabe segue na volta seguinte, que sai logo.
 //! - **As encomendas online** (encomendas.rs): a resposta traz as tarefas (NE, FR, NC, anulações) que este KanGest
 //!   emite pela própria API; os resultados seguem no pedido seguinte.
 //! - **Sem Internet**, a loja vende como sempre e a fila espera; volta a tentar na volta seguinte. Um documento que o
@@ -60,8 +62,14 @@ use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-/// Documentos por lote (o centro aceita até 200).
+/// Documentos por lote (dentro de `MAX_ITENS_LOTE`).
 const LOTE: i64 = 100;
+/// Itens do `lote` num pedido: documentos, catálogo, fechos e movimentos juntos (os resultados das tarefas contam à parte
+/// no site). A 3/12, logo depois de ligar um KanGest com o histórico do KIGEST, a 1.4.13 juntava até 270 itens (100
+/// documentos, 100 do catálogo, 20 fechos e 50 movimentos) e o site, que aceitava 200, recusou o pedido inteiro durante
+/// perto de uma hora (400 «No máximo 200 itens por lote.», e aqui «Sem ligação»). O site passou a aceitar 300; isto fica
+/// nos 200 para servir qualquer versão dele.
+pub const MAX_ITENS_LOTE: i64 = 200;
 /// Segundos entre voltas do ciclo em segundo plano. Sem nada para enviar, a volta sai logo (só contagens locais, sem
 /// pedidos ao site) e as novidades chegam pelo tempo real ou de 2 em 2 minutos (SONDAGEM); com uma venda na fila, ela
 /// segue em segundos (o dono, 2/12: «enviar e receber em tempo real»). Eram 30 s.
@@ -162,6 +170,14 @@ pub fn normalizar_url(url: &str) -> AppResult<String> {
 /// A mensagem de erro que o site mandou, ou o código HTTP.
 fn mensagem_do_site(v: &Value, estado: u16) -> String {
     v["message"].as_str().or_else(|| v["error"].as_str()).map(str::to_string).unwrap_or_else(|| format!("O site respondeu {estado}."))
+}
+
+/// O `ultimo_erro` é uma recusa do site (respondeu, mas não aceitou o pedido) e não a falta de ligação, que o `Display` de
+/// `Falha::SemLigacao` começa por «Sem ligação ao site». Os ecrãs mostram «Recusado pelo site» e não «Sem Internet» ou
+/// «Sem ligação»: a 3/12 o dono via «Sem ligação» com a Internet e o site de pé.
+pub fn erro_e_recusa(erro: &str) -> bool {
+    let e = erro.trim();
+    !e.is_empty() && !e.starts_with("Sem ligação ao site")
 }
 
 struct Ligacao {
@@ -352,6 +368,61 @@ async fn anotar_erro(pool: &SqlitePool, erro: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// Quanto ainda cabe no pedido para a fila seguinte: o que sobra de `MAX_ITENS_LOTE`, sem passar o lote dessa fila.
+fn quanto_cabe(usados: usize, lote_da_fila: i64) -> i64 {
+    (MAX_ITENS_LOTE - i64::try_from(usados).unwrap_or(i64::MAX)).clamp(0, lote_da_fila)
+}
+
+/// O lote de uma volta, sem as fichas (vão no campo `registos`) nem os resultados das tarefas (o site conta-os à parte).
+pub(crate) struct Lote {
+    /// As linhas de `sinc_saida` (id, documento, tentativas) e os documentos, sem repetidos.
+    pub fila: Vec<(i64, i64, i64)>,
+    pub ids: Vec<i64>,
+    pub itens: Vec<Value>,
+    pub catalogo: Vec<catalogo::Pendente>,
+    pub fechos: Vec<(i64, i64)>,
+    pub financeiro: Vec<(i64, i64)>,
+    /// Alguma fila veio cheia ou ficou cortada pelo tamanho do pedido: há mais, e a volta seguinte sai logo.
+    pub cheio: bool,
+}
+
+/// Os documentos devidos e, com o que sobra de `MAX_ITENS_LOTE`, o catálogo, os fechos e os movimentos, por esta ordem.
+pub(crate) async fn montar_lote(pool: &SqlitePool, agora: i64) -> AppResult<Lote> {
+    let fila: Vec<(i64, i64, i64)> = sqlx::query_as(
+        "SELECT id, documento_id, tentativas FROM sinc_saida WHERE estado IN ('pendente', 'erro') AND proximo_em <= ? ORDER BY id LIMIT ?",
+    )
+    .bind(agora)
+    .bind(LOTE.min(MAX_ITENS_LOTE))
+    .fetch_all(pool)
+    .await?;
+    let mut cheio = fila.len() as i64 == LOTE.min(MAX_ITENS_LOTE);
+    let mut ids: Vec<i64> = fila.iter().map(|f| f.1).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let mut itens = Vec::with_capacity(ids.len());
+    for id in &ids {
+        if let Some(item) = item_do_documento(pool, *id).await? {
+            itens.push(item);
+        }
+    }
+    // o catálogo que mudou (stock, preço, artigos), no mesmo pedido
+    let limite = quanto_cabe(itens.len(), catalogo::LOTE);
+    let (cat_pendentes, cat_itens) = catalogo::devidos(pool, agora, limite).await?;
+    cheio |= cat_pendentes.len() as i64 >= limite;
+    itens.extend(cat_itens);
+    // os fechos de caixa arquivados, para a cópia no site (sem os nomes dos clientes)
+    let limite = quanto_cabe(itens.len(), fechos::LOTE);
+    let (fechos_pendentes, fechos_itens) = fechos::devidos(pool, agora, limite).await?;
+    cheio |= fechos_pendentes.len() as i64 >= limite;
+    itens.extend(fechos_itens);
+    // os movimentos da tesouraria, para o ERP central (sem a descrição nem o cliente)
+    let limite = quanto_cabe(itens.len(), financeiro::LOTE);
+    let (fin_pendentes, fin_itens) = financeiro::devidos(pool, agora, limite).await?;
+    cheio |= fin_pendentes.len() as i64 >= limite;
+    itens.extend(fin_itens);
+    Ok(Lote { fila, ids, itens, catalogo: cat_pendentes, fechos: fechos_pendentes, financeiro: fin_pendentes, cheio })
+}
+
 /// O que deu um pedido ao site.
 enum Volta {
     Feita { enviados: usize, catalogo: usize, encomendas: usize, produtos: usize, resultado: Value, continuar: bool },
@@ -364,34 +435,12 @@ enum Volta {
 async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     let pool = &st.pool;
     let agora = agora_s();
-    let fila: Vec<(i64, i64, i64)> = sqlx::query_as(
-        "SELECT id, documento_id, tentativas FROM sinc_saida WHERE estado IN ('pendente', 'erro') AND proximo_em <= ? ORDER BY id LIMIT ?",
-    )
-    .bind(agora)
-    .bind(LOTE)
-    .fetch_all(pool)
-    .await?;
-    let mut ids: Vec<i64> = fila.iter().map(|f| f.1).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    let mut lote = Vec::with_capacity(ids.len());
-    for id in &ids {
-        if let Some(item) = item_do_documento(pool, *id).await? {
-            lote.push(item);
-        }
-    }
-    // o catálogo que mudou (stock, preço, artigos), no mesmo pedido
-    let (cat_pendentes, cat_itens) = catalogo::devidos(pool, agora, catalogo::LOTE).await?;
+    // os documentos, o catálogo, os fechos e os movimentos, sem passar o que o site aceita num pedido
+    let Lote { fila, ids, itens: mut lote, catalogo: cat_pendentes, fechos: fechos_pendentes, financeiro: fin_pendentes, cheio } =
+        montar_lote(pool, agora).await?;
     // as fichas (entidades, artigos completos, utilizadores; registos.rs): no campo `registos` do pedido
     let (reg_pendentes, reg_itens) = registos::devidos(pool, agora, registos::LOTE).await?;
-    lote.extend(cat_itens);
-    // os fechos de caixa arquivados, para a cópia no site (sem os nomes dos clientes)
-    let (fechos_pendentes, fechos_itens) = fechos::devidos(pool, agora, fechos::LOTE).await?;
-    lote.extend(fechos_itens);
-    // os movimentos da tesouraria, para o ERP central (sem a descrição nem o cliente)
-    let (fin_pendentes, fin_itens) = financeiro::devidos(pool, agora, financeiro::LOTE).await?;
-    lote.extend(fin_itens);
-    // o que este KanGest fez com as tarefas da volta anterior (as encomendas online)
+    // o que este KanGest fez com as tarefas da volta anterior (as encomendas online; o site conta-as à parte)
     let (tarefas_feitas, tarefas_itens) = encomendas::resultados(pool).await?;
     lote.extend(tarefas_itens);
     let cursores = loja::ler_cursores(pool).await?;
@@ -584,11 +633,8 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                 encomendas,
                 produtos,
                 resultado: r["resultado"].clone(),
-                continuar: fila.len() as i64 == LOTE
-                    || cat_pendentes.len() as i64 == catalogo::LOTE
+                continuar: cheio
                     || reg_pendentes.len() as i64 == registos::LOTE
-                    || fechos_pendentes.len() as i64 == fechos::LOTE
-                    || fin_pendentes.len() as i64 == financeiro::LOTE
                     || por_seguir > 0
                     || livro_devidos.cheio()
                     || livros.len() == fichas::MAX_LIVROS
@@ -958,9 +1004,12 @@ async fn estado(st: &AppState) -> AppResult<Value> {
           WHERE s.estado = 'erro' ORDER BY s.id DESC LIMIT 20",
     )
     .await?;
+    // o site respondeu e recusou (não é falta de ligação): o ecrã diz «Recusado pelo site»
+    let recusado = ligacao.as_ref().and_then(|l| l["ultimo_erro"].as_str()).is_some_and(erro_e_recusa);
     Ok(json!({
         "ligada": ligacao.is_some(),
         "ligacao": ligacao,
+        "recusado": recusado,
         "pendentes": conta("pendente") + conta("erro"),
         "com_erro": conta("erro"),
         "feitos": conta("feito"),
@@ -1097,6 +1146,31 @@ mod testes {
     fn mensagem_do_site_ou_o_codigo() {
         assert_eq!(mensagem_do_site(&json!({ "message": "Código inválido." }), 400), "Código inválido.");
         assert_eq!(mensagem_do_site(&Value::Null, 502), "O site respondeu 502.");
+    }
+
+    #[test]
+    fn o_pedido_nunca_passa_o_que_o_site_aceita() {
+        // os documentos primeiro; o catálogo, os fechos e os movimentos levam o que sobra
+        assert_eq!(quanto_cabe(0, fechos::LOTE), fechos::LOTE);
+        assert_eq!(quanto_cabe(100, catalogo::LOTE), 100);
+        assert_eq!(quanto_cabe(170, financeiro::LOTE), 30);
+        assert_eq!(quanto_cabe(200, fechos::LOTE), 0);
+        assert_eq!(quanto_cabe(500, catalogo::LOTE), 0);
+        // o pior caso, com todas as filas cheias: era 270 na 1.4.13, e o site recusava o pedido inteiro acima de 200
+        let mut usados = LOTE.min(MAX_ITENS_LOTE);
+        for lote in [catalogo::LOTE, fechos::LOTE, financeiro::LOTE] {
+            usados += quanto_cabe(usize::try_from(usados).unwrap(), lote);
+        }
+        assert_eq!(usados, MAX_ITENS_LOTE);
+    }
+
+    #[test]
+    fn a_recusa_do_site_nao_e_falta_de_ligacao() {
+        assert!(erro_e_recusa("No máximo 200 itens por lote."));
+        assert!(erro_e_recusa("Assinatura inválida."));
+        assert!(!erro_e_recusa(&Falha::SemLigacao("tempo esgotado".into()).to_string()));
+        assert!(!erro_e_recusa(""));
+        assert!(!erro_e_recusa("   "));
     }
 
     #[test]

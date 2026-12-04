@@ -9,7 +9,7 @@ import {
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
   clienteDoDocumento, limparImpressao, MAX_PAGAMENTOS, pesquisaDeDocumentos, pessoaisDaEntidade, enderecoWebDaLoja,
-  fichaDoArranque, pedidoDeArranque,
+  fichaDoArranque, pedidoDeArranque, MAX_DOCUMENTOS,
 } from "./kangestSinc.ts";
 
 const enc = new TextEncoder();
@@ -173,7 +173,24 @@ describe("dados pessoais cifrados por coluna", () => {
     expect(mau.documento).not.toHaveProperty("vencimento");
 
     await expect(prepararLote({}, c)).rejects.toThrow(/lista/);
-    await expect(prepararLote(Array.from({ length: 201 }, () => ({ tipo: "documento" })), c)).rejects.toThrow(/200/);
+    await expect(prepararLote(Array.from({ length: MAX_DOCUMENTOS + 1 }, () => ({ tipo: "documento" })), c)).rejects.toThrow(/300/);
+  });
+
+  it("o lote que o KanGest 1.4.13 junta logo depois de ligar (100 documentos, 100 do catálogo, 20 fechos e 50 movimentos) passa", async () => {
+    // a 3/12 o site recusava-o inteiro (400 «No máximo 200 itens por lote.») e o KanGest mostrava «Sem ligação»
+    const c = (await lerCifraDados(segredo))!;
+    const lote = [
+      ...Array.from({ length: 100 }, (_, i) => ({ tipo: "documento", documento: { id: i + 1, tipo_codigo: "FR", numero_doc: `FR K2026/${i + 1}` }, linhas: [] })),
+      ...Array.from({ length: 50 }, (_, i) => ({ tipo: "artigo", artigo_id: i + 1, artigo: { referencia: `LIV-${i}`, descricao: "Livro", ativo: 1 } })),
+      ...Array.from({ length: 50 }, (_, i) => ({ tipo: "stock", artigo_id: i + 1, referencia: `LIV-${i}`, armazens: [{ armazem_id: 1, quantidade: 3 }] })),
+      ...Array.from({ length: 20 }, (_, i) => ({ tipo: "fecho", fecho: { fecho_id: i + 1, numero_z: i + 1, resumo: {} } })),
+      ...Array.from({ length: 50 }, (_, i) => ({ tipo: "movimento", movimento: { movimento_id: i + 1, data: "2026-12-03", tipo: "entrada", valor: 1000 } })),
+    ];
+    expect(lote).toHaveLength(270);
+    expect(MAX_DOCUMENTOS).toBeGreaterThanOrEqual(270);
+    const preparado = await prepararLote(lote, c);
+    expect(preparado).toHaveLength(270);
+    expect(preparado.filter((x) => x.tipo === "movimento")).toHaveLength(50);
   });
 
   it("as dívidas para o painel: o nome do balcão decifrado; o que não abre fica «(cifrado)»", async () => {
