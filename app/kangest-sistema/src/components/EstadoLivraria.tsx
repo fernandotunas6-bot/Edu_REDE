@@ -20,6 +20,8 @@ interface Ecossistema {
   /** a ligação ao tempo real do site está de pé (src-tauri/src/sinc/tempo_real.rs) */
   tempo_real?: boolean;
   erro?: string;
+  /** o site respondeu e recusou o último pedido: não é falta de Internet (sinc::erro_e_recusa) */
+  recusado?: boolean;
   por_enviar?: number;
   desactualizado?: string | null;
 }
@@ -38,16 +40,28 @@ export function EstadoLivraria() {
   if (!e?.ligado) return null;
   const fila = e.por_enviar ?? 0;
   // Sem Internet não há pedidos nem avisos a interromper: só este ponto e o número do que espera na fila, que segue
-  // sozinho quando a ligação voltar (o dono, 2/12).
-  const tipo: "ok" | "aviso" | "erro" = e.desactualizado ? "erro" : sessao?.offline || !e.em_linha ? "aviso" : "ok";
-  const rotulo = e.desactualizado ? "Actualizar" : sessao?.offline || !e.em_linha ? "Sem Internet" : e.tempo_real ? "Em tempo real" : "Livraria";
+  // sozinho quando a ligação voltar (o dono, 2/12). Uma recusa do site (a 3/12, «No máximo 200 itens por lote.») não é
+  // falta de Internet: dizia «Sem ligação» com a Internet e o site de pé.
+  const recusado = !sessao?.offline && !!e.recusado;
+  const tipo: "ok" | "aviso" | "erro" = e.desactualizado ? "erro" : sessao?.offline || recusado || !e.em_linha ? "aviso" : "ok";
+  const rotulo = e.desactualizado
+    ? "Actualizar"
+    : recusado
+      ? "Recusado pelo site"
+      : sessao?.offline || !e.em_linha
+        ? "Sem Internet"
+        : e.tempo_real
+          ? "Em tempo real"
+          : "Livraria";
   const titulo = e.desactualizado
     ? `O site da livraria pede o KanGest ${e.desactualizado} ou mais recente: até actualizar, só se consulta.`
     : sessao?.offline
       ? "Modo sem Internet: vende-se e factura-se; a loja online, o atendimento e os pagamentos do site voltam quando entrar com Internet."
-      : e.em_linha
-        ? `${e.tempo_real ? "Em tempo real com o servidor central" : "Ligado ao servidor central"}${fila ? `: ${fila} a enviar` : ", tudo enviado"}.`
-        : `Sem Internet${e.erro ? ` (${e.erro})` : ""}. A loja vende e factura na mesma; ${fila ? `${fila} na fila, que segue sozinha quando a ligação voltar` : "nada à espera"}.`;
+      : recusado
+        ? `Há ligação, mas o site recusou o último envio${e.erro ? ` (${e.erro.replace(/\.$/, "")})` : ""}. O KanGest volta a tentar sozinho; ${fila ? `${fila} na fila` : "nada à espera"}.`
+        : e.em_linha
+          ? `${e.tempo_real ? "Em tempo real com o servidor central" : "Ligado ao servidor central"}${fila ? `: ${fila} a enviar` : ", tudo enviado"}.`
+          : `Sem Internet${e.erro ? ` (${e.erro})` : ""}. A loja vende e factura na mesma; ${fila ? `${fila} na fila, que segue sozinha quando a ligação voltar` : "nada à espera"}.`;
   const destino = e.desactualizado ? "/sobre" : tem("sistema.api") ? "/ligacao-site" : null;
   return (
     <button

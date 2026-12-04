@@ -510,6 +510,8 @@ type EstadoEcossistema = {
   ultima_sinc?: string | null;
   em_linha?: boolean;
   erro?: string;
+  /** o site respondeu e recusou o último pedido: não é falta de ligação (sinc::erro_e_recusa) */
+  recusado?: boolean;
   por_enviar?: number;
   encomendas?: { novas: number; por_entregar: number; levantamento: number };
   livro?: { aberto: boolean; abertura: number; fila: number; com_erro: number };
@@ -532,7 +534,7 @@ function Ecossistema() {
   if (!e?.ligado) return null;
   const tom = (t: "ok" | "aviso" | "erro") =>
     t === "ok" ? "bg-estado-ok-fundo text-estado-ok" : t === "aviso" ? "bg-estado-aviso-fundo text-estado-aviso" : "bg-estado-erro-fundo text-estado-erro";
-  const servidor: "ok" | "aviso" | "erro" = e.desactualizado ? "erro" : e.em_linha ? "ok" : "aviso";
+  const servidor: "ok" | "aviso" | "erro" = e.desactualizado ? "erro" : e.em_linha && !e.recusado ? "ok" : "aviso";
   const fila = e.por_enviar ?? 0;
   const enc = e.encomendas ?? { novas: 0, por_entregar: 0, levantamento: 0 };
   const livro = e.livro;
@@ -540,10 +542,13 @@ function Ecossistema() {
     {
       titulo: "Servidor central",
       estado: servidor,
-      valor: e.desactualizado ? "Actualizar" : e.em_linha ? "Ligado" : "Sem ligação",
+      // a 3/12 uma recusa do site («No máximo 200 itens por lote.») aparecia aqui como «Sem ligação»
+      valor: e.desactualizado ? "Actualizar" : e.recusado ? "Recusado" : e.em_linha ? "Ligado" : "Sem ligação",
       texto: e.desactualizado
         ? `O site pede o KanGest ${e.desactualizado} ou mais recente`
-        : `${e.posto ?? ""}${e.loja ? ` · ${e.loja}` : ""} · ${e.ultima_sinc ? `última volta ${dataHora(e.ultima_sinc)}` : "ainda sem volta"}`,
+        : e.recusado
+          ? `Há ligação, mas o site recusou o último envio${e.erro ? ` (${e.erro.replace(/\.$/, "")})` : ""}. Volta a tentar sozinho.`
+          : `${e.posto ?? ""}${e.loja ? ` · ${e.loja}` : ""} · ${e.ultima_sinc ? `última volta ${dataHora(e.ultima_sinc)}` : "ainda sem volta"}`,
       ir: e.desactualizado ? "/sobre" : "/ligacao-site",
     },
     {

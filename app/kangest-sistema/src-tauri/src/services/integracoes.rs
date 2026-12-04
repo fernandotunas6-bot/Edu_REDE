@@ -256,6 +256,8 @@ pub async fn ecossistema(st: &AppState) -> AppResult<Value> {
         "em_linha": (em_linha || crate::sinc::tempo_real::ligado()) && !crate::sinc::a_recuar(),
         "tempo_real": crate::sinc::tempo_real::ligado(),
         "erro": erro.chars().take(200).collect::<String>(),
+        // o site respondeu e recusou o último pedido: não é falta de Internet (o topo e o painel dizem «Recusado pelo site»)
+        "recusado": crate::sinc::erro_e_recusa(&erro),
         "por_enviar": por_enviar,
         "encomendas": { "novas": novas, "por_entregar": por_entregar, "levantamento": levantamento },
         "livro": crate::sinc::livro::contagem(p).await?,

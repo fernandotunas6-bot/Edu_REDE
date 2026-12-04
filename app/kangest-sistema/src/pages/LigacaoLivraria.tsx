@@ -37,6 +37,8 @@ interface EstadoSinc {
   /** Quando as configurações chegaram ao site da última vez (sinc/configuracoes.rs). */
   configuracoes?: { guardadas_em: string | null; erro: string };
   intervalo: number;
+  /** O site respondeu e recusou o último pedido: não é falta de ligação (sinc::erro_e_recusa). */
+  recusado?: boolean;
   aviso?: string;
 }
 
@@ -588,7 +590,10 @@ export default function LigacaoLivraria() {
             <div className="flex flex-wrap items-start gap-4 p-5">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {e.ligacao.ultimo_erro ? (
+                  {/* a 3/12 uma recusa do site («No máximo 200 itens por lote.») aparecia como «Sem ligação ao site» */}
+                  {e.ligacao.ultimo_erro && e.recusado ? (
+                    <Badge tone="accent"><AlertTriangle className="mr-1 size-3.5" />Recusado pelo site</Badge>
+                  ) : e.ligacao.ultimo_erro ? (
                     <Badge tone="danger"><CloudOff className="mr-1 size-3.5" />Sem ligação ao site</Badge>
                   ) : (
                     <Badge tone="ok"><CheckCircle2 className="mr-1 size-3.5" />Ligado</Badge>
@@ -601,9 +606,11 @@ export default function LigacaoLivraria() {
                   {e.intervalo} em {e.intervalo} segundos
                 </p>
                 {e.ligacao.ultimo_erro && (
-                  <p className="flex items-start gap-1.5 text-[13px] text-danger">
+                  <p className={`flex items-start gap-1.5 text-[13px] ${e.recusado ? "text-accent-ink" : "text-danger"}`}>
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    {e.ligacao.ultimo_erro}
+                    {e.recusado
+                      ? `Há ligação, mas o site recusou o último envio: ${e.ligacao.ultimo_erro} O KanGest volta a tentar sozinho.`
+                      : e.ligacao.ultimo_erro}
                   </p>
                 )}
               </div>
