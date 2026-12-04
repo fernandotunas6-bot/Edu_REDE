@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { test as base, expect } from '@playwright/test';
-import { LojaFalsa } from './lojaFalsa.js';
+import { CONTA_DA_EQUIPA, CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
 
 // O site dentro do app Android (app/mobile, docs/APPS.md), no build de produção.
 //
@@ -12,6 +12,9 @@ import { LojaFalsa } from './lojaFalsa.js';
 // `podePuxar`, como o AparelhoPlugin.java. Prova-se a conversa do puxar para actualizar: o site diz
 // ao app quando puxar é só deslizar (MainActivity.java), e o gesto que chega não recarrega por cima
 // de uma janela.
+//
+// A app é só para os colportores e para a equipa (PortaDaApp): sem sessão, a porta cobre o site. Os testes do
+// puxar entram com uma conta da equipa, que passa a porta sem precisar da ficha de colportor.
 
 const test = base.extend({
   loja: async ({ context }, entregar) => {
@@ -45,16 +48,50 @@ const ultimoPodePuxar = (page) => page.evaluate(() => {
 
 const carrinho = (page) => page.getByRole('dialog', { name: /Carrinho|Finalizar Compra/ });
 
+const porta = (page) => page.locator('[data-porta-da-app]');
+
 /** Na página de um livro, «Comprar Agora» abre o carrinho (como no fluxo de compra). */
 async function abrirLivro(page) {
   await page.goto('/product/livro-caminho');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
+  // A conta da equipa passa a porta sem ir à rede; até lá, a porta mostra «A confirmar a sua conta…».
+  await expect(porta(page)).toHaveCount(0);
 }
 const abrirCarrinho = (page) => page.getByRole('button', { name: 'Comprar Agora' }).click();
 
-test.describe('dentro do app Android', () => {
+test.describe('dentro do app Android, sem sessão', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(dentroDoAppAndroid);
+  });
+
+  test('a porta cobre o site e leva a entrar; a entrada abre por baixo dela', async ({ page, loja }) => {
+    void loja;
+    await page.goto('/product/livro-caminho');
+    const boasVindas = page.getByRole('dialog', { name: 'A app dos colportores e da equipa da livraria' });
+    await expect(boasVindas).toBeVisible();
+    await expect(boasVindas.getByRole('link', { name: 'Quero ser colportor' })).toHaveAttribute('href', '/colportor/candidatura');
+    const entrar = boasVindas.getByRole('link', { name: 'Entrar' });
+    await expect(entrar).toHaveAttribute('href', '/login?redirect=%2F');
+    // Com a porta aberta, puxar no topo não recarrega por baixo dela.
+    await expect.poll(() => ultimoPodePuxar(page)).toBe(false);
+
+    await entrar.click();
+    await expect(page).toHaveURL(/\/login\?redirect=%2F$/);
+    await expect(porta(page)).toHaveCount(0);
+  });
+
+  test('um cliente que entra na app vê porque não pode usá-la', async ({ page, loja }) => {
+    await loja.entrarComo(page, CONTA_DE_CLIENTE);
+    await page.goto('/product/livro-caminho');
+    await expect(page.getByRole('dialog', { name: 'Esta app é para os colportores e para a equipa' })).toBeVisible();
+    await expect(page.locator('[data-porta-razao="nao_e_colportor"]')).toBeVisible();
+  });
+});
+
+test.describe('dentro do app Android, com a conta da equipa', () => {
+  test.beforeEach(async ({ page, loja }) => {
+    await page.addInitScript(dentroDoAppAndroid);
+    await loja.entrarComo(page, CONTA_DA_EQUIPA);
   });
 
   test('o site diz ao app quando puxar é actualizar e quando é só deslizar', async ({ page, loja }) => {

@@ -16,6 +16,15 @@
 export const SUPABASE_FALSO = 'https://supabase.e2e.invalid';
 
 const API = '/functions/v1/app';
+// A ligação assinada do APK no balde privado «apps» (GET /aplicacao/android, supabase/functions/app/appAndroid.ts).
+export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk';
+// A chave em que o supabase-js guarda a sessão: «sb-» + a primeira parte do nome do servidor.
+const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_FALSO).hostname.split('.')[0]}-auth-token`;
+
+/** Uma conta da equipa (gestor): a app Android só abre aos colportores e à equipa (lib/portaDaApp.js). */
+export const CONTA_DA_EQUIPA = { id: '00000000-0000-4000-8000-0000000e2e01', name: 'Equipa de Teste', email: 'equipa@e2e.invalid', role: 'manager' };
+/** Uma conta de cliente: entra no site, mas não descarrega a app. */
+export const CONTA_DE_CLIENTE = { id: '00000000-0000-4000-8000-0000000e2e02', name: 'Cliente de Teste', email: 'cliente@e2e.invalid', role: 'member' };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 const CORS = {
@@ -137,6 +146,59 @@ export class LojaFalsa {
      */
     this.antesDoCheckout = null;
     this.sequencia = 0;
+    /** Os perfis (tabela profiles) das contas com que os testes entram (`entrarComo`). */
+    this.perfis = [];
+    /** A versão da app Android no balde (`{ version, build }`), ou null enquanto não houver nenhuma. */
+    this.appAndroid = null;
+    /** Quantas ligações assinadas ao APK se deram (cada toque em «Descarregar» pede uma nova). */
+    this.ligacoesDoApk = 0;
+  }
+
+  /**
+   * Entra com uma conta nesta página, como depois de «Entrar»: a sessão do Supabase e o perfil ficam no navegador
+   * antes de o site arrancar (lib/dataClient.js lê os dois). Ninguém verifica o token, porque o Supabase é falso; o
+   * perfil fica também na tabela profiles, que o site relê ao arrancar.
+   */
+  async entrarComo(page, perfil) {
+    if (!this.perfis.some((p) => p.id === perfil.id)) this.perfis.push({ ...perfil });
+    await page.addInitScript(({ chave, perfil: p }) => {
+      const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      const agora = Math.floor(Date.now() / 1000);
+      const expira = agora + 7 * 86400;
+      const token = [
+        b64({ alg: 'HS256', typ: 'JWT' }),
+        b64({ sub: p.id, email: p.email, aud: 'authenticated', role: 'authenticated', exp: expira, amr: [{ method: 'password', timestamp: agora }] }),
+        'e2e',
+      ].join('.');
+      const user = { id: p.id, email: p.email, aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {} };
+      localStorage.setItem(chave, JSON.stringify({
+        access_token: token, refresh_token: 'e2e-renovar', token_type: 'bearer', expires_in: 7 * 86400, expires_at: expira, user,
+      }));
+      localStorage.setItem('livraria_profile', JSON.stringify({ ...p, collectionName: 'users', collectionId: 'users', verified: true }));
+    }, { chave: CHAVE_DA_SESSAO, perfil });
+  }
+
+  /** A conta do pedido, pelo token que o site manda (`Authorization: Bearer …`), ou null sem sessão. */
+  #contaDoPedido(request) {
+    const token = String(request.headers().authorization || '').replace(/^Bearer\s+/i, '');
+    try {
+      const { sub } = JSON.parse(Buffer.from(token.split('.')[1] || '', 'base64url').toString('utf8'));
+      return this.perfis.find((p) => p.id === sub) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** GET /aplicacao/android, com a regra da Edge Function: só a equipa (aqui não há fichas de colportor). */
+  #appAndroidPedida(request, json) {
+    const conta = this.#contaDoPedido(request);
+    if (!conta) return json({ message: 'Entre com a sua conta de colportor ou da equipa para descarregar a app.' }, 401);
+    if (conta.role !== 'admin' && conta.role !== 'manager') {
+      return json({ message: 'A app Android é só para os colportores e para a equipa da livraria.', codigo: 'nao_e_colportor' }, 403);
+    }
+    if (!this.appAndroid) return json({ message: 'A app Android ainda não foi publicada.', codigo: 'sem_versao' }, 404);
+    this.ligacoesDoApk += 1;
+    return json({ ...this.appAndroid, tag: null, published_at: null, url: `${APK_ASSINADO}?token=e2e-${this.ligacoesDoApk}`, expires_in: 900 });
   }
 
   livro(id) { return this.livros.find((l) => l.id === id); }
@@ -152,6 +214,14 @@ export class LojaFalsa {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === SUPABASE_FALSO) return this.#supabase(route, request, url);
+    // O APK que a ligação assinada entrega: um anexo, que o navegador descarrega sem sair da página.
+    if (url.origin + url.pathname === APK_ASSINADO) {
+      return route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="livraria-adventista.apk"' },
+        body: 'APK de teste',
+      });
+    }
     if (url.hostname === 'localhost' || url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
     // Fontes da Google, mosaicos de mapas, estatísticas: nada disto faz parte do que se testa,
     // e um teste que dependa da internet falha por razões que não são da loja.
@@ -187,6 +257,7 @@ export class LojaFalsa {
       physical_stores: this.lojas,
       payment_methods: this.pagamentos.map((p) => ({ ...p, enabled: true })),
       store_stock: this.disponibilidade,
+      profiles: this.perfis,
     };
     const linhas = filtrar(dados[tabela] || [], url.searchParams);
     const cabecalhos = { 'content-range': linhas.length ? `0-${linhas.length - 1}/${linhas.length}` : '*/0' };
@@ -212,6 +283,7 @@ export class LojaFalsa {
       case 'GET /geo/municipalities': return json({ municipalities: [] });
       case 'GET /geo/localities': return json({ localities: [] });
       case 'POST /catalog/view': return json({ ok: true });
+      case 'GET /aplicacao/android': return this.#appAndroidPedida(route.request(), json);
       case 'POST /recommendations': return json({ personal: false, for_you: [], recent: [], newest: [] });
       case 'POST /checkout': return this.#checkout(corpo, json, route);
       case 'POST /track': {
