@@ -82,6 +82,7 @@ import { deadlineFrom, jwtClaims, mfaPending, prazoDaConta, prazosDe, type Prazo
 import { canalDeEnvio, emailEntrega, planearCanais } from "./campaigns.ts";
 import { LEGACY_PAYMENT_LABELS, deliveryAddressLine, paymentLabel } from "./orderFields.ts";
 import { type Auth, PERMISSION_KEYS, can, isStaff } from "./permissions.ts";
+import { BALDE_DA_APP, CAMINHO_DA_VERSAO, CAMINHO_DO_APK, VALIDADE_DA_LIGACAO, recusaDaApp, versaoDaApp } from "./appAndroid.ts";
 import {
   codigoDeEntrada, codigoValido, desafioPkce, desafioValido, destinoNoSite, enderecoDeAbertura, estadoValido, iguais,
   verificadorValido,
@@ -4685,6 +4686,26 @@ function dispatchDeliveryNotices() {
     await Promise.all([dispatchStaffNotifications(), dispatchColporteurNotifications()]);
   });
 }
+
+/**
+ * A app Android, só para a equipa e para os colportores activos (appAndroid.ts). Devolve a versão publicada e uma
+ * ligação assinada para o APK do balde privado «apps», que vale 15 minutos. A página /app e o aviso «Actualizar»
+ * da própria app pedem-na aqui, sempre com a sessão.
+ */
+route("GET", "/aplicacao/android", sessao("Entre com a sua conta de colportor ou da equipa para descarregar a app."), async ({ auth, ip }) => {
+  if (!await checkRateLimit("app-android", ip, 20)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
+  const { data: ficha, error: erroDaFicha } = await db.from("colporteurs").select("status").eq("profile_id", auth.id).maybeSingle();
+  if (erroDaFicha) throw new HttpError(503, "Não foi possível confirmar a sua conta. Tente daqui a pouco.");
+  const recusa = recusaDaApp(auth.role, ficha?.status ?? null);
+  if (recusa) return json({ message: recusa.mensagem, codigo: recusa.codigo }, 403);
+  const balde = db.storage.from(BALDE_DA_APP);
+  const { data: ficheiro } = await balde.download(CAMINHO_DA_VERSAO);
+  const versao = versaoDaApp(ficheiro ? await ficheiro.text().then((t) => JSON.parse(t)).catch(() => null) : null);
+  if (!versao) return json({ message: "A app Android ainda está a ser preparada. Volte a tentar mais tarde.", codigo: "sem_versao" }, 404);
+  const { data: assinada, error: erroDaLigacao } = await balde.createSignedUrl(CAMINHO_DO_APK, VALIDADE_DA_LIGACAO, { download: "livraria-adventista.apk" });
+  if (erroDaLigacao || !assinada?.signedUrl) return json({ message: "A app Android ainda está a ser preparada. Volte a tentar mais tarde.", codigo: "sem_versao" }, 404);
+  return json({ ...versao, url: assinada.signedUrl, expires_in: VALIDADE_DA_LIGACAO });
+});
 
 route("POST", "/colportores/entregas/responder", sessao("Entre na sua conta de colportor."), async ({ auth, body, ip }) => {
   if (!await checkRateLimit("colporteur-delivery", ip, 30)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");

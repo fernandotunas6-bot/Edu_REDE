@@ -16,6 +16,7 @@ import { referralLink } from '@/lib/colporteurReferral';
 import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas';
 import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { Pill } from '@/components/admin/igreja/registryUi';
+import ConviteDaApp from '@/components/colportagem/ConviteDaApp';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportForm';
 import ColporteurDeliveries from './ColporteurDeliveries';
 import { criarCanalDasEntregas } from '@/lib/pushNotifications';
@@ -194,6 +195,7 @@ export default function ColporteurWorkspace({ me }) {
 
   return (
     <div className="space-y-4">
+      <ConviteDaApp />
       <MinhaFotografia me={me} />
       {link && (
         <div className="rounded-2xl border border-border p-4">
