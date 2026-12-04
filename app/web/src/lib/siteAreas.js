@@ -14,7 +14,7 @@
 // avisos e na política de privacidade).
 
 import {
-  Bell, BookOpen, ClipboardList, Globe, Heart, LayoutDashboard, Library, Lock, Scale, Send, Settings,
+  Bell, BookOpen, ClipboardList, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, ShoppingBag, Timer, Truck, Users,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
@@ -49,7 +49,9 @@ export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '
 
 /** A área do colportor. Os avisos de entrega abrem /colportor?tab=entregas. */
 export const COLPORTEUR_VIEWS = [
-  // A aplicação do colportor abre no trabalho do dia: começar, contar e terminar (migração colportagem_missoes_horas_e_fotos).
+  // A aplicação do colportor abre no Início: o trabalho do dia (começa-se ali com um toque), as vendas e as horas da semana
+  // e o que falta fazer (InicioDoColportor.jsx).
+  { id: 'inicio', label: 'Início', icon: Home, description: 'O resumo: o trabalho do dia, as vendas e as horas da semana, e o que falta fazer.' },
   { id: 'trabalho', label: 'Trabalho', icon: Timer, description: 'Começar o trabalho do dia: o tempo e o que faz, mesmo sem Internet.' },
   { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros, à mão ou pela folha em papel.' },
   // Campanhas, grupos e conversas, só na área do colportor (migração colportagem_campanhas_grupos_conversas).
@@ -60,9 +62,10 @@ export const COLPORTEUR_VIEWS = [
   { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },
   { id: 'site', label: 'No site', icon: Globe, description: 'As vendas no site com o seu código.' },
   { id: 'conta', label: 'Conta', icon: Scale, description: 'A conta corrente: o que deve e o que lhe devem.' },
+  { id: 'perfil', label: 'Perfil', icon: IdCard, description: 'A fotografia, o cartão, a igreja, as percentagens e o histórico.' },
 ];
 
-export const DEFAULT_COLPORTEUR_VIEW = 'trabalho';
+export const DEFAULT_COLPORTEUR_VIEW = 'inicio';
 
 export const resolveColporteurView = (requested) => (COLPORTEUR_VIEWS.some((v) => v.id === requested) ? requested : DEFAULT_COLPORTEUR_VIEW);
 

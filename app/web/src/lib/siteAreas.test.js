@@ -36,12 +36,13 @@ describe('A minha conta', () => {
 
 describe('Área do colportor', () => {
   it('as vistas e o endereço de cada uma (os avisos de entrega abrem ?tab=entregas)', () => {
-    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['trabalho', 'relatorio', 'grupos', 'conversas', 'entregas', 'livros', 'historico', 'site', 'conta']);
+    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['inicio', 'trabalho', 'relatorio', 'grupos', 'conversas', 'entregas', 'livros', 'historico', 'site', 'conta', 'perfil']);
     expect(colporteurHref('entregas')).toBe('/colportor?tab=entregas');
     expect(colporteurHref('relatorio')).toBe('/colportor?tab=relatorio');
     expect(colporteurHref()).toBe('/colportor');
-    // a aplicação abre no trabalho do dia
-    expect(resolveColporteurView('nada')).toBe('trabalho');
+    // a aplicação abre no Início, com o trabalho do dia a um toque
+    expect(resolveColporteurView('nada')).toBe('inicio');
+    expect(colporteurHref('trabalho')).toBe('/colportor?tab=trabalho');
   });
 });
 
