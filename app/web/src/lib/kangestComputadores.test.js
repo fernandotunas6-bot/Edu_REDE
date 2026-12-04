@@ -59,6 +59,7 @@ describe('os pedidos recusados de um posto (3/12)', () => {
   it('um posto revogado ainda em uso, pedidos repetidos, ou outro motivo', () => {
     expect(avisoDasRecusas({ recusas: { n: 3, detalhe: 'posto revogado' } })).toContain('um computador ainda usa este posto');
     expect(avisoDasRecusas({ recusas: { n: 2, detalhe: 'pedido repetido (nonce já usado)' } })).toContain('pedidos repetidos');
+    expect(avisoDasRecusas({ recusas: { n: 20, detalhe: 'No máximo 300 itens por lote.' } })).toContain('mais do que o site aceita');
     expect(avisoDasRecusas({ recusas: { n: 1, detalhe: '' } })).toBe('1 pedido(s) recusado(s) nas últimas 24 horas (sem motivo).');
   });
 
