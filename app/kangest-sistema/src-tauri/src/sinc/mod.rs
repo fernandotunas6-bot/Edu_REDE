@@ -65,9 +65,10 @@ use crate::state::AppState;
 /// Documentos por lote (dentro de `MAX_ITENS_LOTE`).
 const LOTE: i64 = 100;
 /// Itens do `lote` num pedido: documentos, catálogo, fechos e movimentos juntos (os resultados das tarefas contam à parte
-/// no site). A 3/12, logo depois de ligar um KanGest com o histórico do KIGEST, a 1.4.13 juntava até 270 (100 + 100 + 20
-/// + 50) e o site, que aceitava 200, recusou o pedido inteiro durante perto de uma hora (400 «No máximo 200 itens por
-/// lote.», e aqui «Sem ligação»). O site passou a aceitar 300; isto fica nos 200 para servir qualquer versão dele.
+/// no site). A 3/12, logo depois de ligar um KanGest com o histórico do KIGEST, a 1.4.13 juntava até 270 itens (100
+/// documentos, 100 do catálogo, 20 fechos e 50 movimentos) e o site, que aceitava 200, recusou o pedido inteiro durante
+/// perto de uma hora (400 «No máximo 200 itens por lote.», e aqui «Sem ligação»). O site passou a aceitar 300; isto fica
+/// nos 200 para servir qualquer versão dele.
 pub const MAX_ITENS_LOTE: i64 = 200;
 /// Segundos entre voltas do ciclo em segundo plano. Sem nada para enviar, a volta sai logo (só contagens locais, sem
 /// pedidos ao site) e as novidades chegam pelo tempo real ou de 2 em 2 minutos (SONDAGEM); com uma venda na fila, ela
