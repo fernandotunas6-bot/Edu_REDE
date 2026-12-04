@@ -59,6 +59,15 @@ A resposta `{"v":1,"iv":"…","ct":"…"}` vai em AES-256-GCM com a chave da res
 `kangest-sinc/1\nresposta\n<nonce>`. Só quem fez o pedido a abre. Leva o resultado do lote, o posto (nome e loja) e a
 hora do servidor.
 
+**O tamanho do lote.** O site aceita até 300 itens no `lote` (documentos, stock, artigos, fechos e movimentos; os
+resultados das tarefas contam à parte). Acima disso, recusa o pedido inteiro com 400 e regista a recusa em
+`kangest_sinc_registos`. O KanGest nunca passa de 200 (`MAX_ITENS_LOTE` em `sinc/mod.rs`): manda primeiro os documentos,
+e o catálogo, os fechos e os movimentos levam o que sobra. O resto segue na volta seguinte, logo a seguir.
+
+A 3/12 o limite era 200, e a 1.4.13 juntava até 270 itens logo depois de ligar um KanGest com o histórico do KIGEST. O
+site recusou estes pedidos durante perto de uma hora, e o KanGest mostrava «Sem ligação». Hoje uma recusa aparece no
+KanGest como «Recusado pelo site», e «Sem ligação» fica só para quando não há mesmo ligação.
+
 O servidor confere por esta ordem:
 1. o formato, a hora e o posto (activo, com chave);
 2. a assinatura;

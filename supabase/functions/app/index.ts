@@ -4092,11 +4092,19 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
     await registarSincKanGest(posto, "recusado", { ip, detalhe: "pedido repetido (nonce já usado)" });
     throw new HttpError(409, "Pedido repetido.");
   }
+  // um pedido assinado que o site recusa (400) fica no registo da sincronização, como os 401: a 3/12 os 400 de um KanGest
+  // acabado de ligar («No máximo 200 itens por lote.») não ficavam em lado nenhum, e o painel não os mostrava
+  const recusar = async (mensagem: string, versao?: unknown) => {
+    await registarSincKanGest(posto, "recusado", {
+      ip, detalhe: mensagem.slice(0, 300), versao: typeof versao === "string" && versao ? versao.slice(0, 40) : null,
+    });
+    return bad(mensagem);
+  };
   let aberto: Awaited<ReturnType<typeof abrirPedido>>;
   try {
     aberto = await abrirPedido(JSON.parse(raw), chaves, aadDoPedido(posto, hora, nonce));
   } catch (e) {
-    throw bad(`Envelope inválido: ${(e as Error).message}`);
+    throw await recusar(`Envelope inválido: ${(e as Error).message}`);
   }
   // o estado do computador (espaço, cópias, AGT…): só os campos da lista, para o painel (KanGestPostos.jsx)
   const estadoComputador = limparEstadoComputador(aberto.dados?.estado);
@@ -4142,7 +4150,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   const feitas = tudo.filter((i: any) => i?.tipo === "tarefa");
   let tarefasFeitas = null;
   if (feitas.length) {
-    if (feitas.length > MAX_DOCUMENTOS) throw bad(`No máximo ${MAX_DOCUMENTOS} resultados por lote.`);
+    if (feitas.length > MAX_DOCUMENTOS) throw await recusar(`No máximo ${MAX_DOCUMENTOS} resultados por lote.`, estadoComputador?.versao);
     tarefasFeitas = await resultadosDoPosto(db, p, feitas);
   }
   const lote = tudo.filter((i: any) => i?.tipo !== "tarefa");
@@ -4151,7 +4159,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
     try {
       preparado = await prepararLote(lote, cifra);
     } catch (e) {
-      throw bad((e as Error).message);
+      throw await recusar((e as Error).message, estadoComputador?.versao);
     }
     const { data, error } = await db.rpc("kangest_receber", { p_posto: posto, p_lote: preparado });
     if (error) throw new Error(error.message);

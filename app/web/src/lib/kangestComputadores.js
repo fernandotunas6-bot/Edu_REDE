@@ -36,6 +36,10 @@ export function avisoDasRecusas(p) {
     return `${base}: um computador ainda usa este posto. Dê-lhe um código novo, ou desinstale lá o KanGest.`;
   }
   if (/nonce|repetido/i.test(motivo)) return `${base}: pedidos repetidos, pela rede ou pelo relógio desse computador.`;
+  if (/por lote/i.test(motivo)) {
+    return `${base}: o KanGest juntou num pedido mais do que o site aceita. Ele volta a tentar sozinho com menos; se `
+      + 'continuar, actualize o KanGest desse computador.';
+  }
   return `${base}.`;
 }
 
