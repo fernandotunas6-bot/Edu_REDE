@@ -16,8 +16,9 @@ const SEIS_HORAS = 6 * 3600000;
  * Só dentro da aplicação (App.jsx monta-o com NO_APP):
  * - um colportor activo abre a aplicação na sua área (/colportor, o Trabalho do dia), e não na loja. Uma vez por
  *   arranque, só a partir da página inicial, e o colportor pode desligá-lo (Trabalho → «Abrir a aplicação aqui»);
- * - no Android, quando o deploy publicou um APK mais novo (a parte nativa), «Actualizar» descarrega-o; o Android
- *   instala-o por cima, sem desinstalar nem perder os dados. O que é do site já se actualiza sozinho.
+ * - no Android, quando o workflow «App Android» guardou um APK mais novo (a parte nativa) no balde privado, «Actualizar»
+ *   descarrega-o; o Android instala-o por cima, sem desinstalar nem perder os dados. O que é do site já se actualiza
+ *   sozinho.
  */
 export default function AppDoColportor() {
   const { user } = useAuth() || {};
@@ -36,12 +37,18 @@ export default function AppDoColportor() {
   }, [me, pathname, navigate]);
 
   // a versão nativa
+  // A versão publicada só se dá à equipa e aos colportores activos (lib/appAndroid.js): pergunta-se com sessão, e só
+  // na app Android (fora dela não há versão instalada).
   const ultimaVez = useRef(0);
+  const comSessao = !!user?.id;
   useEffect(() => {
+    if (!comSessao) return undefined;
     const verificar = async () => {
       if (Date.now() - ultimaVez.current < SEIS_HORAS) return;
       ultimaVez.current = Date.now();
-      const [instalada, publicada] = await Promise.all([versaoInstalada(), versaoPublicada()]);
+      const instalada = await versaoInstalada();
+      if (!instalada) return;
+      const publicada = await versaoPublicada();
       if (!haVersaoNova(instalada, publicada) || adiado(publicada)) return;
       toast('Há uma versão nova da aplicação', {
         id: 'app-nativa',
@@ -50,7 +57,9 @@ export default function AppDoColportor() {
         action: {
           label: 'Actualizar',
           onClick: async () => {
-            const endereco = new URL(publicada.url, window.location.origin).toString();
+            // A ligação assinada vale 15 minutos e o aviso pode ter ficado aberto mais tempo: pede-se outra na hora.
+            const agora = await versaoPublicada();
+            const endereco = agora?.url || publicada.url;
             const browser = await pluginBrowser();
             if (browser?.open) await browser.open({ url: endereco });
             else window.open(endereco, '_blank', 'noopener');
@@ -63,7 +72,7 @@ export default function AppDoColportor() {
     const aoVoltar = () => { if (document.visibilityState === 'visible') verificar(); };
     document.addEventListener('visibilitychange', aoVoltar);
     return () => document.removeEventListener('visibilitychange', aoVoltar);
-  }, []);
+  }, [comSessao]);
 
   return null;
 }

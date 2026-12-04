@@ -83,6 +83,8 @@ const AvisoDoRelogio = lazy(() => moduloOuNada(() => import('@/components/AvisoD
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
 // Só na aplicação: o colportor abre na sua área, e o aviso do APK novo (a parte nativa).
 const AppDoColportor = lazy(() => moduloOuNada(() => import('@/components/colportagem/AppDoColportor.jsx')));
+// Dentro da app: a app é só dos colportores e da equipa (lib/portaDaApp.js). Não entra no pacote do site.
+const PortaDaApp = lazy(() => moduloOuNada(() => import('@/components/PortaDaApp.jsx')));
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
 // As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
 const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
@@ -244,11 +246,13 @@ class ExtrasSemDerrubarAPagina extends React.Component {
 
 function GlobalWidgets() {
   const { pathname } = useLocation();
+  // A porta da app cobre todas as páginas, o painel de gestão incluído.
+  const porta = NO_APP ? <Suspense fallback={null}><PortaDaApp /></Suspense> : null;
   // O Painel de Gestão (e a TV da sede) ocupa o ecrã todo: sem o assistente, a barra de baixo nem os avisos da app.
   if (EM_GESTAO || pathname.startsWith('/gestao')) {
-    return <Suspense fallback={null}><AppUpdateNotice /><AvisoDoRelogio /></Suspense>;
+    return <>{porta}<Suspense fallback={null}><AppUpdateNotice /><AvisoDoRelogio /></Suspense></>;
   }
-  return <GlobalWidgetsDaLoja pathname={pathname} />;
+  return <>{porta}<GlobalWidgetsDaLoja pathname={pathname} /></>;
 }
 
 function GlobalWidgetsDaLoja({ pathname }) {

@@ -2,25 +2,23 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { ENDERECO_DO_APK, abrirNoColportor, adiado, adiar, definirAbrirNoColportor, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
+import { abrirNoColportor, adiado, adiar, definirAbrirNoColportor, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
 
 const armazem = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
 };
-const resposta = (corpo, ok = true) => async () => ({ ok, json: async () => corpo });
 
 describe('a versão nativa da aplicação', () => {
   it('fora da aplicação Android não há versão instalada', async () => {
     expect(await versaoInstalada()).toBeNull();
   });
 
-  it('lê a versão publicada; só aceita um APK em /downloads/', async () => {
-    expect(await versaoPublicada(resposta({ version: '1.0.0', build: 45, url: '/downloads/livraria-adventista.apk' })))
-      .toEqual({ version: '1.0.0', build: 45, url: '/downloads/livraria-adventista.apk' });
-    expect((await versaoPublicada(resposta({ build: '46', url: 'https://outro.site/x.apk' }))).url).toBe(ENDERECO_DO_APK);
-    expect(await versaoPublicada(resposta({ build: 0 }))).toBeNull();
-    expect(await versaoPublicada(resposta({}, false))).toBeNull();
+  it('a versão publicada vem da Edge Function, só quando a app está pronta para esta conta', async () => {
+    const url = 'https://x.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=t';
+    expect(await versaoPublicada(async () => ({ estado: 'pronta', version: '1.0.0', build: 45, url })))
+      .toEqual({ version: '1.0.0', build: 45, url });
+    for (const estado of ['sem-sessao', 'recusada', 'sem-versao', 'erro']) expect(await versaoPublicada(async () => ({ estado }))).toBeNull();
     expect(await versaoPublicada(async () => { throw new TypeError('Failed to fetch'); })).toBeNull();
   });
 

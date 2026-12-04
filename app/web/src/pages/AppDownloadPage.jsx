@@ -1,11 +1,11 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
-import { Bell, CheckCircle2, Download, Link2, LogIn } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, LogIn, MessagesSquare, RefreshCw, ShieldCheck, Timer, Truck, UserPlus } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -13,8 +13,10 @@ import PageBannerSlider from '@/components/PageBannerSlider';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
 import { AndroidIcon, AppleIcon, GooglePlayIcon } from '@/components/StoreIcons';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
 import { useInstalarApp } from '@/hooks/useInstalarApp';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { pedirAppAndroid } from '@/lib/appAndroid';
 import { aparelhoDe, appsParaDescarregar } from '@/lib/appDownload';
 import { pageTitle } from '@/lib/brand';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
@@ -147,10 +149,139 @@ function CartaoDoTelemovel({ plataforma, app, oMeu, appWeb = '' }) {
   );
 }
 
+const botaoPreto = 'control-press flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-black px-5 py-2.5 text-white shadow-sm transition-colors hover:bg-black/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 dark:bg-white dark:text-black dark:hover:bg-white/85';
+
+/** A app web para quem não é colportor: no telemóvel de quem visita, o botão; noutro, onde se instala. */
+function AppWebParaClientes({ appWeb }) {
+  if (!appWeb) return null;
+  return (
+    <div className="space-y-2 rounded-xl bg-muted/60 p-3.5" data-app-web-clientes>
+      <p className="text-sm"><b>É cliente?</b> A loja instala-se no telemóvel a partir do navegador e fica no ecrã como uma app.</p>
+      {appWeb === 'aqui' && <BotaoInstalarApp semApp className="btn-primary w-full" />}
+      {appWeb === 'la' && <p className="text-xs text-muted-foreground">Abra esta página no telemóvel Android para a instalar.</p>}
+    </div>
+  );
+}
+
+/**
+ * O cartão do Android: a app é só para os colportores e para a equipa (lib/appAndroid.js). Com a sessão, pergunta-se à
+ * Edge Function se esta conta a pode descarregar; o botão pede outra ligação assinada na hora (vale 15 minutos).
+ */
+function CartaoAndroid({ oMeu, appWeb = '' }) {
+  const { user, ready } = useAuth() || {};
+  const id = user?.id || null;
+  const [tentativa, setTentativa] = useState(0);
+  const [pedido, setPedido] = useState({ estado: 'a-ver' });
+  const [aDescarregar, setADescarregar] = useState(false);
+  useEffect(() => {
+    if (!ready) return undefined;
+    if (!id) {
+      setPedido({ estado: 'sem-sessao' });
+      return undefined;
+    }
+    let vivo = true;
+    setPedido({ estado: 'a-ver' });
+    pedirAppAndroid().then((r) => { if (vivo) setPedido(r); });
+    return () => { vivo = false; };
+  }, [ready, id, tentativa]);
+  const descarregar = async () => {
+    setADescarregar(true);
+    const r = await pedirAppAndroid();
+    setADescarregar(false);
+    if (r.estado === 'pronta') window.location.assign(r.url);
+    else setPedido(r);
+  };
+  const { estado } = pedido;
+  return (
+    <section
+      className={cn('flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6', oMeu && 'border-primary ring-1 ring-primary/40')}
+      data-app="android" data-o-meu={oMeu ? '' : undefined} data-estado={estado} aria-labelledby="app-android"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><AndroidIcon className="h-6 w-6" /></span>
+          <div>
+            <h2 id="app-android" className="text-lg font-semibold leading-tight">Android</h2>
+            <p className="text-xs text-muted-foreground">A app dos colportores e da equipa</p>
+          </div>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{oMeu ? 'O seu telemóvel' : 'Com a conta'}
+        </span>
+      </div>
+
+      {estado === 'a-ver' && (
+        <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />A confirmar a sua conta…</p>
+      )}
+
+      {estado === 'sem-sessao' && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            A app Android é só para os <b className="text-foreground">colportores</b> e para a <b className="text-foreground">equipa</b> da livraria. Entre com a sua conta para a descarregar.
+          </p>
+          <Link to="/login?redirect=%2Fapp" className={botaoPreto} data-entrar-para-descarregar>
+            <LogIn className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span className="text-lg font-semibold">Entrar para descarregar</span>
+          </Link>
+          <Link to="/colportor/candidatura" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+            <UserPlus className="h-4 w-4" aria-hidden="true" />Quer ser colportor? Candidate-se
+          </Link>
+          <AppWebParaClientes appWeb={appWeb} />
+        </>
+      )}
+
+      {estado === 'pronta' && (
+        <>
+          <button type="button" onClick={descarregar} disabled={aDescarregar} className={botaoPreto} data-descarregar="android" data-loja="apk">
+            {aDescarregar ? <Loader2 className="h-8 w-8 shrink-0 animate-spin" aria-hidden="true" /> : <AndroidIcon className="h-8 w-8 shrink-0" />}
+            <span className="flex flex-col items-start text-left leading-tight">
+              <span className="text-[11px] opacity-80">Descarregar para</span>
+              <span className="text-lg font-semibold">Android</span>
+            </span>
+          </button>
+          <p className="text-xs text-muted-foreground" data-versao>
+            Versão {pedido.version || '—'} (build {pedido.build}). Só para a sua conta: a ligação deixa de servir 15 minutos depois de a pedir.
+          </p>
+          <div>
+            <p className="mb-2 text-sm font-medium">Como instalar</p>
+            <ol className="space-y-2.5">
+              <Passo n={1}>Toque em <b>«Descarregar para Android»</b> e espere o ficheiro chegar.</Passo>
+              <Passo n={2}>Abra o ficheiro. O Android pede para <b>autorizar a instalação</b> a partir do navegador: aceite e volte atrás.</Passo>
+              <Passo n={3}>Toque em <b>«Instalar»</b> e entre com a mesma conta. A app fica no ecrã do telemóvel.</Passo>
+            </ol>
+            <p className="mt-3 text-xs text-muted-foreground">As versões novas chegam dentro da própria app («Actualizar») e instalam-se por cima, sem perder nada.</p>
+          </div>
+        </>
+      )}
+
+      {estado === 'recusada' && (
+        <>
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm" data-recusada={pedido.codigo}>{pedido.mensagem}</p>
+          {pedido.codigo === 'nao_e_colportor' && (
+            <Link to="/colportor/candidatura" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+              <UserPlus className="h-4 w-4" aria-hidden="true" />Quer ser colportor? Candidate-se
+            </Link>
+          )}
+          <AppWebParaClientes appWeb={appWeb} />
+        </>
+      )}
+
+      {(estado === 'sem-versao' || estado === 'erro') && (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">{pedido.mensagem}</p>
+          {estado === 'erro' && (
+            <Button type="button" variant="outline" onClick={() => setTentativa((n) => n + 1)}><RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Tentar outra vez</Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const VANTAGENS = [
-  [Bell, 'Avisos das encomendas', 'Sabe logo quando a encomenda é confirmada, sai para entrega e chega.'],
-  [LogIn, 'Entra com um toque', 'A sessão fica guardada no telemóvel; no iPhone, também com a conta Apple.'],
-  [Link2, 'As ligações abrem na app', 'O rastreio do email e as publicações partilhadas abrem directamente na app.'],
+  [Timer, 'O trabalho do dia, sem Internet', 'Começar, contar o tempo e as vendas, e o relatório da semana feito sozinho.'],
+  [Truck, 'Entregas com aviso', 'As encomendas do site perto de si chegam ao telemóvel, mesmo com a app fechada.'],
+  [MessagesSquare, 'O grupo sempre perto', 'As conversas com os colegas, o líder da missão e a equipa da livraria.'],
 ];
 
 /**
@@ -183,7 +314,9 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
   return (
     <div className="space-y-10">
       <div className="grid gap-5 md:grid-cols-2">
-        {ordem.map((p) => <CartaoDoTelemovel key={p} plataforma={p} app={apps[p]} oMeu={aparelho === p} appWeb={appWebDe(p)} />)}
+        {ordem.map((p) => (p === 'android'
+          ? <CartaoAndroid key={p} oMeu={aparelho === p} appWeb={appWebDe(p)} />
+          : <CartaoDoTelemovel key={p} plataforma={p} app={apps[p]} oMeu={aparelho === p} appWeb={appWebDe(p)} />))}
       </div>
 
       {aparelho === 'outro' && (
@@ -200,7 +333,7 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
       )}
 
       <section aria-labelledby="app-vantagens">
-        <h2 id="app-vantagens" className="mb-4 text-xl font-semibold">O que a app traz</h2>
+        <h2 id="app-vantagens" className="mb-4 text-xl font-semibold">O que a app traz aos colportores</h2>
         <ul className="grid gap-4 sm:grid-cols-3">
           {VANTAGENS.map(([Icone, titulo, texto]) => (
             <li key={titulo} className="rounded-xl border bg-card p-4">
@@ -215,7 +348,10 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
   );
 }
 
-/** /app: descarregar a app para Android e para iPhone (as ligações vêm das Configurações do painel). */
+/**
+ * /app: a app dos colportores e da equipa. O Android descarrega-se com a conta (lib/appAndroid.js); o iPhone vai para a
+ * ligação das Configurações do painel. Quem não é colportor instala a app web (a loja no ecrã do telemóvel).
+ */
 export default function AppDownloadPage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
@@ -228,7 +364,7 @@ export default function AppDownloadPage() {
     <>
       <Helmet>
         <title>{pageTitle('Descarregar a app')}</title>
-        <meta name="description" content="A app da Livraria Adventista para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel." />
+        <meta name="description" content="A app dos colportores e da equipa da Livraria Adventista: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador." />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />
@@ -236,7 +372,7 @@ export default function AppDownloadPage() {
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Descarregar a app</h1>
-        <p className="text-base text-white/85 sm:text-lg">A livraria no seu telemóvel, com os avisos das suas encomendas</p>
+        <p className="text-base text-white/85 sm:text-lg">Para os colportores e para a equipa da livraria: o trabalho do dia, as entregas e o grupo no telemóvel</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">
