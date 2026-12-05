@@ -180,6 +180,45 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 0. Separar da infraestrutura da Livraria | feito |
 | 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
 | 2. Painel da escola e «A minha escola» | feito, com testes |
-| 3. KanGest como tesouraria da escola: receber propinas na caixa, recibo no talão, fecho de caixa com as propinas, sincronização (rotas no Edge Function e `origem = 'kangest'` nos recibos) | por fazer |
+| 3. KanGest como administração e tesouraria da escola: ver §8 | modo escolar ligado por omissão; sincronização por fazer |
 | 4. Site público da escola: textos, oferta formativa (classes, cursos e disciplinas, que o `anon` já lê), pré-inscrições | por fazer |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem | por fazer |
+
+## 8. O KanGest na escola
+
+O KanGest já tem um **modo de gestão escolar** completo (`src/pages/Escola.tsx`, `src-tauri/src/services/escola*.rs`), com:
+
+- propinas facturadas como avenças mensais, isentas de IVA (M21), com recibo e a conta corrente do encarregado;
+- devedores por turma, cobrança, multas e avisos;
+- processo do aluno, declarações numeradas, transferências e passagem de ano;
+- notas, pautas, faltas e horários;
+- o portal dos encarregados, servido pelo próprio KanGest da escola;
+- a importação das listas de alunos e de turmas a partir de folhas de cálculo.
+
+No Edu_REDE, a instalação do KanGest já começa em «Escola e colégio» (`Setup.tsx`). As lojas continuam a poder escolher-se.
+
+**Quem faz o quê.**
+
+- O **KanGest** é a administração e a tesouraria com valor fiscal: as facturas e os recibos certificados (AGT) e o SAF-T.
+- O **site** é o portal (alunos, encarregados e professores) e o trabalho pedagógico (notas, faltas, pautas).
+
+Enquanto não houver sincronização, a escola escolhe **um** sítio para receber o dinheiro, para não haver dois recibos
+para o mesmo pagamento:
+
+- **com o KanGest**, a tesouraria do site serve só para consultar;
+- **sem o KanGest**, a tesouraria do site emite os recibos internos (REC-…).
+
+**Sincronização (por fazer).** Vai pelo mesmo canal assinado e selado dos postos (`/kangest/sinc`,
+docs/KANGEST-SINCRONIZACAO.md), com tipos novos de registo:
+
+- alunos, encarregados e matrículas, do KanGest para o site, com a ligação pelo n.º de processo;
+- as propinas facturadas e os recibos, do KanGest para o site, que os grava em `cobrancas` e `pagamentos_escolares` com `origem = 'kangest'`;
+- as notas e as faltas, do site para o KanGest, se a escola as quiser nas pautas impressas lá.
+
+Isto precisa de:
+
+- uma coluna `kangest_id` nas tabelas da escola;
+- os tipos novos em `kangestSinc.ts`;
+- a recolha em `sinc/mod.rs`.
+
+Testa-se com `cargo test` no CI do KanGest: aqui não há as bibliotecas do Tauri.

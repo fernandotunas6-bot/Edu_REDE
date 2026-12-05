@@ -33,7 +33,8 @@ const PASSOS: Passo[] = ["modo", "dados", "rever"];
 const TITULOS: Record<Passo, string> = { modo: "Tipo de gestão", dados: "Dados", rever: "Rever e começar" };
 
 export default function Setup({ onDone }: { onDone: () => void }) {
-  const [modo, setModo] = useState<ModoId>("loja");
+  // Edu_REDE: o KanGest da escola começa na gestão escolar (docs/GESTAO-ESCOLAR.md); as lojas continuam a poder escolher-se.
+  const [modo, setModo] = useState<ModoId>("escola");
   const [e, setE] = useState({ nome: "", nif: "", endereco: "", localidade: "Luanda", provincia: "Luanda", telefone: "", email: "", regime_iva: "GERAL" });
   const [a, setA] = useState({ login: "admin", senha: "", confirmar: "" });
   // escola: valores da propina mensal e da matrícula (vazios = a definir em Artigos)
