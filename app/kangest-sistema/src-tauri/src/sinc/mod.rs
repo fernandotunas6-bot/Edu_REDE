@@ -873,8 +873,9 @@ async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value
 /// variável do repositório com o mesmo nome). Sem ela, um endereço reservado que nunca resolve: o KanGest da escola não
 /// pode cair no servidor da Livraria (docs/GESTAO-ESCOLAR.md, fase 0). Não é segredo: o painel mostra o mesmo endereço.
 pub const SITE_PADRAO: &str = match option_env!("KANGEST_SITE_PADRAO") {
-    Some(s) => s,
-    None => "https://servidor-da-escola.invalid/functions/v1/app",
+    // vazia conta como não definida (o fluxo do GitHub passa-a sempre, mesmo sem a variável no repositório)
+    Some(s) if !s.is_empty() => s,
+    _ => "https://servidor-da-escola.invalid/functions/v1/app",
 };
 
 #[derive(Deserialize, Default)]

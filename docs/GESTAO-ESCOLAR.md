@@ -1,0 +1,185 @@
+# Gestão Escolar (Edu_REDE)
+
+O Edu_REDE é o sistema da Livraria Editora Adventista, de Valentino Canguele, adaptado a um **Colégio Adventista**.
+O site, o painel, o KanGest, a app e as ligações entre eles ficaram iguais. Mudaram os dados e a lógica:
+
+- o **site** é da escola;
+- o **painel** serve a equipa da escola e, em «A minha escola», os alunos, os encarregados e os professores;
+- o **KanGest** é a administração e a gestão (tesouraria e caixa).
+
+Este documento diz o que corresponde a quê, como estão os dados, quem pode o quê, como se calculam as notas, e o que falta
+fazer para pôr a escola no ar.
+
+## 1. O mapa: Livraria → Escola
+
+| Na Livraria | Na escola | Onde |
+|---|---|---|
+| Lojas físicas (`physical_stores`) | Escolas e campus | `turmas.escola_id`, `alunos.escola_id`, `pagamentos_escolares.escola_id` |
+| Clientes | Alunos e encarregados de educação | `alunos`, `encarregados`, `aluno_encarregados` |
+| Encomendas | Matrículas e confirmações | `matriculas` (via `escola_matricular`) |
+| Pagamentos das encomendas | Propinas, taxas, multas e outras cobranças | `cobrancas`, `pagamentos_escolares` (recibos REC-ANO-000001) |
+| Colportores | Professores | `professores`, `atribuicoes`, `horarios` |
+| Catálogo de livros | Plano curricular | `classes`, `cursos`, `disciplinas`, `plano_curricular` |
+| KanGest (caixa da loja) | Tesouraria da escola | fase 3, ver §7 |
+| Loja online | Loja escolar: uniformes, material e livros | sem mudanças; as vendas continuam no circuito das encomendas |
+| Comunidade, Igreja, app móvel | Ficam como estão | — |
+
+Os módulos da Livraria (encomendas, stock, colportagem, produção…) **continuam lá**. A escola junta-se a eles e não os
+substitui. Assim, a loja escolar (uniformes, material) funciona sem código novo.
+
+## 2. A base de dados
+
+Tudo está numa migração: [`supabase/migrations/20261205100000_gestao_escolar.sql`](../supabase/migrations/20261205100000_gestao_escolar.sql).
+É testada em PGlite por [`scripts/pglite/gestao-escolar.mjs`](../scripts/pglite/gestao-escolar.mjs) (113 verificações, que correm no CI).
+
+### Referência
+
+Estas tabelas lêem-se e escrevem-se directamente, com as regras RLS.
+
+- **`escola_configuracoes`**: tem uma só linha, com:
+  - o nome da escola;
+  - o dia de vencimento da propina (10 por omissão);
+  - a multa por atraso (10 %) e os dias de tolerância (0);
+  - o peso do exame na classificação final (0,4).
+- **`anos_lectivos`**: por exemplo «2026/2027». Só um está activo de cada vez. Criar um ano cria logo os três **`trimestres`**,
+  cada um com estado `aberto`/`fechado` e com `notas_publicadas`.
+- **`classes`**: já traz as classes da Iniciação à 13.ª, com a escala, os pesos e as regras de transição (ver §4).
+- **`cursos`** (II ciclo) e **`disciplinas`**: já trazem as 19 disciplinas habituais.
+- **`plano_curricular`**: diz que disciplinas tem cada classe (e curso), com:
+  - a carga semanal;
+  - `com_exame`;
+  - `nuclear`;
+  - a ordem.
+- **`professores`**, **`turmas`** (classe, curso, turno, sala, lugares, director de turma), **`atribuicoes`** (quem dá cada
+  disciplina em cada turma) e **`horarios`**. Um gatilho recusa tempos sobrepostos na mesma turma e um professor em duas
+  turmas à mesma hora.
+- **`alunos`**: o número de processo, no formato `ANO/00001`, é dado sozinho. Os **`encarregados`** ficam ligados aos alunos
+  por **`aluno_encarregados`**, que guarda o parentesco e qual é o encarregado principal. Irmãos partilham o mesmo encarregado.
+- **`precos`**: para cada ano e classe, a propina mensal, a taxa de matrícula e a taxa de confirmação.
+
+### Movimento
+
+O movimento só se escreve pelas funções `escola_*`. A API só o pode ler.
+
+| Função | Quem | O que faz |
+|---|---|---|
+| `escola_matricular(aluno, turma, tipo, desconto, motivo, data)` | secretaria | Cria a matrícula, a taxa (de matrícula ou de confirmação) e as propinas mensais desde o mês da matrícula até ao fim do ano, com o desconto. Recusa se a turma está cheia, se o aluno já está matriculado no ano ou se faltam os preços. |
+| `escola_anular_matricula(id, motivo)` | secretaria | Anula as cobranças por pagar (as que já têm pagamentos ficam). |
+| `escola_mudar_turma(id, turma)` | secretaria | Só para uma turma do mesmo ano, classe e curso, e com lugar. |
+| `escola_ligar_conta(tipo, id, email)` | secretaria (pedagógico para professores) | Liga a conta do site à ficha. Com o email vazio, desliga. |
+| `escola_registar_pagamento(aluno, valor, método, referência, cobranças?, …)` | tesouraria | Emite o recibo e paga primeiro as cobranças que venceram primeiro. Transferência, depósito e Multicaixa precisam do comprovativo, e um comprovativo não se repete. |
+| `escola_anular_pagamento(id, motivo)` | tesouraria | O recibo fica, marcado como anulado. O dinheiro volta a ficar em dívida. Deixa um alerta na auditoria. |
+| `escola_lancar_cobranca(aluno, tipo, descrição, valor, vencimento)` | tesouraria | Para uniforme, material, exame ou outro. |
+| `escola_isentar_cobranca(id, motivo)` | direcção | |
+| `escola_aplicar_multas(data)` | tesouraria (e o agendador, todos os dias às 06:15) | A multa é uma por propina vencida. |
+| `escola_lancar_notas(turma, disciplina, trimestre, [...])` | professor da disciplina ou pedagógico | Recebe MAC, NPP e NPT. O trimestre tem de estar aberto. Mudar notas depois de publicadas fica na auditoria. |
+| `escola_lancar_exames(turma, disciplina, [...])` | o mesmo | Só para disciplinas `com_exame` e com o 3.º trimestre aberto. |
+| `escola_trimestre(ano, n, estado, publicar)` | direcção ou pedagógico | Abre ou fecha o trimestre, e publica ou retira as notas aos alunos e encarregados. |
+| `escola_registar_aula(turma, disciplina, data, tempo, sumário, presenças)` | professor da disciplina ou pedagógico | É o livro de ponto. Registar de novo corrige a aula e não apaga as faltas justificadas. |
+| `escola_justificar_falta(aula, matrícula, justificação)` | secretaria, pedagógico ou director de turma | |
+| `escola_fechar_turma(turma)` | direcção | Grava «transita» ou «não transita» e dá as matrículas por concluídas. Precisa do 3.º trimestre fechado e da pauta completa. |
+| `escola_boletim(matrícula)`, `escola_pauta(turma, trimestre?)`, `escola_horario(turma)`, `escola_minha_area()` | conforme o caso | Só leitura. |
+
+Tudo o que mexe em dinheiro, notas e contas fica na auditoria, através de `private.audit_write`.
+
+## 3. Quem pode o quê
+
+Há quatro permissões novas, que se dão no painel em *Utilizadores*. Estão em [`lib/permissions.js`](../app/web/src/lib/permissions.js),
+em `private.permission_keys()` e em [`functions/app/permissions.ts`](../supabase/functions/app/permissions.ts). O teste
+`permissions.test.js` confere que as três listas são iguais.
+
+| Permissão | Área | Vê no painel |
+|---|---|---|
+| `escola_secretaria` | Secretaria | Alunos (escreve), turmas, notas e pautas (só leitura) |
+| `escola_tesouraria` | Tesouraria | Alunos (só leitura), tesouraria |
+| `escola_pedagogico` | Área pedagógica | Turmas, professores, plano curricular, notas (lança), trimestres |
+| `escola_direccao` | Direcção | Tudo para ver; anos lectivos, isenções, fecho do ano, definições |
+
+O administrador tem tudo. Sem conta na equipa, a pessoa só vê «A minha escola»:
+
+- **professor**: as turmas e disciplinas que dá, lançar notas, registar aulas e ver a pauta. O director de turma também
+  justifica faltas;
+- **aluno** e **encarregado**: as notas, só dos trimestres que a direcção publicou, as faltas, as propinas, os recibos e o horário.
+
+As regras RLS aplicam isto na base de dados. Por exemplo, `escola_nota_visivel` esconde as notas de um trimestre não publicado,
+e um professor só vê os alunos das suas turmas.
+
+## 4. As notas (sistema angolano)
+
+- Em cada trimestre: **MAC** (avaliação contínua), **NPP** (prova do professor) e **NPT** (prova trimestral).
+- **MT** (média do trimestre) é a média ponderada de MAC, NPP e NPT com os pesos da classe (1/1/1 por omissão).
+- **MFD** (média final da disciplina) é a média das três MT, arredondada às unidades.
+- **CF** (classificação final) é a MFD, ou, nas disciplinas com exame, `MFD × (1 − peso) + exame × peso` (por omissão, peso 0,4), arredondada.
+- **Escala**: 0–10 no primário (positiva a partir de 5); 0–20 da 7.ª classe em diante (positiva a partir de 10).
+- **Transita** quem cumpre as duas condições:
+  - não tem negativa numa disciplina nuclear;
+  - tem até `max_negativas` negativas.
+
+  As classes de fim de ciclo (6.ª, 9.ª, 12.ª e 13.ª) não admitem nenhuma negativa.
+- Tudo isto se muda em *Plano curricular › Classes e avaliação* e nas definições da escola.
+
+O site repete as contas em [`lib/escola.js`](../app/web/src/lib/escola.js) só para mostrar a MT antes de gravar. A base de dados
+volta a calcular tudo.
+
+## 5. Os ecrãs
+
+- **Painel › Escola › Gestão escolar** ([`components/admin/escola/`](../app/web/src/components/admin/escola)) tem uma vista por área:
+  - Alunos;
+  - Turmas e professores;
+  - Tesouraria (receber, caixa do dia, devedores, preços e multas);
+  - Notas e pautas;
+  - Plano curricular;
+  - Ano lectivo.
+- **/escola**, «A minha escola» ([`pages/EscolaPage.jsx`](../app/web/src/pages/EscolaPage.jsx)), aparece no menu da conta só a quem tem lá alguma coisa.
+- Partes comuns ([`components/escola/`](../app/web/src/components/escola)):
+  - a grelha de notas;
+  - o registo da aula;
+  - o boletim;
+  - a pauta, que se imprime em A4 deitado;
+  - o horário;
+  - o recibo, em talão de 80 mm.
+
+O Edge Function `app` não precisa de rotas novas nesta fase, porque toda a lógica está nas funções `escola_*`, chamadas por
+`supabase.rpc`. As rotas só entram quando o KanGest passar a sincronizar a tesouraria (§7).
+
+## 6. Pôr a escola no ar (fase 0)
+
+O Edu_REDE já não aponta para a infraestrutura da Livraria: tem `project_id`, `.env.example`, os fluxos do GitHub, a
+predefinição do KanGest e os scripts próprios. Falta isto:
+
+1. **Criar um projecto Supabase novo** para a escola e ligá-lo com `supabase link --project-ref <ref-da-escola>`.
+2. **Aplicar as migrações** com `supabase db push`, incluindo a `20261205100000_gestao_escolar`.
+3. **Publicar o Edge Function** com `supabase functions deploy app --project-ref <ref-da-escola>`.
+4. **Configurar o site**: em `app/web/.env`, pôr `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os do projecto novo.
+5. **Definir as variáveis do repositório** no GitHub (*Settings › Secrets and variables › Actions › Variables*):
+   `SITE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `KANGEST_SITE_PADRAO`.
+   Sem elas, a vigia, o ensaio de restauro e a cópia de segurança não correm, de propósito.
+6. **Desligar o GitHub Actions** até o passo 5 estar feito, ou pelo menos o deploy da Cloudflare e do Supabase.
+   Os segredos herdados da Livraria não servem aqui.
+7. **Primeiros dados**, no painel, como administrador:
+   1. dar as permissões escola_* à equipa;
+   2. criar o ano lectivo;
+   3. rever o plano curricular de cada classe;
+   4. definir os preços;
+   5. criar as turmas e os professores;
+   6. matricular os alunos.
+8. **Marca e domínio da escola**. Ainda falta mudar o que aponta para o domínio e a marca da Livraria:
+   - `supabase/functions/app/emails.ts` (`EMAIL_ASSETS`);
+   - `index.ts` (`DEFAULT_SITE_URL`);
+   - `turnstile.ts` e `appAndroid.ts`;
+   - `app/mobile/capacitor.config.json` (appId e url);
+   - a lista de domínios das capas no KanGest;
+   - a chave pública usada nos testes.
+
+   É preciso saber o nome e o domínio da escola.
+
+## 7. Fases
+
+| Fase | Estado |
+|---|---|
+| 0. Separar da infraestrutura da Livraria | feito |
+| 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
+| 2. Painel da escola e «A minha escola» | feito, com testes |
+| 3. KanGest como tesouraria da escola: receber propinas na caixa, recibo no talão, fecho de caixa com as propinas, sincronização (rotas no Edge Function e `origem = 'kangest'` nos recibos) | por fazer |
+| 4. Site público da escola: textos, oferta formativa (classes, cursos e disciplinas, que o `anon` já lê), pré-inscrições | por fazer |
+| 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem | por fazer |
