@@ -869,11 +869,12 @@ async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value
 // A ligação automática com a conta do site (pedido do dono a 27/11)
 // ---------------------------------------------------------------------------------------------------------------
 
-/// O site da livraria (a Edge Function) que um KanGest por ligar conhece: o da compilação (`KANGEST_SITE_PADRAO`) ou o da
-/// produção. Não é segredo: é o mesmo endereço que o painel mostra.
+/// O servidor da escola (a Edge Function) que um KanGest por ligar conhece: o da compilação (`KANGEST_SITE_PADRAO`, a
+/// variável do repositório com o mesmo nome). Sem ela, um endereço reservado que nunca resolve: o KanGest da escola não
+/// pode cair no servidor da Livraria (docs/GESTAO-ESCOLAR.md, fase 0). Não é segredo: o painel mostra o mesmo endereço.
 pub const SITE_PADRAO: &str = match option_env!("KANGEST_SITE_PADRAO") {
     Some(s) => s,
-    None => "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app",
+    None => "https://servidor-da-escola.invalid/functions/v1/app",
 };
 
 #[derive(Deserialize, Default)]

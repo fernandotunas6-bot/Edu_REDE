@@ -25,10 +25,10 @@
 # Token: SUPABASE_ACCESS_TOKEN, ou o do Supabase CLI (~/.supabase/access-token).
 set -euo pipefail
 
-REF="${SUPABASE_PROJECT_REF:-bggqkjjqbjhbjsckzopj}"
+REF="${SUPABASE_PROJECT_REF:?Defina SUPABASE_PROJECT_REF com o ref do projecto da escola}"
 API="https://api.supabase.com/v1/projects/$REF/config/auth"
 AUTH="https://$REF.supabase.co/auth/v1"
-KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-}"
+KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:?Defina VITE_SUPABASE_PUBLISHABLE_KEY com a chave pública da escola}"
 cd "$(git rev-parse --show-toplevel)"
 DIR=supabase/auth
 
