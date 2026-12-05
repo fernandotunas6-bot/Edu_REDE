@@ -23,7 +23,7 @@ import { countUnreadSupportReplies, markThreadNotificationsRead } from '@/lib/su
 import { accountTopic } from '@/lib/realtimeSignals';
 import { useSignal } from '@/hooks/useSignal';
 
-const DEFAULT_WELCOME = 'Olá! Sou o assistente da livraria. Posso ver as suas encomendas, responder sobre envios, pagamentos e devoluções, e encontrar livros. Se precisar, passo a conversa à nossa equipa.';
+const DEFAULT_WELCOME = 'Olá! Sou o assistente da escola. Posso responder sobre matrículas, propinas e a área do aluno, ver as suas encomendas da loja escolar e encontrar livros. Se precisar, passo a conversa à nossa equipa.';
 
 // Os atalhos iniciais estão no ecrã de início (ChatHome); depois, cada resposta traz sugestões.
 
@@ -381,7 +381,7 @@ export default function LivrariaAssistant() {
   const onSupport = showSupportTab && (!showAssistant || activePanel === 'support');
   const conversation = session.conversation;
   const ticket = conversation?.ticket_number ? conversation : null;
-  const title = pathname.startsWith('/admin') ? 'Atendimento da Livraria' : 'Assistente da Livraria';
+  const title = pathname.startsWith('/admin') ? 'Atendimento da escola' : 'Assistente da escola';
   const subtitle = onSupport ? 'Mensagens da equipa'
     : ticket ? `Pedido #${ticket.ticket_number} · ${TICKET_STATUS[ticket.status] || ''}`
       : 'Responde de imediato';
@@ -421,7 +421,7 @@ export default function LivrariaAssistant() {
             // rodapé, ambos escuros. O aro separa o botão de qualquer fundo, claro ou escuro.
             // Mais pequeno (revisão do estilo de 27/11): 44 px no telemóvel, o mínimo para o dedo, e 40 px no computador.
             className="pointer-events-auto relative flex h-11 items-center gap-2 rounded-full bg-primary px-3 text-primary-foreground shadow-[0_4px_16px_rgba(0,0,0,0.25)] ring-2 ring-white/90 transition-colors hover:bg-primary/90 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-white sm:h-10 sm:px-2.5 2xl:pr-3.5"
-            aria-label={`${showSupportTab ? 'Ajuda, mensagens e atendimento' : 'Assistente da livraria'}${unread ? ` — ${unread} resposta(s) da equipa por ler` : ''}`}
+            aria-label={`${showSupportTab ? 'Ajuda, mensagens e atendimento' : 'Assistente da escola'}${unread ? ` — ${unread} resposta(s) da equipa por ler` : ''}`}
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.92 }}
           >
@@ -464,7 +464,7 @@ export default function LivrariaAssistant() {
                 {ticket ? <Headset className="h-5 w-5" /> : <img src="/logo-icon-light.svg" alt="" className="h-5 w-5 object-contain" />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold leading-tight">{ticket && !onSupport ? 'Equipa da Livraria' : title}</p>
+                <p className="truncate text-sm font-semibold leading-tight">{ticket && !onSupport ? 'Equipa da escola' : title}</p>
                 <p className="flex items-center gap-1.5 truncate text-xs text-primary-foreground/75">
                   <span className={`h-1.5 w-1.5 rounded-full ${headerDotOn ? 'bg-emerald-400' : 'bg-white/50'}`} aria-hidden />
                   {subtitle}

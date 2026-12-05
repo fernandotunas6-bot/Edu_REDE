@@ -20,7 +20,10 @@ describe("recusaDaApp", () => {
     expect(recusaDaApp("customer", "candidatura")?.codigo).toBe("candidatura");
     expect(recusaDaApp("customer", "em_analise")?.mensagem).toContain("em análise");
     expect(recusaDaApp("customer", "suspenso")?.codigo).toBe("ficha_parada");
-    expect(recusaDaApp("customer", "inactivo")?.mensagem).toContain("Fale com a livraria");
+    expect(recusaDaApp("customer", "inactivo")?.mensagem).toContain("Fale com a escola");
+    // quem está na escola (aluno, encarregado, professor) recebe a app, mesmo sem ficha de colportor
+    expect(recusaDaApp("customer", null, true)).toBeNull();
+    expect(recusaDaApp("customer", null)?.mensagem).toContain("Peça à secretaria");
     // Um papel desconhecido não passa por equipa.
     expect(recusaDaApp("staff", null)?.codigo).toBe("nao_e_colportor");
   });

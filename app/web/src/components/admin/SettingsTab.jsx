@@ -1377,7 +1377,7 @@ export default function SettingsTab() {
                   set('footer_columns', e.target.value);
                 }
               }}
-              placeholder={'[\n  {\n    "title": "Apoio ao Cliente",\n    "links": [{"label": "FAQ", "url": "/faq", "internal": true}]\n  }\n]'}
+              placeholder={'[\n  {\n    "title": "A escola",\n    "links": [{"label": "FAQ", "url": "/faq", "internal": true}]\n  }\n]'}
               className="font-mono text-xs"
             />
             <p className="text-xs text-muted-foreground">Deixe vazio para usar colunas padrão. Cada link: label, url, internal (true para rotas internas).</p>

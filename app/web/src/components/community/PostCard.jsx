@@ -66,7 +66,7 @@ function Author({ post, small = false, linkToPost = true }) {
           ) : <span className="truncate font-semibold text-editorial-tinta">{post.author_name}</span>}
           {post.author_is_staff && (
             <span className="inline-flex items-center gap-0.5 rounded-full bg-editorial-tela px-1.5 py-0.5 text-[11px] font-semibold text-editorial-ouro-texto">
-              <BadgeCheck className="h-3 w-3" aria-hidden="true" /> Equipa da Livraria
+              <BadgeCheck className="h-3 w-3" aria-hidden="true" /> Equipa da escola
             </span>
           )}
           {!post.author_is_staff && !small && <ReaderBadge level={level} />}

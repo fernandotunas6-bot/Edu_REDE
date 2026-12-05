@@ -169,19 +169,19 @@ export default function MegaMenu() {
   const menus = [
     {
       id: 'livros',
-      label: 'Livros',
+      label: 'Loja escolar',
       to: '/shop',
       panel: (
         <PanelLayout
-          heading="Livros em destaque"
-          lead="Escolhas da livraria para começar"
-          footerLink={<SeeAll to="/shop" label="Ver todo o catálogo" onNavigate={close} />}
+          heading="Na loja escolar"
+          lead="Manuais, livros de leitura e material escolar"
+          footerLink={<SeeAll to="/shop" label="Ver toda a loja" onNavigate={close} />}
           aside={(
             <ShortcutList
               title="Atalhos"
               onNavigate={close}
               items={[
-                { to: '/shop?featuredOnly=true', label: 'Em destaque', description: 'Os livros recomendados', icon: Star },
+                { to: '/shop?featuredOnly=true', label: 'Em destaque', description: 'O que a escola recomenda', icon: Star },
                 { to: '/shop?inStockOnly=true', label: 'Disponíveis agora', description: 'Com stock para envio', icon: PackageCheck },
                 { to: '/colecoes', label: 'Coleções', description: 'Séries e temas organizados', icon: Layers },
                 { to: '/track', label: 'Rastrear encomenda', description: 'Estado e entrega', icon: Truck },
@@ -223,7 +223,7 @@ export default function MegaMenu() {
       panel: (
         <PanelLayout
           heading="Coleções"
-          lead="Livros agrupados por tema e autor"
+          lead="Agrupados por classe, tema e autor"
           footerLink={<SeeAll to="/colecoes" label="Todas as coleções" onNavigate={close} />}
           aside={(
             <ShortcutList
@@ -255,16 +255,16 @@ export default function MegaMenu() {
       to: '/faq',
       panel: (
         <PanelLayout
-          heading="Lojas e apoio"
+          heading="A escola e o apoio"
           lead="Visite-nos ou fale connosco"
-          footerLink={<SeeAll to="/lojas" label="Ver todas as lojas" onNavigate={close} />}
+          footerLink={<SeeAll to="/lojas" label="Ver os campus" onNavigate={close} />}
           aside={(
             <ShortcutList
               title="Informação"
               onNavigate={close}
               items={[
-                { to: '/lojas', label: 'Lojas físicas', description: 'Moradas, horários e mapa', icon: MapPin },
-                { to: '/about', label: 'Sobre nós', icon: Info },
+                { to: '/lojas', label: 'Campus', description: 'Moradas, horários e mapa', icon: MapPin },
+                { to: '/about', label: 'Sobre a escola', icon: Info },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
                 { to: '/shipping-returns', label: 'Envios e devoluções', icon: RotateCcw },
                 { to: '/contact', label: 'Contacto', icon: Mail },
@@ -386,7 +386,7 @@ export default function MegaMenu() {
           );
         })}
         {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
+        {[{ to: '/escola', label: 'A minha escola' }, { to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
           <Link
             key={to}
             to={to}

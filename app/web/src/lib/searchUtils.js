@@ -140,11 +140,12 @@ const MIN_QUERY = 2;
  * as palavras por que alguém as procura. Só rotas que existem (App.jsx).
  */
 export const PAGINAS_DO_SITE = [
-  { texto: 'Lojas físicas', rota: '/lojas', palavras: 'lojas loja morada horário levantar levantamento luanda benguela huambo lubango bié mapa direcções' },
+  { texto: 'A minha escola', rota: '/escola', palavras: 'escola minha notas pautas faltas horário propinas aluno encarregado professor boletim turma' },
+  { texto: 'Campus e horários', rota: '/lojas', palavras: 'campus escolas escola lojas loja morada horário levantar levantamento luanda benguela huambo lubango bié mapa direcções' },
   { texto: 'Rastrear encomenda', rota: '/track', palavras: 'rastrear rastreio encomenda pedido estado entrega onde está' },
   { texto: 'Envios e devoluções', rota: '/envios-devolucoes', palavras: 'envio envios entrega portes devolução devoluções troca prazo' },
   { texto: 'Perguntas frequentes', rota: '/faq', palavras: 'perguntas frequentes ajuda dúvidas pagamento como comprar' },
-  { texto: 'Contacto', rota: '/contacto', palavras: 'contacto contactos telefone whatsapp email falar apoio' },
+  { texto: 'Contacto', rota: '/contacto', palavras: 'contacto contactos telefone whatsapp email falar apoio secretaria matrícula matrículas inscrição' },
   { texto: 'Colecções', rota: '/colecoes', palavras: 'colecções coleções categorias séries' },
   { texto: 'Novidades', rota: '/novidades', palavras: 'novidades novos lançamentos chegou' },
   { texto: 'Comunidade', rota: '/comunidade', palavras: 'comunidade leitores publicações partilhar' },
@@ -153,7 +154,7 @@ export const PAGINAS_DO_SITE = [
   { texto: 'A minha conta', rota: '/profile', palavras: 'conta perfil minhas encomendas palavra-passe segurança dois passos autenticador' },
   { texto: 'Ser colportor', rota: '/ser-colportor', palavras: 'colportor colportagem vender livros candidatura' },
   { texto: 'Descarregar a aplicação', rota: '/app', palavras: 'aplicação app telemóvel android iphone instalar' },
-  { texto: 'Sobre a livraria', rota: '/sobre', palavras: 'sobre quem somos história editora' },
+  { texto: 'Sobre a escola', rota: '/sobre', palavras: 'sobre quem somos história escola colégio missão valores educação adventista' },
   { texto: 'Termos e condições', rota: '/termos', palavras: 'termos condições regras' },
   { texto: 'Política de privacidade', rota: '/privacidade', palavras: 'privacidade dados pessoais' },
 ];

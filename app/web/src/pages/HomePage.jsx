@@ -11,11 +11,11 @@ import HeroSlider from '@/components/HeroSlider.jsx';
 import DestaquesSemana from '@/components/DestaquesSemana.jsx';
 import CatalogShowcase from '@/components/home/CatalogShowcase.jsx';
 import DiscoveryFeed from '@/components/DiscoveryFeed.jsx';
-import { pageTitle, BRAND } from '@/lib/brand';
+import { pageTitle, BRAND, nomeDoSite } from '@/lib/brand';
 
 /**
- * Página inicial: destaques, prateleiras por tema e, a seguir, "Mais para si", que continua
- * a mostrar livros enquanto se desce. Depois dos livros vem só o rodapé (no desktop; no
+ * Página inicial: os diapositivos da escola, os destaques e as prateleiras da loja escolar e, a
+ * seguir, "Mais para si", que continua a mostrar livros enquanto se desce. Depois dos livros vem só o rodapé (no desktop; no
  * telemóvel a barra inferior faz esse papel). As garantias de envio e a newsletter estão no
  * rodapé, por isso não se repetem aqui entre os livros.
  */
@@ -26,8 +26,8 @@ const HomePage = () => {
   return (
     <>
       <Helmet>
-        <title>{pageTitle('Livros e Histórias')}</title>
-        <meta name="description" content={`${BRAND.name} — literatura cristã adventista, educação e inspiração.`} />
+        <title>{pageTitle(BRAND.tagline)}</title>
+        <meta name="description" content={`${nomeDoSite()}: educação adventista, com o portal dos alunos e dos encarregados e a loja escolar.`} />
       </Helmet>
 
       <Header onCartOpen={openCart} />
@@ -35,7 +35,7 @@ const HomePage = () => {
 
       <main>
         <HeroSlider />
-        {/* a publicidade da livraria (docs/PUBLICIDADE.md): só ocupa espaço quando há um anúncio para ele */}
+        {/* a publicidade da escola (docs/PUBLICIDADE.md): só ocupa espaço quando há um anúncio para ele */}
         <EspacoAnuncio posicao="inicio-topo" />
         <DestaquesSemana onCartOpen={openCart} />
         <EspacoAnuncio posicao="inicio-meio" />

@@ -93,7 +93,7 @@ describe('LivrariaAssistant', () => {
     await mount('/shop');
     await openChat();
     expect(api.loadChatSession).toHaveBeenCalledTimes(1);
-    expect(text()).toContain('Sou o assistente da livraria');
+    expect(text()).toContain('Sou o assistente da escola');
     expect(button('Falar com a equipa')).toBeTruthy();
 
     api.sendChatMessage.mockResolvedValue({

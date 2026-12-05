@@ -30,12 +30,12 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85vh]">
         <DrawerHeader className="text-left">
-          <DrawerTitle>Explorar a livraria</DrawerTitle>
+          <DrawerTitle>Explorar a loja escolar</DrawerTitle>
           <DrawerDescription>Escolha uma categoria ou veja todos os livros.</DrawerDescription>
         </DrawerHeader>
         <div className="overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <Link to="/shop" className={cn(linha, 'font-semibold')}>
-            Todos os livros <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Toda a loja <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </Link>
           {!categories ? (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
@@ -54,7 +54,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             Coleções <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </Link>
           <div className="mt-3 border-t pt-3">
-            <p className="rotulo px-3 pb-1 text-muted-foreground">Mais na livraria</p>
+            <p className="rotulo px-3 pb-1 text-muted-foreground">Mais no site</p>
             <div className="grid grid-cols-2 gap-1">
               {[
                 ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],

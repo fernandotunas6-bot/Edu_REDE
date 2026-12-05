@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, Globe, Loader2, LogIn, LogOut, MessagesSquare, RefreshCw, Timer, Truck, UserPlus, WifiOff } from 'lucide-react';
+import { BookOpen, CalendarDays, Globe, Loader2, LogIn, LogOut, RefreshCw, Truck, UserPlus, Wallet, WifiOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { pluginBrowser } from '@/lib/nativeApp';
@@ -10,12 +10,13 @@ import {
   RAZOES_DA_PORTA, abreSemSessao, esquecerPorta, lembrarPorta, portaLembrada, veredictoDaPorta,
 } from '@/lib/portaDaApp';
 import { useMarca } from '@/hooks/useMarca';
+import { temAreaNaEscola } from '@/lib/escola';
 
 const O_QUE_TRAZ = [
-  [Timer, 'O trabalho do dia', 'Conta o tempo e as vendas, mesmo sem Internet.'],
-  [Truck, 'Entregas perto de si', 'As encomendas do site chegam com aviso.'],
-  [MessagesSquare, 'O seu grupo', 'Conversas com os colegas, o líder e a livraria.'],
-  [BookOpen, 'Relatórios num toque', 'A semana, as horas e a comissão sempre à mão.'],
+  [BookOpen, 'Notas e faltas', 'Do aluno, por disciplina e por trimestre.'],
+  [CalendarDays, 'O horário', 'As aulas da turma, dia a dia.'],
+  [Wallet, 'As propinas', 'O que está pago e o que falta pagar.'],
+  [Truck, 'Colportores e equipa', 'O trabalho do dia, as entregas e o painel.'],
 ];
 
 async function abrirOSite() {
@@ -39,7 +40,7 @@ function Ecra({ titulo, children, rotulo = 'porta-da-app-titulo' }) {
           </span>
           <div className="leading-tight">
             <p className="text-sm font-semibold">{marca.nome}</p>
-            <p className="text-xs text-white/70">App do colportor e da equipa</p>
+            <p className="text-xs text-white/70">A app da escola</p>
           </div>
         </div>
         <h1 id={rotulo} className="mt-10 text-[1.75rem] font-bold leading-tight tracking-tight">{titulo}</h1>
@@ -53,7 +54,8 @@ const botaoClaro = 'control-press flex h-12 w-full items-center justify-center g
 const botaoVidro = 'control-press flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-xs transition-colors hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70';
 
 /**
- * A porta da app (só dentro da app Android ou iOS, App.jsx): a app é dos colportores e da equipa (lib/portaDaApp.js).
+ * A porta da app (só dentro da app Android ou iOS, App.jsx): a app é da escola, dos colportores e da equipa
+ * (lib/portaDaApp.js).
  * Quem entrou e já foi confirmado neste aparelho passa logo, mesmo sem rede; a confirmação refaz-se em cada arranque.
  */
 export default function PortaDaApp() {
@@ -76,9 +78,11 @@ export default function PortaDaApp() {
         return;
       }
       try {
+        // na escola (aluno, encarregado, professor)? Sem a migração ou sem resposta, não; a ficha de colportor decide
+        const escola = await import('@/lib/escolaApi').then(({ minhaArea }) => minhaArea()).catch(() => null);
         const { colporteurMe } = await import('@/lib/colporteurApi');
-        const ficha = await colporteurMe();
-        const r = veredictoDaPorta({ role, ficha });
+        const ficha = temAreaNaEscola(escola) ? null : await colporteurMe();
+        const r = veredictoDaPorta({ role, ficha, escola });
         if (r.ok) lembrarPorta(id);
         else esquecerPorta();
         if (vivo) setEstado({ id, v: r.ok ? 'ok' : 'fechada', codigo: r.codigo || '' });
@@ -94,8 +98,8 @@ export default function PortaDaApp() {
 
   if (!id) {
     return (
-      <Ecra titulo="A app dos colportores e da equipa da livraria">
-        <p className="mt-3 text-base leading-relaxed text-white/80">Entre com a conta que a livraria ligou à sua ficha de colportor, ou com a sua conta da equipa.</p>
+      <Ecra titulo="A app da escola">
+        <p className="mt-3 text-base leading-relaxed text-white/80">Entre com a conta que a secretaria ligou ao aluno, ao encarregado ou ao professor, ou com a sua conta de colportor ou da equipa.</p>
         <ul className="mt-8 grid grid-cols-2 gap-3">
           {O_QUE_TRAZ.map(([Icone, titulo, texto]) => (
             <li key={titulo} className="rounded-2xl border border-white/15 bg-white/[0.07] p-3.5">
@@ -109,7 +113,7 @@ export default function PortaDaApp() {
           <Link to="/login?redirect=%2F" className={botaoClaro} data-porta-entrar><LogIn className="h-5 w-5" aria-hidden="true" />Entrar</Link>
           <Link to="/colportor/candidatura" className={botaoVidro}><UserPlus className="h-4 w-4" aria-hidden="true" />Quero ser colportor</Link>
           <button type="button" onClick={abrirOSite} className="w-full py-2 text-center text-sm text-white/75 underline-offset-4 hover:underline">
-            É cliente? Compre no site da livraria
+            A loja escolar? Abra o site
           </button>
         </div>
       </Ecra>
@@ -147,7 +151,7 @@ export default function PortaDaApp() {
     return (
       <Ecra titulo="Ligue a Internet uma vez">
         <p className="mt-3 text-base leading-relaxed text-white/80">
-          Na primeira vez, a app confirma a sua conta com a livraria. Depois disso, funciona mesmo sem Internet.
+          Na primeira vez, a app confirma a sua conta com a escola. Depois disso, funciona mesmo sem Internet.
         </p>
         <WifiOff className="mx-auto mt-12 h-16 w-16 text-white/40" aria-hidden="true" />
         <div className="mt-auto space-y-3 pt-10">

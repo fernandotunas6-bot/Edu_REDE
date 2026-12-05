@@ -557,7 +557,7 @@ export function quadrosDaMontra({ destaques = [], temas = [] }, fonte, volta = 0
   const n = Math.max(Math.floor((duracao - SEG_ABERTURA) / SEG_LIVRO), 1);
   const k = fonte === 'ambos' ? Math.floor(volta / 2) : volta;
   return [
-    { tipo: 'abertura', titulo: 'Destaques da semana', subtitulo: 'Na livraria e em livrariaadventista.ao', s: SEG_ABERTURA },
+    { tipo: 'abertura', titulo: 'Destaques da semana', subtitulo: 'Na loja escolar e no site da escola', s: SEG_ABERTURA },
     ...roda(destaques, n, k * n).map((livro) => ({ tipo: 'livro', livro, tema: 'Destaque', s: SEG_LIVRO })),
   ];
 }

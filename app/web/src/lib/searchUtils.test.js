@@ -164,6 +164,6 @@ describe('a pesquisa de tudo do site (27/11)', () => {
     const s = buildSearchSuggestions(catalogo, 'saude');
     expect(s.some((x) => x.tipo === 'genero' && x.texto === 'Saúde & Estilo de Vida')).toBe(true);
     const lojas = buildSearchSuggestions(catalogo, 'lojas');
-    expect(lojas[lojas.length - 1]).toEqual({ tipo: 'pagina', texto: 'Lojas físicas', rota: '/lojas' });
+    expect(lojas[lojas.length - 1]).toEqual({ tipo: 'pagina', texto: 'Campus e horários', rota: '/lojas' });
   });
 });

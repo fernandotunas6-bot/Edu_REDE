@@ -6,7 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// A porta da app: só os colportores activos e a equipa usam a app (lib/portaDaApp.js).
+// A porta da app: a escola (alunos, encarregados, professores), os colportores activos e a equipa usam a app
+// (lib/portaDaApp.js).
 
 let auth = { ready: true, user: null };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
@@ -20,6 +21,8 @@ vi.mock('@/lib/colporteurApi', () => ({
     return ficha;
   },
 }));
+let area = null;
+vi.mock('@/lib/escolaApi', () => ({ minhaArea: async () => { if (semRede) throw new TypeError('Failed to fetch'); return area; } }));
 vi.mock('@/lib/nativeApp', () => ({ pluginBrowser: async () => null }));
 
 const { default: PortaDaApp } = await import('@/components/PortaDaApp');
@@ -45,6 +48,7 @@ afterEach(() => {
   host?.remove();
   auth = { ready: true, user: null };
   ficha = null;
+  area = null;
   semRede = false;
   perguntas = 0;
 });
@@ -54,7 +58,7 @@ const porta = (el) => el.querySelector('[data-porta-da-app]');
 describe('PortaDaApp', () => {
   it('sem sessão, as boas-vindas com «Entrar» cobrem a loja; a página de entrada abre', async () => {
     let el = await render('/shop');
-    expect(porta(el).textContent).toContain('A app dos colportores e da equipa');
+    expect(porta(el).textContent).toContain('A app da escola');
     expect(el.querySelector('[data-porta-entrar]').getAttribute('href')).toBe('/login?redirect=%2F');
     expect(el.querySelector('a[href="/colportor/candidatura"]')).not.toBeNull();
     act(() => root.unmount());
@@ -75,6 +79,15 @@ describe('PortaDaApp', () => {
     const el = await render('/');
     expect(porta(el)).toBeNull();
     expect(portaLembrada('u1')).toBe(true);
+  });
+
+  it('o encarregado (e o aluno, e o professor) passa sem ficha de colportor', async () => {
+    auth = { ready: true, user: { id: 'u7', role: 'customer' } };
+    area = { aluno: null, professor: null, educandos: [{ id: 'a1', nome: 'Pedro' }] };
+    const el = await render('/escola');
+    expect(porta(el)).toBeNull();
+    expect(perguntas).toBe(0);
+    expect(portaLembrada('u7')).toBe(true);
   });
 
   it('a equipa passa sem perguntar pela ficha', async () => {

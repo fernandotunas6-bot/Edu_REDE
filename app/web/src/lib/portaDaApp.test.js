@@ -19,6 +19,10 @@ describe('veredictoDaPorta', () => {
     expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'em_analise' } }).codigo).toBe('candidatura');
     expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'inactivo' } }).codigo).toBe('ficha_parada');
     expect(veredictoDaPorta().codigo).toBe('nao_e_colportor');
+    // quem está na escola entra; uma área vazia não chega
+    expect(veredictoDaPorta({ role: 'customer', escola: { aluno: { id: 'a1' } } })).toEqual({ ok: true });
+    expect(veredictoDaPorta({ role: 'customer', escola: { professor: { id: 'p1' } } })).toEqual({ ok: true });
+    expect(veredictoDaPorta({ role: 'customer', escola: { aluno: null, professor: null, educandos: [] } }).codigo).toBe('nao_e_colportor');
     for (const codigo of ['candidatura', 'ficha_parada', 'nao_e_colportor']) expect(RAZOES_DA_PORTA[codigo].titulo).toBeTruthy();
   });
 });

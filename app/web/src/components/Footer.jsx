@@ -30,24 +30,24 @@ const NO_APP = eAppNativa();
 // como no painel, para estes atalhos abrirem já na secção certa.
 const DEFAULT_FOOTER_COLUMNS = [
   {
-    title: 'Apoio ao Cliente',
+    title: 'A escola',
     links: [
-      { label: 'Rastrear encomenda', url: '/track', internal: true },
-      { label: 'Envios e devoluções', url: '/shipping-returns', internal: true },
+      { label: 'A minha escola', url: '/escola', internal: true },
+      { label: 'Sobre a escola', url: '/about', internal: true },
+      { label: 'Campus e horários', url: '/lojas', internal: true },
       { label: 'Perguntas frequentes', url: '/faq', internal: true },
       { label: 'Falar connosco', url: '/contact', internal: true },
-      { label: 'Lojas físicas e horários', url: '/lojas', internal: true },
       { label: 'Descarregar a app', url: '/app', internal: true },
     ],
   },
   {
-    title: 'Comprar',
+    title: 'Loja escolar',
     links: [
-      { label: 'Todos os livros', url: '/shop', internal: true },
+      { label: 'Toda a loja', url: '/shop', internal: true },
       { label: 'Coleções', url: '/colecoes', internal: true },
-      { label: 'Levantamento na loja', url: '/lojas', internal: true },
-      { label: 'Pagamento na entrega', url: '/shipping-returns', internal: true },
-      { label: 'Sobre nós', url: '/about', internal: true },
+      { label: 'Rastrear encomenda', url: '/track', internal: true },
+      { label: 'Envios e devoluções', url: '/shipping-returns', internal: true },
+      { label: 'Levantamento na escola', url: '/lojas', internal: true },
       { label: 'Ser colportor', url: '/colportor/candidatura', internal: true },
     ],
   },
@@ -222,17 +222,17 @@ const Footer = () => {
             </p>
             <div className="flex gap-4">
               {safeLinkUrl(settings.facebook) && (
-                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
                   <Facebook className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.instagram) && (
-                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
                   <Instagram className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.youtube) && (
-                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
                   <Youtube className="h-5 w-5" />
                 </a>
               )}
@@ -275,7 +275,7 @@ const Footer = () => {
                         Newsletter
                       </h4>
                       <p className="text-xs text-background/70 mt-1">
-                        Receba por email os lançamentos e as novidades da livraria.
+                        Receba por email as novidades da escola e da loja escolar.
                       </p>
                     </div>
 

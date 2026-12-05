@@ -37,12 +37,13 @@ import { useSiteNotice } from '@/hooks/useSiteNotice';
 // Menu do telemóvel: as mesmas secções do mega menu, em lista.
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
-  { to: '/shop', label: 'Livros' },
+  { to: '/escola', label: 'A minha escola' },
+  { to: '/shop', label: 'Loja escolar' },
   { to: '/colecoes', label: 'Coleções' },
   { to: '/comunidade', label: 'Comunidade' },
   { to: '/materiais', label: 'Materiais' },
-  { to: '/lojas', label: 'Lojas' },
-  { to: '/about', label: 'Sobre' },
+  { to: '/lojas', label: 'Campus' },
+  { to: '/about', label: 'A escola' },
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];
@@ -422,7 +423,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
           id="header-search"
           onSubmit={handleSearch}
           role="search"
-          aria-label="Pesquisa de livros"
+          aria-label="Pesquisa no site e na loja escolar"
           // Fechada, sai do caminho do teclado e dos leitores de ecrã (antes só aria-hidden,
           // e o campo continuava a receber o foco sem se ver).
           {...(searchOpen ? {} : { inert: '' })}
@@ -436,7 +437,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 ref={searchInputRef}
                 type="search"
                 enterKeyHint="search"
-                placeholder="Pesquisar livros, autores..."
+                placeholder="Pesquisar livros, material, páginas..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setSearchSuggestionsOpen(true); }}
                 onFocus={() => setSearchSuggestionsOpen(true)}
@@ -458,7 +459,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   }
                 }}
                 className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
-                aria-label="Pesquisar livros, autores e coleções"
+                aria-label="Pesquisar livros, material escolar e páginas do site"
                 role="combobox"
                 aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
                 aria-controls="header-search-suggestions"

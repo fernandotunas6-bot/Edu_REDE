@@ -15,25 +15,30 @@ export const CAMINHO_DA_VERSAO = "android/livraria-adventista.json";
 /** 15 minutos: chega para descarregar num telemóvel lento, e a ligação não serve para partilhar. */
 export const VALIDADE_DA_LIGACAO = 15 * 60;
 
-const PARA_QUEM = "A app Android é só para os colportores e para a equipa da livraria.";
+const PARA_QUEM = "A app é dos alunos, dos encarregados e dos professores da escola, dos colportores e da equipa.";
 
 /**
  * Porque é que esta conta não recebe a app, ou `null` se recebe.
- * Recebe: admin e gestor (a equipa), e o colportor com a ficha activa.
+ * Recebe: admin e gestor (a equipa), quem está na escola (`naEscola`: a conta ligada a um aluno, a um encarregado ou a
+ * um professor activo, Edu_REDE) e o colportor com a ficha activa.
  */
-export function recusaDaApp(role: string | null | undefined, estadoDoColportor: string | null | undefined): { codigo: string; mensagem: string } | null {
-  if (role === "admin" || role === "manager") return null;
+export function recusaDaApp(
+  role: string | null | undefined,
+  estadoDoColportor: string | null | undefined,
+  naEscola = false,
+): { codigo: string; mensagem: string } | null {
+  if (role === "admin" || role === "manager" || naEscola) return null;
   switch (estadoDoColportor) {
     case "activo":
       return null;
     case "candidatura":
     case "em_analise":
-      return { codigo: "candidatura", mensagem: `A sua candidatura a colportor ainda está em análise. ${PARA_QUEM} Fica disponível quando a livraria a aprovar.` };
+      return { codigo: "candidatura", mensagem: `A sua candidatura a colportor ainda está em análise. ${PARA_QUEM} Fica disponível quando a escola a aprovar.` };
     case "suspenso":
     case "inactivo":
-      return { codigo: "ficha_parada", mensagem: `A sua ficha de colportor não está activa. ${PARA_QUEM} Fale com a livraria para a reactivar.` };
+      return { codigo: "ficha_parada", mensagem: `A sua ficha de colportor não está activa. ${PARA_QUEM} Fale com a escola para a reactivar.` };
     default:
-      return { codigo: "nao_e_colportor", mensagem: `${PARA_QUEM} Para comprar livros, use o site livrariaadventista.ao, que também se instala no telemóvel.` };
+      return { codigo: "nao_e_colportor", mensagem: `${PARA_QUEM} Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor. Para a loja escolar, use o site, que também se instala no telemóvel.` };
   }
 }
 

@@ -16,15 +16,16 @@ import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/li
 import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
 
-// Imagens feitas com as capas reais do catálogo (public/images/site); usadas só se não houver slides na base de dados.
+// Os diapositivos de omissão da escola (os do painel, em Configurações → Diapositivos, substituem-nos): as matrículas,
+// «A minha escola» e a loja escolar. Os fundos das duas primeiras são desenhados (o emblema sobre as cores da escola).
 const FALLBACK_SLIDES = [
   {
     id: '1',
-    title: 'Catálogo Oficial da Livraria',
-    subtitle: 'Centenas de títulos adventistas — teologia, família, saúde e muito mais.',
-    image: '/images/site/slide-catalogo.webp',
-    cta_text: 'Ver Catálogo Geral',
-    cta_link: '/shop?category=Cat%C3%A1logo%20Geral',
+    title: 'Matrículas e confirmações abertas',
+    subtitle: 'Uma educação que edifica e transforma: o ensino com valores cristãos, do primário ao secundário.',
+    image: '/images/site/slide-matriculas.webp',
+    cta_text: 'Falar com a secretaria',
+    cta_link: '/contact',
     template: 'classic',
     is_primary: true,
     transition: 'fade',
@@ -32,22 +33,22 @@ const FALLBACK_SLIDES = [
   },
   {
     id: '2',
-    title: 'Obras de Ellen G. White',
-    subtitle: 'Clássicos da literatura adventista disponíveis na nossa loja.',
-    image: '/images/site/slide-ellen-white.webp',
-    cta_text: 'Pesquisar Ellen G. White',
-    cta_link: '/shop?search=Ellen',
+    title: 'A minha escola',
+    subtitle: 'As notas, as faltas, o horário e as propinas do aluno, para o aluno e para o encarregado, no telemóvel.',
+    image: '/images/site/slide-portal.webp',
+    cta_text: 'Entrar em «A minha escola»',
+    cta_link: '/escola',
     template: 'classic',
     transition: 'slide',
     media_type: 'image',
   },
   {
     id: '3',
-    title: 'Colportagem',
-    subtitle: 'Títulos para evangelização e saúde com condições especiais.',
-    image: '/images/site/slide-colportagem.webp',
-    cta_text: 'Ver Colportagem',
-    cta_link: '/shop?category=Colportagem',
+    title: 'Loja escolar',
+    subtitle: 'Os manuais, os livros de leitura e o material escolar, com entrega ou levantamento na escola.',
+    image: '/images/site/slide-catalogo.webp',
+    cta_text: 'Ver a loja escolar',
+    cta_link: '/shop',
     template: 'minimal',
     transition: 'wipe',
     media_type: 'image',

@@ -4725,16 +4725,27 @@ function dispatchDeliveryNotices() {
   });
 }
 
+/** A conta está na escola: ligada a um aluno, a um encarregado ou a um professor activo (sem as tabelas, não). */
+async function contaNaEscola(id: string): Promise<boolean> {
+  const conta = (q: PromiseLike<{ count: number | null; error: unknown }>) => Promise.resolve(q).then((r) => (!r.error && (r.count || 0) > 0), () => false);
+  const r = await Promise.all([
+    conta(db.from("alunos").select("id", { count: "exact", head: true }).eq("profile_id", id)),
+    conta(db.from("encarregados").select("id", { count: "exact", head: true }).eq("profile_id", id)),
+    conta(db.from("professores").select("id", { count: "exact", head: true }).eq("profile_id", id).eq("activo", true)),
+  ]);
+  return r.some(Boolean);
+}
+
 /**
- * A app Android, só para a equipa e para os colportores activos (appAndroid.ts). Devolve a versão publicada e uma
+ * A app Android, só para a equipa, para quem está na escola e para os colportores activos (appAndroid.ts). Devolve a versão publicada e uma
  * ligação assinada para o APK do balde privado «apps», que vale 15 minutos. A página /app e o aviso «Actualizar»
  * da própria app pedem-na aqui, sempre com a sessão.
  */
-route("GET", "/aplicacao/android", sessao("Entre com a sua conta de colportor ou da equipa para descarregar a app."), async ({ auth, ip }) => {
+route("GET", "/aplicacao/android", sessao("Entre com a sua conta da escola, de colportor ou da equipa para descarregar a app."), async ({ auth, ip }) => {
   if (!await checkRateLimit("app-android", ip, 20)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const { data: ficha, error: erroDaFicha } = await db.from("colporteurs").select("status").eq("profile_id", auth.id).maybeSingle();
   if (erroDaFicha) throw new HttpError(503, "Não foi possível confirmar a sua conta. Tente daqui a pouco.");
-  const recusa = recusaDaApp(auth.role, ficha?.status ?? null);
+  const recusa = recusaDaApp(auth.role, ficha?.status ?? null, await contaNaEscola(auth.id));
   if (recusa) return json({ message: recusa.mensagem, codigo: recusa.codigo }, 403);
   const balde = db.storage.from(BALDE_DA_APP);
   const { data: ficheiro } = await balde.download(CAMINHO_DA_VERSAO);
