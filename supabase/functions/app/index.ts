@@ -70,7 +70,7 @@ import {
 } from "./kangest.ts";
 import {
   aadDoPedido, abrirPedido, assinaturaValida as assinaturaPostoValida, codigoEmparelhamento, dividasParaOPainel, horaValida, lerChavesSinc, lerCifraDados,
-  limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparSessoesKanGest,
+  limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparEscolaKanGest, limparSessoesKanGest,
   clienteDoDocumento, consumidorFinal, enderecoWebDaLoja, indiceCego, pesquisaDeDocumentos, pessoaisDaEntidade, prepararRegistos,
   MAX_DOCUMENTOS, mensagemAssinada, nonceValido, normalizarCodigo, prepararLote, selarResposta, sha256Hex as resumoSinc, uuidValido,
   ARRANQUE_LOTE, fichaDoArranque, pedidoDeArranque, type TipoDoArranque,
@@ -3305,7 +3305,7 @@ const authParaPostos = () => {
 
 route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => {
   const { data, error } = await db.from("kangest_postos")
-    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em, endereco_web, serie_prefixo, modelo_posto_id")
+    .select("id, nome, store_id, estado, codigo_expira, versao_programa, criado_em, emparelhado_em, revogado_em, ultima_sinc, ultimo_erro, stock_online, manda_catalogo, manda_escola, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, estado_computador, estado_em, endereco_web, serie_prefixo, modelo_posto_id")
     .order("criado_em", { ascending: true });
   if (error) throw new Error(error.message);
   const postos = [];
@@ -3753,6 +3753,13 @@ route("POST", "/admin/kangest/postos/configurar", permissao("manage_settings"), 
     if (r.error) throw bad(r.error.message);
     data = { ...data, ...r.data };
   }
+  // o KanGest que manda na escola (modo escola; migração 20261206090000): os alunos, as matrículas e as propinas vêm
+  // dele e o site deixa de os mudar. Só um de cada vez: ligar este desliga o outro.
+  if (typeof body.manda_escola === "boolean") {
+    const r = await db.rpc("kangest_posto_manda_escola", { p_id: id, p_manda: body.manda_escola });
+    if (r.error) throw bad(r.error.message);
+    data = { ...data, ...r.data };
+  }
   // o posto de onde vêm as configurações iniciais deste (migração 20261128140000); vazio: o que manda no catálogo
   if ("modelo_posto_id" in body) {
     const modelo = typeof body.modelo_posto_id === "string" && body.modelo_posto_id ? body.modelo_posto_id : null;
@@ -4080,7 +4087,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   if (!uuidValido(posto) || !nonceValido(nonce) || !assinatura) throw new HttpError(401, "Pedido sem assinatura válida.");
   if (!horaValida(hora)) throw new HttpError(401, "A hora deste computador difere mais de 5 minutos da hora certa: acerte o relógio.");
   const { data: p } = await db.from("kangest_postos")
-    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, serie_prefixo, modelo_posto_id")
+    .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, manda_escola, serie_prefixo, modelo_posto_id")
     .eq("id", posto).maybeSingle();
   if (!p || p.estado !== "activo" || !p.chave_publica) {
     if (p) await registarSincKanGest(posto, "recusado", { ip, detalhe: `posto ${p.estado}` });
@@ -4216,6 +4223,25 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
       } else promocoes = data;
     }
   }
+  // a escola do KanGest que manda na escola (modo escola; sinc/escola.rs; public.kangest_escola_do_posto): anos,
+  // turmas, alunos, matrículas e as facturas das propinas, por esta ordem. Também nunca impedem a volta.
+  let escola: unknown = null;
+  const escolaDoPosto = limparEscolaKanGest(aberto.dados?.escola);
+  if (escolaDoPosto) {
+    if (!p.manda_escola) {
+      // «nao_manda»: o KanGest pára a escola uma hora e tenta outra vez (sinc/escola.rs), sem gastar o resto da fila
+      escola = escolaDoPosto.map((l) => ({
+        tipo: l.tipo, id: l.id, estado: "nao_manda",
+        erro: "Este KanGest não manda na escola do site (painel → Configurações → KanGest → Postos).",
+      }));
+    } else {
+      const { data, error } = await db.rpc("kangest_escola_do_posto", { p_posto: posto, p_itens: escolaDoPosto });
+      if (error) {
+        console.error("KanGest: a escola do posto", posto, error.message);
+        escola = escolaDoPosto.map((l) => ({ tipo: l.tipo, id: l.id, estado: "erro", erro: error.message.slice(0, 300) }));
+      } else escola = data;
+    }
+  }
   // as fichas do posto (entidades, artigos completos, utilizadores; sinc/registos.rs): os dados pessoais das entidades
   // seguem cifrados; nunca impedem o resto da volta (o que falhar volta nos erros e o posto tenta outra vez)
   let registos: unknown = null;
@@ -4274,7 +4300,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   const { data: loja } = p.store_id ? await db.from("physical_stores").select("name, codigo").eq("id", p.store_id).maybeSingle() : { data: null };
   const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
   return json(await selarResposta(aberto.chaveResposta, nonce, {
-    resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes, registos,
+    resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes, escola, registos,
     configuracoes,
     // as configurações de outro posto, só quando o KanGest as pede (um KanGest novo, ou «Trazer as configurações»)
     modelo_configuracoes: aberto.dados?.pedir_modelo === true ? await modeloDeConfiguracoes(p) : undefined,

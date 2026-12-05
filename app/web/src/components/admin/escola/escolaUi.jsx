@@ -59,6 +59,15 @@ export function Separadores({ itens, activo, onChange, className }) {
   );
 }
 
+/** O aviso de que o registo vem do KanGest da escola (fica só de leitura aqui). */
+export function DoKanGest({ children }) {
+  return (
+    <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100" data-do-kangest>
+      {children}
+    </p>
+  );
+}
+
 export function Vazio({ children }) {
   return <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">{children}</p>;
 }

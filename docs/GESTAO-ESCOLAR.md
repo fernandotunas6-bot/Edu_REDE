@@ -199,7 +199,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 0. Separar da infraestrutura da Livraria | feito |
 | 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
 | 2. Painel da escola e «A minha escola» | feito, com testes |
-| 3. KanGest como administração e tesouraria da escola: ver §8 | modo escolar ligado por omissão; sincronização por fazer |
+| 3. KanGest como administração e tesouraria da escola: ver §8 | feito: modo escolar por omissão e a escola do KanGest no site; as notas e as faltas de volta ao KanGest por fazer |
 | 4. Site público da escola: textos, oferta formativa (classes, cursos e disciplinas, que o `anon` já lê), pré-inscrições | por fazer |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem | por fazer |
 
@@ -221,23 +221,42 @@ No Edu_REDE, a instalação do KanGest já começa em «Escola e colégio» (`Se
 - O **KanGest** é a administração e a tesouraria com valor fiscal: as facturas e os recibos certificados (AGT) e o SAF-T.
 - O **site** é o portal (alunos, encarregados e professores) e o trabalho pedagógico (notas, faltas, pautas).
 
-Enquanto não houver sincronização, a escola escolhe **um** sítio para receber o dinheiro, para não haver dois recibos
-para o mesmo pagamento:
+A escola escolhe **um** sítio para receber o dinheiro, para não haver dois recibos para o mesmo pagamento:
 
-- **com o KanGest**, a tesouraria do site serve só para consultar;
-- **sem o KanGest**, a tesouraria do site emite os recibos internos (REC-…).
+- **com o KanGest** (um posto com «Manda na escola»), as facturas do KanGest recebem-se lá e a tesouraria do site só
+  as mostra;
+- **sem o KanGest**, a tesouraria do site lança as cobranças e emite os recibos internos (REC-…).
 
-**Sincronização (por fazer).** Vai pelo mesmo canal assinado e selado dos postos (`/kangest/sinc`,
-docs/KANGEST-SINCRONIZACAO.md), com tipos novos de registo:
+**A escola do KanGest no site.** Vai pelo mesmo canal assinado e selado dos postos (`/kangest/sinc`,
+docs/KANGEST-SINCRONIZACAO.md), no campo `escola` da volta:
 
-- alunos, encarregados e matrículas, do KanGest para o site, com a ligação pelo n.º de processo;
-- as propinas facturadas e os recibos, do KanGest para o site, que os grava em `cobrancas` e `pagamentos_escolares` com `origem = 'kangest'`;
-- as notas e as faltas, do site para o KanGest, se a escola as quiser nas pautas impressas lá.
+| Onde | O quê |
+|---|---|
+| KanGest `src-tauri/src/sinc/escola.rs` | Em modo escola, junta até 200 registos por volta, por esta ordem: anos lectivos, turmas, alunos (com o encarregado, a entidade que paga), matrículas e as facturas da escola (as propinas das avenças das matrículas e os emolumentos e multas de `escola_cobrancas`), com o total e o que falta pagar. Só segue o que nunca foi ou mudou. |
+| KanGest migração `0085_escola_para_o_site.sql` | `escola_enviados`: o que o site respondeu a cada registo, com a versão. `espera` e `erro` tentam outra vez cada vez mais tarde, `recusada` um dia depois, `nao_manda` pára a escola uma hora. |
+| KanGest Escola → Configuração | O cartão «A escola no site»: o que está no site, o que espera e o que foi recusado, e «Enviar sozinho» (desligar neste computador; ligar tenta já). |
+| Site `kangestSinc.ts`, `limparEscolaKanGest` | Só os campos de cada tipo, com os textos limpos e cortados. |
+| Site `index.ts` | Um posto sem «Manda na escola» recebe `nao_manda`; o que manda passa os registos a `public.kangest_escola_do_posto`. |
+| Site migração `20261206090000_kangest_escola` | `kangest_posto` e `kangest_id` nas tabelas da escola; a recepção (a classe pelo nome ou pelo número; o telefone do encarregado no formato do site; o n.º de processo liga um aluno que o site já tinha); os gatilhos que deixam só de leitura o que veio do KanGest. |
+| Painel → Configurações → KanGest → Postos | «Manda na escola (alunos, matrículas e propinas)»: só um posto de cada vez. |
 
-Isto precisa de:
+**Só de leitura, enquanto o KanGest manda.** No site, o que veio do KanGest não se muda nem se apaga (a ficha do
+aluno, os encarregados, as matrículas, as turmas, os anos e as facturas): muda-se no KanGest e chega na volta seguinte.
+Um aluno do KanGest não se matricula no site, as facturas dele não se recebem, não se isentam e não se lançam no site,
+e as multas do site não pegam nelas (o KanGest tem as suas). Ficam no site: ligar as contas do site do aluno e dos
+encarregados, as notas, as faltas, as pautas e o fecho do ano (a matrícula pode passar a concluída). Os ecrãs da
+secretaria e da tesouraria dizem-no e escondem o que não se pode fazer; a base recusa na mesma.
 
-- uma coluna `kangest_id` nas tabelas da escola;
-- os tipos novos em `kangestSinc.ts`;
-- a recolha em `sinc/mod.rs`.
+Se a escola desligar «Manda na escola», o site volta a mandar no que já chegou (passa a mudar-se e a cobrar-se no
+site). Ligado outra vez, o KanGest volta a mandar e escreve por cima.
 
-Testa-se com `cargo test` no CI do KanGest: aqui não há as bibliotecas do Tauri.
+**O que falta.**
+
+- Os recibos do KanGest não passam um a um: o site mostra cada factura com o que falta pagar, que chega na volta
+  seguinte ao pagamento.
+- As notas e as faltas, do site para o KanGest, se a escola as quiser nas pautas impressas lá.
+- Uma turma de uma classe que o site não tem é recusada com o caminho (Escola → Plano → Classes): crie a classe no
+  site e o KanGest manda-a outra vez no dia seguinte (ou já, com «Enviar sozinho» desligado e ligado).
+
+Testes: `scripts/pglite/kangest-escola.mjs` (a base), `kangestSinc.test.ts` e `KanGestPostos.test.jsx` (o site) e
+`cargo test sinc::escola` (o KanGest).

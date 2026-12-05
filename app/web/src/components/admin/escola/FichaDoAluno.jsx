@@ -11,13 +11,13 @@ import { DataTable, FormField, NativeSelect, Pill, Spinner } from '@/components/
 import Boletim from '@/components/escola/Boletim';
 import {
   ESTADOS_DA_COBRANCA, ESTADOS_DA_MATRICULA, ESTADOS_DO_ALUNO, PARENTESCOS, SITUACOES, TIPOS_DE_MATRICULA,
-  dataPorExtenso, hojeEmAngola, idade, kz, nomeDaTurma, resumoDaDivida,
+  dataPorExtenso, doKanGest, hojeEmAngola, idade, kz, nomeDaTurma, resumoDaDivida,
 } from '@/lib/escola';
 import {
   anularMatricula, boletim as lerBoletim, cobrancasDoAluno, desligarEncarregado, encarregadosDoAluno, guardarAluno,
   guardarEncarregado, ligarConta, matricular, matriculasDoAluno, mudarDeTurma, precosDoAno, procurarEncarregado,
 } from '@/lib/escolaApi';
-import { CampoTelefone, Numero, PedirMotivo, Separadores, Vazio } from './escolaUi';
+import { CampoTelefone, DoKanGest, Numero, PedirMotivo, Separadores, Vazio } from './escolaUi';
 
 const ALUNO_NOVO = {
   nome: '', numero_processo: '', data_nascimento: '', sexo: '', documento: '', naturalidade: '', provincia: '', municipio: '',
@@ -27,6 +27,8 @@ const ALUNO_NOVO = {
 /** A ficha de um aluno no painel, em separadores. Sem `alunoId`, é a ficha nova (só os dados). */
 export default function FichaDoAluno({ alunoId, aluno, referencia, ano, turmas, perms, correr, onMudou, onCriado, onFechar }) {
   const [aba, setAba] = useState('dados');
+  // um aluno do KanGest: a ficha, os encarregados, as matrículas e as propinas mudam-se lá; aqui, a conta e as notas
+  const kg = doKanGest(aluno, referencia);
   const podeEscrever = perms.escolaSecretaria;
   const veDinheiro = perms.escolaSecretaria || perms.escolaTesouraria || perms.escolaDireccao;
 
@@ -41,6 +43,12 @@ export default function FichaDoAluno({ alunoId, aluno, referencia, ano, turmas, 
               : 'O número de processo é dado ao gravar (ANO/00001), se não escrever outro.'}
           </DialogDescription>
         </DialogHeader>
+        {kg && (
+          <DoKanGest>
+            Este aluno vem do KanGest da escola: a ficha, os encarregados, as matrículas e as propinas mudam-se e recebem-se
+            lá, e chegam aqui na sincronização seguinte. Aqui ligam-se as contas do site e lançam-se as notas e as presenças.
+          </DoKanGest>
+        )}
         {alunoId && (
           <Separadores
             activo={aba}
@@ -55,12 +63,12 @@ export default function FichaDoAluno({ alunoId, aluno, referencia, ano, turmas, 
           />
         )}
         {aba === 'dados' && (
-          <DadosDoAluno aluno={aluno} referencia={referencia} podeEscrever={podeEscrever} correr={correr}
+          <DadosDoAluno aluno={aluno} referencia={referencia} podeEscrever={podeEscrever && !kg} correr={correr}
             onGravado={(novo) => (aluno ? onMudou() : onCriado(novo))} />
         )}
-        {alunoId && aba === 'encarregados' && <Encarregados alunoId={alunoId} podeEscrever={podeEscrever} correr={correr} />}
+        {alunoId && aba === 'encarregados' && <Encarregados alunoId={alunoId} podeEscrever={podeEscrever} soLeitura={kg} correr={correr} />}
         {alunoId && aba === 'matriculas' && (
-          <Matriculas alunoId={alunoId} ano={ano} turmas={turmas} perms={perms} correr={correr} onMudou={onMudou}
+          <Matriculas alunoId={alunoId} ano={ano} turmas={turmas} perms={perms} soLeitura={kg} correr={correr} onMudou={onMudou}
             nomeDaEscola={referencia.configuracao?.nome_da_escola} />
         )}
         {alunoId && aba === 'propinas' && <Propinas alunoId={alunoId} />}
@@ -140,7 +148,7 @@ function DadosDoAluno({ aluno, referencia, podeEscrever, correr, onGravado }) {
 
 const ENCARREGADO_NOVO = { nome: '', telefone: '', telefone_alternativo: '', email: '', documento: '', profissao: '', morada: '', parentesco: 'encarregado', principal: false };
 
-function Encarregados({ alunoId, podeEscrever, correr }) {
+function Encarregados({ alunoId, podeEscrever, soLeitura = false, correr }) {
   const [lista, setLista] = useState(null);
   const [editar, setEditar] = useState(null);
   const [conta, setConta] = useState(null);
@@ -177,17 +185,19 @@ function Encarregados({ alunoId, podeEscrever, correr }) {
           </div>
           {podeEscrever && (
             <div className="flex gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setEditar(e)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar</Button>
+              {!soLeitura && <Button variant="ghost" size="sm" onClick={() => setEditar(e)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar</Button>}
               <Button variant="ghost" size="sm" onClick={() => setConta(e)}><Link2 className="mr-1 h-3.5 w-3.5" />Conta</Button>
-              <Button variant="ghost" size="sm" onClick={async () => {
-                if (!window.confirm(`Desligar ${e.nome} deste aluno? A ficha do encarregado fica (pode ter outros educandos).`)) return;
-                if (await correr(() => desligarEncarregado(alunoId, e.id), 'Encarregado desligado')) ler();
-              }}><Unlink className="mr-1 h-3.5 w-3.5" />Desligar</Button>
+              {!soLeitura && (
+                <Button variant="ghost" size="sm" onClick={async () => {
+                  if (!window.confirm(`Desligar ${e.nome} deste aluno? A ficha do encarregado fica (pode ter outros educandos).`)) return;
+                  if (await correr(() => desligarEncarregado(alunoId, e.id), 'Encarregado desligado')) ler();
+                }}><Unlink className="mr-1 h-3.5 w-3.5" />Desligar</Button>
+              )}
             </div>
           )}
         </div>
       ))}
-      {podeEscrever && (
+      {podeEscrever && !soLeitura && (
         <Button size="sm" variant="outline" onClick={() => setEditar({ ...ENCARREGADO_NOVO, principal: !lista.length })}>
           <Plus className="mr-1.5 h-4 w-4" />Juntar encarregado
         </Button>
@@ -250,7 +260,7 @@ function FormDoEncarregado({ alunoId, inicial, correr, onFeito, onVoltar }) {
   );
 }
 
-function Matriculas({ alunoId, ano, turmas, perms, correr, onMudou, nomeDaEscola }) {
+function Matriculas({ alunoId, ano, turmas, perms, soLeitura = false, correr, onMudou, nomeDaEscola }) {
   const [lista, setLista] = useState(null);
   const [precos, setPrecos] = useState([]);
   const [pedido, setPedido] = useState(null);
@@ -282,7 +292,7 @@ function Matriculas({ alunoId, ano, turmas, perms, correr, onMudou, nomeDaEscola
             <td className="px-3 py-2">{m.resultado ? <Pill tone={SITUACOES[m.resultado]?.tone}>{SITUACOES[m.resultado]?.label}</Pill> : '—'}</td>
             <td className="space-x-1 whitespace-nowrap px-3 py-2 text-right">
               {m.estado !== 'anulada' && <Button variant="ghost" size="sm" onClick={async () => setVerBoletim(await correr(() => lerBoletim(m.id)))}>Boletim</Button>}
-              {perms.escolaSecretaria && m.estado === 'activa' && m.ano_lectivo_id === ano.id && (
+              {perms.escolaSecretaria && !soLeitura && m.estado === 'activa' && m.ano_lectivo_id === ano.id && (
                 <>
                   <Button variant="ghost" size="sm" onClick={() => setMudar(m)}>Mudar turma</Button>
                   <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setPedido({
@@ -298,7 +308,7 @@ function Matriculas({ alunoId, ano, turmas, perms, correr, onMudou, nomeDaEscola
       </DataTable>
 
       {mudar && <MudarDeTurma matricula={mudar} turmas={turmas} correr={correr} onFeito={() => { setMudar(null); depois(); }} onVoltar={() => setMudar(null)} />}
-      {!doAno && perms.escolaSecretaria && !mudar && (
+      {!doAno && perms.escolaSecretaria && !soLeitura && !mudar && (
         <NovaMatricula alunoId={alunoId} ano={ano} turmas={turmas} precos={precos} jaEsteve={lista.some((m) => m.estado !== 'anulada')}
           correr={correr} onFeito={depois} />
       )}
@@ -397,7 +407,10 @@ function Propinas({ alunoId }) {
       <DataTable head={['Descrição', 'Vence', 'Valor', 'Pago', 'Estado']} empty="Sem cobranças.">
         {lista.map((c) => (
           <tr key={c.id}>
-            <td className="px-3 py-2">{c.descricao}</td>
+            <td className="px-3 py-2">
+              {c.descricao}
+              {c.kangest_numero && <span className="block text-xs text-muted-foreground">Factura {c.kangest_numero} · KanGest</span>}
+            </td>
             <td className="px-3 py-2 tabular-nums">{c.vencimento}</td>
             <td className="px-3 py-2 tabular-nums">{kz(c.valor)}</td>
             <td className="px-3 py-2 tabular-nums">{kz(c.valor_pago)}</td>

@@ -378,6 +378,9 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         // as promoções dos artigos no site (promocoes.rs)
         "promocoes.estado" => super::promocoes::estado(st).await,
         "promocoes.ligar" => super::promocoes::ligar(st, serde_json::from_value(params.clone())?).await,
+        // a escola do KanGest no site (escola.rs; modo escola)
+        "escola.estado" => super::escola::estado(st).await,
+        "escola.ligar" => super::escola::ligar(st, serde_json::from_value(params.clone())?).await,
         "encomendas" => encomendas(st, filtro()?).await,
         "encomenda" => encomenda(st, serde_json::from_value(params.clone())?).await,
         "produtos" => produtos(st, filtro()?).await,

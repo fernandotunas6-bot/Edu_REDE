@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isbn13Valido, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparSessoesKanGest, MAX_FOTO_BYTES,
-  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
+  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, limparEscolaKanGest, MAX_ESCOLA, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
   aadDoPedido, abrirPedido, abrirResposta, assinaturaValida, chavesDaSessao, cifrarAesGcm, cifrarCampo, codigoEmparelhamento,
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
@@ -515,6 +515,50 @@ describe("limparPromocoesKanGest (as promoções do KanGest para os produtos do 
   it(`no máximo ${MAX_PROMOCOES} por volta`, () => {
     const muitas = Array.from({ length: MAX_PROMOCOES + 3 }, (_, i) => ({ artigo_id: i + 1, referencia: `R${i + 1}`, desconto: 5 }));
     expect(limparPromocoesKanGest(muitas)).toHaveLength(MAX_PROMOCOES);
+  });
+});
+
+describe("limparEscolaKanGest (os registos da escola do KanGest para o site)", () => {
+  it("sem registos (um KanGest antigo, ou fora do modo escola) é null", () => {
+    expect(limparEscolaKanGest(undefined)).toBeNull();
+    expect(limparEscolaKanGest([])).toBeNull();
+    expect(limparEscolaKanGest({ tipo: "ano", id: 1 })).toBeNull();
+  });
+
+  it("só os campos de cada tipo, com os textos limpos e os números conferidos", () => {
+    const l = limparEscolaKanGest([
+      { tipo: "ano", id: 1, designacao: " 2026/2027\n", inicio: "2026-09-01", fim: "2027-07-01", corrente: true, extra: "x" },
+      { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A", capacidade: "40", sala: 12 },
+      { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: -3, ano_id: 1.5, desconto: 10, estado: "ACTIVA" },
+      { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000, pendente: Infinity, anulada: "não" },
+    ]);
+    expect(l).toEqual([
+      { tipo: "ano", id: 1, designacao: "2026/2027", inicio: "2026-09-01", fim: "2027-07-01", corrente: true },
+      { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A" },
+      { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: null, ano_id: null, desconto: 10, estado: "ACTIVA" },
+      { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000 },
+    ]);
+  });
+
+  it("o aluno leva o encarregado só com id; os textos ficam cortados", () => {
+    const [a, b] = limparEscolaKanGest([
+      { tipo: "aluno", id: 100, processo: "2026/0001", nome: "x".repeat(300), encarregado: { id: 500, nome: "Maria", telefone: "923456789", pin: "1234" } },
+      { tipo: "aluno", id: 101, nome: "Rita", encarregado: { nome: "Sem id" } },
+    ])!;
+    expect(a.nome).toHaveLength(160);
+    expect(a.encarregado).toEqual({ id: 500, nome: "Maria", telefone: "923456789" });
+    expect(b.encarregado).toBeUndefined();
+  });
+
+  it("um tipo desconhecido segue só com o tipo e o id (a base recusa-o); sem tipo ou sem id fica de fora", () => {
+    expect(limparEscolaKanGest([
+      { tipo: "Coisa", id: 3, nome: "x" }, { tipo: "ano" }, { tipo: "ano; drop", id: 4 }, { id: 5 }, null, [1], "ano",
+    ])).toEqual([{ tipo: "coisa", id: 3 }]);
+  });
+
+  it(`no máximo ${MAX_ESCOLA} por volta`, () => {
+    const muitos = Array.from({ length: MAX_ESCOLA + 5 }, (_, i) => ({ tipo: "ano", id: i + 1 }));
+    expect(limparEscolaKanGest(muitos)).toHaveLength(MAX_ESCOLA);
   });
 });
 

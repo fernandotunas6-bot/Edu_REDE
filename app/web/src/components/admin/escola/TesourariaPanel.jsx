@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DataTable, FormField, NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import Recibo from '@/components/escola/Recibo';
 import {
-  ESTADOS_DA_COBRANCA, METODOS_DE_PAGAMENTO, PRECISA_DE_REFERENCIA, TIPOS_DE_COBRANCA, emDivida, emFalta, hojeEmAngola, kz,
+  ESTADOS_DA_COBRANCA, METODOS_DE_PAGAMENTO, PRECISA_DE_REFERENCIA, TIPOS_DE_COBRANCA, doKanGest, emDivida, emFalta, hojeEmAngola, kz,
   normalizar, repartirPagamento, resumoDaDivida, totaisDaCaixa,
 } from '@/lib/escola';
 import {
@@ -17,7 +17,7 @@ import {
   lancarCobranca, precosDoAno, recibosDoAluno, recibosDoDia, registarPagamento,
 } from '@/lib/escolaApi';
 import { PAGINAS, imprimirElemento } from '@/lib/imprimirElemento';
-import { Numero, PedirMotivo, Separadores, Vazio } from './escolaUi';
+import { DoKanGest, Numero, PedirMotivo, Separadores, Vazio } from './escolaUi';
 
 /**
  * A tesouraria da escola: receber propinas e emitir recibos, a caixa do dia, os devedores, os preços do ano e as
@@ -33,7 +33,7 @@ export default function TesourariaPanel({ referencia, ano, perms, correr }) {
         { id: 'receber', label: 'Receber' }, { id: 'caixa', label: 'Caixa do dia' }, { id: 'devedores', label: 'Devedores' },
         { id: 'precos', label: `Preços de ${ano.nome}` },
       ]} />
-      {aba === 'receber' && <Receber alunoId={alunoId} setAlunoId={setAlunoId} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
+      {aba === 'receber' && <Receber referencia={referencia} alunoId={alunoId} setAlunoId={setAlunoId} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
       {aba === 'caixa' && <Caixa perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
       {aba === 'devedores' && <Devedores onAbrir={(id) => { setAlunoId(id); setAba('receber'); }} />}
       {aba === 'precos' && <Precos referencia={referencia} ano={ano} perms={perms} correr={correr} />}
@@ -41,7 +41,7 @@ export default function TesourariaPanel({ referencia, ano, perms, correr }) {
   );
 }
 
-function Receber({ alunoId, setAlunoId, perms, correr, nomeDaEscola }) {
+function Receber({ referencia, alunoId, setAlunoId, perms, correr, nomeDaEscola }) {
   const [lista, setLista] = useState(null);
   const [busca, setBusca] = useState('');
   useEffect(() => { lerAlunos().then(setLista).catch(() => setLista([])); }, []);
@@ -70,7 +70,7 @@ function Receber({ alunoId, setAlunoId, perms, correr, nomeDaEscola }) {
         )}
       </div>
       {aluno ? (
-        <ContaCorrente key={aluno.id} aluno={aluno} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} onFechar={() => setAlunoId(null)} />
+        <ContaCorrente key={aluno.id} aluno={aluno} referencia={referencia} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} onFechar={() => setAlunoId(null)} />
       ) : (
         <Vazio>Procure o aluno para ver o que deve, receber o pagamento e imprimir o recibo.</Vazio>
       )}
@@ -78,7 +78,7 @@ function Receber({ alunoId, setAlunoId, perms, correr, nomeDaEscola }) {
   );
 }
 
-function ContaCorrente({ aluno, perms, correr, nomeDaEscola, onFechar }) {
+function ContaCorrente({ aluno, referencia, perms, correr, nomeDaEscola, onFechar }) {
   const [cobrancas, setCobrancas] = useState(null);
   const [recibos, setRecibos] = useState([]);
   const [escolhidas, setEscolhidas] = useState([]);
@@ -98,8 +98,11 @@ function ContaCorrente({ aluno, perms, correr, nomeDaEscola, onFechar }) {
 
   const resumo = useMemo(() => resumoDaDivida(cobrancas || [], hojeEmAngola()), [cobrancas]);
   if (!cobrancas) return <Spinner />;
-  const abertas = emDivida(cobrancas);
+  // as facturas do KanGest da escola recebem-se lá, com o recibo fiscal: aqui só se vêem
+  const doSite = cobrancas.filter((c) => !doKanGest(c, referencia));
+  const abertas = emDivida(doSite);
   const visiveis = verTudo ? cobrancas : cobrancas.filter((c) => c.estado === 'por_pagar' || c.estado === 'parcial');
+  const alunoDoKanGest = doKanGest(aluno, referencia);
   const alternar = (id) => setEscolhidas((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
 
   return (
@@ -116,11 +119,17 @@ function ContaCorrente({ aluno, perms, correr, nomeDaEscola, onFechar }) {
         <Numero label="Já vencido" valor={kz(resumo.vencido)} tom={resumo.vencido > 0 ? 'red' : undefined} />
         <Numero label="Recibos" valor={recibos.filter((r) => !r.anulado).length} detalhe={kz(recibos.filter((r) => !r.anulado).reduce((s, r) => s + Number(r.valor), 0))} />
       </div>
+      {(alunoDoKanGest || doSite.length < cobrancas.length) && (
+        <DoKanGest>
+          As facturas do KanGest da escola recebem-se lá, com o recibo fiscal, e chegam aqui pagas na sincronização seguinte.
+          {alunoDoKanGest ? ' As cobranças deste aluno também se lançam lá.' : ''}
+        </DoKanGest>
+      )}
       <Toolbar>
         {perms.escolaTesouraria && (
           <>
             <Button size="sm" onClick={() => setReceber(true)} disabled={!abertas.length}><Receipt className="mr-1.5 h-4 w-4" />Receber pagamento</Button>
-            <Button size="sm" variant="outline" onClick={() => setLancar(true)}><Plus className="mr-1.5 h-4 w-4" />Lançar cobrança</Button>
+            {!alunoDoKanGest && <Button size="sm" variant="outline" onClick={() => setLancar(true)}><Plus className="mr-1.5 h-4 w-4" />Lançar cobrança</Button>}
           </>
         )}
         <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
@@ -131,21 +140,23 @@ function ContaCorrente({ aluno, perms, correr, nomeDaEscola, onFechar }) {
         {visiveis.map((c) => {
           const aberta = c.estado === 'por_pagar' || c.estado === 'parcial';
           const vencida = aberta && c.vencimento < hojeEmAngola();
+          const kg = doKanGest(c, referencia);
           return (
             <tr key={c.id}>
               <td className="w-8 px-3 py-2">
-                {aberta && perms.escolaTesouraria && <Checkbox checked={escolhidas.includes(c.id)} onCheckedChange={() => alternar(c.id)} aria-label={`Escolher ${c.descricao}`} />}
+                {aberta && !kg && perms.escolaTesouraria && <Checkbox checked={escolhidas.includes(c.id)} onCheckedChange={() => alternar(c.id)} aria-label={`Escolher ${c.descricao}`} />}
               </td>
               <td className="px-3 py-2">
                 {c.descricao}
                 {c.motivo && <span className="block text-xs text-muted-foreground">{c.motivo}</span>}
+                {c.kangest_numero && <span className="block text-xs text-muted-foreground">Factura {c.kangest_numero} · KanGest</span>}
               </td>
               <td className={`px-3 py-2 tabular-nums ${vencida ? 'font-medium text-red-600 dark:text-red-400' : ''}`}>{c.vencimento}</td>
               <td className="px-3 py-2 tabular-nums">{kz(c.valor)}</td>
               <td className="px-3 py-2 tabular-nums">{aberta ? kz(emFalta(c)) : '—'}</td>
               <td className="px-3 py-2"><Pill tone={ESTADOS_DA_COBRANCA[c.estado]?.tone}>{ESTADOS_DA_COBRANCA[c.estado]?.label}</Pill></td>
               <td className="px-3 py-2 text-right">
-                {aberta && perms.escolaDireccao && (
+                {aberta && !kg && perms.escolaDireccao && (
                   <Button variant="ghost" size="sm" onClick={() => setPedido({
                     titulo: `Isentar «${c.descricao}»`, botao: 'Isentar', descricao: 'Fica registado quem isentou e porquê.',
                     accao: (m) => correr(() => isentarCobranca(c.id, m), 'Cobrança isenta').then((r) => { if (r !== null) ler(); return r; }),
@@ -184,7 +195,7 @@ function ContaCorrente({ aluno, perms, correr, nomeDaEscola, onFechar }) {
       )}
 
       {receber && (
-        <ReceberPagamento aluno={aluno} cobrancas={cobrancas} escolhidas={escolhidas} correr={correr}
+        <ReceberPagamento aluno={aluno} cobrancas={doSite} escolhidas={escolhidas} correr={correr}
           onFeito={async (out) => {
             setReceber(false);
             setEscolhidas([]);

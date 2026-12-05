@@ -112,4 +112,28 @@ describe('Gestão escolar no painel', () => {
     expect(texto()).toContain('Não foi possível abrir a gestão escolar');
     expect(texto()).toContain('migração 20261205100000_gestao_escolar');
   });
+
+  it('com o KanGest a mandar na escola: as facturas dele vêem-se mas recebem-se lá', async () => {
+    chaves = new Set(['escola_tesouraria', 'escola_direccao']);
+    api.carregarReferencia.mockResolvedValue({ ...REF, kangest: true });
+    api.alunos.mockResolvedValue([{ id: 'a1', nome: 'Pedro Ngola', numero_processo: '2026/0001', estado: 'activo', kangest_id: 100 }]);
+    api.cobrancasDoAluno.mockResolvedValue([
+      { id: 'k1', aluno_id: 'a1', descricao: 'Propina de setembro de 2026', valor: 15000, valor_pago: 10000, vencimento: '2026-09-10', estado: 'parcial', kangest_id: 7000, kangest_numero: 'FT A/12' },
+    ]);
+    api.recibosDoAluno.mockResolvedValue([]);
+    await mount();
+    await clicar(botao('Tesouraria'));
+    const caixa = document.querySelector('input[placeholder^="Procurar aluno"]');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(caixa, 'Pedro');
+      caixa.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await clicar([...document.querySelectorAll('li button')].find((b) => b.textContent.includes('Pedro Ngola')));
+    expect(texto()).toContain('Factura FT A/12 · KanGest');
+    expect(texto()).toContain('As facturas do KanGest da escola recebem-se lá');
+    expect(document.querySelector('[aria-label="Escolher Propina de setembro de 2026"]')).toBeNull();
+    expect(botao('Isentar')).toBeFalsy();
+    expect(botao('Lançar cobrança')).toBeFalsy();
+    expect(botao('Receber pagamento').disabled).toBe(true);
+  });
 });

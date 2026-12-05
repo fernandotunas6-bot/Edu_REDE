@@ -144,6 +144,9 @@ export default function KanGestPostos({ lojas = [] }) {
       manda_catalogo: valor
         ? `Os preços do site e os produtos novos (ocultos, à espera de fotografia) passam a vir de «${p.nome}».\n\nSó um posto manda no catálogo: se outro mandava, deixa de mandar.`
         : `Os preços e os produtos novos deixam de vir de «${p.nome}».`,
+      manda_escola: valor
+        ? `Os anos lectivos, as turmas, os alunos, as matrículas e as propinas passam a vir do KanGest de «${p.nome}» (modo escola).\n\nO que vier dele deixa de se mudar e de se cobrar no site: a secretaria e a tesouraria fazem-no no KanGest. Só um posto manda na escola: se outro mandava, deixa de mandar.`
+        : `A escola deixa de vir de «${p.nome}». O que já chegou fica no site e passa a mudar-se e a cobrar-se aqui.\n\nSe o ligar outra vez, o KanGest volta a mandar e escreve por cima do que mudar no site.`,
     };
     if (!confirm(avisos[opcao])) return;
     try {
@@ -260,6 +263,10 @@ export default function KanGestPostos({ lojas = [] }) {
                     <label className="inline-flex items-center gap-1.5">
                       <input type="checkbox" checked={!!p.manda_catalogo} onChange={(e) => configurar(p, 'manda_catalogo', e.target.checked)} />
                       Manda no catálogo (preços e produtos novos)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5">
+                      <input type="checkbox" checked={!!p.manda_escola} onChange={(e) => configurar(p, 'manda_escola', e.target.checked)} />
+                      Manda na escola (alunos, matrículas e propinas)
                     </label>
                     {!p.store_id && !p.stock_online && <span className="text-muted-foreground">Sem loja e sem contar para o site: o stock dele não é usado.</span>}
                   </div>

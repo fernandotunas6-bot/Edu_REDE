@@ -843,6 +843,72 @@ export function limparPromocoesKanGest(x: unknown): PromocaoKanGest[] | null {
   return out.length ? out : null;
 }
 
+/** Os registos da escola que o KanGest manda numa volta (sinc/escola.rs, `MAX`; public.kangest_escola_do_posto). */
+export const MAX_ESCOLA = 200;
+
+/** Um registo da escola do KanGest: o tipo, o id local e os campos desse tipo (os que a base lê). */
+export type ItemEscolaKanGest = { tipo: string; id: number } & Record<string, unknown>;
+
+// Os campos de cada tipo e o que são: texto (com o tamanho máximo), número, id (inteiro positivo ou nulo) ou sim/não.
+type CampoEscola = number | "n" | "id" | "b";
+const CAMPOS_ESCOLA: Record<string, Record<string, CampoEscola>> = {
+  ano: { designacao: 60, inicio: 10, fim: 10, corrente: "b" },
+  turma: { ano_id: "id", classe: 60, turma: 20, turno: 20, sala: 60, capacidade: "n" },
+  aluno: {
+    processo: 30, nome: 160, sexo: 1, data_nascimento: 10, naturalidade: 100, provincia: 60, documento: 30, morada: 300,
+    telefone: 30, email: 160, necessidades: 500, observacoes: 2000, estado: 20,
+  },
+  matricula: { aluno_id: "id", turma_id: "id", ano_id: "id", data: 25, desconto: "n", estado: 20 },
+  cobranca: {
+    aluno_id: "id", matricula_id: "id", categoria: 20, numero: 40, descricao: 200, mes: 7, total: "n", pendente: "n",
+    vencimento: 10, anulada: "b",
+  },
+};
+const CAMPOS_ENCARREGADO: Record<string, CampoEscola> = { id: "id", nome: 160, telefone: 30, email: 160, parentesco: 30 };
+
+function camposEscola(v: Record<string, unknown>, campos: Record<string, CampoEscola>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, tipo] of Object.entries(campos)) {
+    const x = v[k];
+    if (x === undefined) continue;
+    if (typeof tipo === "number") {
+      if (typeof x === "string") out[k] = x.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, tipo);
+    } else if (tipo === "n") {
+      if (typeof x === "number" && Number.isFinite(x) && Math.abs(x) < 1e13) out[k] = x;
+    } else if (tipo === "id") {
+      out[k] = typeof x === "number" && Number.isSafeInteger(x) && x > 0 ? x : null;
+    } else if (typeof x === "boolean") out[k] = x;
+  }
+  return out;
+}
+
+/**
+ * Os registos da escola do KanGest que manda na escola (modo escola; sinc/escola.rs; docs/GESTAO-ESCOLAR.md §8): anos
+ * lectivos, turmas, alunos (com o encarregado), matrículas e as facturas das propinas, por esta ordem. No máximo
+ * `MAX_ESCOLA` por volta, cada um com o tipo e o id local e só os campos desse tipo, com os textos limpos e cortados. Um
+ * tipo que o site não conhece segue só com o tipo e o id, para a base o recusar e o posto não o mandar sempre. Sem
+ * nada (um KanGest antigo, ou fora do modo escola), `null`.
+ */
+export function limparEscolaKanGest(x: unknown): ItemEscolaKanGest[] | null {
+  if (!Array.isArray(x) || !x.length) return null;
+  const out: ItemEscolaKanGest[] = [];
+  for (const l of x.slice(0, MAX_ESCOLA)) {
+    if (!l || typeof l !== "object" || Array.isArray(l)) continue;
+    const v = l as Record<string, unknown>;
+    const tipo = typeof v.tipo === "string" ? v.tipo.trim().toLowerCase().slice(0, 20) : "";
+    const id = typeof v.id === "number" && Number.isSafeInteger(v.id) && v.id > 0 ? v.id : 0;
+    if (!/^[a-z_]+$/.test(tipo) || !id) continue;
+    const campos = CAMPOS_ESCOLA[tipo];
+    const item: ItemEscolaKanGest = { ...(campos ? camposEscola(v, campos) : {}), tipo, id };
+    if (tipo === "aluno" && v.encarregado && typeof v.encarregado === "object" && !Array.isArray(v.encarregado)) {
+      const e = camposEscola(v.encarregado as Record<string, unknown>, CAMPOS_ENCARREGADO);
+      if (e.id) item.encarregado = e;
+    }
+    out.push(item);
+  }
+  return out.length ? out : null;
+}
+
 /**
  * O que o KanGest manda para o livro de stock (sinc/livro.rs): as aberturas (a existência de cada artigo em cada
  * armazém, na primeira volta) e os movimentos novos (`movimentos_stock`, com o id local, o tipo e o documento). Só os

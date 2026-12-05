@@ -43,7 +43,7 @@ const limpo = (obj, campos) => Object.fromEntries(campos.filter((k) => k in obj)
 // Referência
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Tudo o que os ecrãs da escola usam para escolher: anos, classes, cursos, disciplinas, escolas e a configuração. */
+/** Tudo o que os ecrãs da escola usam para escolher: anos, classes, cursos, disciplinas, escolas, a configuração e se o KanGest manda. */
 export async function carregarReferencia() {
   const [anos, classes, cursos, disciplinas, escolas, configuracao] = await Promise.all([
     todas(() => supabase.from('anos_lectivos').select('*').order('inicio', { ascending: false })),
@@ -53,7 +53,9 @@ export async function carregarReferencia() {
     todas(() => supabase.from('physical_stores').select('id, name, active').order('name')),
     supabase.from('escola_configuracoes').select('*').maybeSingle().then(dados),
   ]);
-  return { anos, classes, cursos, disciplinas, escolas, configuracao };
+  // um KanGest a mandar na escola: o que vem dele fica só de leitura nos ecrãs (sem a migração, nenhum)
+  const kangest = await rpc('escola_kangest_activo').then((v) => v === true, () => false);
+  return { anos, classes, cursos, disciplinas, escolas, configuracao, kangest };
 }
 
 export const guardarConfiguracao = async (mudancas) =>

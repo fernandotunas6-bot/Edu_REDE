@@ -40,6 +40,8 @@ pub mod pagamentos;
 pub mod pessoa;
 pub mod produtos;
 pub mod promocoes;
+// a escola do KanGest no site (modo escola; Edu_REDE — Gestão Escolar)
+pub mod escola;
 pub mod registos;
 pub mod saude;
 pub mod series;
@@ -471,6 +473,19 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     if !promos.is_empty() {
         dados["promocoes"] = Value::Array(promos.iter().map(|p| p.item.clone()).collect());
     }
+    // a escola (modo escola; escola.rs): anos, turmas, alunos, matrículas e facturas, o que couber no pedido. Também
+    // nunca impede o resto da volta.
+    let mut escola_regs = escola::para_o_site(pool, agora).await.unwrap_or_else(|e| {
+        eprintln!("Escola para o site: fica para a volta seguinte ({e}).");
+        Vec::new()
+    });
+    let escola_cortada = {
+        let pedido = serde_json::to_string(&dados).map(|t| t.len()).unwrap_or(usize::MAX);
+        escola::caber(&mut escola_regs, capas::MAX_PEDIDO.saturating_sub(pedido).saturating_sub(64 * 1024))
+    };
+    if !escola_regs.is_empty() {
+        dados["escola"] = Value::Array(escola_regs.iter().map(|r| r.item.clone()).collect());
+    }
     if !reg_itens.is_empty() {
         dados["registos"] = Value::Array(reg_itens);
     }
@@ -537,6 +552,11 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if !promos.is_empty() {
                 if let Err(e) = promocoes::concluir(pool, &promos, &r["promocoes"], agora).await {
                     eprintln!("Promoções para o site: a resposta não se registou ({e}).");
+                }
+            }
+            if !escola_regs.is_empty() {
+                if let Err(e) = escola::concluir(pool, &escola_regs, &r["escola"], agora).await {
+                    eprintln!("Escola para o site: a resposta não se registou ({e}).");
                 }
             }
             if let Some((resumo, _)) = &config {
@@ -639,6 +659,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     || livro_devidos.cheio()
                     || livros.len() == fichas::MAX_LIVROS
                     || promos.len() == promocoes::MAX
+                    || (!escola_regs.is_empty() && (escola_cortada || escola_regs.len() == escola::MAX))
                     || arranque_mais
                     || mais,
             })

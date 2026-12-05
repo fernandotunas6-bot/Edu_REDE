@@ -120,6 +120,13 @@ export function mediaDoTrimestre({ mac, npp, npt }, pesos = { mac: 1, npp: 1, np
 /** O que falta pagar de uma cobrança. */
 export const emFalta = (c) => Math.max(0, Number(c.valor || 0) - Number(c.valor_pago || 0));
 
+/**
+ * Um registo que veio do KanGest da escola (alunos, matrículas, facturas), enquanto um KanGest manda na escola
+ * (`referencia.kangest`): no site fica só de leitura, e muda-se, factura-se e recebe-se no KanGest (migração
+ * 20261206090000_kangest_escola; docs/GESTAO-ESCOLAR.md §8).
+ */
+export const doKanGest = (registo, referencia) => !!(registo?.kangest_id && referencia?.kangest);
+
 /** As cobranças em dívida (por pagar ou em parte), da mais antiga para a mais recente. */
 export function emDivida(cobrancas = []) {
   return cobrancas

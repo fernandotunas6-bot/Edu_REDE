@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  dataPorExtenso, disciplinasDaTurma, emDivida, formatarNota, hojeEmAngola, idade, kz, lerNota, mediaDoTrimestre, nomeDaTurma,
+  dataPorExtenso, disciplinasDaTurma, doKanGest, emDivida, formatarNota, hojeEmAngola, idade, kz, lerNota, mediaDoTrimestre, nomeDaTurma,
   normalizar, ordenarAnos, repartirPagamento, resumoDaDivida, telefoneAngolano, temAreaNaEscola, totaisDaCaixa,
 } from './escola';
 
@@ -144,5 +144,15 @@ describe('formatos', () => {
     expect(temAreaNaEscola({ equipa: { secretaria: true }, educandos: [] })).toBe(false);
     expect(temAreaNaEscola({ professor: { id: 'p' }, educandos: [] })).toBe(true);
     expect(temAreaNaEscola({ educandos: [{ id: 'a' }] })).toBe(true);
+  });
+});
+
+describe('doKanGest', () => {
+  it('só enquanto um KanGest manda na escola, e só o que veio dele', () => {
+    expect(doKanGest({ kangest_id: 7 }, { kangest: true })).toBe(true);
+    expect(doKanGest({ kangest_id: 7 }, { kangest: false })).toBe(false);
+    expect(doKanGest({ kangest_id: null }, { kangest: true })).toBe(false);
+    expect(doKanGest(null, { kangest: true })).toBe(false);
+    expect(doKanGest({ kangest_id: 7 }, undefined)).toBe(false);
   });
 });
