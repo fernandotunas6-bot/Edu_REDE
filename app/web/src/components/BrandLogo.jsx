@@ -3,13 +3,52 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { withCacheBust } from '@/lib/imageUrl';
 import { BRAND } from '@/lib/brand';
+import { MODO_ESCOLA } from '@/lib/modoSite';
+import escola from '@/conteudo/escola.json';
 
-export function BrandLogo({ className, linkTo = '/', variant = 'default', showText = true, collapseToIcon = false }) {
+/**
+ * O logótipo do site da escola (lib/modoSite.js): o capelo no quadrado da marca e o nome da escola,
+ * com as mesmas medidas do lockup da livraria. Não usa o nome nem o logótipo das Configurações do
+ * painel, que são os da livraria.
+ */
+function LogoDaEscola({ className, linkTo, variant, showText }) {
+  const isLight = variant === 'light';
+  const isIconOnly = variant === 'icon';
+  const content = (
+    <div className={cn('flex items-center gap-2.5', className)}>
+      <div
+        className={cn(
+          'flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-lg shrink-0',
+          isLight ? 'bg-white/10' : 'bg-marca/10',
+        )}
+      >
+        <GraduationCap className={cn('h-5 w-5 sm:h-6 sm:w-6', isLight ? 'text-[#22d3ee]' : 'text-primary')} aria-hidden="true" />
+      </div>
+      {showText && !isIconOnly && (
+        <span className={cn('font-bold text-base leading-tight', isLight ? 'text-white' : 'text-foreground')}>
+          {escola.nome}
+        </span>
+      )}
+    </div>
+  );
+  if (!linkTo) return content;
+  return (
+    <Link to={linkTo} className="shrink-0 hover:opacity-90 transition-opacity" aria-label={`${escola.nomeCompleto} — Início`}>
+      {content}
+    </Link>
+  );
+}
+
+export function BrandLogo(props) {
+  return MODO_ESCOLA ? <LogoDaEscola linkTo="/" variant="default" showText {...props} /> : <LogoDaLivraria {...props} />;
+}
+
+function LogoDaLivraria({ className, linkTo = '/', variant = 'default', showText = true, collapseToIcon = false }) {
   const { settings } = useSiteSettings();
   const isLight = variant === 'light';
   const isIconOnly = variant === 'icon';

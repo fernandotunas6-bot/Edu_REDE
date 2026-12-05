@@ -7,6 +7,7 @@ import { DAY_MS, readCache, writeCache } from '@/lib/localCache';
 import { BRAND } from '@/lib/brand';
 import { withCacheBust } from '@/lib/imageUrl';
 import { applyShopTheme } from '@/lib/shopTheme';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 
 const THEME_DEFAULTS = {
   primary_color: '#0ea5c9',
@@ -26,7 +27,8 @@ const CACHE_MAX_AGE = 7 * DAY_MS;
 
 function applyHead(data) {
   if (typeof document === 'undefined' || !data) return;
-  if (data.favicon_url) {
+  // No site da escola (lib/modoSite.js) o ícone é o da escola, não o que o painel da livraria configurou.
+  if (data.favicon_url && !MODO_ESCOLA) {
     const favHref = withCacheBust(data.favicon_url, data.assets_version);
     let link = document.querySelector("link[rel='icon']");
     if (!link) {
@@ -86,7 +88,7 @@ export function SiteSettingsProvider({ children }) {
       // resposta do /settings chega muitas vezes depois: escrever por cima deixava a FAQ, a
       // loja, os contactos… com "Livraria Adventista" no separador, no histórico e na Google
       // (medido pela auditoria visual: só escapava quem carregava mais devagar do que ela).
-      if (data.site_name && document.title === BRAND.name) document.title = data.site_name;
+      if (!MODO_ESCOLA && data.site_name && document.title === BRAND.name) document.title = data.site_name;
     } catch {
       // Sem resposta: fica a cópia guardada (se havia) ou as de omissão.
       setSettings((prev) => ({ ...THEME_DEFAULTS, ...prev }));

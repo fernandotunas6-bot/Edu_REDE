@@ -59,9 +59,15 @@ npm run build --silent
 # Pós-build de SEO e partilha (o mesmo passo do deploy-cloudflare.yml): endereços públicos
 # trocados para o SITE_URL, livros e colecções no sitemap, e uma página de partilha por livro
 # e por colecção, com a capa e o título para o WhatsApp. Ver scripts/seo-catalogo.mjs.
-node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL" || fail "O pós-build de SEO falhou (ver acima)."
-# As ligações do site abrem nos apps quando há APPLE_TEAM_ID e ANDROID_CERT_SHA256 (docs/APPS.md).
-node scripts/ligacoes-app.mjs dist/app/web || fail "Os ficheiros das ligações aos apps falharam (ver acima)."
+# Só no modo loja (VITE_SITE_MODO=loja, app/web/src/lib/modoSite.js): o site da escola não tem catálogo nem apps.
+modo="${VITE_SITE_MODO:-$(grep -E '^VITE_SITE_MODO=' app/web/.env 2>/dev/null | tail -1 | cut -d= -f2-)}"
+if [ "$modo" = "loja" ]; then
+  node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL" || fail "O pós-build de SEO falhou (ver acima)."
+  # As ligações do site abrem nos apps quando há APPLE_TEAM_ID e ANDROID_CERT_SHA256 (docs/APPS.md).
+  node scripts/ligacoes-app.mjs dist/app/web || fail "Os ficheiros das ligações aos apps falharam (ver acima)."
+else
+  echo "→ site da escola: sem o SEO do catálogo nem as ligações aos apps da livraria"
+fi
 
 target="main"
 [ "$mode" = "preview" ] && target="${upstream#origin/}"

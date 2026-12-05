@@ -1,0 +1,24 @@
+{
+  "exemplo": true,
+  "estado": "As inscrições de alunos novos para 2027/2028 abrem em data a anunciar nas Notícias. A confirmação de matrícula dos alunos actuais faz-se em Julho.",
+  "passos": [
+    { "titulo": "Pré-inscrição", "texto": "Na secretaria, com o nome do aluno, a classe ou o curso pretendido e o contacto do encarregado." },
+    { "titulo": "Entrega dos documentos", "texto": "Os documentos da lista abaixo, no prazo indicado na pré-inscrição." },
+    { "titulo": "Prova de diagnóstico", "texto": "Só para alunos novos a partir da 7.ª classe: uma prova de Língua Portuguesa e Matemática." },
+    { "titulo": "Confirmação", "texto": "Com a vaga atribuída, paga-se a matrícula na tesouraria e recebe-se o cartão de estudante." }
+  ],
+  "documentos": [
+    "Cópia do Bilhete de Identidade ou da Cédula Pessoal do aluno",
+    "Certificado ou declaração de habilitações da classe anterior",
+    "Duas fotografias tipo passe",
+    "Atestado médico",
+    "Cartão de vacinas (Ensino Primário)",
+    "Cópia do Bilhete de Identidade do encarregado de educação"
+  ],
+  "valores": "",
+  "perguntas": [
+    { "pergunta": "Posso fazer a matrícula pela Internet?", "resposta": "Ainda não. A pré-inscrição e a entrega dos documentos fazem-se na secretaria." },
+    { "pergunta": "Há vagas a meio do ano?", "resposta": "Só quando uma turma tem lugares livres. Pergunte na secretaria pela classe ou pelo curso pretendido." },
+    { "pergunta": "Posso escolher o turno?", "resposta": "Pode indicar a preferência. Os cursos do II Ciclo funcionam num só turno, indicado na página de cada curso." }
+  ]
+}

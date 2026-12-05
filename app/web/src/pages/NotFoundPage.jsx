@@ -4,18 +4,29 @@
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Home, MessageCircle, Truck } from 'lucide-react';
+import { BookOpen, GraduationCap, Home, MessageCircle, Newspaper, Truck } from 'lucide-react';
 import { pageTitle } from '@/lib/brand';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 
 // Quem chega aqui veio quase sempre de um link antigo ou partilhado. Antes só havia "Voltar ao
 // Início", e o separador dizia apenas "Livraria Adventista": não se percebia que a página não
 // existia nem para onde ir. `noindex` para os motores de busca não guardarem o endereço errado.
-const CAMINHOS = [
+const CAMINHOS_DA_LOJA = [
   { to: '/shop', label: 'Ver o catálogo', description: 'Livros, Bíblias, materiais e mais', icon: BookOpen },
   { to: '/track', label: 'Rastrear encomenda', description: 'Com o número e o email da compra', icon: Truck },
   { to: '/contact', label: 'Falar connosco', description: 'Telefone, email e lojas', icon: MessageCircle },
   { to: '/', label: 'Página inicial', description: 'Novidades e destaques', icon: Home },
 ];
+
+// No site da escola (lib/modoSite.js), os caminhos da escola.
+const CAMINHOS_DA_ESCOLA = [
+  { to: '/cursos', label: 'Ver os cursos', description: 'Classes, turnos e disciplinas', icon: GraduationCap },
+  { to: '/noticias', label: 'Notícias', description: 'Avisos e vida da escola', icon: Newspaper },
+  { to: '/contactos', label: 'Falar connosco', description: 'Secretaria, telefone e email', icon: MessageCircle },
+  { to: '/', label: 'Página inicial', description: 'Atalhos e últimas notícias', icon: Home },
+];
+
+const CAMINHOS = MODO_ESCOLA ? CAMINHOS_DA_ESCOLA : CAMINHOS_DA_LOJA;
 
 export default function NotFoundPage() {
   const { pathname } = useLocation();

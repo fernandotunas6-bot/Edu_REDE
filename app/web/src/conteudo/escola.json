@@ -1,0 +1,21 @@
+{
+  "nome": "Edu REDE",
+  "nomeCompleto": "Escola Edu REDE",
+  "lema": "Ensino com valores, perto de si.",
+  "descricao": "Cursos, notícias, horários, transportes e matrículas da escola, num só sítio.",
+  "exemplo": true,
+  "anoLectivo": "2026/2027",
+  "contactos": {
+    "telefones": [],
+    "whatsapp": "",
+    "email": "",
+    "morada": "",
+    "mapa": ""
+  },
+  "secretaria": [
+    { "dias": "Segunda a sexta-feira", "horas": "07:30 – 16:00" },
+    { "dias": "Sábado", "horas": "08:00 – 12:00" }
+  ],
+  "portalEncarregados": "",
+  "redesSociais": []
+}

@@ -43,11 +43,15 @@ jobs:
 
       - run: npm ci
 
+      # O site público é o da escola por omissão (app/web/src/lib/modoSite.js); a variável
+      # VITE_SITE_MODO=loja volta a publicar a livraria. SITE_URL dá o canonical e o sitemap da escola.
       - name: Build
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SITE_MODO: ${{ vars.VITE_SITE_MODO || 'escola' }}
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
       # Pós-build de SEO e partilha — o mesmo passo do scripts/deploy-site.sh: endereços
       # públicos do destino, livros e colecções no sitemap, e uma página de partilha por livro
@@ -55,7 +59,9 @@ jobs:
       # do projecto antigo no canonical e sem as páginas dos livros.
       # As ligações do site abrem nos apps iOS e Android (docs/APPS.md). Sem as variáveis
       # APPLE_TEAM_ID e ANDROID_CERT_SHA256 não escreve o ficheiro de cada um e o deploy segue.
+      # Só no modo loja: os apps iOS e Android e as páginas dos livros são da livraria.
       - name: Ligação aos apps
+        if: ${{ vars.VITE_SITE_MODO == 'loja' }}
         run: node scripts/ligacoes-app.mjs dist/app/web
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -90,6 +96,7 @@ jobs:
           echo "KanGest Livraria de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
 
       - name: SEO e partilha do catálogo
+        if: ${{ vars.VITE_SITE_MODO == 'loja' }}
         run: node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL"
         env:
           # Não se deriva do nome do projecto: o endereço .pages.dev deste tem o sufixo -ben.

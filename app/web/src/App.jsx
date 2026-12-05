@@ -28,6 +28,7 @@ import { captureReferral } from '@/lib/colporteurReferral';
 import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import { moduloOuNada } from '@/lib/carregarOpcional';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 
 // a publicidade das laterais e do cartão flutuante (components/anuncios/PublicidadeGlobal.jsx), depois do load
 const PublicidadeGlobal = lazy(() => import('@/components/anuncios/PublicidadeGlobal.jsx'));
@@ -71,6 +72,20 @@ const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
 const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
+
+// O site da escola (lib/modoSite.js): as mesmas peças do site — cabeçalho, rodapé, faixa da marca —
+// com as páginas da escola no lugar das da loja.
+const EscolaInicioPage = lazy(() => import('@/pages/escola/EscolaInicioPage.jsx'));
+const CursosPage = lazy(() => import('@/pages/escola/CursosPage.jsx'));
+const CursoPage = lazy(() => import('@/pages/escola/CursoPage.jsx'));
+const NoticiasPage = lazy(() => import('@/pages/escola/NoticiasPage.jsx'));
+const NoticiaPage = lazy(() => import('@/pages/escola/NoticiaPage.jsx'));
+const HorariosPage = lazy(() => import('@/pages/escola/HorariosPage.jsx'));
+const TransportesPage = lazy(() => import('@/pages/escola/TransportesPage.jsx'));
+const CalendarioPage = lazy(() => import('@/pages/escola/CalendarioPage.jsx'));
+const MatriculasPage = lazy(() => import('@/pages/escola/MatriculasPage.jsx'));
+const ContactosEscolaPage = lazy(() => import('@/pages/escola/ContactosEscolaPage.jsx'));
+const EscolaLegalPage = lazy(() => import('@/pages/escola/EscolaLegalPage.jsx'));
 
 // Os extras: se o código de um não chegar (uma publicação nova com a página aberta), não aparece,
 // em vez de deitar a página abaixo (lib/carregarOpcional.js).
@@ -208,6 +223,47 @@ function ColporteurReferralCapture() {
   return null;
 }
 
+// Os endereços da loja que deixam de ter página no site da escola: voltam ao início em vez de darem
+// «página não encontrada» a quem chega de um link antigo. O código das páginas continua lá (modo loja).
+const CAMINHOS_DA_LOJA_NA_ESCOLA = [
+  '/shop/*', '/loja', '/catalog/*', '/colecoes/*', '/colecao/*', '/product/*', '/lojas', '/faq',
+  '/shipping-returns', '/envios-devolucoes', '/envios-e-devolucoes', '/success', '/track', '/rastreio',
+  '/rastrear', '/sugestoes', '/para-si', '/comunidade/*', '/materiais', '/novidades', '/versoes',
+  '/confirmar-encomenda', '/colportor/*', '/ser-colportor', '/colportores', '/igreja', '/app',
+  '/descarregar', '/download', '/aplicacao', '/about',
+];
+
+const ROTAS_DA_ESCOLA = (
+  <>
+    <Route path="/cursos" element={<CursosPage />} />
+    <Route path="/cursos/:id" element={<CursoPage />} />
+    <Route path="/noticias" element={<NoticiasPage />} />
+    <Route path="/noticias/:id" element={<NoticiaPage />} />
+    <Route path="/horarios" element={<HorariosPage />} />
+    <Route path="/transportes" element={<TransportesPage />} />
+    <Route path="/calendario" element={<CalendarioPage />} />
+    <Route path="/matriculas" element={<MatriculasPage />} />
+    <Route path="/contactos" element={<ContactosEscolaPage />} />
+    {/* Os nomes no singular e os da loja com equivalente na escola. */}
+    <Route path="/curso/:id" element={<CursoPorAlias />} />
+    <Route path="/horario" element={<Navigate to="/horarios" replace />} />
+    <Route path="/transporte" element={<Navigate to="/transportes" replace />} />
+    <Route path="/matricula" element={<Navigate to="/matriculas" replace />} />
+    <Route path="/inscricoes" element={<Navigate to="/matriculas" replace />} />
+    <Route path="/contacto" element={<Navigate to="/contactos" replace />} />
+    <Route path="/contact" element={<Navigate to="/contactos" replace />} />
+    <Route path="/sobre" element={<Navigate to="/" replace />} />
+    {CAMINHOS_DA_LOJA_NA_ESCOLA.map((caminho) => (
+      <Route key={caminho} path={caminho} element={<Navigate to="/" replace />} />
+    ))}
+  </>
+);
+
+function CursoPorAlias() {
+  const { id } = useParams();
+  return <Navigate to={`/cursos/${encodeURIComponent(id || '')}`} replace />;
+}
+
 const NO_APP = eAppNativa();
 const loadMotionFeatures = () => import('@/lib/motionFeatures').then((mod) => mod.default);
 
@@ -264,6 +320,19 @@ function GlobalWidgetsDaLoja({ pathname }) {
   // Páginas sem o assistente: escolha do painel (lib/floatingButtons.js).
   const showAssistant = afterLoad && !isFloatingHidden('chat', pathname, settings);
 
+  // No site da escola ficam só os avisos do sistema e a barra de baixo: o assistente, a publicidade,
+  // a colportagem e a actividade de leitura são da livraria, e o aviso «Instalar App» fala dela.
+  if (MODO_ESCOLA) {
+    return (
+      <Suspense fallback={null}>
+        <AppUpdateNotice />
+        <AvisoDoRelogio />
+        {NO_APP && <NativeAppBridge />}
+        <MobileBottomNav />
+      </Suspense>
+    );
+  }
+
   return (
     <Suspense fallback={null}>
       <AppUpdateNotice />
@@ -299,78 +368,85 @@ function App() {
         <AuthDialogProvider>
         <ScrollToTop />
         <AuthRedirectNotice />
-        <ColporteurReferralCapture />
+        {!MODO_ESCOLA && <ColporteurReferralCapture />}
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Em gestao.livrariaadventista.ao a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
               {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
                   No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
-              <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />
+              <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : (MODO_ESCOLA ? <EscolaInicioPage /> : <HomePage />)} />
               <Route path="/gestao" element={<StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate>} />
 
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/loja" element={<Navigate to="/shop" replace />} />
-              <Route path="/catalog" element={<Navigate to="/shop" replace />} />
-              <Route path="/catalog/:category" element={<LegacyCategoryRedirect />} />
-              <Route path="/shop/:category" element={<CategoryPage />} />
+              {MODO_ESCOLA ? ROTAS_DA_ESCOLA : (
+                <>
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/loja" element={<Navigate to="/shop" replace />} />
+                <Route path="/catalog" element={<Navigate to="/shop" replace />} />
+                <Route path="/catalog/:category" element={<LegacyCategoryRedirect />} />
+                <Route path="/shop/:category" element={<CategoryPage />} />
 
-              <Route path="/colecoes" element={<CollectionsPage />} />
-              <Route path="/colecoes/:slug" element={<CollectionsPage />} />
-              <Route path="/colecao/:slug" element={<LegacyCollectionRedirect />} />
+                <Route path="/colecoes" element={<CollectionsPage />} />
+                <Route path="/colecoes/:slug" element={<CollectionsPage />} />
+                <Route path="/colecao/:slug" element={<LegacyCollectionRedirect />} />
 
-              <Route path="/product/:id" element={<ProductDetailPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/sobre" element={<Navigate to="/about" replace />} />
-              <Route path="/lojas" element={<StoresPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/contacto" element={<Navigate to="/contact" replace />} />
-              <Route path="/faq" element={<FAQPage />} />
-              <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
-              <Route path="/envios-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
-              <Route path="/envios-e-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
+                <Route path="/product/:id" element={<ProductDetailPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/sobre" element={<Navigate to="/about" replace />} />
+                <Route path="/lojas" element={<StoresPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/contacto" element={<Navigate to="/contact" replace />} />
+                <Route path="/faq" element={<FAQPage />} />
+                <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
+                <Route path="/envios-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
+                <Route path="/envios-e-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
 
-              <Route path="/success" element={<SuccessPage />} />
+                <Route path="/success" element={<SuccessPage />} />
+                <Route path="/track" element={<TrackOrderPage />} />
+                <Route path="/sugestoes" element={<SuggestionsPage />} />
+                <Route path="/comunidade" element={<CommunityPage />} />
+                <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
+                <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
+                <Route path="/materiais" element={<MaterialsPage />} />
+                <Route path="/novidades" element={<NovidadesPage />} />
+                <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
+                <Route path="/app" element={<AppDownloadPage />} />
+                <Route path="/descarregar" element={<Navigate to="/app" replace />} />
+                <Route path="/download" element={<Navigate to="/app" replace />} />
+                <Route path="/aplicacao" element={<Navigate to="/app" replace />} />
+                <Route path="/confirmar-encomenda" element={<OrderFeedbackPage />} />
+                <Route path="/para-si" element={<Navigate to="/sugestoes" replace />} />
+                <Route path="/rastreio" element={<Navigate to="/track" replace />} />
+                <Route path="/rastrear" element={<Navigate to="/track" replace />} />
+
+                {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
+                <Route path="/colportor" element={<ColporteurAreaPage />} />
+                <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
+                <Route path="/igreja" element={<ChurchSpacePage />} />
+                {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
+                <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
+                <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
+                <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
+                <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
+                </>
+              )}
+
+              {/* Comuns aos dois sites: a conta, a entrada, as páginas legais e as subscrições. */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/track" element={<TrackOrderPage />} />
-              <Route path="/sugestoes" element={<SuggestionsPage />} />
-              <Route path="/comunidade" element={<CommunityPage />} />
-              <Route path="/privacidade" element={<PrivacyPage />} />
+              {/* As páginas legais da livraria falam de encomendas e colportagem: a escola tem as suas (por publicar). */}
+              <Route path="/privacidade" element={MODO_ESCOLA ? <EscolaLegalPage tipo="privacidade" /> : <PrivacyPage />} />
               <Route path="/privacy" element={<Navigate to="/privacidade" replace />} />
               <Route path="/politica-de-privacidade" element={<Navigate to="/privacidade" replace />} />
-              <Route path="/termos" element={<TermsPage />} />
+              <Route path="/termos" element={MODO_ESCOLA ? <EscolaLegalPage tipo="termos" /> : <TermsPage />} />
               <Route path="/terms" element={<Navigate to="/termos" replace />} />
               <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
-              <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
-              <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
-              <Route path="/materiais" element={<MaterialsPage />} />
-              <Route path="/novidades" element={<NovidadesPage />} />
-              <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
-              <Route path="/app" element={<AppDownloadPage />} />
-              <Route path="/descarregar" element={<Navigate to="/app" replace />} />
-              <Route path="/download" element={<Navigate to="/app" replace />} />
-              <Route path="/aplicacao" element={<Navigate to="/app" replace />} />
-              <Route path="/confirmar-encomenda" element={<OrderFeedbackPage />} />
-              <Route path="/para-si" element={<Navigate to="/sugestoes" replace />} />
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
-              <Route path="/rastreio" element={<Navigate to="/track" replace />} />
-              <Route path="/rastrear" element={<Navigate to="/track" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/perfil" element={<Navigate to="/profile" replace />} />
-
-              {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
-              <Route path="/colportor" element={<ColporteurAreaPage />} />
-              <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
-              <Route path="/igreja" element={<ChurchSpacePage />} />
-              {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
-              <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
-              <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
-              <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
-              <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
 
               {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
               <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />

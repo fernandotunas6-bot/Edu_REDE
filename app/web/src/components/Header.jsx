@@ -31,9 +31,11 @@ import { addRecentSearch, clearRecentSearches, getRecentSearches } from '@/lib/r
 import SiteNoticeBar from '@/components/SiteNoticeBar';
 import SkipToContent from '@/components/SkipToContent';
 import { useSiteNotice } from '@/hooks/useSiteNotice';
+import { MODO_ESCOLA } from '@/lib/modoSite';
+import { NAV_ESCOLA, escola } from '@/lib/escola';
 
 // Menu do telemóvel: as mesmas secções do mega menu, em lista.
-const NAV_LINKS = [
+const NAV_LINKS_DA_LOJA = [
   { to: '/', label: 'Início' },
   { to: '/shop', label: 'Livros' },
   { to: '/colecoes', label: 'Coleções' },
@@ -44,6 +46,35 @@ const NAV_LINKS = [
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];
+
+// No site da escola (lib/modoSite.js) o menu é o da escola, e o cabeçalho fica sem pesquisa do
+// catálogo, sem carrinho e sem as ligações das encomendas.
+const NAV_LINKS = MODO_ESCOLA ? NAV_ESCOLA : NAV_LINKS_DA_LOJA;
+
+/**
+ * O menu de computador do site da escola, no lugar do mega menu da loja: ligações simples com o
+ * estilo das do cabeçalho. O «Início» fica no logótipo.
+ */
+function NavEscola() {
+  const { pathname } = useLocation();
+  return (
+    <nav className="flex items-center gap-0.5 xl:gap-1" aria-label="Navegação Principal">
+      {NAV_ESCOLA.filter(({ to }) => to !== '/').map(({ to, label }) => {
+        const activo = pathname === to || pathname.startsWith(`${to}/`);
+        return (
+          <Link
+            key={to}
+            to={to}
+            aria-current={activo ? 'page' : undefined}
+            className={`rounded-full px-2.5 py-2 text-sm font-semibold transition-colors hover:text-[#22d3ee] xl:px-3 ${activo ? 'text-[#22d3ee]' : 'text-white/80'}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 const OPEN_HEADER_SEARCH_EVENT = 'livraria:open-header-search';
 
@@ -63,9 +94,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   // "Área do colportor" no menu do telemóvel: pergunta-se quando o menu abre.
-  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
+  const colporteur = useColporteurMe(user?.id, { enabled: !MODO_ESCOLA && isAuthed && mobileOpen });
   // «A minha igreja» (o espaço da igreja), também só quando o menu abre
-  const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
+  const igrejas = useMinhasIgrejas(user?.id, { enabled: !MODO_ESCOLA && isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
@@ -242,6 +273,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
             <BrandLogo variant="light" collapseToIcon />
             <div className="flex items-center gap-1">
               {/* A pesquisa saiu da barra de baixo: no topo da página tem de estar à mão. */}
+              {!MODO_ESCOLA && (
+              <>
               <Button
                 variant="ghost"
                 size="icon"
@@ -265,6 +298,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   </span>
                 )}
               </Button>
+              </>
+              )}
               <NotificationBell className="text-white hover:bg-white/15" />
               {isAuthed ? (
                 <Link to="/profile" aria-label="Minha conta">
@@ -273,6 +308,21 @@ const Header = ({ onCartOpen, pinned = false }) => {
               ) : (
                 <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/15" aria-label="Entrar ou criar conta" onClick={() => openAuth()}>
                   <User className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              )}
+              {/* No site da escola não há barra de categorias: o menu das secções fica à mão também
+                  aqui. Abrir o menu traz o cabeçalho completo (useHeaderReveal). */}
+              {MODO_ESCOLA && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden rounded-full text-white hover:bg-white/15"
+                  onClick={() => setMobileOpen(true)}
+                  aria-expanded={false}
+                  aria-controls="mobile-navigation-menu"
+                  aria-label="Abrir menu"
+                >
+                  <Menu className="h-5 w-5" aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -314,7 +364,16 @@ const Header = ({ onCartOpen, pinned = false }) => {
     >
       {/* Barra superior — mensagem de boas-vindas */}
       <div className="hidden sm:block text-white/90 text-center text-xs py-1.5 px-4 border-b border-white/5 bg-white/5">
-        {isAuthed ? (
+        {MODO_ESCOLA ? (
+          <span>
+            {isAuthed ? `Bem-vindo de volta, ${getUserFirstName(user)} · ` : ''}
+            Ano lectivo {escola.anoLectivo}
+            {' · '}
+            <Link to="/calendario" className="underline underline-offset-2 hover:text-white">Calendário escolar</Link>
+            {' · '}
+            <Link to="/matriculas" className="underline underline-offset-2 hover:text-white">Matrículas</Link>
+          </span>
+        ) : isAuthed ? (
           <span>
             {(settings.header_welcome_logged || 'Bem-vindo de volta, {nome}').replace('{nome}', getUserFirstName(user))}
             {(settings.header_cta_text || settings.header_cta_link) && (
@@ -342,10 +401,12 @@ const Header = ({ onCartOpen, pinned = false }) => {
           <BrandLogo variant="light" collapseToIcon />
 
           <div className="hidden lg:block">
-            <MegaMenu />
+            {MODO_ESCOLA ? <NavEscola /> : <MegaMenu />}
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
+            {!MODO_ESCOLA && (
+            <>
             <Button
               variant="ghost"
               size="icon"
@@ -380,6 +441,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
               </TooltipTrigger>
               <TooltipContent side="bottom">Ver Carrinho de Compras</TooltipContent>
             </Tooltip>
+            </>
+            )}
 
             <NotificationBell className="text-white/80 hover:text-white hover:bg-white/10" />
 
@@ -413,6 +476,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </div>
         </div>
 
+        {/* Sem pesquisa do catálogo no site da escola (lib/modoSite.js). */}
+        {!MODO_ESCOLA && (
         <form
           ref={searchFormRef}
           id="header-search"
@@ -520,6 +585,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
             </ul>
           )}
         </form>
+        )}
 
         <div
           id="mobile-navigation-menu"
@@ -540,7 +606,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-              <p className="text-sm text-white/70 mb-3">Entre para acompanhar encomendas e guardar preferências.</p>
+              <p className="text-sm text-white/70 mb-3">
+                {MODO_ESCOLA ? 'Entre com a conta da escola para ver os avisos e as suas preferências.' : 'Entre para acompanhar encomendas e guardar preferências.'}
+              </p>
               <GuestAuthButton fullWidth />
             </div>
           )}
@@ -573,6 +641,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <User className="h-4 w-4 text-[#22d3ee]" /> Minha Conta
                 </Link>
+                {!MODO_ESCOLA && (
                 <Link
                   to={accountHref('orders')}
                   onClick={closeMobile}
@@ -581,6 +650,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
                 </Link>
+                )}
                 <Link
                   to="/profile?tab=notifications"
                   onClick={closeMobile}
@@ -589,6 +659,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <Bell className="h-4 w-4 text-[#22d3ee]" /> Notificações
                 </Link>
+                {!MODO_ESCOLA && (
                 <Link
                   to="/profile?tab=biblioteca"
                   onClick={closeMobile}
@@ -597,6 +668,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <Library className="h-4 w-4 text-[#22d3ee]" /> A minha biblioteca
                 </Link>
+                )}
                 {colporteur && (
                   <Link
                     to={colporteurHref()}
@@ -650,6 +722,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 </button>
               </>
             )}
+            {!MODO_ESCOLA && (
+            <>
             <BotaoInstalarApp
               variante="menu"
               onDepois={closeMobile}
@@ -664,6 +738,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
             >
               Rastrear Encomenda
             </Link>
+            </>
+            )}
             <Link
               to="/privacidade"
               onClick={closeMobile}

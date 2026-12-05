@@ -1,0 +1,35 @@
+{
+  "exemplo": true,
+  "anoLectivo": "2026/2027",
+  "periodos": [
+    { "nome": "1.º trimestre", "inicio": "2026-09-01", "fim": "2026-12-18", "tipo": "aulas" },
+    { "nome": "Provas do 1.º trimestre", "inicio": "2026-11-30", "fim": "2026-12-11", "tipo": "provas" },
+    { "nome": "Férias do Natal", "inicio": "2026-12-19", "fim": "2027-01-04", "tipo": "ferias" },
+    { "nome": "2.º trimestre", "inicio": "2027-01-05", "fim": "2027-03-24", "tipo": "aulas" },
+    { "nome": "Provas do 2.º trimestre", "inicio": "2027-03-08", "fim": "2027-03-19", "tipo": "provas" },
+    { "nome": "Férias da Páscoa", "inicio": "2027-03-25", "fim": "2027-04-09", "tipo": "ferias" },
+    { "nome": "3.º trimestre", "inicio": "2027-04-12", "fim": "2027-07-02", "tipo": "aulas" },
+    { "nome": "Provas finais e exames", "inicio": "2027-06-14", "fim": "2027-07-02", "tipo": "provas" }
+  ],
+  "eventos": [
+    { "data": "2026-12-17", "titulo": "Reunião de encarregados e entrega das notas do 1.º trimestre" },
+    { "data": "2027-01-05", "titulo": "Início das aulas do 2.º trimestre" },
+    { "data": "2027-03-23", "titulo": "Reunião de encarregados e entrega das notas do 2.º trimestre" },
+    { "data": "2027-05-28", "titulo": "Feira das profissões do II Ciclo e do curso técnico" },
+    { "data": "2027-07-09", "titulo": "Afixação das pautas finais" }
+  ],
+  "feriados": [
+    { "data": "2026-09-17", "nome": "Dia do Fundador da Nação e do Herói Nacional" },
+    { "data": "2026-11-02", "nome": "Dia dos Finados" },
+    { "data": "2026-11-11", "nome": "Dia da Independência Nacional" },
+    { "data": "2026-12-25", "nome": "Dia de Natal" },
+    { "data": "2027-01-01", "nome": "Dia do Ano Novo" },
+    { "data": "2027-02-04", "nome": "Dia do Início da Luta Armada de Libertação Nacional" },
+    { "data": "2027-02-09", "nome": "Carnaval" },
+    { "data": "2027-03-08", "nome": "Dia Internacional da Mulher" },
+    { "data": "2027-03-23", "nome": "Dia da Libertação da África Austral" },
+    { "data": "2027-03-26", "nome": "Sexta-feira Santa" },
+    { "data": "2027-04-04", "nome": "Dia da Paz e da Reconciliação Nacional" },
+    { "data": "2027-05-01", "nome": "Dia Internacional do Trabalhador" }
+  ]
+}

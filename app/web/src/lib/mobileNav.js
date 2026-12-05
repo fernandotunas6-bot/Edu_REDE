@@ -46,3 +46,15 @@ export function activeTab(pathname = '/') {
   if (pathname.startsWith('/profile')) return 'conta';
   return null;
 }
+
+/**
+ * Separador activo da barra do site da escola (lib/modoSite.js): 'inicio' | 'cursos' |
+ * 'noticias' | 'horarios' | 'transportes' | null.
+ */
+export function activeTabEscola(pathname = '/') {
+  if (pathname === '/') return 'inicio';
+  for (const tab of ['cursos', 'noticias', 'horarios', 'transportes']) {
+    if (pathname === `/${tab}` || pathname.startsWith(`/${tab}/`)) return tab;
+  }
+  return null;
+}

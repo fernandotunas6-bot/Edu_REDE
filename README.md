@@ -20,6 +20,10 @@
 
 ## Visão geral
 
+> **Site público da escola.** Por omissão, o build publica o site da escola (cursos, notícias,
+> horários, transportes, calendário, matrículas e contactos), com o mesmo desenho; a loja fica no
+> código e volta com `VITE_SITE_MODO=loja`. Ver [docs/SITE-ESCOLA.md](docs/SITE-ESCOLA.md).
+
 A **Livraria Adventista IASD** é uma plataforma de e-commerce moderna, pensada para congregações, leitores e famílias que procuram literatura adventista com uma experiência fluida — do catálogo ao recibo, passando pela confirmação de entrega.
 
 Construída como **monorepo** com frontend React e backend **Supabase** (Postgres, Auth, Storage e Edge Functions), oferece controlo total sobre catálogo, encomendas, identidade visual e operações locais. O frontend é publicado no **Cloudflare Pages**.

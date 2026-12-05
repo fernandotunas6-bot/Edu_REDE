@@ -3,14 +3,15 @@
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, MessagesSquare, ShoppingCart, User } from 'lucide-react';
+import { Bus, Clock, GraduationCap, Home, LayoutGrid, MessagesSquare, Newspaper, ShoppingCart, User } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { useNotifications } from '@/hooks/useNotifications';
-import { activeTab, bottomNavVisible, requestCartOpen } from '@/lib/mobileNav';
+import { activeTab, activeTabEscola, bottomNavVisible, requestCartOpen } from '@/lib/mobileNav';
 import { cn } from '@/lib/utils';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 
 const MobileCategoriesSheet = lazy(() => import('@/components/MobileCategoriesSheet'));
 
@@ -26,7 +27,62 @@ const ALTURA = 56;
  * de tarefa. Não substitui nada: o cabeçalho continua igual; isto é um atalho ao alcance do
  * polegar enquanto se percorre o catálogo.
  */
+// A barra do site da escola (lib/modoSite.js): as secções que se consultam no dia-a-dia.
+const SEPARADORES_ESCOLA = [
+  { id: 'inicio', to: '/', label: 'Início', Icon: Home },
+  { id: 'cursos', to: '/cursos', label: 'Cursos', Icon: GraduationCap },
+  { id: 'noticias', to: '/noticias', label: 'Notícias', Icon: Newspaper },
+  { id: 'horarios', to: '/horarios', label: 'Horários', Icon: Clock },
+  { id: 'transportes', to: '/transportes', label: 'Transportes', Icon: Bus },
+];
+
 export default function MobileBottomNav() {
+  return MODO_ESCOLA ? <BarraDaEscola /> : <BarraDaLoja />;
+}
+
+/** A mesma barra (altura, fundo, esconder ao descer, variáveis dos flutuantes), com as secções da escola. */
+function BarraDaEscola() {
+  const { pathname } = useLocation();
+  const isMobile = useIsMobile();
+  const visible = isMobile && bottomNavVisible(pathname);
+  const hidden = useHideOnScroll(visible);
+  const tab = activeTabEscola(pathname);
+
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.style.setProperty('--barra-navegacao', visible && !hidden ? `${ALTURA}px` : '0px');
+    raiz.style.setProperty('--barra-navegacao-total', visible ? `calc(${ALTURA}px + env(safe-area-inset-bottom, 0px))` : '0px');
+    return () => {
+      raiz.style.setProperty('--barra-navegacao', '0px');
+      raiz.style.setProperty('--barra-navegacao-total', '0px');
+    };
+  }, [visible, hidden]);
+
+  if (!visible) return null;
+  const item = 'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors duration-fast';
+  const cor = (activo) => (activo ? 'text-primary' : 'text-muted-foreground hover:text-foreground');
+
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className={cn(
+        'safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-xs transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden',
+        hidden && 'translate-y-full',
+      )}
+    >
+      <div className="flex items-stretch" style={{ height: ALTURA }}>
+        {SEPARADORES_ESCOLA.map(({ id, to, label, Icon }) => (
+          <Link key={id} to={to} className={cn(item, cor(tab === id))} aria-current={tab === id ? 'page' : undefined}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function BarraDaLoja() {
   const { pathname } = useLocation();
   const isMobile = useIsMobile();
   const { cartItems } = useCart();

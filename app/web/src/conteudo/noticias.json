@@ -1,0 +1,62 @@
+{
+  "exemplo": true,
+  "noticias": [
+    {
+      "id": "provas-1-trimestre",
+      "titulo": "Provas do 1.º trimestre: o calendário está publicado",
+      "data": "2026-12-01",
+      "categoria": "Avaliação",
+      "resumo": "As provas trimestrais decorrem de 30 de Novembro a 11 de Dezembro. O mapa de cada turma está afixado na escola.",
+      "corpo": [
+        "As provas do 1.º trimestre decorrem de 30 de Novembro a 11 de Dezembro, nos dois turnos. O mapa de provas de cada turma foi entregue aos directores de turma e está afixado à entrada da escola.",
+        "Os alunos devem chegar quinze minutos antes do início de cada prova, com o cartão de estudante e o material indicado pelo professor. Quem faltar por doença deve entregar a justificação na secretaria até dois dias depois.",
+        "As notas do trimestre são entregues aos encarregados de educação na reunião de 17 de Dezembro."
+      ]
+    },
+    {
+      "id": "reuniao-encarregados-dezembro",
+      "titulo": "Reunião de encarregados de educação a 17 de Dezembro",
+      "data": "2026-11-24",
+      "categoria": "Encarregados",
+      "resumo": "Entrega das notas do 1.º trimestre e conversa com os directores de turma, por turno.",
+      "corpo": [
+        "A reunião de encarregados de educação do 1.º trimestre realiza-se a 17 de Dezembro: às 08:00 para as turmas da manhã e às 14:00 para as turmas da tarde.",
+        "Na reunião são entregues as notas do trimestre e cada director de turma fala do aproveitamento e do comportamento da turma. Os encarregados que não possam estar presentes podem levantar as notas na secretaria a partir do dia seguinte."
+      ]
+    },
+    {
+      "id": "transporte-2-trimestre",
+      "titulo": "Inscrições no transporte escolar para o 2.º trimestre",
+      "data": "2026-11-17",
+      "categoria": "Transportes",
+      "resumo": "As inscrições abrem a 7 de Dezembro, na secretaria. Os lugares em cada rota são limitados.",
+      "corpo": [
+        "As inscrições no transporte escolar para o 2.º trimestre abrem a 7 de Dezembro, na secretaria, dentro do horário de atendimento.",
+        "Os alunos que já usam o transporte mantêm o lugar se renovarem a inscrição até 18 de Dezembro. Depois dessa data, os lugares que sobrarem em cada rota são atribuídos pela ordem de inscrição.",
+        "As rotas, as paragens e as horas de passagem estão na página Transportes."
+      ]
+    },
+    {
+      "id": "feira-de-ciencias",
+      "titulo": "Feira de Ciências do II Ciclo",
+      "data": "2026-11-10",
+      "categoria": "Vida escolar",
+      "resumo": "Os alunos da 10.ª à 12.ª classe apresentaram os seus projectos de Física, Química, Biologia e Informática.",
+      "corpo": [
+        "A Feira de Ciências reuniu os projectos das turmas do II Ciclo e do curso técnico de Informática: experiências de Física e Química, trabalhos de Biologia sobre a horta da escola e pequenas aplicações feitas pelos alunos.",
+        "Os encarregados de educação e os alunos das outras classes visitaram a feira durante a tarde. Os três melhores projectos representam a escola na feira provincial."
+      ]
+    },
+    {
+      "id": "ano-lectivo-2026-2027",
+      "titulo": "Começou o ano lectivo 2026/2027",
+      "data": "2026-09-01",
+      "categoria": "Escola",
+      "resumo": "Boas-vindas aos alunos novos e aos que regressam. Horários, transportes e calendário estão disponíveis neste site.",
+      "corpo": [
+        "O ano lectivo 2026/2027 começou a 1 de Setembro. Damos as boas-vindas aos alunos que chegam pela primeira vez e a todos os que regressam.",
+        "Os horários de cada turma foram entregues no primeiro dia de aulas. Neste site estão os horários de cada turno, as rotas do transporte escolar, o calendário do ano e as notícias da escola."
+      ]
+    }
+  ]
+}

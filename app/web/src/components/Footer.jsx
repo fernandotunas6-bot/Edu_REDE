@@ -22,6 +22,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAfterLoad } from '@/hooks/useAfterLoad';
 import FooterCompact from '@/components/FooterCompact.jsx';
 import { eAppNativa } from '@/lib/nativeApp';
+import { MODO_ESCOLA } from '@/lib/modoSite';
+import RodapeEscola from '@/components/escola/RodapeEscola.jsx';
 
 // Dentro dos apps não há nada para descarregar: a ligação para a página /app não aparece.
 const NO_APP = eAppNativa();
@@ -520,7 +522,10 @@ const Footer = () => {
  * chega a montar (não pede as lojas nem os métodos de pagamento).
  */
 function SiteFooter() {
-  return useIsMobile() ? <FooterCompact /> : <Footer />;
+  const mobile = useIsMobile();
+  // No site da escola (lib/modoSite.js), o rodapé da escola, com o mesmo desenho.
+  if (MODO_ESCOLA) return <RodapeEscola compacto={mobile} />;
+  return mobile ? <FooterCompact /> : <Footer />;
 }
 
 export default SiteFooter;

@@ -1,0 +1,41 @@
+{
+  "exemplo": true,
+  "nota": "O horário de cada turma (as disciplinas em cada tempo) é entregue no início do ano lectivo e fica afixado na sala.",
+  "turnos": [
+    {
+      "id": "manha",
+      "nome": "Turno da manhã",
+      "entrada": "07:00",
+      "saida": "12:05",
+      "tempos": [
+        { "nome": "1.º tempo", "inicio": "07:15", "fim": "08:00" },
+        { "nome": "2.º tempo", "inicio": "08:00", "fim": "08:45" },
+        { "nome": "3.º tempo", "inicio": "08:45", "fim": "09:30" },
+        { "nome": "Intervalo", "inicio": "09:30", "fim": "09:50", "intervalo": true },
+        { "nome": "4.º tempo", "inicio": "09:50", "fim": "10:35" },
+        { "nome": "5.º tempo", "inicio": "10:35", "fim": "11:20" },
+        { "nome": "6.º tempo", "inicio": "11:20", "fim": "12:05" }
+      ]
+    },
+    {
+      "id": "tarde",
+      "nome": "Turno da tarde",
+      "entrada": "12:30",
+      "saida": "17:35",
+      "tempos": [
+        { "nome": "1.º tempo", "inicio": "12:45", "fim": "13:30" },
+        { "nome": "2.º tempo", "inicio": "13:30", "fim": "14:15" },
+        { "nome": "3.º tempo", "inicio": "14:15", "fim": "15:00" },
+        { "nome": "Intervalo", "inicio": "15:00", "fim": "15:20", "intervalo": true },
+        { "nome": "4.º tempo", "inicio": "15:20", "fim": "16:05" },
+        { "nome": "5.º tempo", "inicio": "16:05", "fim": "16:50" },
+        { "nome": "6.º tempo", "inicio": "16:50", "fim": "17:35" }
+      ]
+    }
+  ],
+  "servicos": [
+    { "nome": "Biblioteca escolar", "horas": "Segunda a sexta-feira, 07:30 – 17:00" },
+    { "nome": "Tesouraria", "horas": "Segunda a sexta-feira, 08:00 – 15:00" },
+    { "nome": "Atendimento aos encarregados (directores de turma)", "horas": "Por marcação, na secretaria" }
+  ]
+}

@@ -18,12 +18,13 @@ import {
   MessagesSquare, ShoppingBag, Timer, Truck, Users,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
 export const ACCOUNT_VIEWS = [
-  { id: 'orders', label: 'Encomendas', icon: ShoppingBag, description: 'As suas encomendas, o estado de cada uma, pagar, cancelar e os recibos.' },
-  { id: 'wishlist', label: 'Lista de desejos', icon: Heart, description: 'Os livros que guardou para mais tarde.' },
-  { id: 'biblioteca', label: 'Biblioteca', icon: Library, description: 'Os seus livros digitais: abrem quando o pagamento estiver confirmado.' },
+  { id: 'orders', label: 'Encomendas', icon: ShoppingBag, loja: true, description: 'As suas encomendas, o estado de cada uma, pagar, cancelar e os recibos.' },
+  { id: 'wishlist', label: 'Lista de desejos', icon: Heart, loja: true, description: 'Os livros que guardou para mais tarde.' },
+  { id: 'biblioteca', label: 'Biblioteca', icon: Library, loja: true, description: 'Os seus livros digitais: abrem quando o pagamento estiver confirmado.' },
   { id: 'notifications', label: 'Notificações', icon: Bell, description: 'Os avisos da loja e da comunidade, e o que quer receber.' },
   { id: 'settings', label: 'Dados pessoais', icon: Settings, description: 'O nome, o telefone e a fotografia.' },
   { id: 'security', label: 'Segurança e privacidade', icon: Lock, description: 'A palavra-passe, a verificação em dois passos, as sessões e os seus dados.' },
@@ -31,10 +32,11 @@ export const ACCOUNT_VIEWS = [
   { id: 'crm', label: 'CRM Contactos', icon: Users, staff: true, allowed: (c) => c.canManageContacts, description: 'Contactos e campanhas.' },
 ];
 
-export const DEFAULT_ACCOUNT_VIEW = 'orders';
+// No site da escola (lib/modoSite.js) as vistas da loja (`loja: true`) não aparecem e a conta abre nos dados pessoais.
+export const DEFAULT_ACCOUNT_VIEW = MODO_ESCOLA ? 'settings' : 'orders';
 
 /** As vistas da conta que esta pessoa pode abrir. */
-export const accountViews = (ctx = {}) => ACCOUNT_VIEWS.filter((v) => !v.allowed || v.allowed(ctx));
+export const accountViews = (ctx = {}) => ACCOUNT_VIEWS.filter((v) => (!v.allowed || v.allowed(ctx)) && !(MODO_ESCOLA && v.loja));
 
 /** Endereços antigos que continuam a abrir a vista certa (há ligações em emails e avisos). */
 export const ACCOUNT_VIEW_ALIASES = { pdfs: 'biblioteca' };
@@ -45,7 +47,7 @@ export function resolveAccountView(requested, ctx = {}) {
   return accountViews(ctx).some((v) => v.id === id) ? id : DEFAULT_ACCOUNT_VIEW;
 }
 
-export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '/profile?tab=orders' : `/profile?tab=${view}`);
+export const accountHref = (view) => `/profile?tab=${!view ? DEFAULT_ACCOUNT_VIEW : view}`;
 
 /** A área do colportor. Os avisos de entrega abrem /colportor?tab=entregas. */
 export const COLPORTEUR_VIEWS = [

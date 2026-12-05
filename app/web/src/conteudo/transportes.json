@@ -1,0 +1,104 @@
+{
+  "exemplo": true,
+  "resumo": "Autocarros da escola em rotas fixas: duas rotas para o turno da manhã e uma para o turno da tarde. Os lugares são limitados e a inscrição faz-se na secretaria, por trimestre.",
+  "rotas": [
+    {
+      "id": "rota-norte",
+      "nome": "Rota Norte",
+      "turnos": [
+        "Manhã"
+      ],
+      "paragens": [
+        {
+          "local": "Largo do Mercado",
+          "ida": "06:20",
+          "volta": "12:50"
+        },
+        {
+          "local": "Paragem da Igreja",
+          "ida": "06:30",
+          "volta": "12:40"
+        },
+        {
+          "local": "Bairro Novo (rotunda)",
+          "ida": "06:40",
+          "volta": "12:30"
+        },
+        {
+          "local": "Escola",
+          "ida": "06:55",
+          "volta": "12:15"
+        }
+      ]
+    },
+    {
+      "id": "rota-sul",
+      "nome": "Rota Sul",
+      "turnos": [
+        "Manhã"
+      ],
+      "paragens": [
+        {
+          "local": "Terminal Sul",
+          "ida": "06:15",
+          "volta": "12:55"
+        },
+        {
+          "local": "Avenida Principal (bombas)",
+          "ida": "06:28",
+          "volta": "12:42"
+        },
+        {
+          "local": "Centro de Saúde",
+          "ida": "06:40",
+          "volta": "12:30"
+        },
+        {
+          "local": "Escola",
+          "ida": "06:55",
+          "volta": "12:15"
+        }
+      ]
+    },
+    {
+      "id": "rota-tarde",
+      "nome": "Rota Centro",
+      "turnos": [
+        "Tarde"
+      ],
+      "paragens": [
+        {
+          "local": "Largo do Mercado",
+          "ida": "11:45",
+          "volta": "18:20"
+        },
+        {
+          "local": "Terminal Sul",
+          "ida": "12:00",
+          "volta": "18:05"
+        },
+        {
+          "local": "Escola",
+          "ida": "12:20",
+          "volta": "17:45"
+        }
+      ]
+    }
+  ],
+  "inscricao": {
+    "onde": "Na secretaria da escola, no horário de atendimento.",
+    "quando": "Nas duas últimas semanas de cada trimestre, para o trimestre seguinte.",
+    "documentos": [
+      "Cartão de estudante ou declaração de matrícula",
+      "Bilhete de Identidade do encarregado de educação",
+      "Indicação da rota e da paragem pretendidas"
+    ],
+    "preco": ""
+  },
+  "regras": [
+    "O aluno deve estar na paragem cinco minutos antes da hora indicada: o autocarro não espera.",
+    "Só viaja quem está inscrito na rota e mostra o cartão de transporte.",
+    "Os alunos do Ensino Primário são entregues apenas ao encarregado ou a quem ele autorizar por escrito.",
+    "Mudanças de paragem ou de rota pedem-se na secretaria e valem a partir da semana seguinte."
+  ]
+}

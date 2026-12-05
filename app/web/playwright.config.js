@@ -17,6 +17,8 @@ import { SUPABASE_FALSO } from './e2e/lojaFalsa.js';
 const PORTA = 4173;
 /** A página de teste do Painel de Vendas (e2e/painel/; a mesma porta em e2e/painel-vendas.spec.js). */
 const PORTA_PAINEL = 4174;
+/** O site da escola (VITE_SITE_MODO=escola, src/lib/modoSite.js); a mesma porta em e2e/escola.spec.js. */
+const PORTA_ESCOLA = 4175;
 
 export default defineConfig({
   testDir: './e2e',
@@ -52,6 +54,8 @@ export default defineConfig({
       env: {
         VITE_SUPABASE_URL: SUPABASE_FALSO,
         VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_apenas_para_e2e',
+        // Os testes da loja correm no modo loja; o site da escola tem o seu servidor (abaixo).
+        VITE_SITE_MODO: 'loja',
       },
     },
     // A página de teste do Painel de Vendas (e2e/painel/), compilada à parte: o painel corre no
@@ -64,6 +68,19 @@ export default defineConfig({
       env: {
         VITE_SUPABASE_URL: SUPABASE_FALSO,
         VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_apenas_para_e2e',
+        // Os testes da loja correm no modo loja; o site da escola tem o seu servidor (abaixo).
+        VITE_SITE_MODO: 'loja',
+      },
+    },
+    {
+      command: `vite build --outDir ../../dist/e2e-escola --logLevel warn && vite preview --outDir ../../dist/e2e-escola --port ${PORTA_ESCOLA} --strictPort`,
+      url: `http://localhost:${PORTA_ESCOLA}`,
+      timeout: 180_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        VITE_SUPABASE_URL: SUPABASE_FALSO,
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_apenas_para_e2e',
+        VITE_SITE_MODO: 'escola',
       },
     },
   ],

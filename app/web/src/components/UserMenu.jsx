@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
+import { MODO_ESCOLA } from '@/lib/modoSite';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
@@ -144,6 +145,9 @@ export function UserMenu({ compact = false, className }) {
               <User className="mr-2" /> Minha Conta
             </Link>
           </DropdownMenuItem>
+          {/* No site da escola (lib/modoSite.js) a conta fica sem as encomendas e as sugestões de livros. */}
+          {!MODO_ESCOLA && (
+          <>
           <DropdownMenuItem asChild>
             <Link to={accountHref('orders')} className="cursor-pointer">
               <ShoppingBag className="mr-2" /> As Minhas Encomendas
@@ -154,6 +158,8 @@ export function UserMenu({ compact = false, className }) {
               <Sparkles className="mr-2" /> Sugestões para si
             </Link>
           </DropdownMenuItem>
+          </>
+          )}
           <DropdownMenuItem asChild>
             <Link to={accountHref('settings')} className="cursor-pointer">
               <Settings className="mr-2" /> Definições
@@ -161,8 +167,8 @@ export function UserMenu({ compact = false, className }) {
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
-        <ColporteurItems userId={user?.id} />
-        <IgrejaItems userId={user?.id} />
+        {!MODO_ESCOLA && <ColporteurItems userId={user?.id} />}
+        {!MODO_ESCOLA && <IgrejaItems userId={user?.id} />}
 
         {canAccessAdmin && (
           <>

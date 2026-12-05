@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { supabaseCspPlugin } from '../../scripts/csp-supabase.mjs';
 import { appVersionPlugin } from '../../scripts/app-version.mjs';
+import { siteDaEscolaPlugin } from '../../scripts/site-escola.mjs';
+import escola from './src/conteudo/escola.json';
 
 /** Aviso de direitos de autor no topo de cada ficheiro JavaScript da compilação (depois da minificação). */
 const AVISO =
@@ -21,11 +23,22 @@ function avisoDireitos() {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, 'VITE_');
+  return {
   // O CSP do `_headers` passa a aceitar só o projecto Supabase da loja (ver o script). A versão
   // de cada build vai para o código e para /version.json: é como a app aberta sabe que há uma
   // versão nova (scripts/app-version.mjs).
-  plugins: [react(), supabaseCspPlugin(loadEnv(mode, __dirname, 'VITE_').VITE_SUPABASE_URL), appVersionPlugin(), avisoDireitos()],
+  //
+  // O site da escola (VITE_SITE_MODO, ver src/lib/modoSite.js) troca no build o nome, a descrição, o
+  // ícone e o manifesto da livraria pelos da escola (scripts/site-escola.mjs). No modo loja não mexe.
+  plugins: [
+    react(),
+    supabaseCspPlugin(env.VITE_SUPABASE_URL),
+    appVersionPlugin(),
+    siteDaEscolaPlugin({ modo: env.VITE_SITE_MODO, url: env.VITE_SITE_URL, escola }),
+    avisoDireitos(),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -63,4 +76,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+};
+});

@@ -1,0 +1,158 @@
+{
+  "exemplo": true,
+  "niveis": [
+    {
+      "id": "primario",
+      "nome": "Ensino Primário"
+    },
+    {
+      "id": "i-ciclo",
+      "nome": "I Ciclo do Ensino Secundário"
+    },
+    {
+      "id": "ii-ciclo",
+      "nome": "II Ciclo do Ensino Secundário"
+    },
+    {
+      "id": "tecnico",
+      "nome": "Ensino Técnico-Profissional"
+    }
+  ],
+  "cursos": [
+    {
+      "id": "primario",
+      "nivel": "primario",
+      "nome": "Ensino Primário",
+      "classes": "Iniciação à 6.ª classe",
+      "duracao": "7 anos",
+      "turnos": [
+        "Manhã",
+        "Tarde"
+      ],
+      "resumo": "As bases da leitura, da escrita e do cálculo, com acompanhamento próximo de cada aluno e dos encarregados.",
+      "disciplinas": [
+        "Língua Portuguesa",
+        "Matemática",
+        "Estudo do Meio",
+        "Ciências da Natureza",
+        "História",
+        "Geografia",
+        "Educação Moral e Cívica",
+        "Educação Manual e Plástica",
+        "Educação Musical",
+        "Educação Física"
+      ]
+    },
+    {
+      "id": "i-ciclo",
+      "nivel": "i-ciclo",
+      "nome": "I Ciclo do Ensino Secundário",
+      "classes": "7.ª à 9.ª classe",
+      "duracao": "3 anos",
+      "turnos": [
+        "Manhã",
+        "Tarde"
+      ],
+      "resumo": "Alarga o conhecimento geral e prepara a escolha do curso do II Ciclo.",
+      "disciplinas": [
+        "Língua Portuguesa",
+        "Língua Estrangeira (Inglês)",
+        "Matemática",
+        "Biologia",
+        "Física",
+        "Química",
+        "Geografia",
+        "História",
+        "Educação Visual e Plástica",
+        "Educação Laboral",
+        "Educação Moral e Cívica",
+        "Educação Física"
+      ]
+    },
+    {
+      "id": "cfb",
+      "nivel": "ii-ciclo",
+      "nome": "Ciências Físicas e Biológicas",
+      "classes": "10.ª à 12.ª classe",
+      "duracao": "3 anos",
+      "turnos": [
+        "Manhã"
+      ],
+      "resumo": "Para quem quer seguir Medicina, Engenharias, Enfermagem ou as ciências da saúde e da natureza.",
+      "disciplinas": [
+        "Língua Portuguesa",
+        "Língua Estrangeira (Inglês)",
+        "Matemática",
+        "Física",
+        "Química",
+        "Biologia",
+        "Geologia",
+        "Introdução à Informática",
+        "Filosofia",
+        "Educação Física"
+      ],
+      "saidas": [
+        "Medicina e Enfermagem",
+        "Engenharias",
+        "Ciências Agrárias",
+        "Ensino de Ciências"
+      ]
+    },
+    {
+      "id": "cej",
+      "nivel": "ii-ciclo",
+      "nome": "Ciências Económicas e Jurídicas",
+      "classes": "10.ª à 12.ª classe",
+      "duracao": "3 anos",
+      "turnos": [
+        "Tarde"
+      ],
+      "resumo": "Economia, Direito e Gestão: a base para os cursos superiores das ciências sociais.",
+      "disciplinas": [
+        "Língua Portuguesa",
+        "Língua Estrangeira (Inglês)",
+        "Matemática",
+        "Introdução à Economia",
+        "Introdução ao Direito",
+        "Desenvolvimento Económico e Social",
+        "Geografia",
+        "História",
+        "Introdução à Informática",
+        "Educação Física"
+      ],
+      "saidas": [
+        "Economia e Gestão",
+        "Direito",
+        "Contabilidade",
+        "Relações Internacionais"
+      ]
+    },
+    {
+      "id": "informatica",
+      "nivel": "tecnico",
+      "nome": "Técnico de Informática",
+      "classes": "10.ª à 13.ª classe",
+      "duracao": "4 anos, com estágio",
+      "turnos": [
+        "Manhã"
+      ],
+      "resumo": "Programação, redes e manutenção de computadores, com um ano final de projecto e estágio.",
+      "disciplinas": [
+        "Técnicas de Linguagens de Programação",
+        "Sistemas de Exploração e Arquitectura de Computadores",
+        "Tecnologias de Informação e Comunicação",
+        "Matemática",
+        "Física",
+        "Língua Portuguesa",
+        "Inglês Técnico",
+        "Empreendedorismo",
+        "Projecto Tecnológico"
+      ],
+      "saidas": [
+        "Técnico de redes e suporte",
+        "Programador júnior",
+        "Engenharia Informática"
+      ]
+    }
+  ]
+}
