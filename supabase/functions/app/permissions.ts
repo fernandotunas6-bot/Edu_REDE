@@ -61,6 +61,11 @@ export const PERMISSION_KEYS = [
   // A equipa de uma missão (migração colportagem_missoes_horas_e_fotos): vê os colportores e os relatórios da sua
   // missão, e confirma ou devolve os relatórios. Na base de dados (RLS e funções); a Edge Function não a usa.
   "colportagem_missao",
+  // A Gestão Escolar (20261205100000_gestao_escolar)
+  "escola_secretaria",
+  "escola_tesouraria",
+  "escola_pedagogico",
+  "escola_direccao",
 ];
 
 /** Faz parte da equipa — distinto de ter uma permissão concreta. */

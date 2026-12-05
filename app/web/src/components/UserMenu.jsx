@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church,
+  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church, GraduationCap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +21,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
+import { useMinhaEscola } from '@/hooks/useMinhaEscola';
+import { temAreaNaEscola } from '@/lib/escola';
 import { adminPermissions } from '@/lib/adminSections';
 import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useReaderStatus } from '@/hooks/useReader';
@@ -50,6 +52,25 @@ function IgrejaItems({ userId }) {
         <DropdownMenuItem asChild>
           <Link to="/igreja" className="cursor-pointer">
             <Church className="mr-2" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </>
+  );
+}
+
+/** «A minha escola», só para alunos, encarregados e professores com a conta ligada. Pergunta quando o menu abre. */
+function EscolaItems({ userId }) {
+  const area = useMinhaEscola(userId);
+  if (!temAreaNaEscola(area)) return null;
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className={groupLabel}>Escola</DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/escola" className="cursor-pointer">
+            <GraduationCap className="mr-2" /> A minha escola
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -162,6 +183,7 @@ export function UserMenu({ compact = false, className }) {
         </DropdownMenuGroup>
 
         <ColporteurItems userId={user?.id} />
+        <EscolaItems userId={user?.id} />
         <IgrejaItems userId={user?.id} />
 
         {canAccessAdmin && (

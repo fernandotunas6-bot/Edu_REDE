@@ -1,0 +1,364 @@
+// Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
+
+/**
+ * A Gestão Escolar na base de dados (migração 20261205100000_gestao_escolar, docs/GESTAO-ESCOLAR.md).
+ *
+ * As tabelas de referência (alunos, encarregados, turmas, professores, disciplinas, preços…) leem-se e escrevem-se
+ * directamente, com as regras RLS. O movimento (matrículas, pagamentos, notas, aulas e faltas) passa sempre pelas
+ * funções escola_*, que conferem a permissão e fazem tudo numa transacção. As mensagens de erro já vêm em português
+ * da base de dados.
+ */
+import { supabase } from '@/lib/supabaseClient';
+
+const MIGRACAO_EM_FALTA = 'A Gestão Escolar ainda não está na base de dados (migração 20261205100000_gestao_escolar por aplicar).';
+
+function falhar(error) {
+  const msg = error?.message || String(error || '');
+  const code = error?.code || '';
+  if (code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || /could not find the (table|function)/i.test(msg)) {
+    throw new Error(MIGRACAO_EM_FALTA);
+  }
+  if (code === '42501' && !/[áéíóúãõç]/i.test(msg)) throw new Error('Sem permissão para esta operação da escola.');
+  throw new Error(msg || 'Não foi possível falar com a base de dados.');
+}
+const dados = ({ data, error }) => {
+  if (error) falhar(error);
+  return data;
+};
+const rpc = async (nome, args = {}) => dados(await supabase.rpc(nome, args));
+
+async function todas(consulta) {
+  const out = [];
+  for (let de = 0; ; de += 1000) {
+    const parte = dados(await consulta().range(de, de + 999));
+    out.push(...(parte || []));
+    if (!parte || parte.length < 1000) return out;
+  }
+}
+
+/** Tira os campos vazios de texto que a base de dados guarda como '' e não como null. */
+const limpo = (obj, campos) => Object.fromEntries(campos.filter((k) => k in obj).map((k) => [k, obj[k] ?? '']));
+
+// ---------------------------------------------------------------------------------------------------------------
+// Referência
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Tudo o que os ecrãs da escola usam para escolher: anos, classes, cursos, disciplinas, escolas e a configuração. */
+export async function carregarReferencia() {
+  const [anos, classes, cursos, disciplinas, escolas, configuracao] = await Promise.all([
+    todas(() => supabase.from('anos_lectivos').select('*').order('inicio', { ascending: false })),
+    todas(() => supabase.from('classes').select('*').order('ordem')),
+    todas(() => supabase.from('cursos').select('*').order('nome')),
+    todas(() => supabase.from('disciplinas').select('*').order('nome')),
+    todas(() => supabase.from('physical_stores').select('id, name, active').order('name')),
+    supabase.from('escola_configuracoes').select('*').maybeSingle().then(dados),
+  ]);
+  return { anos, classes, cursos, disciplinas, escolas, configuracao };
+}
+
+export const guardarConfiguracao = async (mudancas) =>
+  dados(await supabase.from('escola_configuracoes').update({ ...mudancas, updated: new Date().toISOString() }).eq('id', true).select().single());
+
+export async function guardarAnoLectivo(ano) {
+  const linha = { nome: ano.nome, inicio: ano.inicio, fim: ano.fim };
+  if (ano.id) return dados(await supabase.from('anos_lectivos').update(linha).eq('id', ano.id).select().single());
+  return dados(await supabase.from('anos_lectivos').insert(linha).select().single());
+}
+
+/** Torna um ano o activo (o que o painel abre por omissão). Primeiro desliga o que estava. */
+export async function activarAnoLectivo(id) {
+  dados(await supabase.from('anos_lectivos').update({ activo: false }).eq('activo', true).neq('id', id));
+  return dados(await supabase.from('anos_lectivos').update({ activo: true }).eq('id', id).select().single());
+}
+
+export const trimestres = async (anoId) =>
+  todas(() => supabase.from('trimestres').select('*').eq('ano_lectivo_id', anoId).order('numero'));
+
+/** Abrir/fechar (`estado`) e publicar ou retirar as notas aos alunos e encarregados (`publicar`). */
+export const definirTrimestre = (anoId, numero, { estado = null, publicar = null } = {}) =>
+  rpc('escola_trimestre', { p_ano: anoId, p_numero: numero, p_estado: estado, p_publicar: publicar });
+
+export async function guardarDisciplina(d) {
+  const linha = { nome: d.nome, sigla: d.sigla || '', activa: d.activa !== false };
+  if (d.id) return dados(await supabase.from('disciplinas').update(linha).eq('id', d.id).select().single());
+  return dados(await supabase.from('disciplinas').insert(linha).select().single());
+}
+
+export const planoCurricular = async () =>
+  todas(() => supabase.from('plano_curricular').select('*').order('ordem'));
+
+export async function guardarCurso(c) {
+  const linha = { nome: c.nome, sigla: c.sigla || '', activo: c.activo !== false };
+  if (c.id) return dados(await supabase.from('cursos').update(linha).eq('id', c.id).select().single());
+  return dados(await supabase.from('cursos').insert(linha).select().single());
+}
+
+/** A escala e as regras de transição de uma classe (pesos de MAC/NPP/NPT, nota mínima, negativas permitidas). */
+export async function guardarClasse(c) {
+  const linha = {
+    nota_maxima: Number(c.nota_maxima), nota_minima: Number(c.nota_minima), max_negativas: Number(c.max_negativas),
+    peso_mac: Number(c.peso_mac), peso_npp: Number(c.peso_npp), peso_npt: Number(c.peso_npt),
+  };
+  return dados(await supabase.from('classes').update(linha).eq('id', c.id).select().single());
+}
+
+export const datasDoTrimestre = async (id, inicio, fim) =>
+  dados(await supabase.from('trimestres').update({ inicio: inicio || null, fim: fim || null }).eq('id', id).select().single());
+
+export async function guardarNoPlano(p) {
+  const linha = {
+    classe_id: p.classe_id, curso_id: p.curso_id || null, disciplina_id: p.disciplina_id,
+    carga_semanal: Number(p.carga_semanal || 0), com_exame: !!p.com_exame, nuclear: !!p.nuclear, ordem: Number(p.ordem || 0),
+  };
+  if (p.id) return dados(await supabase.from('plano_curricular').update(linha).eq('id', p.id).select().single());
+  return dados(await supabase.from('plano_curricular').insert(linha).select().single());
+}
+export const tirarDoPlano = async (id) => dados(await supabase.from('plano_curricular').delete().eq('id', id));
+
+// ---------------------------------------------------------------------------------------------------------------
+// Professores e turmas
+// ---------------------------------------------------------------------------------------------------------------
+
+export const professores = async () => todas(() => supabase.from('professores').select('*').order('nome'));
+
+export async function guardarProfessor(p) {
+  const linha = { ...limpo(p, ['nome', 'telefone', 'email', 'habilitacoes']), activo: p.activo !== false, updated: new Date().toISOString() };
+  if (p.id) return dados(await supabase.from('professores').update(linha).eq('id', p.id).select().single());
+  return dados(await supabase.from('professores').insert(linha).select().single());
+}
+
+/** As turmas de um ano, com a classe, o curso, o director e quantos alunos activos têm. */
+export async function turmasDoAno(anoId) {
+  const [turmas, matriculas] = await Promise.all([
+    todas(() => supabase.from('turmas')
+      .select('*, classe:classes(id, nome, ordem, nota_maxima, nota_minima, peso_mac, peso_npp, peso_npt), curso:cursos(id, nome), director:professores(id, nome)')
+      .eq('ano_lectivo_id', anoId)),
+    todas(() => supabase.from('matriculas').select('turma_id').eq('ano_lectivo_id', anoId).eq('estado', 'activa')),
+  ]);
+  const ocupados = matriculas.reduce((m, r) => m.set(r.turma_id, (m.get(r.turma_id) || 0) + 1), new Map());
+  return turmas
+    .map((t) => ({ ...t, alunos: ocupados.get(t.id) || 0 }))
+    .sort((a, b) => (a.classe?.ordem ?? 0) - (b.classe?.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), 'pt'));
+}
+
+export async function guardarTurma(t) {
+  const linha = {
+    ano_lectivo_id: t.ano_lectivo_id, classe_id: t.classe_id, curso_id: t.curso_id || null, escola_id: t.escola_id || null,
+    nome: t.nome, turno: t.turno || 'manha', sala: t.sala || '', capacidade: Number(t.capacidade || 40),
+    director_id: t.director_id || null,
+  };
+  if (t.id) return dados(await supabase.from('turmas').update(linha).eq('id', t.id).select().single());
+  return dados(await supabase.from('turmas').insert(linha).select().single());
+}
+
+/** Uma turma com a classe (escala e pesos) e o curso: o que a grelha de notas precisa. */
+export const turma = async (turmaId) => dados(await supabase.from('turmas')
+  .select('*, classe:classes(id, nome, ordem, nota_maxima, nota_minima, peso_mac, peso_npp, peso_npt), curso:cursos(id, nome), director:professores(id, nome)')
+  .eq('id', turmaId).single());
+
+/** As linhas do plano curricular de uma classe (todas as dos cursos; a escolha faz-se em disciplinasDaTurma). */
+export const planoDaClasse = async (classeId) =>
+  todas(() => supabase.from('plano_curricular').select('*').eq('classe_id', classeId).order('ordem'));
+
+export const atribuicoesDaTurma = async (turmaId) =>
+  todas(() => supabase.from('atribuicoes').select('*, disciplina:disciplinas(id, nome), professor:professores(id, nome)').eq('turma_id', turmaId));
+
+/** Quem dá uma disciplina numa turma (sem professor: tira a atribuição). */
+export async function atribuir(turmaId, disciplinaId, professorId) {
+  if (!professorId) return dados(await supabase.from('atribuicoes').delete().eq('turma_id', turmaId).eq('disciplina_id', disciplinaId));
+  return dados(await supabase.from('atribuicoes')
+    .upsert({ turma_id: turmaId, disciplina_id: disciplinaId, professor_id: professorId }, { onConflict: 'turma_id,disciplina_id' })
+    .select().single());
+}
+
+export const horario = (turmaId) => rpc('escola_horario', { p_turma: turmaId });
+
+export async function guardarHorario(h) {
+  const linha = { turma_id: h.turma_id, disciplina_id: h.disciplina_id, dia_semana: Number(h.dia_semana), inicio: h.inicio, fim: h.fim, sala: h.sala || '' };
+  if (h.id) return dados(await supabase.from('horarios').update(linha).eq('id', h.id).select().single());
+  return dados(await supabase.from('horarios').insert(linha).select().single());
+}
+export const apagarHorario = async (id) => dados(await supabase.from('horarios').delete().eq('id', id));
+export const horariosDaTurma = async (turmaId) =>
+  todas(() => supabase.from('horarios').select('*').eq('turma_id', turmaId).order('dia_semana').order('inicio'));
+
+// ---------------------------------------------------------------------------------------------------------------
+// Alunos, encarregados e matrículas
+// ---------------------------------------------------------------------------------------------------------------
+
+const CAMPOS_DO_ALUNO = ['nome', 'documento', 'naturalidade', 'provincia', 'municipio', 'morada', 'telefone', 'email',
+  'necessidades_especiais', 'observacoes'];
+
+export const alunos = async () =>
+  todas(() => supabase.from('alunos').select('*').order('nome'));
+
+export async function guardarAluno(a) {
+  const linha = {
+    ...limpo(a, CAMPOS_DO_ALUNO),
+    data_nascimento: a.data_nascimento || null,
+    sexo: a.sexo || null,
+    escola_id: a.escola_id || null,
+    estado: a.estado || 'activo',
+  };
+  if (a.numero_processo && !a.id) linha.numero_processo = a.numero_processo;
+  if (a.id) return dados(await supabase.from('alunos').update(linha).eq('id', a.id).select().single());
+  return dados(await supabase.from('alunos').insert(linha).select().single());
+}
+
+/** Os encarregados de um aluno, com o parentesco. */
+export async function encarregadosDoAluno(alunoId) {
+  const linhas = await todas(() => supabase.from('aluno_encarregados')
+    .select('parentesco, principal, encarregado:encarregados(*)').eq('aluno_id', alunoId));
+  return linhas.map((l) => ({ ...l.encarregado, parentesco: l.parentesco, principal: l.principal }));
+}
+
+/** Cria ou actualiza o encarregado e liga-o ao aluno. */
+export async function guardarEncarregado(alunoId, e) {
+  const linha = { ...limpo(e, ['nome', 'telefone', 'telefone_alternativo', 'email', 'documento', 'profissao', 'morada']), updated: new Date().toISOString() };
+  const enc = e.id
+    ? dados(await supabase.from('encarregados').update(linha).eq('id', e.id).select().single())
+    : dados(await supabase.from('encarregados').insert(linha).select().single());
+  if (e.principal) {
+    dados(await supabase.from('aluno_encarregados').update({ principal: false }).eq('aluno_id', alunoId).neq('encarregado_id', enc.id));
+  }
+  dados(await supabase.from('aluno_encarregados').upsert(
+    { aluno_id: alunoId, encarregado_id: enc.id, parentesco: e.parentesco || 'encarregado', principal: !!e.principal },
+    { onConflict: 'aluno_id,encarregado_id' },
+  ));
+  return enc;
+}
+
+export const desligarEncarregado = async (alunoId, encarregadoId) =>
+  dados(await supabase.from('aluno_encarregados').delete().eq('aluno_id', alunoId).eq('encarregado_id', encarregadoId));
+
+/** Procura um encarregado pelo telefone (para ligar irmãos ao mesmo encarregado). */
+export async function procurarEncarregado(telefone) {
+  return dados(await supabase.from('encarregados').select('*').eq('telefone', telefone).limit(1)).at(0) || null;
+}
+
+/** Liga a conta do site (pelo email) ao aluno, encarregado ou professor. Email vazio desliga. */
+export const ligarConta = (tipo, id, email) => rpc('escola_ligar_conta', { p_tipo: tipo, p_id: id, p_email: email || '' });
+
+export async function matriculasDoAluno(alunoId) {
+  return todas(() => supabase.from('matriculas')
+    .select('*, ano:anos_lectivos(id, nome, activo), turma:turmas(id, nome, turno, classe:classes(id, nome))')
+    .eq('aluno_id', alunoId).order('data', { ascending: false }));
+}
+
+/** Os alunos de uma turma (as matrículas não anuladas), por ordem alfabética. */
+export async function alunosDaTurma(turmaId) {
+  const linhas = await todas(() => supabase.from('matriculas')
+    .select('id, estado, aluno:alunos(id, nome, numero_processo)').eq('turma_id', turmaId).neq('estado', 'anulada'));
+  return linhas
+    .map((m) => ({ matricula_id: m.id, estado: m.estado, ...m.aluno }))
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt'));
+}
+
+/** As matrículas de um ano (não anuladas): { [aluno_id]: { id, turma_id, estado, tipo } }. */
+export async function matriculasDoAno(anoId) {
+  const linhas = await todas(() => supabase.from('matriculas').select('id, aluno_id, turma_id, estado, tipo')
+    .eq('ano_lectivo_id', anoId).neq('estado', 'anulada'));
+  return Object.fromEntries(linhas.map((m) => [m.aluno_id, m]));
+}
+
+export const matricular = ({ alunoId, turmaId, tipo = 'matricula', desconto = 0, motivoDesconto = '', data = null }) =>
+  rpc('escola_matricular', {
+    p_aluno: alunoId, p_turma: turmaId, p_tipo: tipo, p_desconto: Number(desconto || 0),
+    p_motivo_desconto: motivoDesconto || '', ...(data ? { p_data: data } : {}),
+  });
+export const anularMatricula = (id, motivo) => rpc('escola_anular_matricula', { p_matricula: id, p_motivo: motivo });
+export const mudarDeTurma = (id, turmaId) => rpc('escola_mudar_turma', { p_matricula: id, p_turma: turmaId });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tesouraria
+// ---------------------------------------------------------------------------------------------------------------
+
+export const precosDoAno = async (anoId) => todas(() => supabase.from('precos').select('*').eq('ano_lectivo_id', anoId));
+
+export async function guardarPreco(p) {
+  return dados(await supabase.from('precos').upsert({
+    ano_lectivo_id: p.ano_lectivo_id, classe_id: p.classe_id, propina: Number(p.propina || 0),
+    taxa_matricula: Number(p.taxa_matricula || 0), taxa_confirmacao: Number(p.taxa_confirmacao || 0),
+  }, { onConflict: 'ano_lectivo_id,classe_id' }).select().single());
+}
+
+/** Todas as cobranças em dívida (por pagar ou em parte), com o aluno: a lista de devedores da tesouraria. */
+export const cobrancasEmDivida = async () =>
+  todas(() => supabase.from('cobrancas').select('*, aluno:alunos(id, nome, numero_processo)')
+    .in('estado', ['por_pagar', 'parcial']).order('vencimento'));
+
+export const cobrancasDoAluno = async (alunoId) =>
+  todas(() => supabase.from('cobrancas').select('*').eq('aluno_id', alunoId).order('vencimento').order('created'));
+
+export const recibosDoAluno = async (alunoId) =>
+  todas(() => supabase.from('pagamentos_escolares').select('*, linhas:pagamento_cobrancas(valor, cobranca:cobrancas(descricao))')
+    .eq('aluno_id', alunoId).order('recebido_em', { ascending: false }));
+
+/** Os recibos de um dia (AAAA-MM-DD, hora de Angola), para a caixa da tesouraria. */
+export async function recibosDoDia(dia) {
+  const inicio = new Date(`${dia}T00:00:00+01:00`).toISOString();
+  const fim = new Date(new Date(`${dia}T00:00:00+01:00`).getTime() + 86_400_000).toISOString();
+  return todas(() => supabase.from('pagamentos_escolares').select('*, aluno:alunos(id, nome, numero_processo)')
+    .gte('recebido_em', inicio).lt('recebido_em', fim).order('recebido_em', { ascending: false }));
+}
+
+export const registarPagamento = ({ alunoId, valor, metodo, referencia = '', cobrancas = null, observacoes = '' }) =>
+  rpc('escola_registar_pagamento', {
+    p_aluno: alunoId, p_valor: Number(valor), p_metodo: metodo, p_referencia: referencia || '',
+    p_cobrancas: cobrancas && cobrancas.length ? cobrancas : null, p_observacoes: observacoes || '',
+  });
+export const anularPagamento = (id, motivo) => rpc('escola_anular_pagamento', { p_pagamento: id, p_motivo: motivo });
+export const lancarCobranca = ({ alunoId, tipo, descricao, valor, vencimento = null }) =>
+  rpc('escola_lancar_cobranca', { p_aluno: alunoId, p_tipo: tipo, p_descricao: descricao, p_valor: Number(valor), ...(vencimento ? { p_vencimento: vencimento } : {}) });
+export const isentarCobranca = (id, motivo) => rpc('escola_isentar_cobranca', { p_cobranca: id, p_motivo: motivo });
+export const aplicarMultas = () => rpc('escola_aplicar_multas', {});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Notas, pautas, aulas e faltas
+// ---------------------------------------------------------------------------------------------------------------
+
+/** As notas já lançadas de uma turma, disciplina e trimestre: { [matricula_id]: { mac, npp, npt, observacao } }. */
+export async function notasLancadas(turmaId, disciplinaId, trimestre) {
+  const linhas = await todas(() => supabase.from('notas').select('matricula_id, mac, npp, npt, observacao, matricula:matriculas!inner(turma_id)')
+    .eq('disciplina_id', disciplinaId).eq('trimestre', trimestre).eq('matricula.turma_id', turmaId));
+  return Object.fromEntries(linhas.map((n) => [n.matricula_id, { mac: n.mac, npp: n.npp, npt: n.npt, observacao: n.observacao }]));
+}
+
+/** Os exames já lançados de uma turma e disciplina: { [matricula_id]: nota }. */
+export async function examesLancados(turmaId, disciplinaId) {
+  const linhas = await todas(() => supabase.from('exames').select('matricula_id, nota, matricula:matriculas!inner(turma_id)')
+    .eq('disciplina_id', disciplinaId).eq('matricula.turma_id', turmaId));
+  return Object.fromEntries(linhas.map((e) => [e.matricula_id, e.nota]));
+}
+
+export const lancarNotas = (turmaId, disciplinaId, trimestre, notas) =>
+  rpc('escola_lancar_notas', { p_turma: turmaId, p_disciplina: disciplinaId, p_trimestre: trimestre, p_notas: notas });
+export const lancarExames = (turmaId, disciplinaId, notas) =>
+  rpc('escola_lancar_exames', { p_turma: turmaId, p_disciplina: disciplinaId, p_notas: notas });
+
+export const pauta = (turmaId, trimestre = null) => rpc('escola_pauta', { p_turma: turmaId, p_trimestre: trimestre });
+export const boletim = (matriculaId) => rpc('escola_boletim', { p_matricula: matriculaId });
+export const fecharTurma = (turmaId) => rpc('escola_fechar_turma', { p_turma: turmaId });
+
+export const registarAula = ({ turmaId, disciplinaId, data, tempo, sumario, presencas = [] }) =>
+  rpc('escola_registar_aula', {
+    p_turma: turmaId, p_disciplina: disciplinaId, p_data: data, p_tempo: Number(tempo), p_sumario: sumario || '', p_presencas: presencas,
+  });
+export const justificarFalta = (aulaId, matriculaId, justificacao) =>
+  rpc('escola_justificar_falta', { p_aula: aulaId, p_matricula: matriculaId, p_justificacao: justificacao });
+
+/** As aulas de uma turma (mais recentes primeiro), com as faltas de cada uma. */
+export async function aulasDaTurma(turmaId, { limite = 60 } = {}) {
+  return dados(await supabase.from('aulas')
+    .select('*, disciplina:disciplinas(id, nome), presencas(matricula_id, estado, justificacao)')
+    .eq('turma_id', turmaId).order('data', { ascending: false }).order('tempo', { ascending: false }).limit(limite));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A área de cada conta
+// ---------------------------------------------------------------------------------------------------------------
+
+/** O que esta conta é na escola: { ano_lectivo, equipa, professor, aluno, educandos }. */
+export const minhaArea = () => rpc('escola_minha_area');
+
+export { temAreaNaEscola } from '@/lib/escola';

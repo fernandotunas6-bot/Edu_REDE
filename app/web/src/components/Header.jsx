@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church, GraduationCap } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -15,6 +15,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
+import { useMinhaEscola } from '@/hooks/useMinhaEscola';
+import { temAreaNaEscola } from '@/lib/escola';
 import { adminPermissions } from '@/lib/adminSections';
 import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
@@ -66,6 +68,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
   // «A minha igreja» (o espaço da igreja), também só quando o menu abre
   const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
+  // «A minha escola» (alunos, encarregados e professores), também só quando o menu abre
+  const areaNaEscola = useMinhaEscola(user?.id, { enabled: isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
@@ -605,6 +609,16 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     tabIndex={mobileOpen ? 0 : -1}
                   >
                     <BadgeCheck className="h-4 w-4 text-[#22d3ee]" /> Área do colportor
+                  </Link>
+                )}
+                {temAreaNaEscola(areaNaEscola) && (
+                  <Link
+                    to="/escola"
+                    onClick={closeMobile}
+                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                    tabIndex={mobileOpen ? 0 : -1}
+                  >
+                    <GraduationCap className="h-4 w-4 text-[#22d3ee]" /> A minha escola
                   </Link>
                 )}
                 {igrejas?.length > 0 && (

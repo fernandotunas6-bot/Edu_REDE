@@ -25,6 +25,12 @@ export const PERMISSIONS = {
   manage_church_registry: { area: 'igreja', label: 'Registo da Igreja', description: 'Campos, distritos, igrejas e pastores' },
   manage_colporteurs: { area: 'igreja', label: 'Colportagem', description: 'Colportores, relatórios, stock entregue, percentagens e acertos' },
   colportagem_missao: { area: 'igreja', label: 'Colportagem da missão', description: 'Para a missão (director de publicações): ver os colportores e os relatórios da sua missão, confirmar ou devolver os relatórios, e imprimir os relatórios geral e individual. A missão de cada pessoa escolhe-se em Colportagem → Missões. Sem contas, guias nem percentagens' },
+  // A Gestão Escolar (migração 20261205100000_gestao_escolar, docs/GESTAO-ESCOLAR.md). Professores, alunos e
+  // encarregados não usam permissões: entram na «A minha escola» pela ficha ligada à conta.
+  escola_secretaria: { area: 'escola', label: 'Secretaria', description: 'Alunos e encarregados, matrículas, confirmações e anulações, turmas e as contas do site de cada um' },
+  escola_tesouraria: { area: 'escola', label: 'Tesouraria', description: 'Preços por classe, propinas e outras cobranças, receber e emitir recibos, anular recibos e aplicar as multas' },
+  escola_pedagogico: { area: 'escola', label: 'Área pedagógica', description: 'Classes, cursos, disciplinas e plano curricular, professores e horários, as notas de todas as turmas e as pautas' },
+  escola_direccao: { area: 'escola', label: 'Direcção', description: 'Vê tudo da escola; anos lectivos, abrir, fechar e publicar trimestres, isenções, o fecho do ano e as definições da escola' },
   manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, portes, contactos, aparência, lojas físicas e a faixa de aviso' },
   // As do KanGest Livraria: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
   // site (migração kangest_entrada_com_a_conta). O perfil Administrador do KanGest nunca vem daqui.
@@ -58,6 +64,10 @@ export const DEFAULT_PERMISSIONS = {
   colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
+  escola_secretaria: false,
+  escola_tesouraria: false,
+  escola_pedagogico: false,
+  escola_direccao: false,
 };
 
 export const MANAGER_PERMISSIONS = {
@@ -80,6 +90,10 @@ export const MANAGER_PERMISSIONS = {
   colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
+  escola_secretaria: false,
+  escola_tesouraria: false,
+  escola_pedagogico: false,
+  escola_direccao: false,
 };
 
 /** Só os gestores usam permissões granulares; clientes não têm nenhuma e administradores têm todas. */

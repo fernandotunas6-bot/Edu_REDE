@@ -79,6 +79,7 @@ const OrderWatchPanel = lazy(() => import('@/components/admin/OrderWatchPanel'))
 const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
 const StaffAlertBar = lazy(() => import('@/components/admin/StaffAlertBar'));
 const ChurchRegistryTab = lazy(() => import('@/components/admin/igreja/ChurchRegistryTab'));
+const EscolaTab = lazy(() => import('@/components/admin/escola/EscolaTab'));
 const ColportagemTab = lazy(() => import('@/components/admin/colportagem/ColportagemTab'));
 const ProducaoTab = lazy(() => import('@/components/admin/producao/ProducaoTab'));
 const FuncionariosTab = lazy(() => import('@/components/admin/funcionarios/FuncionariosTab'));
@@ -796,6 +797,15 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="colportagem">
                 <Suspense fallback={spinner}>
                   <ColportagemTab />
+                </Suspense>
+              </AdminSection>
+            )}
+            {/* Gestão escolar (migração gestao_escolar, docs/GESTAO-ESCOLAR.md): secretaria, tesouraria, área
+                pedagógica e direcção, com as mesmas regras de lib/adminSections.js. */}
+            {(perms.escolaSecretaria || perms.escolaTesouraria || perms.escolaPedagogico || perms.escolaDireccao) && (
+              <AdminSection active={activeTab} value="escola">
+                <Suspense fallback={spinner}>
+                  <EscolaTab />
                 </Suspense>
               </AdminSection>
             )}

@@ -15,7 +15,7 @@
 // avisos, nos emails e noutras páginas do site.
 
 import {
-  Activity, ArrowLeftRight, Award, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
+  Activity, ArrowLeftRight, Award, BookMarked, CalendarCheck, GraduationCap, NotebookPen, School, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
   LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
   MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
@@ -34,6 +34,7 @@ export const ADMIN_GROUPS = [
   { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
   { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
   { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
+  { id: 'escola', label: 'Escola', sections: ['escola'] },
   { id: 'igreja', label: 'Igreja', sections: ['colportagem', 'igreja'] },
   { id: 'sistema', label: 'Sistema', sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
 ];
@@ -273,6 +274,22 @@ export const ADMIN_SECTIONS = {
       { id: 'salarios', label: 'Salários', icon: Banknote, keywords: 'ordenados mes folha pagar descontos inss irt', description: 'Os salários de cada mês: gerar, descontos, pagar e anular. Só as finanças.', allowed: (p) => p.finance },
     ],
   },
+  // A Gestão Escolar (migração 20261205100000_gestao_escolar, docs/GESTAO-ESCOLAR.md): as mesmas regras da base de
+  // dados. Cada vista é de uma área da escola; a direcção vê todas.
+  escola: {
+    label: 'Gestão escolar', title: 'Gestão escolar', icon: GraduationCap,
+    keywords: 'escola colegio alunos matriculas propinas turmas notas pautas professores',
+    description: 'Alunos e matrículas, turmas e professores, propinas e recibos, notas e pautas, trimestres e o fecho do ano.',
+    allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao,
+    views: [
+      { id: 'alunos', label: 'Alunos', icon: Users, keywords: 'fichas encarregados matricular confirmar anular contas processo', description: 'As fichas dos alunos e dos encarregados, as matrículas de cada um e a conta do site.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
+      { id: 'turmas', label: 'Turmas e professores', icon: School, keywords: 'classes salas turnos capacidade director horario atribuicoes', description: 'As turmas do ano, quem dá cada disciplina, o director de turma, o horário e os professores.', allowed: (p) => p.escolaSecretaria || p.escolaPedagogico || p.escolaDireccao },
+      { id: 'tesouraria', label: 'Tesouraria', icon: Wallet, keywords: 'propinas pagamentos recibos dividas multas precos caixa', description: 'Receber propinas e emitir recibos, as dívidas de cada aluno, os recibos do dia, os preços e as multas.', allowed: (p) => p.escolaTesouraria || p.escolaDireccao },
+      { id: 'notas', label: 'Notas e pautas', icon: NotebookPen, keywords: 'mac npp npt media trimestre exame pauta boletim', description: 'Lançar MAC, NPP e NPT por turma e disciplina, os exames, as pautas do trimestre e a pauta final.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao || p.escolaSecretaria },
+      { id: 'plano', label: 'Plano curricular', icon: BookMarked, keywords: 'disciplinas classes cursos exame nuclear carga horaria escala pesos', description: 'As disciplinas de cada classe e curso, as que têm exame e as nucleares.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao },
+      { id: 'direccao', label: 'Ano lectivo', icon: CalendarCheck, keywords: 'trimestres abrir fechar publicar fecho do ano configuracao multa vencimento', description: 'Os anos lectivos, abrir, fechar e publicar trimestres, o fecho do ano das turmas e as definições da escola.', allowed: (p) => p.escolaDireccao || p.escolaPedagogico },
+    ],
+  },
   colportagem: {
     label: 'Colportagem', title: 'Colportagem', icon: BookHeart,
     keywords: 'colportores candidaturas comissoes relatorios',
@@ -406,6 +423,11 @@ export function adminPermissions({ isAdmin = false, hasPermission = () => false 
     production: has('manage_production'),
     staff: has('manage_staff'),
     finance: has('manage_finance'),
+    // A Gestão Escolar
+    escolaSecretaria: has('escola_secretaria'),
+    escolaTesouraria: has('escola_tesouraria'),
+    escolaPedagogico: has('escola_pedagogico'),
+    escolaDireccao: has('escola_direccao'),
   };
 }
 

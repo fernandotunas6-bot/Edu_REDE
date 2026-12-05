@@ -1,0 +1,115 @@
+// Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
+
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+vi.setConfig({ testTimeout: 30000 });
+
+let chaves = new Set();
+const toast = vi.fn();
+const api = {
+  carregarReferencia: vi.fn(),
+  alunos: vi.fn(),
+  matriculasDoAno: vi.fn(),
+  turmasDoAno: vi.fn(),
+  cobrancasEmDivida: vi.fn(),
+  registarPagamento: vi.fn(),
+  cobrancasDoAluno: vi.fn(),
+  recibosDoAluno: vi.fn(),
+};
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, hasPermission: (k) => chaves.has(k), user: { id: 'u' } }) }));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@/lib/escolaApi', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, ...Object.fromEntries(Object.keys(api).map((k) => [k, (...a) => api[k](...a)])) };
+});
+
+const { default: EscolaTab } = await import('./EscolaTab');
+
+let root;
+let host;
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+async function mount() {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root.render(<MemoryRouter><EscolaTab /></MemoryRouter>));
+  for (let i = 0; i < 6; i++) await flush();
+}
+const botao = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === t || b.textContent.trim().startsWith(t));
+const texto = () => document.body.textContent;
+const clicar = async (el) => { await act(async () => el.click()); for (let i = 0; i < 4; i++) await flush(); };
+
+const REF = {
+  anos: [{ id: 'y0', nome: '2025/2026', inicio: '2025-09-01', fim: '2026-07-31', activo: false }, { id: 'y1', nome: '2026/2027', inicio: '2026-09-01', fim: '2027-07-31', activo: true }],
+  classes: [{ id: 'c7', nome: '7.ª Classe', ordem: 7, ciclo: 'i_ciclo', nota_maxima: 20, nota_minima: 10 }],
+  cursos: [],
+  disciplinas: [{ id: 'd1', nome: 'Matemática' }],
+  escolas: [{ id: 'loja-1', name: 'Campus Central', active: true }],
+  configuracao: { nome_da_escola: 'Colégio Adventista', multa_percentagem: 10, multa_tolerancia_dias: 0 },
+};
+
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset());
+  toast.mockReset();
+  chaves = new Set();
+  api.carregarReferencia.mockResolvedValue(REF);
+  api.alunos.mockResolvedValue([
+    { id: 'a1', nome: 'Pedro Ngola', numero_processo: '2026/00001', estado: 'activo' },
+    { id: 'a2', nome: 'Rita Lukeny', numero_processo: '2026/00002', estado: 'activo' },
+  ]);
+  api.matriculasDoAno.mockResolvedValue({ a1: { id: 'm1', turma_id: 't1', estado: 'activa' } });
+  api.turmasDoAno.mockResolvedValue([{ id: 't1', nome: 'A', turno: 'manha', classe_id: 'c7', classe: REF.classes[0], alunos: 1, capacidade: 40 }]);
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  document.body.innerHTML = '';
+});
+
+describe('Gestão escolar no painel', () => {
+  it('a secretaria abre nos alunos do ano activo, com a turma de cada um', async () => {
+    chaves = new Set(['escola_secretaria']);
+    await mount();
+    expect(api.matriculasDoAno).toHaveBeenCalledWith('y1');
+    expect(texto()).toContain('Pedro Ngola');
+    expect(texto()).toContain('7.ª Classe A · Manhã');
+    expect(botao('Novo aluno')).toBeTruthy();
+    // a secretaria não vê a tesouraria
+    expect(texto()).not.toContain('Tesouraria');
+  });
+
+  it('o filtro «sem matrícula» mostra quem falta matricular', async () => {
+    chaves = new Set(['escola_secretaria']);
+    await mount();
+    const sel = document.querySelector('select[aria-label="Turma"]');
+    await act(async () => { sel.value = '-'; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(texto()).toContain('Rita Lukeny');
+    expect(texto()).not.toContain('Pedro Ngola');
+  });
+
+  it('só a tesouraria: vê os alunos sem os poder criar, e a tesouraria com os devedores', async () => {
+    chaves = new Set(['escola_tesouraria']);
+    api.cobrancasEmDivida.mockResolvedValue([
+      { id: 'c1', aluno_id: 'a1', aluno: { nome: 'Pedro Ngola', numero_processo: '2026/00001' }, valor: 15000, valor_pago: 0, vencimento: '2026-10-10', estado: 'por_pagar' },
+      { id: 'c2', aluno_id: 'a1', aluno: { nome: 'Pedro Ngola', numero_processo: '2026/00001' }, valor: 15000, valor_pago: 0, vencimento: '2099-11-10', estado: 'por_pagar' },
+    ]);
+    await mount();
+    expect(botao('Novo aluno')).toBeFalsy();
+    await clicar(botao('Tesouraria'));
+    await clicar(botao('Devedores'));
+    expect(texto()).toContain('Pedro Ngola');
+    expect(texto().replace(/\s/g, ' ')).toContain('Vencido: 15 000 Kz');
+  });
+
+  it('sem a migração, diz o que falta em vez de rebentar', async () => {
+    chaves = new Set(['escola_direccao']);
+    api.carregarReferencia.mockRejectedValue(new Error('A Gestão Escolar ainda não está na base de dados (migração 20261205100000_gestao_escolar por aplicar).'));
+    await mount();
+    expect(texto()).toContain('Não foi possível abrir a gestão escolar');
+    expect(texto()).toContain('migração 20261205100000_gestao_escolar');
+  });
+});
