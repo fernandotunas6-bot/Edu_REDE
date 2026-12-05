@@ -7,7 +7,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import nodemailer from "npm:nodemailer@6.9.16";
 import {
-  brandFromSettings, categoryStates, emailDocument, formatKz, isCategoryEnabled,
+  brandFromSettings, categoryStates, DEFAULT_SITE_NAME, emailDocument, formatKz, isCategoryEnabled,
   isEmail as isDeliverableEmail, isRetriableFailure, retryDelaySeconds, secretsMatch, type BannerKey, type Brand, type FailureSource,
   type Suggestions,
 } from "./emails.ts";
@@ -446,7 +446,7 @@ async function deliverEmail(settings: Row, to: string, subject: string, html: st
   // loja. Falta de configuração, não falha de envio — fica "skipped" e não entra na fila.
   const { fromEmail, fromName, replyTo } = senderFor(settings);
   if (!fromEmail) {
-    return { ok: false, detail: "Email remetente em falta: preencha-o em Configurações → Comunicações (ex.: loja@livrariaadventista.ao).", provider };
+    return { ok: false, detail: "Email remetente em falta: preencha-o em Configurações → Comunicações (ex.: secretaria@o-dominio-da-escola.ao).", provider };
   }
   const message: EmailMessage = { to, fromEmail, fromName, replyTo, subject, html, text, headers };
 
@@ -1066,7 +1066,7 @@ async function sendContactWhatsApp(phone: string, body: string, meta: NotifyMeta
 async function sendOrderWhatsAppConfirmation(order: Row, settings: Row | null) {
   const config = await getWhatsAppConfig();
   if (!config || !order.phone) return false;
-  const siteName = settings?.site_name || "Livraria Adventista";
+  const siteName = settings?.site_name || DEFAULT_SITE_NAME;
   const lines = [
     `✅ *Encomenda Confirmada — ${siteName}*`, `Nº: ${order.order_number || ""}`, "",
     `Olá ${order.customer_name || ""}!`, "", "*Livros:*",
@@ -1202,7 +1202,7 @@ async function notifyOrderStep(order: Row, step: string, event?: Row, opts: { ke
       reason ? `Motivo: ${reason}` : "",
       digital?.titles.length && site ? `\nOs seus livros digitais: ${site}/profile?tab=biblioteca` : "",
       site ? `\nAcompanhe: ${site}/track` : "",
-      `\n${settings?.site_name || "Livraria Adventista"}`,
+      `\n${settings?.site_name || DEFAULT_SITE_NAME}`,
     ].filter(Boolean).join("\n"));
   } catch (err) {
     console.log(`notifyOrderStep whatsapp ${step}:`, (err as Error)?.message || err);
@@ -1288,7 +1288,8 @@ async function pushSender(settings: Row | null) {
   let webpush = null;
   if (keys) {
     webpush = (await import("npm:web-push@3.6.7")).default;
-    const contact = settings!.contact_email ? `mailto:${settings!.contact_email}` : "mailto:contacto@livrariaadventista.ao";
+    // O contacto do VAPID: o email da escola no painel, senão o endereço do site; nunca o de outra marca.
+    const contact = settings!.contact_email ? `mailto:${settings!.contact_email}` : (emailBrand(settings).siteUrl || "mailto:secretaria@escola.invalid");
     webpush.setVapidDetails(contact, keys.publicKey, keys.privateKey);
   }
   return { webpush, apns: apnsCfg(), fcm: fcmCfg() };
@@ -1513,13 +1514,15 @@ function effectivePrice(b: Row) {
 }
 
 /** Endereço público da loja: o configurado no painel (`site_url`), senão o domínio principal. */
-const DEFAULT_SITE_URL = "https://livrariaadventista.ao";
+// Edu_REDE: sem endereço por omissão de outro site. O da escola vem do painel (site_url) ou do
+// segredo SITE_URL da função (ver emailBrand); sem nenhum, as ligações ficam relativas.
+const DEFAULT_SITE_URL = "";
 
 async function getNewBooksDigest(settings: Row | null) {
   const { data: books } = await db.from("stock_books").select("title, price, sale_price, sale_starts_at, sale_ends_at").eq("active", true).gt("stock", 0)
     .order("created", { ascending: false }).limit(5);
   if (!books?.length) return "";
-  const lines = ["📚 *Novidades na Livraria Adventista*", ""];
+  const lines = [`📚 *Novidades — ${settings?.site_name || DEFAULT_SITE_NAME}*`, ""];
   for (const b of books) {
     const price = b.price ? fmtMoneyKz(effectivePrice(b)) : "";
     lines.push(`• ${b.title || "Livro"}${price ? " — " + price : ""}`);
@@ -1639,7 +1642,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   const rec = await getSettings();
   if (!rec) {
     return json({
-      site_name: "Livraria Adventista", tagline: "Literatura que edifica e transforma", primary_color: "#0ea5c9",
+      site_name: DEFAULT_SITE_NAME, tagline: "Educação que edifica e transforma", primary_color: "#0ea5c9",
       logo_url: "", favicon_url: "", contact_email: "", contact_phone: "",
       contact_address: "Luanda, Angola", pwa_enabled: true, pwa_theme_color: "#0c4a6e", shipping_free_threshold: 20000,
       shipping_cost: 1500, maintenance_mode: false, google_oauth_enabled: false,
@@ -1669,7 +1672,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   if (!["gradient", "image", "video", "slides"].includes(bgMode)) bgMode = "gradient";
   const orTrue = (v: unknown) => (v == null ? true : !!v);
   return publicJson({
-    site_name: rec.site_name || "Livraria Adventista",
+    site_name: rec.site_name || DEFAULT_SITE_NAME,
     tagline: rec.tagline || "",
     primary_color: rec.primary_color || "#0ea5c9",
     logo_url: brandImage("logo_url", "logo"),
@@ -2936,7 +2939,7 @@ route("POST", "/whatsapp/receipt", publica("só com o número e o email da encom
   const site = emailBrand(settings).siteUrl.replace(/\/$/, "");
   const payLaterUrl = isPaidUpfront(method?.type) && !["paid", "refunded"].includes(order.payment_status) && order.status !== "cancelled" && site
     ? `${site}/track` : "";
-  const text = buildReceiptText(order, settings?.site_name || "Livraria Adventista", await orderPaymentLink(order), payLaterUrl);
+  const text = buildReceiptText(order, settings?.site_name || DEFAULT_SITE_NAME, await orderPaymentLink(order), payLaterUrl);
   const result = await sendWhatsAppMessage(phone, text, config, undefined, { context: "receipt", customer_name: order.customer_name, order_number: order.order_number });
   return json({
     sent: !!result.ok,
@@ -2950,7 +2953,7 @@ route("POST", "/admin/whatsapp/test", permissao("manage_settings"), async ({ aut
   if (!phone) throw bad("Indique um número de teste.");
   const config = await getWhatsAppConfig(true);
   if (!config) throw bad("WhatsApp Business API não está activa ou configurada.");
-  const text = "✅ Teste — Livraria Adventista\n\nA integração WhatsApp Business API está funcional. Mensagens automáticas activas.";
+  const text = `✅ Teste — ${(await getSettings())?.site_name || DEFAULT_SITE_NAME}\n\nA integração WhatsApp Business API está funcional. Mensagens automáticas activas.`;
   const result = await sendWhatsAppMessage(phone, text, config, { bodyParams: ["Teste", "OK", "0 Kz"] }, { context: "test" });
   if (!result.ok) throw bad(`Falha Meta API (${result.status || ""}): ${result.error || "erro desconhecido"}`);
   return json({ message: `Mensagem de teste enviada para ${phone}.` });
@@ -2978,7 +2981,8 @@ route("POST", "/admin/sms/teste", permissao("manage_settings"), async ({ auth, b
   const config = await getSmsConfig(true);
   if (!config) throw bad("A PRO2SMS não está ligada, ou falta o segredo PRO2SMS_API_KEY.");
   if (!smsNumber(body.phone)) throw bad("Indique um número válido.");
-  const res = await sendSms(body.phone, "Teste - Livraria Adventista. A integracao de SMS esta a funcionar.", config, { context: "test", subject: "Teste" });
+  const nomeSms = String((await getSettings())?.site_name || DEFAULT_SITE_NAME);
+  const res = await sendSms(body.phone, `Teste - ${nomeSms}. A integracao de SMS esta a funcionar.`, config, { context: "test", subject: "Teste" });
   if (!res.ok) throw bad(smsErrorText(res.code, res.error));
   return json({ message: `SMS de teste aceite pela PRO2SMS para ${maskedNumber(smsNumber(body.phone))}.` });
 });
@@ -3028,7 +3032,7 @@ route("POST", "/conta/telefone/enviar", sessao("Entre na sua conta para confirma
   }
   const settings = await getSettings();
   // O teto diário e o registo ficam em sendSms; o conteúdo com o código não se grava.
-  const res = await sendSms(number, otpMessage(String(settings?.site_name || "Livraria Adventista"), code), config, {
+  const res = await sendSms(number, otpMessage(String(settings?.site_name || DEFAULT_SITE_NAME), code), config, {
     context: "otp", subject: "Código de confirmação",
   });
   if (!res.ok) {
@@ -5007,7 +5011,7 @@ route("POST", "/contacts/notify", permissao("manage_users", "manage_marketing"),
   const staff = auth;
   const contactIds: string[] = Array.isArray(body.contact_ids) ? [...new Set(body.contact_ids.map(String))] : [];
   const channel = ["whatsapp", "email", "both"].includes(body.channel) ? body.channel : "whatsapp";
-  const subject = clipText(body.subject || "Novidades — Livraria Adventista", 200);
+  const subject = clipText(body.subject || `Novidades — ${(await getSettings())?.site_name || DEFAULT_SITE_NAME}`, 200);
   const text = clipText(body.body || "", 4000);
   if (!contactIds.length) throw bad("Seleccione pelo menos um contacto.");
   if (contactIds.length > MAX_NOTIFY_CONTACTS) throw bad(`Envie no máximo ${MAX_NOTIFY_CONTACTS} contactos de cada vez.`);
@@ -5088,7 +5092,7 @@ async function runDueCampaigns(ownerId: string | null, agendado: boolean) {
 
     let text = camp.message_template || "";
     if (camp.include_new_books && digest) text = text ? `${text}\n\n${digest}` : digest;
-    const subject = camp.subject || "Novidades — Livraria Adventista";
+    const subject = camp.subject || `Novidades — ${settings?.site_name || DEFAULT_SITE_NAME}`;
 
     const { data: contacts } = await db.from("contacts").select("*").in("id", memberIds);
     for (const contact of contacts || []) {
@@ -6275,7 +6279,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   });
   return json({
     gerado_em: nowISO(),
-    explicacao: "Os dados da sua conta na Livraria Adventista. As imagens das assinaturas não vão neste ficheiro (só se diz se existem); pode pedi-las à loja. A política de privacidade está em /privacidade.",
+    explicacao: `Os dados da sua conta no site ${(await getSettings())?.site_name || DEFAULT_SITE_NAME}. As imagens das assinaturas não vão neste ficheiro (só se diz se existem); pode pedi-las à secretaria. A política de privacidade está em /privacidade.`,
     conta: {
       email: user.email || auth.email, criada_em: user.created_at || null, ultima_entrada: user.last_sign_in_at || null,
       email_confirmado_em: user.email_confirmed_at || null, entrada_com: user.app_metadata?.providers || [],

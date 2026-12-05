@@ -8,6 +8,7 @@ import {
   PAPEIS_NA_IGREJA, acessoDaIgreja, anularLink, gerarLinkDeAcesso, linkDeAcesso, retirarAcesso, whatsappCom,
 } from '@/lib/igrejaApi';
 import { Pill } from './registryUi';
+import { nomeDoSite } from '@/lib/brand';
 
 const ESTADOS_DO_LINK = {
   por_usar: { tone: 'amber', label: 'Por usar' },
@@ -73,7 +74,7 @@ export default function AcessoDaIgreja({ church }) {
   if (erro && !dados) return null; // sem permissão para dar acesso: a ficha mostra o resto
   const activos = (dados?.caretakers || []).filter((t) => t.active);
   const porUsar = (dados?.invites || []).filter((i) => i.state === 'por_usar');
-  const mensagem = (link) => `Olá! Este é o link para cuidar da ${church.name} no site da Livraria Adventista: ${link}\nServe uma vez e vale 7 dias. Entre ou crie a sua conta e aceite.`;
+  const mensagem = (link) => `Olá! Este é o link para cuidar da ${church.name} no site ${nomeDoSite()}: ${link}\nServe uma vez e vale 7 dias. Entre ou crie a sua conta e aceite.`;
 
   return (
     <section aria-labelledby="quem-cuida" className="space-y-3 rounded-lg border border-border p-3">
@@ -81,7 +82,7 @@ export default function AcessoDaIgreja({ church }) {
         <h3 id="quem-cuida" className="font-semibold">Quem cuida desta igreja</h3>
         <p className="text-sm text-muted-foreground">
           No espaço da igreja (/igreja), confirma as candidaturas, acompanha os colportores e mantém os contactos. Não é da equipa: aprovar
-          continua a ser da Livraria.
+          continua a ser da escola.
         </p>
       </div>
       {!dados ? (

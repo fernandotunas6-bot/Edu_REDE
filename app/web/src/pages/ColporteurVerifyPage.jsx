@@ -14,6 +14,7 @@ import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { pageTitle } from '@/lib/brand';
 import { verifyColporteur } from '@/lib/colporteurApi';
 import { CATEGORIES } from '@/lib/colporteurCommission';
+import { nomeDoSite } from '@/lib/brand';
 
 const dataPt = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-AO') : '—');
 
@@ -21,7 +22,7 @@ const dataPt = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-AO')
 export function veredicto(r) {
   if (!r) return null;
   if (!r.found) return { tom: 'mau', titulo: 'Cartão não reconhecido', texto: 'O código do colportor e o código de verificação não correspondem a nenhum cartão. Confirme que os escreveu como estão no verso do cartão. Um cartão reemitido invalida o anterior.' };
-  if (r.valid) return { tom: 'bom', titulo: 'Cartão válido', texto: `${r.full_name} é colportor activo da Livraria Adventista.` };
+  if (r.valid) return { tom: 'bom', titulo: 'Cartão válido', texto: `${r.full_name} é colportor activo da ${nomeDoSite()}.` };
   if (r.status !== 'activo') return { tom: 'mau', titulo: 'Este colportor não está activo', texto: `${r.full_name} já não está activo como colportor (${r.status === 'suspenso' ? 'suspenso' : 'inactivo'}). Não aceite vendas em nome da Livraria.` };
   return { tom: 'aviso', titulo: 'Cartão caducado', texto: `O cartão de ${r.full_name} caducou a ${dataPt(r.valid_until)}. O colportor continua activo, mas deve pedir um cartão novo.` };
 }
@@ -63,7 +64,7 @@ export default function ColporteurVerifyPage() {
     <>
       <Helmet>
         <title>{pageTitle('Verificar colportor')}</title>
-        <meta name="description" content="Confirme se o cartão de um colportor da Livraria Adventista é válido." />
+        <meta name="description" content={`Confirme se o cartão de um colportor da ${nomeDoSite()} é válido.`} />
         <meta name="robots" content="noindex" />
       </Helmet>
       <Header pinned onCartOpen={() => setIsCartOpen(true)} />
@@ -73,7 +74,7 @@ export default function ColporteurVerifyPage() {
           <div className="container mx-auto max-w-2xl px-4 py-10 sm:py-14">
             <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">Evangelismo pela literatura</p>
             <h1 className="mb-3 text-3xl font-bold sm:text-4xl">Verificar um colportor</h1>
-            <p className="text-lg text-muted-foreground">Os colportores da Livraria Adventista têm um cartão com um QR. Aponte a câmara ao QR, ou escreva aqui os dois códigos do cartão.</p>
+            <p className="text-lg text-muted-foreground">Os colportores da {nomeDoSite()} têm um cartão com um QR. Aponte a câmara ao QR, ou escreva aqui os dois códigos do cartão.</p>
           </div>
         </section>
         <section className="container mx-auto max-w-2xl space-y-6 px-4 py-8">

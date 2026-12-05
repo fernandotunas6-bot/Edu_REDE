@@ -36,16 +36,19 @@ import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { fetchMessagingStatus, isWhatsAppApiActive } from '@/lib/messaging';
 import { FloatingScrollTop } from '@/components/ui/FloatingScrollTop';
 import { useAuth } from '@/hooks/useAuth';
+import { nomeDoSite } from '@/lib/brand';
 
-const DEFAULT_NOTIFY_BODY = `Olá! 👋
+// Edu_REDE: o nome e o endereço são os do painel (Configurações), lidos na hora de escrever.
+const defaultNotifyBody = () => `Olá! 👋
 
-Temos novidades na Livraria Adventista que podem interessar-lhe.
+Temos novidades na ${nomeDoSite()} que podem interessar-lhe.
 
-Visite a nossa loja online para descobrir os livros mais recentes:
-https://livrariaadventista.ao/shop
+Visite a nossa loja online:
+${typeof window !== 'undefined' ? window.location.origin : ''}/shop
 
 Com carinho,
-Equipa Livraria Adventista`;
+Equipa ${nomeDoSite()}`;
+const assuntoNovidades = () => `Novidades — ${nomeDoSite()}`;
 
 // Contactos com esta etiqueta não recebem envios (o servidor também os ignora).
 const OPT_OUT_TAG = 'nao-contactar';
@@ -99,8 +102,8 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
   const [notifyGroupId, setNotifyGroupId] = useState('');
   const [notifyForm, setNotifyForm] = useState({
     channel: 'whatsapp',
-    subject: 'Novidades — Livraria Adventista',
-    body: DEFAULT_NOTIFY_BODY,
+    subject: assuntoNovidades(),
+    body: defaultNotifyBody(),
   });
 
   const [showGroupForm, setShowGroupForm] = useState(false);
@@ -114,8 +117,8 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
     group: '',
     channel: 'whatsapp',
     frequency: 'weekly',
-    subject: 'Novidades — Livraria Adventista',
-    message_template: DEFAULT_NOTIFY_BODY,
+    subject: assuntoNovidades(),
+    message_template: defaultNotifyBody(),
     include_new_books: true,
   });
 
@@ -391,8 +394,8 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         const result = await notifyContacts({
           contactIds: [contact.id],
           channel: 'whatsapp',
-          subject: 'Novidades — Livraria Adventista',
-          body: DEFAULT_NOTIFY_BODY,
+          subject: assuntoNovidades(),
+          body: defaultNotifyBody(),
         });
         const sent = result.results[0]?.whatsapp_api_sent;
         toast({
@@ -408,7 +411,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
       }
       return;
     }
-    const url = buildWhatsAppUrl(contact.phone, DEFAULT_NOTIFY_BODY);
+    const url = buildWhatsAppUrl(contact.phone, defaultNotifyBody());
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -422,12 +425,12 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
     } else if (token) {
       sendGmailMessage(token, {
         to: contact.email,
-        subject: 'Novidades — Livraria Adventista',
-        body: DEFAULT_NOTIFY_BODY.replace(/\n/g, '<br>'),
+        subject: assuntoNovidades(),
+        body: defaultNotifyBody().replace(/\n/g, '<br>'),
       }).then(() => toast({ title: 'Email enviado via Gmail' }))
         .catch((err) => toast({ variant: 'destructive', title: 'Erro', description: err.message }));
     } else {
-      window.open(`mailto:${contact.email}?subject=${encodeURIComponent('Novidades — Livraria Adventista')}`, '_blank');
+      window.open(`mailto:${contact.email}?subject=${encodeURIComponent(assuntoNovidades())}`, '_blank');
     }
   };
 
@@ -875,7 +878,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               {runningCampaigns ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1" />}
               Enviar pendentes ({dueCampaigns.length})
             </Button>
-            <Button size="sm" onClick={() => { setEditingCampaign(null); setCampaignForm({ name: '', group: '', channel: 'whatsapp', frequency: 'weekly', subject: 'Novidades — Livraria Adventista', message_template: DEFAULT_NOTIFY_BODY, include_new_books: true }); setShowCampaignForm(true); }}>
+            <Button size="sm" onClick={() => { setEditingCampaign(null); setCampaignForm({ name: '', group: '', channel: 'whatsapp', frequency: 'weekly', subject: assuntoNovidades(), message_template: defaultNotifyBody(), include_new_books: true }); setShowCampaignForm(true); }}>
               <Plus className="h-3.5 w-3.5 mr-1" /> Nova Campanha
             </Button>
             </div>

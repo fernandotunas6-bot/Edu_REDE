@@ -19,6 +19,7 @@ import { pageTitle } from '@/lib/brand';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
+import { nomeDoSite } from '@/lib/brand';
 
 const CategoryPage = () => {
   const { category } = useParams();
@@ -63,7 +64,7 @@ const CategoryPage = () => {
     <>
       <Helmet>
         <title>{pageTitle(categoryName)}</title>
-        <meta name="description" content={`Livros de ${categoryName} na Livraria Adventista: preços em kwanzas, entrega em Angola.`} />
+        <meta name="description" content={`Livros de ${categoryName} na ${nomeDoSite()}: preços em kwanzas, entrega em Angola.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

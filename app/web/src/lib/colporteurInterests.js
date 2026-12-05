@@ -8,6 +8,7 @@
  */
 import { weekLabel } from '@/lib/colporteurReports';
 import { whatsappLink } from '@/lib/stores';
+import { nomeDoSite } from '@/lib/brand';
 
 /** Contam os relatórios enviados e os validados (um rascunho ainda não foi entregue). */
 export const INTEREST_STATUSES = ['enviado', 'validado'];
@@ -120,13 +121,13 @@ export function pastorMessage(group, periodLabel) {
   const extra = group.rows.length - shown.length;
   return [
     `Olá${group.pastor ? `, ${group.pastor.label}` : ''}.`,
-    `Os colportores da Livraria Adventista encontraram ${group.rows.length === 1 ? 'esta pessoa interessada' : `estas ${group.rows.length} pessoas interessadas`} no ${group.districtId ? `distrito ${group.label}` : 'vosso campo'} (${periodLabel}):`,
+    `Os colportores da ${nomeDoSite()} encontraram ${group.rows.length === 1 ? 'esta pessoa interessada' : `estas ${group.rows.length} pessoas interessadas`} no ${group.districtId ? `distrito ${group.label}` : 'vosso campo'} (${periodLabel}):`,
     '',
     ...shown.map((r, i) => `${i + 1}. ${interestLine(r)}`),
     ...(extra > 0 ? ['', `E mais ${extra}: peça à Livraria a lista completa.`] : []),
     '',
     'Pedimos que alguém da igreja as contacte e visite. Obrigado!',
-    'Livraria Adventista · Colportagem',
+    `${nomeDoSite()} · Colportagem`,
   ].join('\n');
 }
 

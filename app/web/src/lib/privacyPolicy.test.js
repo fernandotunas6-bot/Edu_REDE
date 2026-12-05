@@ -46,7 +46,7 @@ describe('privacySections', () => {
 
 describe('privacyContacts', () => {
   it('limpa espaços e tem nome por omissão', () => {
-    expect(privacyContacts({ contact_email: '  a@b.ao ' })).toMatchObject({ email: 'a@b.ao', phone: '', name: 'Livraria Adventista' });
+    expect(privacyContacts({ contact_email: '  a@b.ao ' })).toMatchObject({ email: 'a@b.ao', phone: '', name: 'Colégio Adventista' });
   });
 });
 

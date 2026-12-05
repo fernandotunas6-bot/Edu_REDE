@@ -28,6 +28,7 @@ import RelatorioEmPapel from './RelatorioEmPapel';
 import GruposDoColportor from './GruposDoColportor';
 import ConversasColportagem from './ConversasColportagem';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
+import { nomeDoSite } from '@/lib/brand';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
@@ -193,7 +194,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const copiar = async (texto, rotulo = 'Link') => {
     try { await navigator.clipboard.writeText(texto); toast({ title: `${rotulo} copiado.` }); } catch { /* sem acesso à área de transferência */ }
   };
-  const shareText = `Encomende livros da Livraria Adventista com o meu código de colportor ${me.code}: ${link}`;
+  const shareText = `Encomende na loja ${nomeDoSite()} com o meu código de colportor ${me.code}: ${link}`;
   // Do Início e da barra: muda de separador e, para o relatório de uma semana, abre essa semana.
   const irPara = (separador, semana) => {
     if (separador === 'relatorio' && semana && semana !== form.week_start) change({ ...form, week_start: semana });

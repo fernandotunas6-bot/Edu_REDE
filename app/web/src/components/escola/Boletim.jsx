@@ -7,6 +7,7 @@ import { Pill } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
 import { SITUACOES, TURNOS, formatarNota } from '@/lib/escola';
 import { imprimirElemento } from '@/lib/imprimirElemento';
+import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
 
 /**
  * O boletim de um aluno num ano (o que devolve escola_boletim): a MT de cada trimestre, a MFD, o exame, a
@@ -30,9 +31,9 @@ export default function Boletim({ boletim, nomeDaEscola = '' }) {
         </Button>
       </div>
       <div ref={papel} className="rounded-xl border border-border bg-background p-4">
+        <CabecalhoDaEscola nomeDaEscola={nomeDaEscola} className="mb-3 border-b border-border pb-3" />
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
-            {nomeDaEscola && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{nomeDaEscola}</p>}
             <p className="text-lg font-bold">{aluno.nome}</p>
             <p className="text-sm text-muted-foreground">
               Processo {aluno.numero_processo} · {turma.classe} {turma.nome}{turma.curso ? ` · ${turma.curso}` : ''} · {TURNOS[turma.turno] || ''} · {ano_lectivo}

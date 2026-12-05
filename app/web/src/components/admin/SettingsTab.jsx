@@ -11,6 +11,7 @@ import { SORT_OPTIONS, normalizeSort } from '@/lib/productSort';
 import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { BRAND } from '@/lib/brand';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,7 +72,7 @@ export function SecretField({ id, label, value, onChange, status, placeholder, c
 }
 
 const empty = {
-  site_name: 'Livraria Adventista',
+  site_name: BRAND.name,
   tagline: '',
   primary_color: '#0ea5c9',
   logo_url: '',
@@ -90,7 +91,7 @@ const empty = {
 
   pwa_enabled: true,
   pwa_name: '',
-  pwa_short_name: 'Livraria',
+  pwa_short_name: BRAND.shortName,
   app_android_url: '',
   app_ios_url: '',
   pwa_theme_color: '#0c4a6e',
@@ -108,8 +109,8 @@ const empty = {
   footer_columns: null,
   show_stores_in_footer: true,
   shop_hero_title: 'Todos os Livros',
-  shop_hero_subtitle: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.',
-  shop_hero_badge: 'Catálogo da livraria',
+  shop_hero_subtitle: 'Livros, material e uniformes da escola — pesquisa, pré-visualização e compra segura.',
+  shop_hero_badge: 'Loja da escola',
   shop_default_sort: 'featured',
   shop_per_page: 24,
   shop_show_featured: true,
@@ -265,7 +266,7 @@ export default function SettingsTab() {
           youtube: r.youtube || '',
           pwa_enabled: !!r.pwa_enabled,
           pwa_name: r.pwa_name || '',
-          pwa_short_name: r.pwa_short_name || 'Livraria',
+          pwa_short_name: r.pwa_short_name || BRAND.shortName,
           app_android_url: r.app_android_url || '',
           app_ios_url: r.app_ios_url || '',
           pwa_theme_color: r.pwa_theme_color || '#0c4a6e',
@@ -567,8 +568,12 @@ export default function SettingsTab() {
 
         <TabsContent value="brand" className="space-y-4 max-w-xl">
           <div className="space-y-2">
-            <Label htmlFor="config-nome">Nome do Sistema *</Label>
-            <Input id="config-nome" value={form.site_name} onChange={(e) => set('site_name', e.target.value)} required />
+            <Label htmlFor="config-nome">Nome da escola *</Label>
+            <Input id="config-nome" value={form.site_name} maxLength={80} onChange={(e) => set('site_name', e.target.value)} required />
+            <p className="text-xs text-muted-foreground">
+              Aparece em todo o lado: no site, no painel, na app, nos emails e SMS, nos recibos de propinas, nos boletins e
+              nas pautas. O logotipo (em Imagens) e os contactos (em Contactos) vão para os mesmos sítios.
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-slogan">Slogan / Tagline</Label>
@@ -602,7 +607,7 @@ export default function SettingsTab() {
             onFileChange={(f) => { setLogoFile(f); if (f) setLogoRemoved(false); }}
             onClear={() => setLogoRemoved(true)}
             aspect="quadrado ou horizontal"
-            hint="Logotipo: PNG ou WebP com fundo transparente · 200×200px mínimo · Aparece em todo o site (header, login, admin, rodapé)"
+            hint="Logotipo: PNG ou WebP com fundo transparente · 200×200px mínimo · Aparece em todo o site (header, login, admin, rodapé) e nos documentos da escola (recibos, boletins, pautas)"
             previewClassName="h-20 w-40"
             driveConfig={driveImageConfig}
           />
@@ -737,7 +742,7 @@ export default function SettingsTab() {
             <>
               <div className="space-y-2">
                 <Label htmlFor="empresa-nome">Nome legal da empresa (no recibo)</Label>
-                <Input id="empresa-nome" value={form.company_legal_name} maxLength={160} onChange={(e) => set('company_legal_name', e.target.value)} placeholder="Ex.: Livraria e Editora Adventista" />
+                <Input id="empresa-nome" value={form.company_legal_name} maxLength={160} onChange={(e) => set('company_legal_name', e.target.value)} placeholder="Ex.: Colégio Adventistaentista" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="empresa-nif">NIF (no recibo)</Label>
@@ -865,9 +870,9 @@ export default function SettingsTab() {
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
               <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
                 <li>Crie conta grátis em <a href="https://www.brevo.com" target="_blank" rel="noreferrer" className="text-primary underline">brevo.com</a>.</li>
-                <li>Em <strong>Senders, domains &amp; dedicated IPs → Domains</strong>, adicione <strong>livrariaadventista.ao</strong> e copie os registos DNS (Brevo code, DKIM, DMARC) para o Cloudflare (DNS do domínio).</li>
+                <li>Em <strong>Senders, domains &amp; dedicated IPs → Domains</strong>, adicione <strong>o-dominio-da-escola.ao</strong> e copie os registos DNS (Brevo code, DKIM, DMARC) para o Cloudflare (DNS do domínio).</li>
                 <li>Em <strong>SMTP &amp; API → API keys</strong>, crie uma chave e cole-a aqui.</li>
-                <li>Use como remetente um endereço desse domínio (ex.: <em>loja@livrariaadventista.ao</em>) e carregue em <strong>Enviar teste</strong>.</li>
+                <li>Use como remetente um endereço desse domínio (ex.: <em>loja@o-dominio-da-escola.ao</em>) e carregue em <strong>Enviar teste</strong>.</li>
               </ol>
               <SecretField {...secretProps('brevo_api_key', 'Chave da API Brevo')} placeholder="xkeysib-…" className="font-mono text-sm" />
             </div>
@@ -876,7 +881,7 @@ export default function SettingsTab() {
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
               <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
                 <li>No Cloudflare (conta da loja), active o plano <strong>Workers Paid</strong> (5 USD/mês, 3000 emails incluídos).</li>
-                <li>Em <strong>Compute &amp; AI → Email Service → Email Sending → Onboard Domain</strong>, escolha <strong>livrariaadventista.ao</strong> e aceite os registos DNS.</li>
+                <li>Em <strong>Compute &amp; AI → Email Service → Email Sending → Onboard Domain</strong>, escolha <strong>o-dominio-da-escola.ao</strong> e aceite os registos DNS.</li>
                 <li>Crie um <strong>API token</strong> com permissão de envio de email e cole-o aqui, com o ID da conta.</li>
               </ol>
               <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
@@ -893,15 +898,15 @@ export default function SettingsTab() {
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="config-smtp-from-email">Email remetente</Label>
-              <Input id="config-smtp-from-email" type="email" value={form.smtp_from_email} onChange={(e) => set('smtp_from_email', e.target.value)} placeholder="loja@livrariaadventista.ao" />
+              <Input id="config-smtp-from-email" type="email" value={form.smtp_from_email} onChange={(e) => set('smtp_from_email', e.target.value)} placeholder="loja@o-dominio-da-escola.ao" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="config-smtp-from-name">Nome remetente</Label>
-              <Input id="config-smtp-from-name" value={form.smtp_from_name} onChange={(e) => set('smtp_from_name', e.target.value)} placeholder="Livraria Adventista" />
+              <Input id="config-smtp-from-name" value={form.smtp_from_name} onChange={(e) => set('smtp_from_name', e.target.value)} placeholder={form.site_name || BRAND.name} />
             </div>
           </div>
           <p className="text-xs text-muted-foreground -mt-3">
-            Tem de ser um endereço do domínio verificado no fornecedor (<em>…@livrariaadventista.ao</em>). Vazio, usa o email de contacto.
+            Tem de ser um endereço do domínio verificado no fornecedor (<em>…@o-dominio-da-escola.ao</em>). Vazio, usa o email de contacto.
             As respostas dos clientes vão para o email de contacto ({form.contact_email || 'por preencher'}), que tem de receber correio
             (Cloudflare → Email Routing).
           </p>
@@ -960,7 +965,7 @@ export default function SettingsTab() {
           )}
           <div className="space-y-2">
             <Label htmlFor="config-chat-welcome">Mensagem de boas-vindas</Label>
-            <Textarea id="config-chat-welcome" rows={2} value={form.chat_welcome} onChange={(e) => set('chat_welcome', e.target.value)} placeholder="Olá! Sou o assistente da livraria…" />
+            <Textarea id="config-chat-welcome" rows={2} value={form.chat_welcome} onChange={(e) => set('chat_welcome', e.target.value)} placeholder="Olá! Sou o assistente da escola…" />
           </div>
 
           {hasFloating && (
@@ -1173,7 +1178,7 @@ export default function SettingsTab() {
           </p>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-badge">Badge do hero</Label>
-            <Input id="config-shop-hero-badge" value={form.shop_hero_badge} onChange={(e) => set('shop_hero_badge', e.target.value)} placeholder="Catálogo da livraria" />
+            <Input id="config-shop-hero-badge" value={form.shop_hero_badge} onChange={(e) => set('shop_hero_badge', e.target.value)} placeholder="Loja da escola" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-title">Título do hero</Label>
@@ -1344,7 +1349,7 @@ export default function SettingsTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-footer-copyright">Texto de Copyright</Label>
-            <Input id="config-footer-copyright" value={form.footer_copyright} onChange={(e) => set('footer_copyright', e.target.value)} placeholder="© 2026 Livraria Adventista. Todos os direitos reservados." />
+            <Input id="config-footer-copyright" value={form.footer_copyright} onChange={(e) => set('footer_copyright', e.target.value)} placeholder={`© ${new Date().getFullYear()} ${form.site_name || BRAND.name}. Todos os direitos reservados.`} />
           </div>
           {hasKangestUrl && (
             <div className="space-y-2">

@@ -6,8 +6,8 @@ import { orderItemTitle } from '@/lib/productTypes';
 import { fetchMessagingStatus, sendReceiptViaWhatsAppApi, isWhatsAppApiActive } from '@/lib/messaging';
 import { orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
 import { estiloBaseImpressao } from '@/lib/fontes';
+import { LOGO_POR_OMISSAO, nomeDoSite } from '@/lib/brand';
 
-const SITE_NAME = 'Livraria Adventista';
 
 function fmtMoney(value) {
   const n = Number(value) || 0;
@@ -65,7 +65,7 @@ function buildSignatureHtmlBlock(order) {
 
 export function buildReceiptText(order) {
   const lines = [
-    `🧾 *RECIBO — ${SITE_NAME}*`,
+    `🧾 *RECIBO — ${nomeDoSite()}*`,
     '',
     `Nº: ${order.orderNumber || order.orderId || '—'}`,
     `Data: ${fmtDate(order.createdAt)}`,
@@ -115,7 +115,7 @@ export function buildReceiptText(order) {
  */
 export function buildReceiptHtml(order, brand = {}) {
   const e = escapeHtml;
-  const siteName = brand.name || SITE_NAME;
+  const siteName = brand.name || nomeDoSite();
   const itemsHtml = (order.items || []).map((item) => {
     const price = Number(item.price) || 0;
     const qty = Number(item.quantity) || 1;
@@ -231,8 +231,8 @@ export function downloadReceipt(order, brand = {}) {
 /** Dados da loja para o cabeçalho do recibo, a partir das configurações públicas. */
 export function receiptBrand(settings = {}) {
   return {
-    name: settings.site_name || SITE_NAME,
-    logo: settings.logo_url || '',
+    name: settings.site_name || nomeDoSite(),
+    logo: settings.logo_url || LOGO_POR_OMISSAO,
     phone: settings.contact_phone || '',
     email: settings.contact_email || '',
     address: settings.contact_address || '',

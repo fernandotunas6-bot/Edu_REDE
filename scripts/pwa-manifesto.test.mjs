@@ -100,3 +100,20 @@ describe('título da app no iPhone', () => {
     expect(() => tituloDaAppNoIphone('<html><head></head></html>', { pwa_short_name: 'X' })).toThrow(/apple-mobile-web-app-title/);
   });
 });
+
+describe('o nome da escola no index.html', () => {
+  it('troca o nome de omissão pelo do painel, em HTML e no JSON-LD', async () => {
+    const { nomeNoIndex } = await import('./pwa-manifesto.mjs');
+    const html = nomeNoIndex(INDEX, { site_name: 'Colégio "Ebenézer" & <Huambo>' });
+    expect(html).not.toContain('Colégio Adventista');
+    expect(html).toContain('<title>Colégio &quot;Ebenézer&quot; &amp; &lt;Huambo&gt;</title>');
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+    expect(JSON.parse(ld)['@graph'][0].name).toBe('Colégio "Ebenézer" & <Huambo>');
+    expect(ld).not.toContain('<Huambo>');
+  });
+
+  it('sem nome no painel, fica o do repositório', async () => {
+    const { nomeNoIndex } = await import('./pwa-manifesto.mjs');
+    expect(nomeNoIndex(INDEX, {})).toBe(INDEX);
+  });
+});

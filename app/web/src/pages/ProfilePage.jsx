@@ -61,6 +61,7 @@ import { ROLES } from '@/lib/permissions';
 import { customerOrderStage, isOrderFinished } from '@/lib/customerOrders';
 import { kwanza } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { nomeDoSite } from '@/lib/brand';
 
 const dateOnly = (value) => {
   const d = new Date(value);
@@ -248,9 +249,9 @@ const ProfilePage = () => {
             variant: 'destructive',
             title: 'Permissão negada',
             description: eAppAndroid()
-              ? 'Active as notificações em Definições → Apps → Livraria Adventista → Notificações.'
+              ? `Active as notificações em Definições → Apps → ${nomeDoSite()} → Notificações.`
               : eAppNativa()
-                ? 'Active as notificações em Definições do iPhone → Livraria Adventista → Notificações.'
+                ? `Active as notificações em Definições do iPhone → ${nomeDoSite()} → Notificações.`
                 : 'Active notificações nas definições do browser.',
           });
           setPushEnabled(false);

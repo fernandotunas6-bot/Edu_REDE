@@ -15,6 +15,7 @@ import { pageTitle } from '@/lib/brand';
 import { getRecommendations } from '@/api/EcommerceApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
+import { nomeDoSite } from '@/lib/brand';
 
 /**
  * Sugestões de livros: o que o cliente guardou e viu, livros do mesmo género e as novidades.
@@ -70,7 +71,7 @@ export default function SuggestionsPage() {
     <>
       <Helmet>
         <title>{pageTitle('Sugestões para si')}</title>
-        <meta name="description" content="Livros escolhidos a partir do que viu e guardou, e as novidades da Livraria Adventista." />
+        <meta name="description" content={`Livros escolhidos a partir do que viu e guardou, e as novidades da ${nomeDoSite()}.`} />
         <meta name="robots" content="noindex" />
       </Helmet>
 

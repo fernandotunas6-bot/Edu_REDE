@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Livraria Adventista",
-  "short_name": "Livraria",
-  "description": "Livraria online — literatura cristã adventista",
+  "name": "Colégio Adventista",
+  "short_name": "Colégio",
+  "description": "A escola no telemóvel: notas, faltas, horários e propinas",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

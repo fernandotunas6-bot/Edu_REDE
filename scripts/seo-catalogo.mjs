@@ -31,9 +31,9 @@ import { ROUTES, headersFor } from './partilha-comunidade.mjs';
 import path from 'node:path';
 import {
   FIXED_PAGES, bookShareDescription, fixedPageFile, isSafeId, isSafeSlug, plainSummary, renderSharePage, rewriteSiteUrl,
-  sitemapEntry, SITE_NAME,
+  sitemapEntry, SITE_NAME, usarNomeDoSite,
 } from './seo-paginas.mjs';
-import { manifestoDaApp, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
+import { manifestoDaApp, nomeNoIndex, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
 
 const [dir, siteArg] = process.argv.slice(2);
 if (!dir || !siteArg || !/^https:\/\/[^/]+/.test(siteArg)) {
@@ -108,9 +108,11 @@ try {
     return res.json();
   }, 3, 'definições');
   write('manifest.webmanifest', manifestoDaApp(read('manifest.webmanifest'), definicoes));
-  write('index.html', tituloDaAppNoIphone(read('index.html'), definicoes));
+  write('index.html', nomeNoIndex(tituloDaAppNoIphone(read('index.html'), definicoes), definicoes));
+  // As páginas fixas e as de partilha (abaixo) dizem o mesmo nome no título.
+  usarNomeDoSite(definicoes.site_name);
   const m = JSON.parse(read('manifest.webmanifest'));
-  console.log(`→ app instalada: «${m.short_name}» (${m.name}), cor ${m.theme_color}`);
+  console.log(`→ app instalada: «${m.short_name}» (${m.name}), cor ${m.theme_color}; nome do site: «${SITE_NAME}»`);
 } catch (err) {
   console.warn(`⚠ app instalada com o nome do repositório (${err.message})`);
 }

@@ -11,6 +11,7 @@ import {
   trimestres as lerTrimestres, turmasDoAno,
 } from '@/lib/escolaApi';
 import { Separadores, Vazio } from './escolaUi';
+import { nomeDoSite } from '@/lib/brand';
 
 /**
  * O ano lectivo: os anos (e qual está activo), os trimestres (abrir, fechar, publicar as notas), o fecho do ano das
@@ -162,7 +163,7 @@ function Fecho({ ano, pode, correr }) {
 
 function Definicoes({ cfg, pode, correr, onMudou }) {
   const [f, setF] = useState({
-    nome_da_escola: cfg.nome_da_escola || '', dia_de_vencimento: cfg.dia_de_vencimento ?? 10, multa_percentagem: cfg.multa_percentagem ?? 10,
+    nome_da_escola: cfg.nome_da_escola || nomeDoSite(), dia_de_vencimento: cfg.dia_de_vencimento ?? 10, multa_percentagem: cfg.multa_percentagem ?? 10,
     multa_tolerancia_dias: cfg.multa_tolerancia_dias ?? 0, peso_exame: cfg.peso_exame ?? 0.4,
   });
   const mudar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -179,7 +180,7 @@ function Definicoes({ cfg, pode, correr, onMudou }) {
       }}
     >
       <fieldset disabled={!pode} className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Nome da escola *" className="sm:col-span-2" hint="Aparece nos recibos, boletins e pautas."><Input value={f.nome_da_escola} onChange={mudar('nome_da_escola')} required minLength={3} maxLength={160} /></FormField>
+        <FormField label="Nome da escola *" className="sm:col-span-2" hint="O nome oficial nos recibos, boletins e pautas. O logotipo e os contactos que lá aparecem são os de Configurações (Marca, Imagens e Contactos)."><Input value={f.nome_da_escola} onChange={mudar('nome_da_escola')} required minLength={3} maxLength={160} /></FormField>
         <FormField label="Dia de vencimento da propina" hint="Dia do mês (1 a 28)."><Input type="number" min="1" max="28" value={f.dia_de_vencimento} onChange={mudar('dia_de_vencimento')} /></FormField>
         <FormField label="Peso do exame na nota final" hint="Ex.: 0,4 = 40% exame, 60% MFD."><Input type="number" min="0" max="1" step="0.05" value={f.peso_exame} onChange={mudar('peso_exame')} /></FormField>
         <FormField label="Multa por atraso (%)" hint="Da propina em atraso. 0 = sem multa."><Input type="number" min="0" max="100" step="0.5" value={f.multa_percentagem} onChange={mudar('multa_percentagem')} /></FormField>

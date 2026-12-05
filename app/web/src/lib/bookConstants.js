@@ -3,6 +3,7 @@
 
 import { toLocalInput } from '@/lib/pricing';
 import pb from '@/lib/dataClient';
+import { nomeDoSite } from '@/lib/brand';
 
 export const BOOK_GENRES = [
   'Catálogo Geral',
@@ -30,7 +31,7 @@ export const emptyBookForm = {
   isbn: '',
   book_code: '',
   sku: '',
-  publisher: 'Livraria Adventista',
+  publisher: nomeDoSite(),
   language: 'Português',
   pages: '',
   year: new Date().getFullYear(),
@@ -68,7 +69,7 @@ export function bookToForm(record) {
     isbn: record.isbn || '',
     book_code: record.book_code || '',
     sku: record.sku || '',
-    publisher: record.publisher || 'Livraria Adventista',
+    publisher: record.publisher || nomeDoSite(),
     language: record.language || 'Português',
     pages: record.pages ?? '',
     year: record.year ?? new Date().getFullYear(),

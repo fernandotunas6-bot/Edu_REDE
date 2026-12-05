@@ -3,6 +3,7 @@
 
 import { isPickupOrder, orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
 import { CHANNEL_LABELS, moneySummary, outstanding } from '@/lib/payments';
+import { nomeDoSite } from '@/lib/brand';
 
 /**
  * Célula de CSV segura para abrir no Excel. Um texto começado por = + - @ (ou tabulação) é
@@ -174,7 +175,7 @@ export function computeTopBooks(orders, limit = 8) {
 export function exportSalesReportSummary(orders, filename = 'relatorio-vendas') {
   const report = computeSalesReport(orders);
   const lines = [
-    ['Relatório de Vendas — Livraria Adventista'],
+    [`Relatório de Vendas — ${nomeDoSite()}`],
     ['Gerado em', new Date().toLocaleString('pt-AO')],
     [],
     ['Métrica', 'Valor'],

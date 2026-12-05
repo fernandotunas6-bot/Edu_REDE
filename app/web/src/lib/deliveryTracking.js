@@ -15,6 +15,7 @@ import { supabase, APP_API_URL } from '@/lib/supabaseClient';
 import { distanciaKm, formatarDistancia } from '@/lib/localizacao';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { whatsappLink } from '@/lib/stores';
+import { nomeDoSite } from '@/lib/brand';
 
 export const ON_THE_WAY = ['shipped', 'in_transit', 'out_for_delivery'];
 export const SEND_EVERY_MS = 10_000;
@@ -108,7 +109,7 @@ export function addressNavigationLinks(address) {
  */
 export function pedidoDoPonto(orderNumber) {
   const n = String(orderNumber || '').trim();
-  return `Olá! Sou da Livraria Adventista e vou entregar a sua encomenda ${n}. Para chegar até si, marque no mapa `
+  return `Olá! Sou da ${nomeDoSite()} e vou entregar a sua encomenda ${n}. Para chegar até si, marque no mapa `
     + `o ponto da entrega (a sua porta), nesta página: ${CANONICAL_ORIGIN}/track?encomenda=${encodeURIComponent(n)}`;
 }
 

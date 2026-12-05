@@ -10,11 +10,9 @@ import { storeGallery } from '@/lib/stores';
 import { mountPainel } from '@/painel-vendas/painel.js';
 import css from '@/painel-vendas/painel.css?inline';
 import markup from '@/painel-vendas/painel.html?raw';
-// O logotipo oficial (o mesmo de public/logo.png, mais leve): no ecrã, nas imagens e nos PDFs
-// que o painel exporta. Antes era o do Ministério de Publicações.
-import logoUrl from '@/painel-vendas/logo-livraria-adventista.png';
-// A versão branca, para o topo escuro e para os vídeos (PNG transparente, sem fundo branco).
-import logoClaroUrl from '@/painel-vendas/logo-livraria-adventista-claro.png';
+// O logotipo da escola (Configurações → Imagens), no ecrã, nas imagens e nos PDFs que o painel
+// exporta; sem logotipo no painel, o emblema de omissão (e o claro para o topo escuro e os vídeos).
+import { logoDoSite } from '@/lib/brand';
 
 const STORE_KEY = 'painel-vendas:loja';
 
@@ -70,7 +68,7 @@ const VendasHuamboTab = () => {
     if (!stores) return undefined;
     const host = hostRef.current;
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${css}</style>${markup.replace('__LOGO__', logoUrl).replace('__LOGO_CLARO__', logoClaroUrl)}`;
+    root.innerHTML = `<style>${css}</style>${markup.replace('__LOGO__', logoDoSite()).replace('__LOGO_CLARO__', logoDoSite('claro'))}`;
     const api = createPainelApi({ id: userId, role }, {
       lojaId: multi ? storeId || null : null,
       // As fotografias da galeria da loja (separador Lojas) entram no modo apresentação.

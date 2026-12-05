@@ -1,0 +1,40 @@
+// Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
+
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  BRAND, EMBLEMA_POR_OMISSAO, LOGO_CLARO_POR_OMISSAO, LOGO_POR_OMISSAO, contactosNumaLinha, definirLogoDoSite, definirNomeDoSite,
+  logoDoSite, marcaDe, nomeDoSite, pageTitle,
+} from './brand';
+
+afterEach(() => { definirNomeDoSite(''); definirLogoDoSite(''); });
+
+describe('o nome, o logotipo e os contactos são os do painel', () => {
+  it('sem nada no painel: o nome de omissão da escola e o logotipo da Educação Adventista', () => {
+    expect(BRAND.name).toBe('Colégio Adventista');
+    expect(nomeDoSite()).toBe('Colégio Adventista');
+    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista');
+    expect(logoDoSite()).toBe(LOGO_POR_OMISSAO);
+    expect(logoDoSite('claro')).toBe(LOGO_CLARO_POR_OMISSAO);
+    const m = marcaDe(null);
+    expect(m).toMatchObject({ nome: 'Colégio Adventista', proprio: false, logo: LOGO_POR_OMISSAO, emblema: EMBLEMA_POR_OMISSAO, email: '', telefone: '' });
+  });
+
+  it('com o painel preenchido, é isso que vai para todo o lado', () => {
+    definirNomeDoSite('  Colégio Adventista   do Huambo ');
+    definirLogoDoSite('https://cdn.exemplo.ao/logo.png?v=2');
+    expect(nomeDoSite()).toBe('Colégio Adventista do Huambo');
+    expect(pageTitle()).toBe('Colégio Adventista do Huambo');
+    expect(logoDoSite('claro')).toBe('https://cdn.exemplo.ao/logo.png?v=2');
+    const m = marcaDe({
+      site_name: 'Colégio Adventista do Huambo', logo_url: 'https://cdn.exemplo.ao/logo.png', contact_email: 'secretaria@escola.ao',
+      contact_phone: '+244 923 000 000', contact_address: 'Bairro Académico, Huambo',
+    });
+    expect(m).toMatchObject({ proprio: true, logo: 'https://cdn.exemplo.ao/logo.png', logoClaro: 'https://cdn.exemplo.ao/logo.png', emblema: 'https://cdn.exemplo.ao/logo.png' });
+    expect(contactosNumaLinha(m)).toBe('Bairro Académico, Huambo · +244 923 000 000 · secretaria@escola.ao');
+  });
+
+  it('um nome só de espaços conta como vazio', () => {
+    definirNomeDoSite('   ');
+    expect(nomeDoSite()).toBe(BRAND.name);
+  });
+});

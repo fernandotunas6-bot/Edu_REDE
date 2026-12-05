@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { pageTitle } from '@/lib/brand';
 import { CURRENT_VERSION, applyUpdate, fetchPublishedVersion, isNewerVersion } from '@/lib/appVersion';
 import { listPublishedReleases, markReleasesSeen, noteLines } from '@/lib/appReleases';
+import { nomeDoSite } from '@/lib/brand';
 
 const longDate = (iso) => {
   const d = new Date(iso);
@@ -74,7 +75,7 @@ export default function NovidadesPage() {
     <>
       <Helmet>
         <title>{pageTitle('Novidades da app')}</title>
-        <meta name="description" content="O que mudou em cada versão da app da Livraria Adventista." />
+        <meta name="description" content={`O que mudou em cada versão da app da ${nomeDoSite()}.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

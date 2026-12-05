@@ -15,6 +15,7 @@
  * Sem nada de Deno nem de Supabase: testado no `npm test` (fcm.test.ts).
  */
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 import type { PushPayload } from "./apns.ts";
 
 export const FCM_PREFIX = "fcm:";
@@ -66,7 +67,7 @@ export function fcmMessage(token: string, payload: PushPayload) {
     message: {
       token,
       notification: {
-        title: String(payload.title || "Livraria Adventista").slice(0, 120),
+        title: String(payload.title || DEFAULT_SITE_NAME).slice(0, 120),
         body: String(payload.body || "").slice(0, 400),
       },
       data: { url: String(payload.url || "/") },

@@ -24,6 +24,7 @@ import { duracaoPlano, fmtDuracao, planoVideoConjunto, quadroDoVideo } from './v
 import { abrirEstudio } from './estudio-video.js';
 import { estiloBaseImpressao } from '../lib/fontes.js';
 import { avisosDePlausibilidade, origemDasAlteracoes, substituicoesComValor, textoDoAviso } from './plausibilidade.js';
+import { nomeDoSite } from '@/lib/brand';
 
 export function mountConsolidado(root, api) {
   const $ = (id) => root.getElementById(id);
@@ -202,7 +203,7 @@ export function mountConsolidado(root, api) {
   function cabecaSlide(s, c, sub) {
     s.append(abs('s-h', null, 'PAINEL DE VENDAS — TODAS AS LIVRARIAS'), abs('s-sub', null, sub));
     const lg = el('img', 's-logo'); lg.src = logoSrc(); lg.alt = ''; s.appendChild(lg);
-    s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista · Todas as livrarias · ' + c.ano));
+    s.appendChild(abs('s-foot', null, `${nomeDoSite()} · Todas as livrarias · ` + c.ano));
   }
   /** Sem fotografia (ou se não carregar): a cor da loja com a terra em grande. */
   function semFoto(caixa, l) {
@@ -248,7 +249,7 @@ export function mountConsolidado(root, api) {
       s.append(parede, abs('s-cover-fade'));
       const n = c.nComDados;
       s.append(abs('s-cover-eye', null, 'TODAS AS LIVRARIAS'), abs('s-cover-t', null, 'PAINEL DE VENDAS ' + A),
-        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + n + (n === 1 ? ' livraria' : ' livrarias') + ' · Livraria e Editora Adventista, S.A.'));
+        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + n + (n === 1 ? ' livraria' : ' livrarias') + ` · ${nomeDoSite()}`));
     } else if (it.k === 'livrarias') {
       s.classList.add('dark');
       s.append(abs('s-loja-eye', null, 'A REDE · ' + A), abs('s-loja-t', null, 'As livrarias'));
@@ -274,7 +275,7 @@ export function mountConsolidado(root, api) {
         grade.appendChild(card);
       });
       s.appendChild(grade);
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — Todas as livrarias'));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — Todas as livrarias`));
     } else if (it.k === 'resumo') {
       cabecaSlide(s, c, 'Resumo da rede · ' + (R.ultimo ? 'até ' + R.ultimo.mes + (R.ultimo.estado !== 'Fechado' ? ' (parcial)' : '') : 'sem dados') + (c.filtro && c.filtro.texto ? ' · ' + c.filtro.texto : ''));
       const tiles = el('div', 's-tiles');
@@ -338,7 +339,7 @@ export function mountConsolidado(root, api) {
       const barras = barrasMeses(l.M, l.cor, depois, 700);
       barras.classList.add('s-mini-loja');
       s.appendChild(barras);
-      s.appendChild(abs('s-foot s-foot-dir', null, 'Livraria e Editora Adventista, S.A. — ' + nomeDe(l)));
+      s.appendChild(abs('s-foot s-foot-dir', null, `${nomeDoSite()} — ` + nomeDe(l)));
     } else if (it.k === 'mv') {
       cabecaSlide(s, c, 'Os mais vendidos de ' + A + ' · unidades vendidas em todas as livrarias');
       const itens = mvRede(A).slice(0, 6);
@@ -374,7 +375,7 @@ export function mountConsolidado(root, api) {
       c.lojas.forEach((l, i) => { const f = fotosDaLoja({ fotos: l.fotos }, 1)[0]; if (f) fundo.appendChild(fotoEm(el('div', 'm'), f.url, i)); });
       if (fundo.childNodes.length) { fundo.style.setProperty('--n', String(fundo.childNodes.length)); s.append(fundo, abs('s-bg-veu')); }
       s.appendChild(abs('s-rem-t', null, 'PERSPECTIVA DA REDE'));
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — Todas as livrarias'));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — Todas as livrarias`));
       const c1 = abs('s-rem-card', { left: '80px' }); c1.appendChild(abs('k', null, 'PERSPECTIVA ANUAL'));
       const bx1 = abs('s-rem-box pink'); const a = el('div', 'a');
       if (B != null) { a.append(document.createTextNode(B + ' – ')); a.append(el('b', null, grp(R.total1))); a.append(document.createTextNode(' AOA')); }

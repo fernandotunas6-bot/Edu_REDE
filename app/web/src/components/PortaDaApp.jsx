@@ -9,6 +9,7 @@ import { pluginBrowser } from '@/lib/nativeApp';
 import {
   RAZOES_DA_PORTA, abreSemSessao, esquecerPorta, lembrarPorta, portaLembrada, veredictoDaPorta,
 } from '@/lib/portaDaApp';
+import { useMarca } from '@/hooks/useMarca';
 
 const O_QUE_TRAZ = [
   [Timer, 'O trabalho do dia', 'Conta o tempo e as vendas, mesmo sem Internet.'],
@@ -25,6 +26,7 @@ async function abrirOSite() {
 
 /** O ecrã que cobre a app: o fundo da marca, o logótipo e o conteúdo de cada caso. */
 function Ecra({ titulo, children, rotulo = 'porta-da-app-titulo' }) {
+  const marca = useMarca();
   return (
     <div
       role="dialog" aria-modal="true" aria-labelledby={rotulo} data-porta-da-app
@@ -33,10 +35,10 @@ function Ecra({ titulo, children, rotulo = 'porta-da-app-titulo' }) {
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-6 py-8">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/95 shadow-lg shadow-black/20">
-            <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
+            <img src={marca.emblema} alt="" className="h-8 w-8 object-contain" />
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-semibold">Livraria Adventista</p>
+            <p className="text-sm font-semibold">{marca.nome}</p>
             <p className="text-xs text-white/70">App do colportor e da equipa</p>
           </div>
         </div>

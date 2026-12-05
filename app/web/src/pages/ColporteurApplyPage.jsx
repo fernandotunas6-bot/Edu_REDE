@@ -19,6 +19,7 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import TurnstileWidget, { TURNSTILE_WAIT, mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 import { CATEGORIES } from '@/lib/colporteurCommission';
 import { NativeSelect } from '@/components/admin/igreja/registryUi';
+import { nomeDoSite } from '@/lib/brand';
 
 const EMPTY = {
   full_name: '', phone: '', email: '', province_id: '', municipality_id: '', church_id: '', church_other: '',
@@ -107,7 +108,7 @@ export default function ColporteurApplyPage() {
     <>
       <Helmet>
         <title>{pageTitle('Ser colportor')}</title>
-        <meta name="description" content="Candidate-se a colportor da Livraria Adventista: leve livros que transformam vidas às famílias da sua zona." />
+        <meta name="description" content={`Candidate-se a colportor da ${nomeDoSite()}: leve livros que transformam vidas às famílias da sua zona.`} />
       </Helmet>
       <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
@@ -245,7 +246,7 @@ export default function ColporteurApplyPage() {
 
               <label className="flex items-start gap-3 text-sm">
                 <Checkbox checked={form.consent} onCheckedChange={(v) => set({ consent: v === true })} className="mt-0.5" />
-                <span>Aceito que a Livraria Adventista use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
+                <span>Aceito que a {nomeDoSite()} use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
               </label>
 
               <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="candidatura" />

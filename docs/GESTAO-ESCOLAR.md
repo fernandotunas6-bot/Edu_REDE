@@ -163,15 +163,34 @@ predefinição do KanGest e os scripts próprios. Falta isto:
    4. definir os preços;
    5. criar as turmas e os professores;
    6. matricular os alunos.
-8. **Marca e domínio da escola**. Ainda falta mudar o que aponta para o domínio e a marca da Livraria:
-   - `supabase/functions/app/emails.ts` (`EMAIL_ASSETS`);
-   - `index.ts` (`DEFAULT_SITE_URL`);
-   - `turnstile.ts` e `appAndroid.ts`;
-   - `app/mobile/capacitor.config.json` (appId e url);
-   - a lista de domínios das capas no KanGest;
-   - a chave pública usada nos testes.
+8. **Marca da escola: nome, logotipo e contactos.** Escrevem-se no painel, em **Configurações**: *Marca* (nome da
+   escola, slogan), *Imagens* (logotipo, favicon) e *Contactos* (email, telefone, WhatsApp, morada). Nada disto
+   está escrito no código. Chegam a todo o lado:
+   - no site, ao cabeçalho, ao rodapé, aos títulos das páginas e à app instalada (manifesto);
+   - no painel, à barra lateral e aos relatórios;
+   - aos documentos da escola, com o cabeçalho `CabecalhoDaEscola`: recibos de propinas, boletins e pautas;
+   - aos emails, SMS, notificações e assistente, pelo Edge Function;
+   - à página estática e às de partilha, quando o pós-build (`seo-catalogo.mjs`) lê as definições.
 
-   É preciso saber o nome e o domínio da escola.
+   Detalhes:
+   - O nome oficial dos documentos pode ser outro, em *Escola → Direcção → Definições*.
+   - Sem nada no painel, valem as omissões: o nome «Colégio Adventista» (`lib/brand.js` e `functions/app/marca.ts`) e
+     o logotipo da **Educação Adventista** (originais em `public/marca/`, da página de marca
+     adventisteducation.org/brand-standards). Regras dessa marca:
+     - o «A» não se usa sem a assinatura «Adventist Education»;
+     - as cores são as oficiais (Pantone 295 e 1235).
+
+     Por isso, em fundo escuro o logotipo vai sobre uma placa branca, e nos ícones pequenos (favicon, ícone da app)
+     fica um emblema neutro da escola. A página de marca diz que todo o conteúdo tem direitos e não pode ser usado
+     sem autorização. Confirme a autorização com a Educação Adventista da Divisão, ou carregue o logotipo próprio
+     da escola.
+   - Os emails, sem logotipo no painel, vão buscar o logotipo ao próprio site (`SITE_URL` + `/logo-educacao-adventista-claro.png`).
+     As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que aponta para `media/email`
+     do projecto da escola. Já não usam o projecto da Livraria.
+
+   Ainda falta, quando houver domínio: `turnstile.ts` e `appAndroid.ts`, `app/mobile/capacitor.config.json` (appId e url) e a lista de
+   domínios das capas no KanGest. O `https://livrariaadventista.ao` que fica no `index.html` é só a marca que o
+   pós-build troca pelo `SITE_URL`.
 
 ## 7. Fases
 

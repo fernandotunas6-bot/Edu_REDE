@@ -2,16 +2,16 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * A marca do Painel de Gestão: o logótipo da Livraria & Editora Adventista (o azul, e o branco para os fundos
- * escuros) e as cores. Para outro cliente, troca-se só este ficheiro.
+ * A marca do Painel de Gestão: o nome e o logótipo da escola (os do painel, em Configurações; sem
+ * logotipo, o emblema de omissão, normal e claro para os fundos escuros) e as cores.
  */
-import logoAzul from '@/painel-vendas/logo-livraria-adventista.png';
-import logoBranco from '@/painel-vendas/logo-livraria-adventista-claro.png';
+import { logoDoSite, nomeDoSite } from '@/lib/brand';
 
 export const MARCA = {
-  nome: 'Livraria & Editora Adventista',
-  logoAzul,
-  logoBranco,
+  // Edu_REDE: o nome e o logotipo são os do painel (Configurações), lidos a cada uso.
+  get nome() { return nomeDoSite(); },
+  get logoAzul() { return logoDoSite(); },
+  get logoBranco() { return logoDoSite('claro'); },
   // A paleta editorial do site (index.css, --color-editorial-*): o azul petróleo e o branco, com o ouro nos acentos.
   petroleo: '#0a748f',
   petroleoEscuro: '#075a70',

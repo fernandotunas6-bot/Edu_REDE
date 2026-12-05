@@ -23,6 +23,7 @@
  *   no telemóvel por a tabela ter `width:100%` com `max-width`.
  */
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 const BRAND_FALLBACK_COLOR = "#0ea5c9";
 // Visual da loja: cabeçalho e rodapé no azul-escuro do site, corpo marfim, botões no
 // azul-petróleo dos botões da loja e detalhes dourados.
@@ -41,10 +42,23 @@ const PANEL = "#f8f3e8";
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const SERIF = "'Source Serif 4',Georgia,'Times New Roman',serif";
 
-/** Imagens dos emails, no bucket público `media` (geradas por `scripts/email/render-heroes.cjs`). */
-const EMAIL_ASSETS = "https://bggqkjjqbjhbjsckzopj.supabase.co/storage/v1/object/public/media/email";
-/** Logótipo branco da loja, para o cabeçalho escuro quando o painel não tiver outro. */
-export const DEFAULT_LOGO_LIGHT = `${EMAIL_ASSETS}/logo-light.png`;
+export { DEFAULT_SITE_NAME };
+
+/**
+ * Imagens dos emails, no bucket público `media` do PRÓPRIO projecto (geradas por
+ * `scripts/email/render-heroes.cjs` e carregadas em media/email). Edu_REDE: deixou de apontar
+ * para o projecto da Livraria; sem EMAIL_ASSETS_URL nos segredos da função, os emails saem sem
+ * faixa no topo e, sem logotipo no painel, com o nome da escola escrito no cabeçalho.
+ */
+const EMAIL_ASSETS = (() => {
+  try {
+    return String(Deno.env.get("EMAIL_ASSETS_URL") || "").trim().replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+})();
+/** Logótipo branco para o cabeçalho escuro quando o painel não tiver outro ("" sem EMAIL_ASSETS_URL). */
+export const DEFAULT_LOGO_LIGHT = EMAIL_ASSETS ? `${EMAIL_ASSETS}/logo-light.png` : "";
 /** Faixas de livros no topo, recortadas dos banners da galeria da loja. */
 export const EMAIL_BANNERS = {
   encomenda: `${EMAIL_ASSETS}/hero-encomenda.jpg`,
@@ -166,7 +180,7 @@ function safeUrl(value: unknown): string {
 export function brandFromSettings(settings: Record<string, any> | null, siteUrl = ""): Brand {
   const s = settings || {};
   return {
-    siteName: String(s.site_name || "Livraria Adventista"),
+    siteName: String(s.site_name || DEFAULT_SITE_NAME),
     logoUrl: safeUrl(s.logo_url),
     color: /^#[0-9a-f]{6}$/i.test(String(s.primary_color || "")) ? String(s.primary_color) : BRAND_FALLBACK_COLOR,
     siteUrl: safeUrl(siteUrl || s.site_url),
@@ -181,14 +195,19 @@ export function brandFromSettings(settings: Record<string, any> | null, siteUrl 
 // ---------------------------------------------------------------------------
 
 function header(brand: Brand): string {
-  const src = brand.logoUrl || DEFAULT_LOGO_LIGHT;
-  const logo = `<img src="${esc(src)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`;
+  // Sem logotipo no painel, o da Educação Adventista na placa branca (para o fundo escuro),
+  // servido pelo próprio site da escola (app/web/public); sem endereço do site, o nome em texto.
+  const src = brand.logoUrl || DEFAULT_LOGO_LIGHT
+    || (brand.siteUrl ? `${brand.siteUrl.replace(/\/+$/, "")}/logo-educacao-adventista-claro.png` : "");
+  const logo = src
+    ? `<img src="${esc(src)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`
+    : `<span style="display:block;font:600 20px/1.3 ${SERIF};color:#ffffff">${esc(brand.siteName)}</span>`;
   const wrapped = brand.siteUrl ? `<a href="${esc(brand.siteUrl)}" style="text-decoration:none">${logo}</a>` : logo;
   return `<tr><td style="background:${NAVY};padding:22px 28px" align="left">${wrapped}</td></tr>`;
 }
 
 function bannerBlock(doc: EmailDoc): string {
-  if (!doc.banner || !(doc.banner in EMAIL_BANNERS)) return "";
+  if (!EMAIL_ASSETS || !doc.banner || !(doc.banner in EMAIL_BANNERS)) return "";
   // Alt vazio: é decoração, e um leitor de ecrã não precisa de ouvir "livros" antes da mensagem.
   return `<tr><td style="background:${NAVY_DEEP};line-height:0;font-size:0">
     <img src="${EMAIL_BANNERS[doc.banner]}" width="600" alt="" style="display:block;border:0;width:100%;max-width:600px;height:auto">
@@ -347,7 +366,7 @@ function notesBlock(notes: string[] = []): string {
   return `<tr><td style="padding:22px 28px 0">${body}</td></tr>`;
 }
 
-function suggestionsBlock(doc: EmailDoc): string {
+function suggestionsBlock(brand: Brand, doc: EmailDoc): string {
   const sg = doc.suggestions;
   const books = (sg?.books || []).filter((b) => safeUrl(b.url)).slice(0, 4);
   if (!sg || !books.length) return "";
@@ -373,7 +392,7 @@ function suggestionsBlock(doc: EmailDoc): string {
   return `<tr><td style="padding:34px 24px 0">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:${PANEL};border:1px solid ${LINE};border-radius:16px">
       <tr><td align="center" style="padding:24px 16px 6px">
-        <p style="margin:0;font:600 11px/1.4 ${FONT};color:${GOLD};letter-spacing:.18em;text-transform:uppercase">Livraria Adventista</p>
+        <p style="margin:0;font:600 11px/1.4 ${FONT};color:${GOLD};letter-spacing:.18em;text-transform:uppercase">${esc(brand.siteName)}</p>
         <h2 style="margin:6px 0 0;font:600 21px/1.3 ${SERIF};color:${INK}">${esc(sg.title)}</h2>
         ${sg.subtitle ? `<p style="margin:6px 0 0;font:400 13px/1.6 ${FONT};color:${INK_SOFT}">${esc(sg.subtitle)}</p>` : ""}
       </td></tr>
@@ -440,7 +459,7 @@ export function emailDocument(brand: Brand, doc: EmailDoc): { html: string; text
       ${stepsBlock(doc)}
       ${buttons(brand, doc)}
       ${notesBlock(doc.notes)}
-      ${suggestionsBlock(doc)}
+      ${suggestionsBlock(brand, doc)}
       ${footer(brand, doc)}
     </table>
   </td></tr>

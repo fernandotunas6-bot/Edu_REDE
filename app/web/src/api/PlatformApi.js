@@ -2,13 +2,14 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import pb from '@/lib/dataClient';
+import { BRAND } from '@/lib/brand';
 import { resolveShopBgMode } from '@/lib/shopTheme';
 import { storeGallery } from '@/lib/stores';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
 
 const DEFAULT_SETTINGS = {
-  site_name: 'Livraria Adventista',
-  tagline: 'Literatura que edifica e transforma',
+  site_name: BRAND.name,
+  tagline: BRAND.tagline,
   primary_color: '#0ea5c9',
   logo_url: '',
   favicon_url: '',

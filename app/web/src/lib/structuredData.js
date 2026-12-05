@@ -13,9 +13,9 @@
 import { localDigits } from '@/lib/angolaPhone';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { hasCoords, storeGallery } from '@/lib/stores';
+import { nomeDoSite } from '@/lib/brand';
 
 export const SCHEMA_CURRENCY = 'AOA';
-const SELLER = 'Livraria Adventista';
 
 // A base de dados guarda o idioma por extenso ("Português"); o schema.org pede o código.
 const LANGUAGE_CODES = {
@@ -111,7 +111,7 @@ export function productJsonLd(product, { origin, variant, isBook = false } = {})
       price: amount,
       availability: product.purchasable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@type': 'Organization', name: SELLER },
+      seller: { '@type': 'Organization', name: nomeDoSite() },
     };
     // Um preço de promoção tem fim: diz-se até quando vale.
     const until = chosen?.sale_price_in_cents != null && product.on_sale ? dateOnly(product.sale_ends_at) : null;

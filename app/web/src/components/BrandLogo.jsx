@@ -7,7 +7,7 @@ import { BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { withCacheBust } from '@/lib/imageUrl';
-import { BRAND } from '@/lib/brand';
+import { BRAND, EMBLEMA_POR_OMISSAO, LOGO_CLARO_POR_OMISSAO, LOGO_POR_OMISSAO } from '@/lib/brand';
 
 export function BrandLogo({ className, linkTo = '/', variant = 'default', showText = true, collapseToIcon = false }) {
   const { settings } = useSiteSettings();
@@ -15,10 +15,11 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
   const isIconOnly = variant === 'icon';
   const siteName = settings?.site_name || BRAND.name;
   const hasCustomLogo = Boolean(settings?.logo_url);
-  // Lockup compacto: no lockup oficial (/logo.svg) a assinatura ocupa 28% da altura e
-  // fica ilegível nos 40px do cabeçalho. Em fundo escuro entra a versão a branco, porque
-  // o azul-marinho da marca não se lê sobre o azul do cabeçalho.
-  const defaultLogo = isLight ? '/logo-compact-light.svg' : '/logo-compact.svg';
+  // Edu_REDE: sem logotipo no painel, o da Educação Adventista (lib/brand.js), com o nome da
+  // escola ao lado; em fundo escuro, sobre a placa branca (as cores da marca não se mudam). O
+  // emblema neutro fica para os espaços de ícone, onde a assinatura não caberia.
+  const defaultLogo = isLight ? LOGO_CLARO_POR_OMISSAO : LOGO_POR_OMISSAO;
+  const emblem = isLight ? '/logo-icon-light.svg' : EMBLEMA_POR_OMISSAO;
   const logoUrl = hasCustomLogo
     ? withCacheBust(settings.logo_url, settings.assets_version)
     : defaultLogo;
@@ -27,7 +28,7 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
   if (isIconOnly) {
     const iconEl = (
       <img
-        src={isLight ? '/logo-icon-light.svg' : '/logo-icon.svg'}
+        src={hasCustomLogo ? logoUrl : emblem}
         alt={siteName}
         className={cn('h-9 w-9 sm:h-10 sm:w-10 object-contain', className)}
       />
@@ -58,28 +59,39 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
   // linha transborda 94px — e na ficha do produto, onde o cabeçalho é `sticky` (em fluxo) em
   // vez de `fixed`, esse excesso vira uma barra de deslocamento horizontal na página toda.
   // O emblema poupa os ~138px que faltam, e o lockup volta no `xl`.
+  //
+  // Edu_REDE: o logotipo da Educação Adventista mede 130px a 36px de altura e já cabe no
+  // telemóvel; só entre `lg` e `xl` dá o lugar ao emblema.
   const collapses = collapseToIcon && !hasCustomLogo;
 
   const content = (
     <div className={cn('flex items-center gap-2.5', className)}>
       {collapses && (
         <img
-          src={isLight ? '/logo-icon-light.svg' : '/logo-icon.svg'}
+          src={emblem}
           alt={siteName}
-          className="h-11 w-11 object-contain shrink-0 sm:hidden lg:block xl:hidden"
+          className="h-11 w-11 object-contain shrink-0 hidden lg:block xl:hidden"
         />
       )}
       {isHorizontalLogo ? (
+        <>
         <img
           key={logoUrl}
           src={logoUrl}
           alt={siteName}
           className={cn(
             'h-9 sm:h-10 w-auto max-w-[190px] sm:max-w-[220px] object-contain shrink-0',
-            collapses && 'hidden sm:block lg:hidden xl:block',
+            collapses && 'lg:hidden xl:block',
             isLight && hasCustomLogo && 'brightness-110 drop-shadow-[0_1px_2px_rgba(255,255,255,0.2)]'
           )}
         />
+        {/* O logotipo de omissão não diz o nome da escola: vai ao lado (no cabeçalho, só no `xl`, onde há lugar). */}
+        {!hasCustomLogo && showText && (
+          <span className={cn('max-w-[180px] truncate text-sm font-semibold leading-tight', collapseToIcon ? 'hidden xl:block' : 'hidden sm:block', isLight ? 'text-white' : 'text-foreground')}>
+            {siteName}
+          </span>
+        )}
+        </>
       ) : (
         <>
           <div
@@ -96,7 +108,7 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
             )}
           </div>
           {showText && (
-            <span className={cn('font-bold text-sm sm:text-base hidden sm:block', isLight ? 'text-white' : 'text-foreground')}>
+            <span className={cn('font-bold text-sm sm:text-base hidden sm:block max-w-[220px] truncate', collapseToIcon && 'lg:hidden xl:block', isLight ? 'text-white' : 'text-foreground')}>
               {siteName}
             </span>
           )}

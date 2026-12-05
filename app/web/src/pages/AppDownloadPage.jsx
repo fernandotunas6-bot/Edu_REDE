@@ -22,6 +22,7 @@ import { pageTitle } from '@/lib/brand';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { eAppNativa } from '@/lib/nativeApp';
 import { cn } from '@/lib/utils';
+import { nomeDoSite } from '@/lib/brand';
 
 /** O endereço desta página, para o código QR e para partilhar. */
 export const ENDERECO_DA_PAGINA = `${CANONICAL_ORIGIN}/app`;
@@ -364,7 +365,7 @@ export default function AppDownloadPage() {
     <>
       <Helmet>
         <title>{pageTitle('Descarregar a app')}</title>
-        <meta name="description" content="A app dos colportores e da equipa da Livraria Adventista: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador." />
+        <meta name="description" content={`A app dos colportores e da equipa da ${nomeDoSite()}: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

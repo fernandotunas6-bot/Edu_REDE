@@ -23,6 +23,7 @@ import {
 } from '@/lib/colporteurApi';
 import { PAUSAS, fimDaPausa, mensagemDaPausa } from '@/lib/pausaDasEntregas';
 import { resumoDasEntregas } from '@/lib/localizacaoDoColportor';
+import { nomeDoSite } from '@/lib/brand';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const waLink = (phone) => {
@@ -142,7 +143,7 @@ export default function ColporteurDeliveries({ onChanged }) {
     } catch (err) {
       if (silencioso) return;
       toast(err?.code === 1
-        ? { variant: 'destructive', title: 'Sem acesso à localização', description: 'Autorize a localização (no telemóvel: Definições → Apps → Livraria Adventista → Localização) e tente outra vez.' }
+        ? { variant: 'destructive', title: 'Sem acesso à localização', description: `Autorize a localização (no telemóvel: Definições → Apps → ${nomeDoSite()} → Localização) e tente outra vez.` }
         : { variant: 'destructive', title: 'Não foi possível ler a localização', description: err?.code === 0 ? err.message : 'Ligue o GPS, vá para um sítio aberto e tente outra vez.' });
     } finally {
       setLocating(false);

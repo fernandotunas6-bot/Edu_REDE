@@ -96,7 +96,7 @@ describe("brandFromSettings", () => {
 
   it("tem valores de recurso sem configurações", () => {
     const b = brandFromSettings(null);
-    expect(b.siteName).toBe("Livraria Adventista");
+    expect(b.siteName).toBe("Colégio Adventista");
     expect(b.color).toBe("#0ea5c9");
     expect(b.logoUrl).toBe("");
   });
@@ -204,6 +204,18 @@ describe("emailDocument", () => {
 
   it("inclui a linha de pré-visualização escondida", () => {
     expect(html).toContain("display:none;max-height:0");
+  });
+  it("sem logotipo no painel, o da Educação Adventista do próprio site; sem site, o nome em texto", () => {
+    const semLogo = brandFromSettings({ site_name: "Colégio Adventista do Huambo" }, "https://escola.exemplo.ao/");
+    const out = emailDocument(semLogo, { title: "Olá", lead: ["Texto"], banner: "conta" });
+    expect(out.html).toContain('src="https://escola.exemplo.ao/logo-educacao-adventista-claro.png"');
+    expect(out.html).toContain('alt="Colégio Adventista do Huambo"');
+    // nada do projecto da Livraria (nem o logotipo nem as faixas de livros)
+    expect(out.html).not.toContain("supabase.co");
+
+    const semSite = emailDocument(brandFromSettings({ site_name: "Colégio Adventista do Huambo" }, ""), { title: "Olá", lead: ["Texto"] });
+    expect(semSite.html).toContain(">Colégio Adventista do Huambo</span>");
+    expect(semSite.html).not.toContain("<img");
   });
 });
 

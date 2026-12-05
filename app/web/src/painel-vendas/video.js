@@ -25,6 +25,7 @@ import { destaqueDe } from './destaques.js';
 import { carregarFontes, fonteCanvas } from '../lib/fontes.js';
 import { esticarPlano, guiaoDoVideo, legendaNoTempo, tempoDasLegendas } from './guiao-video.js';
 import { pistaDeEfeitos } from './deixas-video.js';
+import { nomeDoSite } from '@/lib/brand';
 
 // ---------- Ritmos e planos ----------
 
@@ -1276,7 +1277,7 @@ async function gravar(plano, desenhar, { onProgress, signal } = {}) {
   return gravarVideo({ total: duracaoPlano(plano), pista: [], desenhar: (ctx, sec) => montar(ctx, plano, sec, desenhar, telas) }, { onProgress, signal });
 }
 
-const fonteTxtDe = (fonte) => (fonte ? 'Fonte: ' + fonte : 'Livraria e Editora Adventista');
+const fonteTxtDe = (fonte) => (fonte ? 'Fonte: ' + fonte : nomeDoSite());
 
 /** As capas que um vídeo vai mostrar: os mais vendidos do âmbito e de cada mês (e de cada loja). */
 function capasDe(...ambitos) {

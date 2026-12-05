@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { POST_KINDS, SORTS, plural } from '@/lib/communityStyle';
 import TopicIcon from '@/components/community/TopicIcon';
+import { useMarca } from '@/hooks/useMarca';
 
 /** Filete dourado com um losango ao centro: o ornamento editorial da comunidade. */
 export function GoldRule({ className = '' }) {
@@ -22,12 +23,13 @@ export function GoldRule({ className = '' }) {
 
 /** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. */
 export function CommunityHero({ stats, onWrite }) {
+  const marca = useMarca();
   return (
     <section className="relative overflow-hidden bg-editorial-marinho pb-6 pt-20 text-white sm:pb-10 sm:pt-28">
       <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true"
         style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #b8892f 0, transparent 40%), radial-gradient(circle at 80% 0%, #5fd0ea 0, transparent 35%)' }} />
       <div className="container-custom relative">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e2c27d]">Livraria Adventista</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e2c27d]">{marca.nome}</p>
         <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl md:text-5xl">Comunidade de Leitores</h1>
         <p className="mt-2 max-w-2xl text-sm text-white/80 sm:mt-3 sm:text-base md:text-lg">
           Converse sobre livros, a Bíblia e a vida. Cite uma passagem, faça uma pergunta, recomende uma leitura.

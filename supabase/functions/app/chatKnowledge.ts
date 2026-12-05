@@ -12,6 +12,7 @@
 // publicada quando muda `supabase/` (deploy-supabase.yml) e não pode importar o site. O
 // chatKnowledge.test.ts falha se as duas deixarem de dizer o mesmo.
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 import { settingNumber } from "./checkoutRules.ts";
 
 type Row = Record<string, any>;
@@ -143,7 +144,7 @@ export function buildKnowledge(settings: Row | null, paymentMethods: Row[] = [],
     if (cidade && !cidades.includes(cidade)) cidades.push(cidade);
   }
   return {
-    siteName: str(settings?.site_name, 80) || "Livraria Adventista",
+    siteName: str(settings?.site_name, 80) || DEFAULT_SITE_NAME,
     freeThreshold: settingNumber(settings?.shipping_free_threshold, DEFAULTS.free),
     shippingCost,
     expressCost: express > 0 ? express : shippingCost * 2,

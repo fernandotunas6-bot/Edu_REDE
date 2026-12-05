@@ -2,6 +2,7 @@
 
 import React, { forwardRef } from 'react';
 import { METODOS_DE_PAGAMENTO, kz } from '@/lib/escola';
+import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
 
 /**
  * O recibo de um pagamento da tesouraria, em talão de 80 mm (como os da caixa do KanGest). `recibo` é a linha de
@@ -12,7 +13,7 @@ const Recibo = forwardRef(function Recibo({ recibo, aluno, nomeDaEscola = '' }, 
   const quando = new Date(recibo.recebido_em).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Luanda' });
   return (
     <div ref={ref} className="mx-auto w-[80mm] bg-white p-3 font-mono text-[11px] leading-snug text-black">
-      <p className="text-center text-xs font-bold uppercase">{nomeDaEscola}</p>
+      <CabecalhoDaEscola talao nomeDaEscola={nomeDaEscola} className="mb-1" />
       <p className="mb-2 text-center">Recibo {recibo.recibo}{recibo.anulado ? ' — ANULADO' : ''}</p>
       <p>Data: {quando}</p>
       <p>Aluno: {aluno?.nome}</p>

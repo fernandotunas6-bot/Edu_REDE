@@ -1,6 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { nomeDoSite } from '@/lib/brand';
 /**
  * Política de privacidade. O texto descreve o que o sistema faz de facto (levantado do código
  * e das migrações em 2026-11-07; os direitos na própria conta — descarregar e apagar — em
@@ -22,7 +23,7 @@ export function privacyContacts(settings = {}) {
   const email = String(settings.contact_email || '').trim();
   const phone = String(settings.contact_phone || '').trim();
   const address = String(settings.contact_address || '').trim();
-  return { email, phone, address, name: String(settings.site_name || '').trim() || 'Livraria Adventista' };
+  return { email, phone, address, name: String(settings.site_name || '').trim() || nomeDoSite() };
 }
 
 export function privacySections(settings = {}) {

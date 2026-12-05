@@ -9,6 +9,7 @@ import { LEDGER_KINDS, ledgerWithBalance } from '@/lib/colporteurReports';
 import qrcode from 'qrcode-generator';
 import { FONTE_TITULOS, estiloBaseImpressao } from '@/lib/fontes';
 import { CATEGORIES } from '@/lib/colporteurCommission';
+import { nomeDoSite } from '@/lib/brand';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kz = (v) => `${Number(v || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz`;
@@ -42,7 +43,7 @@ export function lerQrDaFolha(texto) {
 }
 
 /** HTML de uma guia. */
-export function documentHtml({ doc, colporteur, brandName = 'Livraria Adventista' }) {
+export function documentHtml({ doc, colporteur, brandName = nomeDoSite() }) {
   const purchase = doc.kind === 'compra';
   const rows = (doc.lines || []).map((l) => `<tr><td>${esc(l.book_code)}</td><td>${esc(l.title)}</td><td class="n">${esc(l.qty)}</td>
     <td class="n">${kz(l.unit_price)}</td>${purchase ? `<td class="n">${esc(l.pct)}%</td>` : ''}<td class="n">${kz(l.unit_price * l.qty)}</td></tr>`).join('');
@@ -61,7 +62,7 @@ ${STYLE}</style></head><body>
 }
 
 /** HTML do extracto da conta corrente. */
-export function statementHtml({ colporteur, entries, inHand = [], brandName = 'Livraria Adventista' }) {
+export function statementHtml({ colporteur, entries, inHand = [], brandName = nomeDoSite() }) {
   const withBalance = ledgerWithBalance(entries);
   const rows = withBalance.map((e) => `<tr><td>${esc(e.entry_date)}</td><td>${esc(LEDGER_KINDS[e.kind] || e.kind)}</td>
     <td>${esc(e.description)}${e.reference ? ` · ${esc(e.reference)}` : ''}</td><td class="n">${Number(e.amount) > 0 ? kz(e.amount) : ''}</td>
@@ -86,7 +87,7 @@ ${STYLE}</style></head><body>
  * as perguntas do relatório de Evangelismo pela Literatura, as vendas e as comissões, e os totais.
  * `rows` e `totals` são os de summarize(); `weeks` (opcional) é o número de semanas do mês.
  */
-export function summaryHtml({ title, period, groupLabel, rows, totals, weeks = null, withSite = false, notes = [], brandName = 'Livraria Adventista', cabecalho = null, semDinheiro = false }) {
+export function summaryHtml({ title, period, groupLabel, rows, totals, weeks = null, withSite = false, notes = [], brandName = nomeDoSite(), cabecalho = null, semDinheiro = false }) {
   const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
   const cols = [
     ['Relatórios', (r, total) => (weeks && !total && r.count === 1 ? `${n(r.reports)}/${weeks}` : n(r.reports))],
@@ -120,7 +121,7 @@ ${STYLE}
  * colportor, uma linha por semana com o estado e a confirmação da missão, os totais dos validados, as horas contadas no
  * telemóvel e as experiências; assinam o colportor, o pastor da igreja e o director de publicações da missão.
  */
-export function individualHtml({ colporteur, info = {}, periodo, linhas = [], totais = {}, porValidar = 0, horasContadas = null, estados = {}, brandName = 'Livraria Adventista', semDinheiro = false }) {
+export function individualHtml({ colporteur, info = {}, periodo, linhas = [], totais = {}, porValidar = 0, horasContadas = null, estados = {}, brandName = nomeDoSite(), semDinheiro = false }) {
   const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
   const semana = (w) => { const d = String(w).slice(0, 10); return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; };
   const linha = (r) => `<tr><td>${esc(semana(r.week_start))}</td><td class="n">${n(r.hours)}</td><td class="n">${n(r.visits)}</td><td class="n">${n(r.prayers)}</td>
@@ -157,7 +158,7 @@ ${STYLE}
  * aplicação lê ao fotografar a folha (liga a fotografia à semana certa). As caixas dos números são grandes e separadas,
  * para a leitura automática.
  */
-export function folhaSemanalHtml({ colporteur, semana, info = {}, brandName = 'Livraria Adventista' }) {
+export function folhaSemanalHtml({ colporteur, semana, info = {}, brandName = nomeDoSite() }) {
   const d = String(semana || '').slice(0, 10);
   const fim = d ? new Date(Date.parse(`${d}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10) : '';
   const dm = (x) => (x ? `${x.slice(8, 10)}/${x.slice(5, 7)}/${x.slice(0, 4)}` : '___/___/______');
@@ -198,7 +199,7 @@ ${STYLE}
  * por pessoa (nome, telefone, bairro, pedido, quem a encontrou e quando). `groups` é o de
  * groupByDistrict() em colporteurInterests.js; `formatPhone` e `weekLabel` dão o texto.
  */
-export function interestsHtml({ groups, period, formatPhone, weekLabel, brandName = 'Livraria Adventista' }) {
+export function interestsHtml({ groups, period, formatPhone, weekLabel, brandName = nomeDoSite() }) {
   const page = (g, i) => `<section${i ? ' style="break-before:page"' : ''}>
   <h1>Interessados · ${esc(g.label)}</h1>
   <p class="muted">${esc(brandName)} · Colportagem · ${esc(period)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
@@ -276,7 +277,7 @@ img.foto{display:block;object-fit:cover;border:0.3mm solid #C9D2DE;background:#E
  * O cartão de identificação do colportor (frente e verso, tamanho de cartão bancário, 85,6 × 54 mm),
  * para imprimir e plastificar. `card` vem de colporteur_card(); `verifyUrl` vai no QR.
  */
-export function cardHtml(card, { verifyUrl, logoUrl = '/logo.png', brandName = 'Livraria e Editora Adventista' }) {
+export function cardHtml(card, { verifyUrl, logoUrl = '/logo.png', brandName = nomeDoSite() }) {
   const validade = card.valid_until ? new Date(card.valid_until + 'T12:00:00').toLocaleDateString('pt-AO') : '—';
   const igreja = [card.church || card.church_other, card.district, card.field].filter(Boolean).map(esc).join(' · ');
   const chk = String(card.card_check || '').replace(/(.{4})(.{4})/, '$1-$2');

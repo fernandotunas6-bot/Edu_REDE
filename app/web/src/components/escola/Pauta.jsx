@@ -7,6 +7,7 @@ import { Pill } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
 import { SITUACOES, TURNOS, formatarNota } from '@/lib/escola';
 import { imprimirElemento } from '@/lib/imprimirElemento';
+import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
 
 const sigla = (nome) => nome.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]/.test(p)).map((p) => p[0]).join('').toUpperCase().slice(0, 4) || nome.slice(0, 4);
 
@@ -30,8 +31,8 @@ export default function Pauta({ pauta, nomeDaEscola = '' }) {
         </Button>
       </div>
       <div ref={papel} className="overflow-x-auto rounded-xl border border-border bg-background p-3">
+        <CabecalhoDaEscola nomeDaEscola={nomeDaEscola} centrado className="mb-2" />
         <div className="mb-3 text-center">
-          {nomeDaEscola && <p className="text-sm font-semibold uppercase tracking-wide">{nomeDaEscola}</p>}
           <p className="text-base font-bold">{titulo}</p>
           <p className="text-xs text-muted-foreground">
             {TURNOS[turma.turno] || ''} · escala 0–{escala?.maxima} · positiva a partir de {formatarNota(minima)}
