@@ -78,6 +78,8 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // acaso, guardado como SHA-256) diz o nome da igreja, o distrito e o papel, e se o link ainda serve; nada mais.
 // provincias_de_lojas_fechadas: para o carrinho (20261202220000); as províncias que cada loja visível recebe de uma
 // escondida e o nome desta, o que o carrinho já mostra das lojas; nada de clientes nem de encomendas.
+// As funções escola_* (20261205100000_gestao_escolar) verificam com private.escola_exigir, private.escola_tem ou
+// private.escola_turma_visivel, que chamam has_permission e auth.uid().
 const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
   'provincias_de_lojas_fechadas', 'support_update_thread'];
@@ -85,7 +87,7 @@ const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|current_user)'
+    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.escola_(exigir|tem|turma_visivel)|current_user)'
   order by 1`)).map((r) => r.proname).filter((n) => !PUBLICAS.includes(n));
 check('nenhuma função do servidor fica aberta sem verificação', abertas.length === 0, abertas);
 
