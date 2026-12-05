@@ -76,10 +76,10 @@ ficheiro trocado entretanto não se instala.
 
 ## 3. Manifesto `kangest-atualizacao.json`
 
-**Na edição, o manifesto é gerado pelo GitHub Actions** (`.github/workflows/kangest-livraria.yml` na raiz do
+**Na edição, o manifesto é gerado pelo GitHub Actions** (`.github/workflows/kangest-escola.yml` na raiz do
 repositório da livraria, «publicar no site», só a partir do `main`): assina o instalador com a chave das actualizações
 da edição, escreve `kangest-atualizacao.json` com as notas de `docs/versoes/v<versão>.md`, guarda tudo numa Release
-`kangest-livraria-v…` e publica o site outra vez. O deploy do site copia o instalador e o manifesto para
+`kangest-escola-v…` e publica o site outra vez. O deploy do site copia o instalador e o manifesto para
 **`https://livrariaadventista.ao/kangest/actualizacoes/`**, que é a origem oficial (`ORIGEM_OFICIAL`): já vem no
 programa, não é preciso escrevê-la. As origens do KanGest oficial (as releases do GitHub dele e o
 `kangest.pages.dev`), se vierem numa configuração antiga, lêem-se como a da edição: as versões do oficial nunca se
@@ -115,7 +115,7 @@ O KanGest tem duas partes:
 Uma correcção só do ecrã chega num pacote assinado (`.kgi`), sem instalador. Mudar o nativo continua a precisar de
 um instalador.
 
-**Publicar** (Actions → KanGest Livraria → Run workflow, no main):
+**Publicar** (Actions → KanGest Escola → Run workflow, no main):
 1. Marque «Publicar só o ecrã» e escreva, se quiser, o que muda.
 2. O trabalho «Publicar só o ecrã» faz o seguinte:
    - compila o ecrã (`npm run build`) e confere o CSS e os segredos;

@@ -95,8 +95,8 @@
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-cache
 
-# O KanGest Livraria para descarregar e as actualizações dele (deploy-cloudflare.yml copia-os da Release do
-# «KanGest Livraria»). O manifesto vai sempre à rede: servido de uma cache, o programa não via a versão nova. Fora
+# O KanGest Escola para descarregar e as actualizações dele (deploy-cloudflare.yml copia-os da Release do
+# «KanGest Escola»). O manifesto vai sempre à rede: servido de uma cache, o programa não via a versão nova. Fora
 # dos motores de pesquisa: é o programa das lojas, dá-se a descarregar no painel.
 /kangest/actualizacoes/*.exe
   Content-Type: application/vnd.microsoft.portable-executable

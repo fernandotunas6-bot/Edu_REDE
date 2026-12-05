@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-//! Entrar no KanGest Livraria com a conta do site (parte J; docs/ENTRADA-COM-A-CONTA-DO-SITE.md).
+//! Entrar no KanGest Escola com a conta do site (parte J; docs/ENTRADA-COM-A-CONTA-DO-SITE.md).
 //!
 //! Quem tem no site a permissão «KanGest: caixa» ou «KanGest: gestor» entra aqui com o email, a senha e, se a conta
 //! tem os dois passos, o código. Este módulo só fala com o site: confirma a senha e o código no Supabase Auth e
@@ -317,7 +317,7 @@ pub async fn site_iniciar(pool: &SqlitePool) -> AppResult<String> {
     let verificador = aleatorio(32);
     let estado = aleatorio(18);
     let url = pagina_entrar_com_o_site(&site, &estado, &desafio_pkce(&verificador))
-        .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?;
+        .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Site e loja → Ligação ao site."))?;
     *GOOGLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Google::Iniciada { via: Via::Site, verificador, estado, em: agora_s() });
     Ok(url)
 }
@@ -353,7 +353,7 @@ pub async fn google_iniciar(pool: &SqlitePool) -> AppResult<String> {
         retorno_directo(&estado)
     } else {
         pagina_de_retorno(&site, &estado)
-            .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?
+            .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Site e loja → Ligação ao site."))?
     };
     let url = tauri::Url::parse_with_params(
         &format!("{}/auth/v1/authorize", a.url),

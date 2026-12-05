@@ -226,6 +226,34 @@ O KanGest já tem um **modo de gestão escolar** completo (`src/pages/Escola.tsx
 
 No Edu_REDE, a instalação do KanGest já começa em «Escola e colégio» (`Setup.tsx`). As lojas continuam a poder escolher-se.
 
+**KanGest Escola.** A edição chama-se **KanGest Escola** e tem identidade própria, para nunca se misturar com o KanGest
+Livraria nem com o oficial no mesmo computador:
+
+| O quê | Valor |
+|---|---|
+| Nome e janela | `KanGest Escola` (`tauri.conf.json`) |
+| Identificador (pasta da base de dados) | `ao.edurede.kangest` |
+| Cofre das senhas (Windows, macOS) | `ao.edurede.kangest` (`segredos.rs`) |
+| Pasta dos documentos | `Documentos/KanGest Escola` |
+| Instalador e Release | `KanGest-Escola_<versão>_…`, Release `kangest-escola-v…`, workflow **KanGest Escola** (`kangest-escola.yml`) |
+| Menu da ligação ao site | **Site e loja** → Loja online, Internet, Ligação ao site |
+
+O que vem da compilação (variáveis do repositório, passadas pelo `kangest-escola.yml`):
+
+- `KANGEST_SITE_PADRAO`: o servidor da escola (a Edge Function) que um KanGest novo conhece;
+- `SITE_URL` → `KANGEST_SITE_PUBLICO`: o site público da escola. Dele vêm as **actualizações**
+  (`<SITE_URL>/kangest/actualizacoes`), os favoritos do navegador e as ligações de ajuda e contacto do ecrã de entrada.
+  Sem ele, um endereço reservado que nunca resolve: o KanGest Escola nunca vai buscar versões ao site da Livraria. O
+  instalador não se gera sem `SITE_URL` e `KANGEST_SITE_PADRAO`;
+- `KANGEST_ACTUALIZACOES_RECURSO` (opcional): a mesma publicação noutro endereço, por exemplo o `.pages.dev`;
+- a chave das actualizações da escola: a variável `KANGEST_ESCOLA_CHAVE_ACTUALIZACOES` (a pública, embutida) e os
+  segredos `KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA` e `_SENHA` (gerar um par novo com `npx tauri signer generate`; nunca
+  usar o da Livraria).
+
+**A licença.** Não muda: a licença gratuita da edição (`licenca.rs`, `NIFS_DA_LIVRARIA`) é só para as empresas da
+Livraria. A escola usa a licença normal do KanGest (30 dias de experiência e depois a licença do servidor de licenças).
+Uma licença da edição para a escola é decisão do produtor do KanGest.
+
 **Quem faz o quê.**
 
 - O **KanGest** é a administração e a tesouraria com valor fiscal: as facturas e os recibos certificados (AGT) e o SAF-T.

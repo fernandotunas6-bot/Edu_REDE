@@ -64,7 +64,7 @@ defina a senha abaixo.
 
 ## Trazer os dados do KanGest oficial
 
-Quando o KanGest oficial está instalado no mesmo computador, o KanGest Livraria traz os dados dele sem passar por uma
+Quando o KanGest oficial está instalado no mesmo computador, o KanGest Escola traz os dados dele sem passar por uma
 cópia à mão (`src-tauri/src/services/oficial.rs`).
 
 - **Onde se oferece:**

@@ -1,4 +1,4 @@
-# Navegador integrado (KanGest Livraria)
+# Navegador integrado (KanGest Escola)
 
 **Livraria → Internet.** É a fase 5 do estudo ([docs/ECOSSISTEMA.md](../../../docs/ECOSSISTEMA.md), na raiz da livraria).
 Abre sites da Internet em separadores, cada um numa janela própria. O painel da livraria

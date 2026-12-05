@@ -284,8 +284,8 @@ function DadosDaLivraria() {
     try {
       const r = await call<EstadoArranque>("sinc.arranque.pedir");
       qc.setQueryData(["sinc-arranque"], r);
-      if (r.a_trazer) toast.info("A trazer os dados da livraria: só entra o que falta aqui.");
-      else toast.success("Os dados da livraria estão em dia.");
+      if (r.a_trazer) toast.info("A trazer os dados da escola: só entra o que falta aqui.");
+      else toast.success("Os dados da escola estão em dia.");
       qc.invalidateQueries();
     } catch (e) {
       toast.error((e as Error).message);
@@ -299,7 +299,7 @@ function DadosDaLivraria() {
     <Card>
       <div className="space-y-3 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">Os dados da livraria</h2>
+          <h2 className="text-[15px] font-semibold text-ink">Os dados da escola</h2>
           {a.a_trazer ? (
             <Badge tone="brand">A trazer…</Badge>
           ) : a.em && !a.resultado?.saltado ? (
@@ -334,7 +334,7 @@ function DadosDaLivraria() {
           </p>
         )}
         <Button size="sm" variant="secondary" loading={aTrazer} onClick={trazer} disabled={a.pedido}>
-          <RefreshCw className="size-4" /> {a.pedido ? "A trazer: segue nas próximas voltas" : "Trazer os dados da livraria"}
+          <RefreshCw className="size-4" /> {a.pedido ? "A trazer: segue nas próximas voltas" : "Trazer os dados da escola"}
         </Button>
       </div>
     </Card>
@@ -432,7 +432,7 @@ function LigacaoAutomatica({ onLigado }: { onLigado: (r: EstadoSinc) => void }) 
       setSenha("");
       setCodigo("");
       onLigado(r);
-      toast.success(`Ligado à livraria como «${r.ligacao?.posto_nome || "posto"}». As facturas começam a seguir.`);
+      toast.success(`Ligado à escola como «${r.ligacao?.posto_nome || "posto"}». As facturas começam a seguir.`);
       if (r.aviso) toast.warning(r.aviso);
     } catch (x) {
       toast.error((x as Error).message);
@@ -513,7 +513,7 @@ export default function LigacaoLivraria() {
       const r = await call<EstadoSinc>("sinc.emparelhar", { url, codigo });
       pronto(r);
       setCodigo("");
-      toast.success(`Ligado à livraria como «${r.ligacao?.posto_nome || "posto"}». As facturas começam a seguir.`);
+      toast.success(`Ligado à escola como «${r.ligacao?.posto_nome || "posto"}». As facturas começam a seguir.`);
       if (r.aviso) toast.warning(r.aviso);
     } catch (x) {
       toast.error((x as Error).message);
@@ -544,7 +544,7 @@ export default function LigacaoLivraria() {
 
   return (
     <>
-      <PageHeader title="Ligação ao site" subtitle="As facturas desta loja seguem para a base central da livraria, assinadas e cifradas" />
+      <PageHeader title="Ligação ao site" subtitle="As facturas desta loja seguem para a base central da escola, assinadas e cifradas" />
       {!e ? (
         <Card className="max-w-3xl">
           <div className="p-6 text-ink-3">{estado.error ? (estado.error as Error).message : <Carregando />}</div>
@@ -556,7 +556,7 @@ export default function LigacaoLivraria() {
             <div className="flex items-start gap-3">
               <Link2 className="mt-0.5 size-5 shrink-0 text-brand" />
               <p className="text-ink-2">
-                <b>Ou com um código do painel:</b> no painel do site, em <b>Sistema → Ligação ao KanGest → Postos do KanGest Livraria</b>, crie o posto desta loja.
+                <b>Ou com um código do painel:</b> no painel do site, em <b>Sistema → Ligação ao KanGest → Postos do KanGest Escola</b>, crie o posto desta loja.
                 O painel mostra o endereço e um código de 8 letras, que serve uma vez durante 10 minutos.
               </p>
             </div>
@@ -575,7 +575,7 @@ export default function LigacaoLivraria() {
               />
             </Field>
             <Button type="submit" loading={aLigar} disabled={!url.trim() || codigo.replace(/[^A-Za-z0-9]/g, "").length !== 8}>
-              <KeyRound className="size-4" /> Ligar à livraria
+              <KeyRound className="size-4" /> Ligar à escola
             </Button>
             <p className="flex items-start gap-2 border-t border-line pt-4 text-[12px] text-ink-3">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand" />
@@ -699,7 +699,7 @@ export default function LigacaoLivraria() {
       <Modal
         open={desligar}
         onClose={() => setDesligar(false)}
-        title="Desligar da livraria?"
+        title="Desligar da escola?"
         footer={
           <>
             <Button variant="ghost" onClick={() => setDesligar(false)}>Cancelar</Button>

@@ -32,10 +32,10 @@ export const PERMISSIONS = {
   escola_pedagogico: { area: 'escola', label: 'Área pedagógica', description: 'Classes, cursos, disciplinas e plano curricular, professores e horários, as notas de todas as turmas e as pautas' },
   escola_direccao: { area: 'escola', label: 'Direcção', description: 'Vê tudo da escola; anos lectivos, abrir, fechar e publicar trimestres, isenções, o fecho do ano e as definições da escola' },
   manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, portes, contactos, aparência, lojas físicas e a faixa de aviso' },
-  // As do KanGest Livraria: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
+  // As do KanGest Escola: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
   // site (migração kangest_entrada_com_a_conta). O perfil Administrador do KanGest nunca vem daqui.
-  kangest_caixa: { area: 'sistema', label: 'KanGest: caixa', description: 'Entrar no KanGest Livraria com esta conta, no ponto de venda (o perfil Caixa)', foraDoPainel: 'No KanGest Livraria: o perfil Caixa' },
-  kangest_gestor: { area: 'sistema', label: 'KanGest: gestor', description: 'Entrar no KanGest Livraria com esta conta, com o perfil Gestor (vendas, compras, stock e relatórios; sem a administração do programa)', foraDoPainel: 'No KanGest Livraria: o perfil Gestor' },
+  kangest_caixa: { area: 'sistema', label: 'KanGest: caixa', description: 'Entrar no KanGest Escola com esta conta, no ponto de venda (o perfil Caixa)', foraDoPainel: 'No KanGest Escola: o perfil Caixa' },
+  kangest_gestor: { area: 'sistema', label: 'KanGest: gestor', description: 'Entrar no KanGest Escola com esta conta, com o perfil Gestor (vendas, compras, stock e relatórios; sem a administração do programa)', foraDoPainel: 'No KanGest Escola: o perfil Gestor' },
 };
 
 export const ROLES = {

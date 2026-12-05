@@ -21,12 +21,12 @@ const ESTADOS = {
 };
 const dataHora = (v) => (v ? new Date(v).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) : '—');
 
-/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Livraria (Site e loja → Ligação ao site). */
+/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Escola (Site e loja → Ligação ao site). */
 export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
   const copiar = (txt) => navigator.clipboard?.writeText(txt).then(() => toast.success('Copiado.'), () => toast.error('Não foi possível copiar.'));
   return (
     <div className="rounded-xl border border-estado-ok/40 bg-estado-ok-fundo p-4 text-sm" role="status">
-      <p className="font-semibold">Escreva este código no KanGest Livraria, em Site e loja → Ligação ao site</p>
+      <p className="font-semibold">Escreva este código no KanGest Escola, em Site e loja → Ligação ao site</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-background px-3 py-2 font-mono text-2xl font-bold tracking-[0.2em]">{codigo}</code>
         <Button size="sm" variant="outline" onClick={() => copiar(codigo)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
@@ -93,7 +93,7 @@ function EncomendasDoPosto({ p, onGuardar }) {
 }
 
 /**
- * Postos do KanGest Livraria (docs/KANGEST-SINCRONIZACAO.md): cada instalação da edição da livraria que envia as
+ * Postos do KanGest Escola (docs/KANGEST-SINCRONIZACAO.md): cada instalação da edição da livraria que envia as
  * facturas, já assinadas, para a base central. Emparelhar com um código de uso único, pedir outro (computador novo ou
  * rodar a chave) e revogar. Em cada posto, os interruptores do stock e do catálogo (§10) e as encomendas online (§11).
  */
@@ -175,7 +175,7 @@ export default function KanGestPostos({ lojas = [] }) {
   return (
     <section className="space-y-3" aria-labelledby="kangest-postos">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="kangest-postos" className="font-semibold">Postos do KanGest Livraria</h3>
+        <h3 id="kangest-postos" className="font-semibold">Postos do KanGest Escola</h3>
         <span className="text-xs text-muted-foreground">as facturas da loja, já assinadas, chegam à base central cifradas e assinadas</span>
       </div>
       <LivroDoSite resumo={estado.livro_site} />

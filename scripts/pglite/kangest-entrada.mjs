@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Entrar no KanGest Livraria com a conta do site (migração 20261126100000_kangest_entrada_com_a_conta), com as
+// Entrar no KanGest Escola com a conta do site (migração 20261126100000_kangest_entrada_com_a_conta), com as
 // migrações reais:
 //   PGLITE_MODULE=… node scripts/pglite/kangest-entrada.mjs supabase/migrations
 // O que se confere: o perfil de cada pessoa (Gestor, Caixa ou nenhum), pelas permissões e pelos cargos; o administrador

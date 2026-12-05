@@ -17,8 +17,8 @@
 //! Antes de instalar é feita uma cópia de segurança da base, verificada (`copias/kangest-antes-de-<versão>.db`): é a
 //! que se oferece se a verificação depois da actualização encontrar problemas (services/verificacao.rs).
 //!
-//! Sem origem escrita, usa-se a oficial da edição; se ela não responder (o domínio .ao em baixo), a mesma publicação no
-//! endereço da Cloudflare sem o domínio (`ORIGEM_DE_RECURSO`, a opção C da análise de 28/11). As actualizações
+//! Sem origem escrita, usa-se a oficial da edição (o site da escola, `origem_oficial`); se ela não responder, a mesma
+//! publicação noutro endereço, quando a compilação o trouxer (`origem_de_recurso`, a opção C da análise de 28/11). As actualizações
 //! procuram-se sozinhas ao abrir o KanGest e depois de hora a hora, no computador que guarda a base (`iniciar`). Com uma
 //! versão nova, descarrega-se e confere-se sozinha (o SHA-256 e a assinatura) e avisa-se: uma notificação no computador
 //! e a faixa no topo do programa com «Actualizar agora» (components/AvisoActualizacao.tsx). A procura e o descarregar
@@ -48,13 +48,20 @@ use crate::state::AppState;
 
 pub const MANIFESTO: &str = "kangest-atualizacao.json";
 
-/// Origem oficial das actualizações da edição da livraria. Nunca a do KanGest oficial: as versões dele não servem a
-/// esta edição (outro identificador, outra base, a ligação à livraria).
-pub const ORIGEM_OFICIAL: &str = "https://livrariaadventista.ao/kangest/actualizacoes";
-/// A mesma publicação da origem oficial, no endereço da Cloudflare Pages sem o domínio .ao: serve quando o domínio não
-/// responde. O manifesto e os pacotes são os mesmos e conferem-se pelo mesmo SHA-256 e pela mesma assinatura, por isso
-/// uma cópia noutro sítio não instala nada que a livraria não tenha assinado.
-pub const ORIGEM_DE_RECURSO: &str = "https://livraria-editora-adventista-ben.pages.dev/kangest/actualizacoes";
+/// Origem oficial das actualizações da edição da escola: o site da escola (`sinc::SITE_PUBLICO`), em
+/// `/kangest/actualizacoes`. Nunca a do KanGest oficial nem a do KanGest Escola: as versões deles não servem a esta
+/// edição (outro identificador, outra base, a ligação à escola).
+pub fn origem_oficial() -> &'static str {
+    static ORIGEM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    ORIGEM.get_or_init(|| format!("{}/kangest/actualizacoes", crate::sinc::site_publico()))
+}
+
+/// A mesma publicação da origem oficial noutro endereço (`KANGEST_ACTUALIZACOES_RECURSO`, opcional: por exemplo o
+/// `.pages.dev` do site), para quando o domínio não responde. O manifesto e os pacotes conferem-se pelo mesmo SHA-256 e
+/// pela mesma assinatura, por isso uma cópia noutro sítio não instala nada que a escola não tenha assinado.
+pub fn origem_de_recurso() -> Option<&'static str> {
+    option_env!("KANGEST_ACTUALIZACOES_RECURSO").map(|s| s.trim().trim_end_matches('/')).filter(|s| !s.is_empty())
+}
 /// As origens do KanGest oficial (as releases do GitHub e o site dele). Uma configuração copiada do oficial que as
 /// tenha gravadas passa a usar a da edição, para nunca instalar por cima a versão genérica.
 const ORIGENS_DO_OFICIAL: [&str; 2] = ["https://github.com/fernandotunas6-bot/KanGest/releases", "https://kangest.pages.dev"];
@@ -65,7 +72,7 @@ pub fn fonte_efectiva(fonte: &str) -> String {
     let f = fonte.trim().trim_end_matches(['/', '\\']);
     let minusculas = f.to_ascii_lowercase();
     if f.is_empty() || ORIGENS_DO_OFICIAL.iter().any(|o| minusculas.starts_with(&o.to_ascii_lowercase())) {
-        return ORIGEM_OFICIAL.to_string();
+        return origem_oficial().to_string();
     }
     f.to_string()
 }
@@ -217,7 +224,7 @@ struct Manifesto {
     interface: Option<PacoteDoEcra>,
 }
 
-/// O pacote do ecrã no manifesto (scripts/pacote-interface.mjs e o «publicar o ecrã» do kangest-livraria.yml).
+/// O pacote do ecrã no manifesto (scripts/pacote-interface.mjs e o «publicar o ecrã» do kangest-escola.yml).
 #[derive(Debug, Deserialize)]
 struct PacoteDoEcra {
     numero: i64,
@@ -230,10 +237,9 @@ struct PacoteDoEcra {
 /// As origens a tentar, por ordem: a efectiva e, quando é a oficial, a de recurso.
 pub fn origens(fonte: &str) -> Vec<String> {
     let f = fonte_efectiva(fonte);
-    if f == ORIGEM_OFICIAL {
-        vec![f, ORIGEM_DE_RECURSO.to_string()]
-    } else {
-        vec![f]
+    match origem_de_recurso() {
+        Some(r) if f == origem_oficial() => vec![f, r.to_string()],
+        _ => vec![f],
     }
 }
 
@@ -323,7 +329,7 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         "fonte": c.fonte,
         // a que se usa de facto (vazia ou a antiga do GitHub: a oficial) e a oficial, para «Usar a origem oficial»
         "fonte_efectiva": fonte_efectiva(&c.fonte),
-        "origem_oficial": ORIGEM_OFICIAL,
+        "origem_oficial": origem_oficial(),
         "chave_publica": chave_efectiva(&c).is_some(),
         "chave_embutida": crate::produtor::chave_actualizacoes().is_some(),
         "ultima_verificacao": c.ultima_verificacao,
@@ -333,7 +339,7 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         // a versão nova que a última procura encontrou (deixa de contar depois de instalada)
         "disponivel": nova,
         "descarregada": descarregada,
-        "origem_de_recurso": ORIGEM_DE_RECURSO,
+        "origem_de_recurso": origem_de_recurso(),
         // a procura sozinha corre no computador que guarda a base, não nos postos em rede
         "posto_cliente": crate::rede::config().cliente(),
     }))
@@ -675,7 +681,7 @@ fn lancar_actualizacao(f: &Path, _sozinho: bool) -> AppResult<bool> {
     Ok(false)
 }
 
-/// A aplicação (`…/KanGest Livraria.app`) de onde corre este KanGest; `None` fora de uma aplicação (desenvolvimento).
+/// A aplicação (`…/KanGest Escola.app`) de onde corre este KanGest; `None` fora de uma aplicação (desenvolvimento).
 #[cfg(target_os = "macos")]
 fn aplicacao_actual() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
@@ -862,7 +868,7 @@ async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
         } else {
             format!("A versão {} está publicada. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
         };
-        crate::nativo::notificar("actualizacao-nova", "Há uma versão nova do KanGest Livraria", &texto);
+        crate::nativo::notificar("actualizacao-nova", "Há uma versão nova do KanGest Escola", &texto);
     }
     Ok(c.disponivel)
 }
@@ -993,10 +999,20 @@ mod testes {
 
     #[test]
     fn a_origem_oficial_tem_a_de_recurso_e_uma_escrita_nao() {
-        assert_eq!(origens(""), vec![ORIGEM_OFICIAL.to_string(), ORIGEM_DE_RECURSO.to_string()]);
-        assert_eq!(origens("https://github.com/fernandotunas6-bot/KanGest/releases"), vec![ORIGEM_OFICIAL.to_string(), ORIGEM_DE_RECURSO.to_string()]);
+        let oficiais: Vec<String> = std::iter::once(origem_oficial().to_string()).chain(origem_de_recurso().map(str::to_string)).collect();
+        assert_eq!(origens(""), oficiais);
+        assert_eq!(origens("https://github.com/fernandotunas6-bot/KanGest/releases"), oficiais);
         assert_eq!(origens(r"\\SERVIDOR\KanGest"), vec![r"\\SERVIDOR\KanGest".to_string()]);
-        assert!(ORIGEM_DE_RECURSO.starts_with("https://") && !ORIGEM_DE_RECURSO.contains("livrariaadventista.ao"));
+    }
+
+    /// A origem oficial é a do site da escola, nunca a da Livraria.
+    #[test]
+    fn a_origem_oficial_e_a_do_site_da_escola() {
+        assert_eq!(origem_oficial(), format!("{}/kangest/actualizacoes", crate::sinc::site_publico()));
+        assert!(origem_oficial().starts_with("https://"));
+        for o in std::iter::once(origem_oficial()).chain(origem_de_recurso()) {
+            assert!(!o.contains("livrariaadventista") && !o.contains("livraria-editora-adventista"), "{o}");
+        }
     }
 
     #[test]
@@ -1091,16 +1107,16 @@ mod testes {
         assert_eq!(localizar("https://x.ao/k/m.json"), ("https://x.ao/k/m.json".into(), "https://x.ao/k".into()));
         assert_eq!(juntar("https://x.ao/k", "a.exe"), "https://x.ao/k/a.exe");
         // as origens do KanGest oficial (GitHub e o site dele) passam à da edição; as outras ficam como estão
-        assert_eq!(fonte_efectiva("https://github.com/fernandotunas6-bot/KanGest/releases/latest/download/"), ORIGEM_OFICIAL);
-        assert_eq!(fonte_efectiva("https://github.com/fernandotunas6-bot/KanGest/releases/latest/download/kangest-atualizacao.json"), ORIGEM_OFICIAL);
-        assert_eq!(fonte_efectiva("https://kangest.pages.dev/actualizacoes"), ORIGEM_OFICIAL);
-        assert_eq!(fonte_efectiva("HTTPS://KANGEST.PAGES.DEV/actualizacoes/kangest-atualizacao.json"), ORIGEM_OFICIAL);
+        assert_eq!(fonte_efectiva("https://github.com/fernandotunas6-bot/KanGest/releases/latest/download/"), origem_oficial());
+        assert_eq!(fonte_efectiva("https://github.com/fernandotunas6-bot/KanGest/releases/latest/download/kangest-atualizacao.json"), origem_oficial());
+        assert_eq!(fonte_efectiva("https://kangest.pages.dev/actualizacoes"), origem_oficial());
+        assert_eq!(fonte_efectiva("HTTPS://KANGEST.PAGES.DEV/actualizacoes/kangest-atualizacao.json"), origem_oficial());
         assert_eq!(fonte_efectiva(r"\\SERVIDOR\KanGest\"), r"\\SERVIDOR\KanGest");
         assert_eq!(fonte_efectiva("https://x.ao/k"), "https://x.ao/k");
         // sem origem escrita, a oficial da edição
-        assert_eq!(fonte_efectiva(""), ORIGEM_OFICIAL);
-        assert_eq!(fonte_efectiva("  "), ORIGEM_OFICIAL);
-        assert_eq!(localizar(&fonte_efectiva(ORIGEM_OFICIAL)).0, "https://livrariaadventista.ao/kangest/actualizacoes/kangest-atualizacao.json");
+        assert_eq!(fonte_efectiva(""), origem_oficial());
+        assert_eq!(fonte_efectiva("  "), origem_oficial());
+        assert_eq!(localizar(&fonte_efectiva(origem_oficial())).0, format!("{}/kangest-atualizacao.json", origem_oficial()));
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 

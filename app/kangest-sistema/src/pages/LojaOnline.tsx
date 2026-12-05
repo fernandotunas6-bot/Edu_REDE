@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { CheckCircle2, CloudOff, Copy, ExternalLink, Eye, EyeOff, KeyRound, Link2, Package, Pencil, Plus, Search, ShoppingBag, Store, Trash2, UserRound, Users, Wallet, Church } from "lucide-react";
 import { call, NA_APP } from "@/lib/api";
 import { kz } from "@/lib/format";
-import { abrirNoSite } from "@/lib/site";
+import { abrirNoSite, SITE_DA_ESCOLA } from "@/lib/site";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Carregando, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
 import { CapasDoSite, DadosDosLivros, FamiliasEGeneros, FotosParaOSite, PromocoesParaOSite } from "@/components/CapasDoSite";
@@ -140,7 +140,7 @@ export default function LojaOnline() {
     setSp(resto, { replace: true });
   }, [sp, setSp]);
   const e = estado.data;
-  const site = e?.ligacao?.site_url || "https://livrariaadventista.ao";
+  const site = e?.ligacao?.site_url || SITE_DA_ESCOLA;
 
   return (
     <>

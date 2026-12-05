@@ -73,20 +73,17 @@ impl Default for Dados {
     }
 }
 
-/// O Painel de Gestão da livraria: uma página do site. O subdomínio `gestao.` das primeiras versões nunca existiu.
-const PAINEL_DE_GESTAO: &str = "https://livrariaadventista.ao/gestao";
-const PAINEL_DE_GESTAO_ANTIGO: &str = "https://gestao.livrariaadventista.ao/";
-
-/// Os favoritos com que o navegador começa: a loja, o painel da livraria e o Painel de Gestão.
+/// Os favoritos com que o navegador começa: o site da escola, o painel e o Painel de Gestão (uma página do site), no
+/// endereço público da compilação (`sinc::SITE_PUBLICO`). Sem ele, nenhum.
 fn favoritos_de_origem() -> Vec<Pagina> {
-    [
-        ("https://livrariaadventista.ao/", "Livraria Adventista"),
-        ("https://livrariaadventista.ao/admin", "Painel da livraria"),
-        (PAINEL_DE_GESTAO, "Painel de Gestão"),
-    ]
-    .into_iter()
-    .map(|(url, titulo)| Pagina { url: url.into(), titulo: titulo.into(), em: String::new() })
-    .collect()
+    if !crate::sinc::site_publico_definido() {
+        return Vec::new();
+    }
+    let site = crate::sinc::site_publico();
+    [(format!("{site}/"), "Site da escola"), (format!("{site}/admin"), "Painel da escola"), (format!("{site}/gestao"), "Painel de Gestão")]
+        .into_iter()
+        .map(|(url, titulo)| Pagina { url, titulo: titulo.into(), em: String::new() })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -192,16 +189,7 @@ fn ficheiro(dir: &Path) -> PathBuf {
 }
 
 pub fn ler(dir: &Path) -> Dados {
-    let mut d: Dados = std::fs::read_to_string(ficheiro(dir)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-    corrigir_favoritos(&mut d);
-    d
-}
-
-/// O favorito do Painel de Gestão gravado com o endereço antigo (que não abria) passa para o certo.
-fn corrigir_favoritos(d: &mut Dados) {
-    for f in d.favoritos.iter_mut().filter(|f| f.url == PAINEL_DE_GESTAO_ANTIGO) {
-        f.url = PAINEL_DE_GESTAO.into();
-    }
+    std::fs::read_to_string(ficheiro(dir)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
 fn mudar(dir: &Path, f: impl FnOnce(&mut Dados)) -> AppResult<()> {
@@ -224,7 +212,7 @@ fn proximo_label() -> String {
 /// Uma janela de separador com todas as regras. As janelas que o site abrir passam por aqui também.
 fn construtor<'a>(app: &'a AppHandle, label: &str, url: WebviewUrl, privado: bool, dir: PathBuf) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let b = WebviewWindowBuilder::new(app, label, url)
-        .title(if privado { "Internet (sessão privada) — KanGest Livraria" } else { "Internet — KanGest Livraria" })
+        .title(if privado { "Internet (sessão privada) — KanGest Escola" } else { "Internet — KanGest Escola" })
         .inner_size(1200.0, 800.0)
         .on_navigation(endereco_permitido)
         // window.open: outro separador, com as mesmas regras (e a mesma pasta de dados, como o WebView2 exige)
@@ -419,16 +407,17 @@ mod testes {
         Url::parse(s).unwrap()
     }
 
-    /// O favorito antigo do Painel de Gestão (um subdomínio que nunca existiu) passa para a página do site; os outros
-    /// ficam como estão.
+    /// Os favoritos de origem são do site da escola (o da compilação) e nunca do da Livraria; sem site, nenhum.
     #[test]
-    fn o_favorito_antigo_do_painel_de_gestao_passa_para_a_pagina_do_site() {
-        let pagina = |url: &str| Pagina { url: url.into(), titulo: "x".into(), em: String::new() };
-        let mut d = Dados { favoritos: vec![pagina(PAINEL_DE_GESTAO_ANTIGO), pagina("https://livrariaadventista.ao/")], historico: Vec::new(), transferencias: Vec::new() };
-        corrigir_favoritos(&mut d);
-        assert_eq!(d.favoritos[0].url, PAINEL_DE_GESTAO);
-        assert_eq!(d.favoritos[1].url, "https://livrariaadventista.ao/");
-        assert!(favoritos_de_origem().iter().all(|f| f.url.starts_with("https://livrariaadventista.ao/")));
+    fn os_favoritos_de_origem_sao_do_site_da_escola() {
+        let favoritos = favoritos_de_origem();
+        assert!(favoritos.iter().all(|f| !f.url.contains("livrariaadventista")));
+        if crate::sinc::site_publico_definido() {
+            assert_eq!(favoritos.len(), 3);
+            assert!(favoritos.iter().all(|f| f.url.starts_with(crate::sinc::site_publico())));
+        } else {
+            assert!(favoritos.is_empty());
+        }
     }
 
     #[test]
@@ -537,8 +526,8 @@ mod testes {
         let pasta = std::env::temp_dir().join(format!("kangest-nav-dados-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&pasta);
         std::fs::create_dir_all(&pasta).unwrap();
-        // sem ficheiro: os favoritos de origem
-        assert_eq!(ler(&pasta).favoritos.len(), 3);
+        // sem ficheiro: os favoritos de origem (os do site da escola; nenhum sem ele)
+        assert_eq!(ler(&pasta).favoritos.len(), favoritos_de_origem().len());
         mudar(&pasta, |d| {
             d.favoritos.clear();
             for i in 0..(MAX_HISTORICO + 10) {

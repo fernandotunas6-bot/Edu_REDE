@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-//! A ligação do KanGest Livraria à base central da livraria (docs/SINCRONIZACAO.md; docs/KANGEST-SINCRONIZACAO.md
+//! A ligação do KanGest Escola à base central da livraria (docs/SINCRONIZACAO.md; docs/KANGEST-SINCRONIZACAO.md
 //! na raiz da livraria; fase 4 de docs/ECOSSISTEMA.md).
 //!
 //! - **A fila.** Cada documento emitido, anulado ou facturado entra em `sinc_saida` por um gatilho, na mesma
@@ -525,7 +525,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     }
     // os dados da livraria num KanGest novo, ou a pedido (arranque.rs): uma página de cada vez
     let pedido_arranque = arranque::proximo_pedido(st).await.unwrap_or_else(|e| {
-        eprintln!("Dados da livraria: ficam para a volta seguinte ({e}).");
+        eprintln!("Dados da escola: ficam para a volta seguinte ({e}).");
         None
     });
     if let Some(p) = &pedido_arranque {
@@ -574,7 +574,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if let Some(p) = &pedido_arranque {
                 match arranque::concluir(st, p, &r["arranque"]).await {
                     Ok(mais) => arranque_mais = mais,
-                    Err(e) => eprintln!("Dados da livraria: a página não entrou; volta a pedir-se ({e})."),
+                    Err(e) => eprintln!("Dados da escola: a página não entrou; volta a pedir-se ({e})."),
                 }
             }
             // a versão mínima do KanGest que o site aceita (versao.rs)
@@ -778,7 +778,7 @@ pub fn iniciar(st: Arc<AppState>) {
                 continue;
             }
             if let Err(e) = ciclo(&st).await {
-                eprintln!("Ligação à livraria: {e}");
+                eprintln!("Ligação à escola: {e}");
             }
         }
     });
@@ -807,7 +807,7 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
     let corpo = serde_json::to_vec(&json!({
         "codigo": codigo,
         "chave_publica": cifra::chave_publica(&semente)?,
-        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "versao": format!("{} Escola", env!("CARGO_PKG_VERSION")),
     }))?;
     let cabecalhos = vec![("Content-Type", "application/json".to_string()), ("Accept", "application/json".to_string())];
     let r = post(format!("{url}/kangest/emparelhar"), cabecalhos, corpo).await.map_err(|e| AppError::msg(format!("Sem ligação ao site: {e}")))?;
@@ -898,6 +898,30 @@ pub const SITE_PADRAO: &str = match option_env!("KANGEST_SITE_PADRAO") {
     Some(s) if !s.is_empty() => s,
     _ => "https://servidor-da-escola.invalid/functions/v1/app",
 };
+
+/// O endereço público do site da escola, o da compilação (`KANGEST_SITE_PUBLICO`, da variável SITE_URL do repositório).
+/// Daí vêm as actualizações (`<site>/kangest/actualizacoes`), os favoritos do navegador e o teste do site. Sem ela, um
+/// endereço reservado que nunca resolve, pela mesma razão do SITE_PADRAO: o KanGest Escola não vai buscar nada ao site
+/// da Livraria.
+pub const SITE_PUBLICO: &str = match option_env!("KANGEST_SITE_PUBLICO") {
+    Some(s) if !s.is_empty() => s,
+    _ => "https://site-da-escola.invalid",
+};
+
+/// O site público da escola, sem a barra no fim.
+pub fn site_publico() -> &'static str {
+    SITE_PUBLICO.trim().trim_end_matches('/')
+}
+
+/// A compilação trouxe o site público da escola (não é o endereço reservado)?
+pub fn site_publico_definido() -> bool {
+    !site_publico().ends_with(".invalid")
+}
+
+/// O nome do servidor do site público (para o proxy), sem o esquema nem o caminho.
+pub fn site_publico_host() -> String {
+    tauri::Url::parse(site_publico()).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default()
+}
 
 #[derive(Deserialize, Default)]
 struct SiteIn {
@@ -993,7 +1017,7 @@ async fn ligar_com_a_conta(st: &AppState, i: ComContaIn) -> AppResult<Value> {
     let semente = cifra::nova_semente()?;
     let corpo = serde_json::to_vec(&json!({
         "chave_publica": cifra::chave_publica(&semente)?,
-        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "versao": format!("{} Escola", env!("CARGO_PKG_VERSION")),
         "store_id": i.store_id.unwrap_or_default(),
         "nome": i.nome.unwrap_or_default(),
     }))?;

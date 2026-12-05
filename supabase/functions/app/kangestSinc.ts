@@ -1,9 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Sincronização do KanGest Livraria com a base central (docs/KANGEST-SINCRONIZACAO.md; fase 3 de docs/ECOSSISTEMA.md).
+// Sincronização do KanGest Escola com a base central (docs/KANGEST-SINCRONIZACAO.md; fase 3 de docs/ECOSSISTEMA.md).
 //
-// Um posto (uma instalação do KanGest Livraria, o servidor de uma loja) identifica-se pela sua chave Ed25519,
+// Um posto (uma instalação do KanGest Escola, o servidor de uma loja) identifica-se pela sua chave Ed25519,
 // registada no emparelhamento. Cada pedido leva:
 //   - x-kangest-posto, x-kangest-hora (segundos Unix), x-kangest-nonce e x-kangest-assinatura: a assinatura Ed25519
 //     de `kangest-sinc/1 \n posto \n hora \n nonce \n sha256(corpo)`;

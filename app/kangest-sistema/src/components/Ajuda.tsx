@@ -311,7 +311,7 @@ function Painel({
           <div className="text-[16px] font-semibold leading-tight">Ajuda do KanGest</div>
           <div className="flex items-center gap-1.5 text-[12.5px] text-white/80">
             <span className={cn("size-2 rounded-full", site?.ligado ? "bg-emerald-300" : "bg-white/50")} />
-            {site?.ligado ? "Ligado ao site da livraria" : "Neste computador"}
+            {site?.ligado ? "Ligado ao site da escola" : "Neste computador"}
           </div>
         </div>
         <button onClick={() => setOpcoes((o) => !o)} className={cn("grid size-9 place-items-center rounded-lg hover:bg-white/15", opcoes && "bg-white/15")} aria-label="Opções da ajuda" title="Opções">

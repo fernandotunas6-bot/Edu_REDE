@@ -3228,8 +3228,8 @@ async fn actualizacao_conferida_antes_de_instalar() {
     // a origem do KanGest oficial (releases do GitHub) passa à da edição; a da edição vem no estado para o botão
     rpc(&st, "atualizacao.guardar", json!({ "fonte": "https://github.com/fernandotunas6-bot/KanGest/releases/latest/download" })).await;
     let e = rpc(&st, "atualizacao.estado", Value::Null).await;
-    assert_eq!(e["fonte_efectiva"], crate::services::atualizacao::ORIGEM_OFICIAL);
-    assert_eq!(e["origem_oficial"], crate::services::atualizacao::ORIGEM_OFICIAL);
+    assert_eq!(e["fonte_efectiva"], crate::services::atualizacao::origem_oficial());
+    assert_eq!(e["origem_oficial"], crate::services::atualizacao::origem_oficial());
     rpc(&st, "atualizacao.guardar", json!({ "fonte": origem.display().to_string() })).await;
     assert_eq!(rpc(&st, "atualizacao.estado", Value::Null).await["fonte_efectiva"], origem.display().to_string());
     let d = rpc(&st, "atualizacao.descarregar", Value::Null).await;
@@ -3380,7 +3380,7 @@ async fn oficial_trazido_no_primeiro_arranque() {
     let mestra = [0x4bu8; 32];
     let (oficial, docs) = oficial_de_teste(&raiz, &mestra).await;
     let antes = ficheiros_de(&oficial);
-    let edicao = raiz.join("ao.livrariaadventista.kangest");
+    let edicao = raiz.join("ao.edurede.kangest");
     let st = edicao_em(&edicao).await;
     let e = rpc(&st, "setup.estado", Value::Null).await;
     assert_eq!(e["oficial"]["pasta"], oficial.display().to_string());
@@ -7320,7 +7320,7 @@ async fn actualizacoes_procuram_se_sozinhas() {
     let (st, pasta) = base_com_admin("actualizacao-sozinha").await;
     let e = rpc(&st, "atualizacao.estado", Value::Null).await;
     assert_eq!(e["fonte"], "");
-    assert_eq!(e["fonte_efectiva"], atualizacao::ORIGEM_OFICIAL, "sem origem escrita, a oficial");
+    assert_eq!(e["fonte_efectiva"], atualizacao::origem_oficial(), "sem origem escrita, a oficial");
     assert_eq!(e["automatica"], true, "procura sozinha por omissão");
     assert!(e["disponivel"].is_null());
     // sem versão nova, a faixa do topo não aparece e o «Actualizar agora» não tem o que instalar
@@ -8053,7 +8053,7 @@ async fn o_estado_do_computador_so_leva_numeros_e_marcas() {
             "campo fora da lista: {k}"
         );
     }
-    assert!(e["versao"].as_str().unwrap().ends_with("Livraria"));
+    assert!(e["versao"].as_str().unwrap().ends_with("Escola"));
     assert!(e["nucleos"].as_u64().unwrap() >= 1);
     assert!(e["base_bytes"].as_u64().unwrap() > 0, "{e}");
     assert_eq!(e["fe_rejeitados"], 0);
@@ -9346,7 +9346,7 @@ async fn um_kangest_novo_traz_os_dados_da_livraria() {
     let stock: f64 = sqlx::query_scalar("SELECT quantidade FROM stock WHERE artigo_id = ?").bind(id).fetch_one(&st.pool).await.unwrap();
     assert_eq!(stock, 12.0, "o stock da mesma loja entra como saldo inicial");
     let mov: String = sqlx::query_scalar("SELECT descricao FROM movimentos_stock WHERE artigo_id = ?").bind(id).fetch_one(&st.pool).await.unwrap();
-    assert!(mov.starts_with("Saldo inicial da livraria"), "{mov}");
+    assert!(mov.starts_with("Saldo inicial da escola"), "{mov}");
     let sem_taxa: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM artigos WHERE referencia = 'L002'").fetch_one(&st.pool).await.unwrap();
     assert_eq!(sem_taxa, 0, "uma taxa que este KanGest não tem fica para depois");
     let p2 = arranque::proximo_pedido(&st).await.unwrap().unwrap();

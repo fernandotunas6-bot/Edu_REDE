@@ -731,13 +731,13 @@ pub struct ExportarIn {
 // ---------------------------------------------------------------- a pasta dos documentos deste computador
 //
 // Tudo o que o KanGest grava para o utilizador (listas e relatórios em CSV e Excel, SAF-T, cópias portáteis) vai para
-// uma pasta visível e organizada: por omissão «Documentos/KanGest Livraria», criada sozinha, com uma subpasta por tipo.
+// uma pasta visível e organizada: por omissão «Documentos/KanGest Escola», criada sozinha, com uma subpasta por tipo.
 // Pode escolher-se outra à mão em Sobre o KanGest (fica em pastas.json, na pasta de dados deste computador).
 
 /// O nome da pasta, dentro dos Documentos do utilizador.
-pub const NOME_PASTA: &str = "KanGest Livraria";
+pub const NOME_PASTA: &str = "KanGest Escola";
 
-/// A pasta de omissão: «Documentos/KanGest Livraria», criada aqui; sem Documentos, as Transferências; sem nada, a pasta
+/// A pasta de omissão: «Documentos/KanGest Escola», criada aqui; sem Documentos, as Transferências; sem nada, a pasta
 /// de dados.
 pub fn pasta_de_omissao(documentos: Option<std::path::PathBuf>, transferencias: Option<std::path::PathBuf>, dados: &std::path::Path) -> std::path::PathBuf {
     if let Some(d) = documentos {
@@ -950,7 +950,7 @@ mod testes {
 
 #[cfg(test)]
 mod testes_pasta_documentos {
-    /// A pasta dos documentos: «Documentos/KanGest Livraria», criada; sem Documentos, as Transferências; a escolhida à
+    /// A pasta dos documentos: «Documentos/KanGest Escola», criada; sem Documentos, as Transferências; a escolhida à
     /// mão só conta se existir.
     #[test]
     fn pasta_visivel_e_organizada() {

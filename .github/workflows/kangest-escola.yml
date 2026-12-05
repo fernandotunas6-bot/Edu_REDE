@@ -1,19 +1,19 @@
-name: KanGest Livraria
+name: KanGest Escola
 
-# A edição do KanGest só da livraria (app/kangest-sistema/, separada do KanGest oficial desde a 1.4.4 —
+# A edição do KanGest da escola (app/kangest-sistema/, separada do KanGest oficial desde a 1.4.4 —
 # docs/KANGEST.md). Os workflows dentro de app/kangest-sistema/.github/ são os do oficial e não correm aqui.
 #
 # - verificar: em cada PR e push ao main que mexa na edição — tipos, CSS para o WebKit antigo, clippy e testes
 #   (numa compilação de desenvolvimento e numa com uma chave de produtor de teste, o caminho da versão certificada).
 #   É o compilador da edição: no computador de desenvolvimento não há espaço para o target do Rust.
-# - instalador: só à mão (Actions → KanGest Livraria → Run workflow, «instalador»). Gera o .exe do Windows com os
+# - instalador: só à mão (Actions → KanGest Escola → Run workflow, «instalador»). Gera o .exe do Windows com os
 #   segredos da AGT, da Facturação Electrónica e do selo, se existirem neste repositório; sem eles, o instalador
 #   assina com a chave de desenvolvimento e não vale para a AGT (o KanGest oficial 1.4.4 também ainda não os tem).
 # - publicar: à mão e só a partir do main («publicar no site»). Assina o instalador para as actualizações (minisign,
-#   segredos KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA e _SENHA; a pública, a variável
-#   KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES, vai embutida no programa), escreve o manifesto kangest-atualizacao.json,
-#   guarda tudo numa Release «kangest-livraria-v…» e publica o site outra vez. O deploy do site
-#   (deploy-cloudflare.yml) copia-os para https://livrariaadventista.ao/kangest/actualizacoes/: é de lá que o painel
+#   segredos KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA e _SENHA; a pública, a variável
+#   KANGEST_ESCOLA_CHAVE_ACTUALIZACOES, vai embutida no programa), escreve o manifesto kangest-atualizacao.json,
+#   guarda tudo numa Release «kangest-escola-v…» e publica o site outra vez. O deploy do site
+#   (deploy-cloudflare.yml) copia-os para <SITE_URL>/kangest/actualizacoes/: é de lá que o painel
 #   o dá a descarregar (Sistema → Ligação ao KanGest) e que o programa vai buscar as versões novas.
 # - ecrã: à mão e só a partir do main («publicar só o ecrã»). As correcções do ecrã (a interface) chegam aos KanGest
 #   da versão publicada sem instalador (src-tauri/src/interface.rs; o dono, 1/12). Só se o código nativo (o Rust) for
@@ -22,12 +22,12 @@ on:
   pull_request:
     paths:
       - "app/kangest-sistema/**"
-      - ".github/workflows/kangest-livraria.yml"
+      - ".github/workflows/kangest-escola.yml"
   push:
     branches: [main]
     paths:
       - "app/kangest-sistema/**"
-      - ".github/workflows/kangest-livraria.yml"
+      - ".github/workflows/kangest-escola.yml"
   workflow_dispatch:
     inputs:
       instalador:
@@ -51,7 +51,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kangest-livraria-${{ github.ref }}
+  group: kangest-escola-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -162,6 +162,19 @@ jobs:
 
       - run: npm ci
 
+      # Um instalador sem o site da escola nunca se actualizava (as versões novas vêm de <SITE_URL>/kangest/actualizacoes).
+      - name: Confirmar o site da escola
+        if: ${{ inputs.instalador || inputs.publicar }}
+        shell: bash
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          KANGEST_SITE_PADRAO: ${{ vars.KANGEST_SITE_PADRAO }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$KANGEST_SITE_PADRAO" ]; then
+            echo "::error::Faltam as variáveis SITE_URL e KANGEST_SITE_PADRAO do repositório (docs/GESTAO-ESCOLAR.md, fase 0)."
+            exit 1
+          fi
+
       # Sem certificado da Apple: assinatura «ad-hoc» (evita o aviso «danificado» nos Mac com Apple Silicon; na primeira
       # vez abre-se com o botão direito → Abrir, docs/INSTALACAO.md).
       - name: Assinatura ad-hoc (Mac)
@@ -179,10 +192,14 @@ jobs:
           KANGEST_FE_CHAVE_SOFTWARE: ${{ secrets.KANGEST_FE_CHAVE_SOFTWARE }}
           KANGEST_FE_NUMERO_VALIDACAO: ${{ secrets.KANGEST_FE_NUMERO_VALIDACAO }}
           # a chave das actualizações é a da edição, nunca a do KanGest oficial
-          KANGEST_CHAVE_ACTUALIZACOES: ${{ vars.KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES }}
+          KANGEST_CHAVE_ACTUALIZACOES: ${{ vars.KANGEST_ESCOLA_CHAVE_ACTUALIZACOES }}
           KANGEST_EXIGIR_CERTIFICACAO: ${{ vars.KANGEST_EXIGIR_CERTIFICACAO }}
           # o servidor da escola que um KanGest novo conhece (docs/GESTAO-ESCOLAR.md, fase 0)
           KANGEST_SITE_PADRAO: ${{ vars.KANGEST_SITE_PADRAO }}
+          # o site público da escola: as actualizações (<site>/kangest/actualizacoes), os favoritos e a ajuda
+          KANGEST_SITE_PUBLICO: ${{ vars.SITE_URL }}
+          # opcional: a mesma publicação noutro endereço (o .pages.dev), para quando o domínio não responde
+          KANGEST_ACTUALIZACOES_RECURSO: ${{ vars.KANGEST_ACTUALIZACOES_RECURSO }}
           KANGEST_SELO_PUBLICA: ${{ secrets.KANGEST_SELO_PUBLICA }}
           KANGEST_SELO_PRIVADA: ${{ secrets.KANGEST_SELO_PRIVADA }}
         run: npm run tauri build -- ${{ matrix.args }}
@@ -206,11 +223,11 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kangest-livraria-${{ matrix.nome }}
+          name: kangest-escola-${{ matrix.nome }}
           path: ${{ matrix.ficheiros }}
           if-no-files-found: error
 
-  # O instalador no site: https://livrariaadventista.ao/kangest/actualizacoes/ (docs/KANGEST.md, «Descarregar e
+  # O instalador no site: <SITE_URL>/kangest/actualizacoes/ (docs/KANGEST.md, «Descarregar e
   # actualizar»). À parte do instalador, como o APK do android.yml: só este escreve no repositório, e só vê o segredo
   # da assinatura das actualizações. Os ficheiros de uma Release deste repositório privado não se descarregam sem
   # sessão no GitHub; servidos pelo site, sim.
@@ -237,23 +254,24 @@ jobs:
       # os três: o do Windows e os dois do Mac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: kangest-livraria-*
+          pattern: kangest-escola-*
           path: ${{ runner.temp }}/instalador
           merge-multiple: true
 
       - name: Assinar, escrever o manifesto e guardar numa Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_SENHA }}
-          CHAVE_PUBLICA: ${{ vars.KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.KANGEST_ESCOLA_ACTUALIZACOES_SENHA }}
+          CHAVE_PUBLICA: ${{ vars.KANGEST_ESCOLA_CHAVE_ACTUALIZACOES }}
           AGT: ${{ needs.instalador.outputs.agt }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           set -euo pipefail
           # Sem a pública embutida, o programa instalado aceitaria actualizações só com o SHA-256; sem a privada,
           # o manifesto sairia sem assinaturas e os programas com a pública recusavam-nas.
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$CHAVE_PUBLICA" ]; then
-            echo "::error::Falta a chave das actualizações: os segredos KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA e KANGEST_LIVRARIA_ACTUALIZACOES_SENHA e a variável KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES (docs/KANGEST.md)."
+            echo "::error::Falta a chave das actualizações: os segredos KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA e KANGEST_ESCOLA_ACTUALIZACOES_SENHA e a variável KANGEST_ESCOLA_CHAVE_ACTUALIZACOES (docs/KANGEST.md)."
             exit 1
           fi
           versao="$(node -p "require('./app/kangest-sistema/src-tauri/tauri.conf.json').version")"
@@ -262,9 +280,9 @@ jobs:
           mkdir -p "$P"
           # Sem espaços no nome: vai tal e qual no manifesto e no endereço. O do Windows tem de estar; os do Mac também
           # (um Mac sem o instalador dele ficava na versão de antes sem ninguém saber).
-          exe="KanGest-Livraria_${versao}_x64-setup.exe"
-          mac_as="KanGest-Livraria_${versao}_aarch64.dmg"
-          mac_intel="KanGest-Livraria_${versao}_x64.dmg"
+          exe="KanGest-Escola_${versao}_x64-setup.exe"
+          mac_as="KanGest-Escola_${versao}_aarch64.dmg"
+          mac_intel="KanGest-Escola_${versao}_x64.dmg"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_x64-setup.exe | head -1)" "$P/$exe"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_aarch64.dmg | head -1)" "$P/$mac_as"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_x64.dmg | head -1)" "$P/$mac_intel"
@@ -292,23 +310,23 @@ jobs:
             "$P/kangest-atualizacao.json" > "$P/manifesto.json"
           mv "$P/manifesto.json" "$P/kangest-atualizacao.json"
           cat "$P/kangest-atualizacao.json"
-          tag="kangest-livraria-v${versao}-b${GITHUB_RUN_NUMBER}"
+          tag="kangest-escola-v${versao}-b${GITHUB_RUN_NUMBER}"
           if [ "$agt" = true ]; then
             ensaio=""
-            notas="O KanGest Livraria ${versao} para Windows e Mac, com a certificação da AGT. Descarrega-se no painel do site (Sistema → Ligação ao KanGest)."
+            notas="O KanGest Escola ${versao} para Windows e Mac, com a certificação da AGT. Descarrega-se no painel do site (Sistema → Ligação ao KanGest)."
           else
             # Uma versão de ensaio nunca passa à frente de uma certificada no site (deploy-cloudflare.yml).
             ensaio="--prerelease"
-            notas="Versão de ENSAIO do KanGest Livraria ${versao}: sem a chave do produtor da AGT, as facturas saem com a chave de desenvolvimento e não valem para vender ao público."
+            notas="Versão de ENSAIO do KanGest Escola ${versao}: sem a chave do produtor da AGT, as facturas saem com a chave de desenvolvimento e não valem para vender ao público."
           fi
           gh release create "$tag" "$P/$exe" "$P/$exe.sig" "$P/$mac_as" "$P/$mac_as.sig" "$P/$mac_intel" "$P/$mac_intel.sig" \
             "$P/kangest-atualizacao.json" "$P/SHA256SUMS.txt" \
             --target "$GITHUB_SHA" --latest=false $ensaio \
-            --title "KanGest Livraria ${versao} (build ${GITHUB_RUN_NUMBER})" --notes "$notas"
+            --title "KanGest Escola ${versao} (build ${GITHUB_RUN_NUMBER})" --notes "$notas"
           {
             echo "Instalador publicado em **${tag}** ($([ "$agt" = true ] && echo 'certificado pela AGT' || echo 'ensaio, sem a AGT'))."
             echo ""
-            echo "O site é publicado outra vez e passa a servi-los em https://livrariaadventista.ao/kangest/actualizacoes/: ${exe}, ${mac_as} e ${mac_intel}"
+            echo "O site é publicado outra vez e passa a servi-los em ${SITE_URL%/}/kangest/actualizacoes/: ${exe}, ${mac_as} e ${mac_intel}"
             echo "(no painel: Sistema → Ligação ao KanGest → Descarregar)."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -347,9 +365,9 @@ jobs:
         run: |
           set -euo pipefail
           # a mesma Release que o deploy do site serve (deploy-cloudflare.yml): a certificada, ou a de ensaio sem ela
-          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-livraria-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-escola-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
           if [ -z "$tag" ]; then
-            echo "::error::Ainda não há nenhuma versão do KanGest Livraria publicada: publique primeiro um instalador."
+            echo "::error::Ainda não há nenhuma versão do KanGest Escola publicada: publique primeiro um instalador."
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/ecra"
@@ -379,9 +397,9 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.KANGEST_LIVRARIA_ACTUALIZACOES_SENHA }}
-          CHAVE_PUBLICA: ${{ vars.KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.KANGEST_ESCOLA_ACTUALIZACOES_SENHA }}
+          CHAVE_PUBLICA: ${{ vars.KANGEST_ESCOLA_CHAVE_ACTUALIZACOES }}
           TAG: ${{ steps.versao.outputs.tag }}
           VERSAO: ${{ steps.versao.outputs.versao }}
           NOTAS: ${{ inputs.notas_ecra }}

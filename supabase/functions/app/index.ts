@@ -3284,8 +3284,8 @@ route("POST", "/admin/kangest/testar", permissao("manage_settings"), async ({ ip
 route("POST", "/admin/kangest/sincronizar", permissao("manage_settings"), async () => json(await cicloKanGest(true)));
 
 // ---------------------------------------------------------------------------------------------------------------
-// KanGest Livraria: os postos e a sincronização com a base central (docs/KANGEST-SINCRONIZACAO.md).
-// Um posto é uma instalação do KanGest Livraria (o servidor de uma loja). Emparelha-se com um código de uso único e
+// KanGest Escola: os postos e a sincronização com a base central (docs/KANGEST-SINCRONIZACAO.md).
+// Um posto é uma instalação do KanGest Escola (o servidor de uma loja). Emparelha-se com um código de uso único e
 // passa a assinar cada pedido com a sua chave Ed25519; o corpo vem selado para o centro (kangestSinc.ts).
 // ---------------------------------------------------------------------------------------------------------------
 const chavesSinc = () => lerChavesSinc(Deno.env.get("KANGEST_SINC_CHAVES"));
@@ -4075,7 +4075,7 @@ async function registarSincKanGest(posto: string, resultado: "ok" | "recusado", 
   if (error) console.log("kangest_registar_sinc:", error.message);
 }
 
-route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Livraria (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
+route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Escola (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
   const chaves = chavesSinc();
   const cifra = await cifraDadosKanGest();
   if (!chaves.length || !cifra) return json({ message: "Rota não encontrada." }, 404);

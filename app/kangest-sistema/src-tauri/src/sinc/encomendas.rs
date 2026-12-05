@@ -27,7 +27,7 @@ const PERMISSAO: &str = "sistema.api";
 /// Resultados por lote (o centro aceita até 200 itens).
 pub const LOTE: i64 = 100;
 
-const SEM_QUEM_EMITA: &str = "Este KanGest ainda não tem quem emita as encomendas online: em Livraria → Ligação ao site, escolha o utilizador e o posto.";
+const SEM_QUEM_EMITA: &str = "Este KanGest ainda não tem quem emita as encomendas online: em Site e loja → Ligação ao site, escolha o utilizador e o posto.";
 
 /// Uma tarefa do site, já conferida.
 #[derive(Debug, Clone, PartialEq)]

@@ -350,7 +350,7 @@ export const kangestSincronizar = () => pb.send('/admin/kangest/sincronizar', { 
 /** Confere a configuração da ligação ao KanGest sem emitir nada (permissões, armazéns, pagamentos, agendador). */
 export const kangestTestar = () => pb.send('/admin/kangest/testar', { method: 'POST', body: {} });
 
-/** Postos do KanGest Livraria (docs/KANGEST-SINCRONIZACAO.md): a lista, se as chaves estão configuradas e o endereço. */
+/** Postos do KanGest Escola (docs/KANGEST-SINCRONIZACAO.md): a lista, se as chaves estão configuradas e o endereço. */
 export const kangestPostos = () => pb.send('/admin/kangest/postos', { method: 'GET' });
 /** A saúde do ecossistema (KANGEST ONE, fase E): a base, o Auth, o Storage, os emails e os postos. */
 export const sistemaSaude = () => pb.send('/api/v1/system/health', { method: 'GET' });

@@ -88,14 +88,14 @@ Restrições de segurança, palavra por palavra:
 | Aceitação | `scripts/aceitacao/kangest-one.mjs` contra um ambiente; a volta dos postos sem assinatura recusada (27/11) | #166 | corrido contra a produção: 8 de 8 (27/11) |
 
 **A versão 1.4.10 do KanGest foi publicada a 27/11** (ordem do dono, «sim continua e publica»): a Release
-`kangest-livraria-v1.4.10-b197`, com os três instaladores (Windows, Mac Apple Silicon e Mac Intel) e o manifesto em
+`kangest-escola-v1.4.10-b197`, com os três instaladores (Windows, Mac Apple Silicon e Mac Intel) e o manifesto em
 livrariaadventista.ao/kangest/actualizacoes. Conferido:
 - o SHA-256 de cada instalador contra o manifesto, o `SHA256SUMS.txt` e a Release;
 - as duas assinaturas minisign de cada um, com a chave 6AD84654812A61BE;
 - o `.dmg` de Intel por dentro: a versão 1.4.10, o macOS 10.15 ou mais recente, o x86_64 e o esquema `kangest://`.
 
 **A versão 1.4.11 foi publicada a 30/11** (ordem do dono: «faz a versão 1.4.11», com o #220 e o #221 e sem a escola
-completa do #224, que fica para a 1.4.12). É a Release `kangest-livraria-v1.4.11-b261` (corrida 46397435163, do main
+completa do #224, que fica para a 1.4.12). É a Release `kangest-escola-v1.4.11-b261` (corrida 46397435163, do main
 014faf83 do #225), copiada para o site pelo deploy 46401243460. O `scripts/kangest/verificar-versao.mjs 1.4.11` deu
 tudo certo:
 - o SHA-256 dos três instaladores, contra o manifesto, o `SHA256SUMS.txt` e a Release;

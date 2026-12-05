@@ -12,9 +12,6 @@ use crate::error::{AppError, AppResult};
 use crate::internet::{self, Config};
 use crate::state::AppState;
 
-/// O site da livraria (para saber se o site responde; a Internet confere-se pelo servidor central).
-const SITE: &str = "https://livrariaadventista.ao/";
-const SITE_HOST: &str = "livrariaadventista.ao";
 
 fn descrever(p: &Option<internet::Proxy>) -> Value {
     match p {
@@ -29,8 +26,8 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
     Ok(json!({
         "proxy": c.proxy, "utilizador": c.utilizador, "tem_senha": !c.senha.is_empty(), "excepcoes": c.excepcoes, "do_sistema": c.do_sistema,
         // o que vale agora para a Internet (pode vir das variáveis ou do Windows)
-        "efectivo": descrever(&internet::proxy_para(SITE_HOST, true)),
-        "origem_actualizacoes": super::atualizacao::ORIGEM_OFICIAL,
+        "efectivo": descrever(&internet::proxy_para(&crate::sinc::site_publico_host(), true)),
+        "origem_actualizacoes": super::atualizacao::origem_oficial(),
     }))
 }
 
@@ -110,16 +107,17 @@ fn testar_tcp(servico: &str, host: &str, porta: u16) -> Value {
 /// Testa, em paralelo, a Internet e cada serviço que o KanGest usa a partir desta máquina.
 pub async fn diagnostico(st: &AppState) -> AppResult<Value> {
     st.sessao()?;
-    // a Internet confere-se pelo servidor central (o Supabase da livraria), de que o KanGest depende; o site é um serviço
+    // a Internet confere-se pelo servidor central (o Supabase da escola), de que o KanGest depende; o site é um serviço
     // como os outros (opção C da análise de 28/11: uma falha do site não parece falta de Internet)
-    let mut urls: Vec<(String, String, bool)> = vec![
-        ("Internet (servidor central da livraria)".into(), format!("{}/", crate::sinc::SITE_PADRAO.trim_end_matches('/')), false),
-        ("Site da livraria".into(), SITE.into(), false),
-    ];
+    let mut urls: Vec<(String, String, bool)> =
+        vec![("Internet (servidor central da escola)".into(), format!("{}/", crate::sinc::SITE_PADRAO.trim_end_matches('/')), false)];
+    if crate::sinc::site_publico_definido() {
+        urls.push(("Site da escola".into(), format!("{}/", crate::sinc::site_publico()), false));
+    }
     // a ligação ao site (o centro, pela Edge Function), se este KanGest estiver emparelhado
     let centro: Option<String> = sqlx::query_scalar("SELECT url FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(&st.pool).await?;
     if let Some(u) = centro {
-        urls.push(("Ligação ao site da livraria (o posto)".into(), format!("{}/", u.trim_end_matches('/')), false));
+        urls.push(("Ligação ao site da escola (o posto)".into(), format!("{}/", u.trim_end_matches('/')), false));
     }
     // o servidor de licenças só conta fora da livraria: a licença da edição não o contacta (licenca.rs)
     let nif: Option<String> = sqlx::query_scalar("SELECT nif FROM empresa WHERE id = 1").fetch_optional(&st.pool).await?;
@@ -127,14 +125,14 @@ pub async fn diagnostico(st: &AppState) -> AppResult<Value> {
         urls.push(("Servidor de licenças".into(), format!("{}/", super::licenca::servidor()), false));
     }
     let fonte = super::atualizacao::ler_cfg(&st.pasta_dados).fonte;
-    let fonte = if fonte.trim().is_empty() { super::atualizacao::ORIGEM_OFICIAL.to_string() } else { super::atualizacao::fonte_efectiva(&fonte) };
+    let fonte = if fonte.trim().is_empty() { super::atualizacao::origem_oficial().to_string() } else { super::atualizacao::fonte_efectiva(&fonte) };
     let pasta_actualizacoes = (!fonte.starts_with("http")).then(|| fonte.clone());
     if pasta_actualizacoes.is_none() {
         let manifesto = if fonte.ends_with(".json") { fonte.clone() } else { format!("{fonte}/{}", super::atualizacao::MANIFESTO) };
         urls.push(("Actualizações (manifesto)".into(), manifesto, true));
-        // a origem oficial tem a de recurso, sem o domínio .ao (services/atualizacao.rs)
-        if fonte == super::atualizacao::ORIGEM_OFICIAL {
-            urls.push(("Actualizações (origem de recurso)".into(), format!("{}/{}", super::atualizacao::ORIGEM_DE_RECURSO, super::atualizacao::MANIFESTO), true));
+        // a origem oficial pode ter uma de recurso (services/atualizacao.rs)
+        if let Some(recurso) = super::atualizacao::origem_de_recurso().filter(|_| fonte == super::atualizacao::origem_oficial()) {
+            urls.push(("Actualizações (origem de recurso)".into(), format!("{recurso}/{}", super::atualizacao::MANIFESTO), true));
         }
     }
     let fe = super::fe::cfg(&st.pool).await?;
@@ -164,5 +162,5 @@ pub async fn diagnostico(st: &AppState) -> AppResult<Value> {
     // há Internet se algum endereço da Internet respondeu (um serviço bloqueado não quer dizer que não haja rede)
     let internet_ok = resultados.iter().any(|r| r["alcancado"] == true && r["endereco"].as_str().is_some_and(|e| e.starts_with("http")));
     let todos = resultados.iter().all(|r| r["ok"] == true);
-    Ok(json!({ "resultados": resultados, "internet": internet_ok, "todos": todos, "proxy": descrever(&internet::proxy_para(SITE_HOST, true)) }))
+    Ok(json!({ "resultados": resultados, "internet": internet_ok, "todos": todos, "proxy": descrever(&internet::proxy_para(&crate::sinc::site_publico_host(), true)) }))
 }

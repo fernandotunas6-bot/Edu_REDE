@@ -5,10 +5,10 @@ referência. Quando uma peça muda de sítio, este documento muda no mesmo pull 
 
 ## 0. A edição da livraria
 
-Este código é o **KanGest Livraria**, a edição só da livraria, separada do KanGest oficial desde a 1.4.4. A regra do
+Este código é o **KanGest Escola**, a edição só da livraria, separada do KanGest oficial desde a 1.4.4. A regra do
 §2 («os produtos não partilham bases de dados») continua a valer para o oficial. **A edição é a excepção, por decisão
 do dono (24/11/2026):** os dados da livraria passam a ter uma base central no projecto Supabase da livraria, e cada
-KanGest Livraria continua a ter a sua base local (SQLite cifrado), a funcionar sem Internet e a assinar as facturas
+KanGest Escola continua a ter a sua base local (SQLite cifrado), a funcionar sem Internet e a assinar as facturas
 da AGT. O desenho, as ligações e a cifra estão em [docs/ECOSSISTEMA.md](../../../docs/ECOSSISTEMA.md) (raiz do
 repositório da livraria). A edição liga-se ao site pelos postos (`src-tauri/src/sinc/`). A ligação antiga pela API do
 KanGest, com o túnel de entrada em cada loja, está desligada desde 24/11/2026 ([docs/KANGEST.md](../../../docs/KANGEST.md)).
@@ -16,13 +16,13 @@ KanGest, com o túnel de entrada em cada loja, está desligada desde 24/11/2026 
 **Licença:** para o NIF da livraria (`NIFS_DA_LIVRARIA` em `services/licenca.rs`), a licença é a da edição, sem prazo,
 e o servidor de licenças nunca é contactado. Para qualquer outro NIF, vale a licença do oficial (desde a 1.4.5).
 
-| | KanGest oficial | KanGest Livraria |
+| | KanGest oficial | KanGest Escola |
 |---|---|---|
 | Repositório | `fernandotunas6-bot/KanGest` | `app/kangest-sistema/` no repositório da livraria |
 | Identificador (pasta de dados, instância) | `ao.kigest.app` | `ao.livrariaadventista.kangest` |
 | Cofre do sistema | `ao.kigest.app` | `ao.livrariaadventista.kangest` |
 | Actualizações | kangest.pages.dev/actualizacoes | livrariaadventista.ao/kangest/actualizacoes |
-| CI | `.github/workflows/` do oficial | `.github/workflows/kangest-livraria.yml` da livraria |
+| CI | `.github/workflows/` do oficial | `.github/workflows/kangest-escola.yml` da livraria |
 
 Com o oficial no mesmo computador, a edição só lê a pasta de dados e o cofre dele para trazer os dados
 (`services/oficial.rs`, [COPIAS.md](COPIAS.md) «Trazer os dados do KanGest oficial»): nunca grava lá.

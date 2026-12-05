@@ -1,6 +1,6 @@
 # Entrar no KanGest com a conta do site
 
-Cada pessoa da equipa entra no KanGest Livraria com a sua conta do site da livraria: o email, a senha e, se a conta
+Cada pessoa da equipa entra no KanGest Escola com a sua conta do site da livraria: o email, a senha e, se a conta
 tem os dois passos, o código da aplicação. É a parte J do plano (decisões do dono de 2026-11-25).
 
 ## Quem entra e com que perfil

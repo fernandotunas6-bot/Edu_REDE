@@ -146,11 +146,11 @@ pub(super) async fn auth(pool: &SqlitePool) -> AppResult<Auth> {
             .fetch_optional(pool)
             .await?
     else {
-        return Err(AppError::msg("Este KanGest não está ligado ao site: ligue-o em Livraria → Ligação ao site."));
+        return Err(AppError::msg("Este KanGest não está ligado ao site: ligue-o em Site e loja → Ligação ao site."));
     };
     if url.is_empty() || apikey.is_empty() {
         return Err(AppError::msg(
-            "O site ainda não mandou o que é preciso para entrar: sincronize em Livraria → Ligação ao site (e, no site, confirme o KANGEST_CHAVE_PUBLICA_SITE).",
+            "O site ainda não mandou o que é preciso para entrar: sincronize em Site e loja → Ligação ao site (e, no site, confirme o KANGEST_CHAVE_PUBLICA_SITE).",
         ));
     }
     Ok(Auth { url: url.trim_end_matches('/').to_string(), apikey, funcoes })
@@ -231,7 +231,7 @@ pub(crate) fn envelhecer_sessao(pool: &SqlitePool, utilizador: i64, segundos: i6
 /// Um token válido da pessoa: renova-o se faltar menos de um minuto; ao fim do turno, a sessão acaba.
 pub(super) async fn token_valido(pool: &SqlitePool, a: &Auth, utilizador: i64) -> Result<String, Erro> {
     let Some(s) = sessao_de(pool, utilizador).await? else {
-        return Err(Erro::SemSessao("Entre com a sua conta do site para alterar encomendas (Livraria → Loja online).".into()));
+        return Err(Erro::SemSessao("Entre com a sua conta do site para alterar encomendas (Site e loja → Loja online).".into()));
     };
     if !s.factor_id.is_empty() {
         return Err(Erro::SemSessao("Falta o código da aplicação de autenticação para acabar de entrar.".into()));

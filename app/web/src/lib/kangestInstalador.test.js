@@ -7,17 +7,17 @@ import {
 } from './kangestInstalador';
 
 const SHA = 'a'.repeat(64);
-// o que o «publicar» do kangest-livraria.yml escreve (manifesto-atualizacao.py + certificado_agt e tamanho)
+// o que o «publicar» do kangest-escola.yml escreve (manifesto-atualizacao.py + certificado_agt e tamanho)
 const manifesto = (extra = {}, pacote = {}) => ({
   versao: '1.4.4',
   data: '2026-11-24',
   notas: '',
-  pacotes: { 'windows-x86_64': { ficheiro: 'KanGest-Livraria_1.4.4_x64-setup.exe', sha256: SHA, assinatura: 'dW50cnVzdGVk', tamanho: 7864320, ...pacote } },
+  pacotes: { 'windows-x86_64': { ficheiro: 'KanGest-Escola_1.4.4_x64-setup.exe', sha256: SHA, assinatura: 'dW50cnVzdGVk', tamanho: 7864320, ...pacote } },
   certificado_agt: true,
   ...extra,
 });
 
-describe('instalador do KanGest Livraria', () => {
+describe('instalador do KanGest Escola', () => {
   it('lê o manifesto publicado', () => {
     expect(instaladorDoManifesto(manifesto())).toEqual({
       sistema: 'windows-x86_64',
@@ -26,8 +26,8 @@ describe('instalador do KanGest Livraria', () => {
       versao: '1.4.4',
       data: '2026-11-24',
       notas: '',
-      ficheiro: 'KanGest-Livraria_1.4.4_x64-setup.exe',
-      endereco: '/kangest/actualizacoes/KanGest-Livraria_1.4.4_x64-setup.exe',
+      ficheiro: 'KanGest-Escola_1.4.4_x64-setup.exe',
+      endereco: '/kangest/actualizacoes/KanGest-Escola_1.4.4_x64-setup.exe',
       sha256: SHA,
       tamanho: 7864320,
       assinado: true,
@@ -49,21 +49,21 @@ describe('instalador do KanGest Livraria', () => {
     expect(instaladorDoManifesto({ versao: '1.4.4', pacotes: {} })).toBeNull();
     expect(instaladorDoManifesto(manifesto({ versao: '' }))).toBeNull();
     expect(instaladorDoManifesto(manifesto({}, { sha256: 'xyz' }))).toBeNull();
-    expect(instaladorDoManifesto(manifesto({}, { ficheiro: 'KanGest Livraria_1.4.4_x64-setup.exe' }))).toBeNull();
+    expect(instaladorDoManifesto(manifesto({}, { ficheiro: 'KanGest Escola_1.4.4_x64-setup.exe' }))).toBeNull();
     expect(instaladorDoManifesto(manifesto({}, { ficheiro: '../../index.exe' }))).toBeNull();
-    expect(instaladorDoManifesto(manifesto({}, { ficheiro: 'KanGest-Livraria_1.4.4_aarch64.dmg' }))).toBeNull();
+    expect(instaladorDoManifesto(manifesto({}, { ficheiro: 'KanGest-Escola_1.4.4_aarch64.dmg' }))).toBeNull();
   });
 
   it('os instaladores do Mac, para Apple Silicon e para Intel, ao lado do do Windows', () => {
     const m = manifesto({}, {});
-    m.pacotes['macos-aarch64'] = { ficheiro: 'KanGest-Livraria_1.4.6_aarch64.dmg', sha256: SHA, assinatura: 'x', tamanho: 9000000 };
-    m.pacotes['macos-x86_64'] = { ficheiro: 'KanGest-Livraria_1.4.6_x64.dmg', sha256: SHA, tamanho: 9500000 };
+    m.pacotes['macos-aarch64'] = { ficheiro: 'KanGest-Escola_1.4.6_aarch64.dmg', sha256: SHA, assinatura: 'x', tamanho: 9000000 };
+    m.pacotes['macos-x86_64'] = { ficheiro: 'KanGest-Escola_1.4.6_x64.dmg', sha256: SHA, tamanho: 9500000 };
     const lista = instaladoresDoManifesto(m);
     expect(lista.map((i) => i.sistema)).toEqual(['windows-x86_64', 'macos-aarch64', 'macos-x86_64']);
-    expect(lista[1]).toMatchObject({ rotulo: 'Mac com Apple Silicon', endereco: '/kangest/actualizacoes/KanGest-Livraria_1.4.6_aarch64.dmg', assinado: true });
+    expect(lista[1]).toMatchObject({ rotulo: 'Mac com Apple Silicon', endereco: '/kangest/actualizacoes/KanGest-Escola_1.4.6_aarch64.dmg', assinado: true });
     expect(lista[2].assinado).toBe(false);
     // um .exe no lugar do Mac, ou um .dmg no do Windows, não serve
-    m.pacotes['macos-x86_64'].ficheiro = 'KanGest-Livraria_1.4.6_x64-setup.exe';
+    m.pacotes['macos-x86_64'].ficheiro = 'KanGest-Escola_1.4.6_x64-setup.exe';
     expect(instaladorDoManifesto(m, 'macos-x86_64')).toBeNull();
     expect(instaladorDoManifesto(m, 'outro')).toBeNull();
     // um manifesto só com o Windows (as versões de antes) dá só o Windows

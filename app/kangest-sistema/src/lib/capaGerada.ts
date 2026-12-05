@@ -75,7 +75,7 @@ export function capaGerada(produto: ProdutoCapa = {}): string {
     + `<path d="M4 10c8-4 18-4 28 2c10-6 20-6 28-2v44c-8-4-18-4-28 2c-10-6-20-6-28-2z"/><path d="M32 12v44"/></g>`
     + `<g fill="#fff" font-family="Georgia, 'Source Serif 4', serif">${tituloSvg}</g>`
     + `<g fill="#fff" font-family="Inter, system-ui, sans-serif">${autorSvg}`
-    + `<text x="150" y="420" text-anchor="middle" font-size="13" letter-spacing="1" opacity=".75">Livraria Adventista</text></g>`
+    + `<text x="150" y="420" text-anchor="middle" font-size="13" letter-spacing="1" opacity=".75">Loja escolar</text></g>`
     + `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

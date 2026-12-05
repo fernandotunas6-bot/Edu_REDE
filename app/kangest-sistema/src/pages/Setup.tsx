@@ -130,7 +130,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               <ArrowRightLeft className="size-5 text-brand" /> Encontrei o KanGest oficial neste computador: trazer os dados?
             </div>
             <p className="text-ink-2">
-              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este KanGest Livraria, sem mexer no oficial. Depois, entra-se com os
+              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este KanGest Escola, sem mexer no oficial. Depois, entra-se com os
               utilizadores e as senhas que já usava.
             </p>
             <LinhaOficial oficial={estado.oficial} />

@@ -113,7 +113,7 @@ async fn rest(pool: &SqlitePool, utilizador: i64, metodo: &'static str, caminho:
         200..=299 => Ok(v),
         401 => {
             pessoa::apagar_sessao(pool, utilizador).await?;
-            Err(AppError::msg("A sessão do site não vale: entre outra vez (Livraria → Loja online)."))
+            Err(AppError::msg("A sessão do site não vale: entre outra vez (Site e loja → Loja online)."))
         }
         403 => Err(AppError::msg("O site não deixou: a sua conta do site não tem «Gerir Catálogo».")),
         _ => Err(AppError::msg(pessoa::mensagem(&v, estado))),
