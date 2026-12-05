@@ -101,7 +101,7 @@ describe('impressão', () => {
   });
   it('extracto diz quem deve a quem', () => {
     const html = statementHtml({ colporteur: { code: 'CPT-0001', full_name: 'João' }, entries: [{ id: 1, entry_date: '2026-11-01', kind: 'entrega', amount: 1000, description: 'GUI-1' }] });
-    expect(html).toContain('O colportor deve à Livraria');
+    expect(html).toContain('O colportor deve à escola');
   });
 });
 

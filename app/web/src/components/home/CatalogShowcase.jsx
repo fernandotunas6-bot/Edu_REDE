@@ -93,7 +93,7 @@ export default function CatalogShowcase({ onCartOpen }) {
       {
         id: 'novidades',
         title: 'Novidades',
-        description: 'Os títulos mais recentes da livraria',
+        description: 'Os títulos mais recentes da loja escolar',
         books: sortProducts(products, 'newest').slice(0, 12),
         shopLink: '/shop?sort=newest',
       },

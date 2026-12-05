@@ -75,7 +75,7 @@ export default function StaffPanel({ data, canEdit, canSeePay, run }) {
       <DataTable
         head={['Funcionário', 'Cargo', 'Loja', 'Contacto', 'Estado', ...(canSeePay ? ['Salário'] : []), '']}
         count={list.length}
-        empty={data.staff.length ? 'Ninguém com este filtro.' : 'Ainda não há fichas. Cada pessoa que trabalha na livraria ou na Editora — com ou sem conta no painel — tem uma.'}
+        empty={data.staff.length ? 'Ninguém com este filtro.' : 'Ainda não há fichas. Cada pessoa que trabalha na escola — com ou sem conta no painel — tem uma.'}
       >
         {list.map((s) => {
           const st = STAFF_STATUS[s.status];

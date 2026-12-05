@@ -957,7 +957,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                               </>
                             ) : (
                               <p className="text-muted-foreground">
-                                Ainda não há loja a servir {deliveryAddress.provinceName}: a encomenda é preparada pela equipa central da Livraria.
+                                Ainda não há loja a servir {deliveryAddress.provinceName}: a encomenda é preparada pela equipa central da escola.
                               </p>
                             )}
                           </div>

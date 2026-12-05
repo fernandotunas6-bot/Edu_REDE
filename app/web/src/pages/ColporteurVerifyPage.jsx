@@ -23,7 +23,7 @@ export function veredicto(r) {
   if (!r) return null;
   if (!r.found) return { tom: 'mau', titulo: 'Cartão não reconhecido', texto: 'O código do colportor e o código de verificação não correspondem a nenhum cartão. Confirme que os escreveu como estão no verso do cartão. Um cartão reemitido invalida o anterior.' };
   if (r.valid) return { tom: 'bom', titulo: 'Cartão válido', texto: `${r.full_name} é colportor activo da ${nomeDoSite()}.` };
-  if (r.status !== 'activo') return { tom: 'mau', titulo: 'Este colportor não está activo', texto: `${r.full_name} já não está activo como colportor (${r.status === 'suspenso' ? 'suspenso' : 'inactivo'}). Não aceite vendas em nome da Livraria.` };
+  if (r.status !== 'activo') return { tom: 'mau', titulo: 'Este colportor não está activo', texto: `${r.full_name} já não está activo como colportor (${r.status === 'suspenso' ? 'suspenso' : 'inactivo'}). Não aceite vendas em nome da escola.` };
   return { tom: 'aviso', titulo: 'Cartão caducado', texto: `O cartão de ${r.full_name} caducou a ${dataPt(r.valid_until)}. O colportor continua activo, mas deve pedir um cartão novo.` };
 }
 

@@ -28,7 +28,7 @@
 import { PRODUCT_TYPES, productType } from '@/lib/productTypes';
 
 export const SORT_OPTIONS = [
-  { value: 'featured', label: 'Destaques', hint: 'Escolhas da livraria primeiro' },
+  { value: 'featured', label: 'Destaques', hint: 'Escolhas da escola primeiro' },
   { value: 'newest', label: 'Novidades', hint: 'Os últimos a chegar' },
   { value: 'popular', label: 'Mais procurados', hint: 'Os mais vendidos e vistos' },
   { value: 'discount', label: 'Maior desconto', hint: 'As promoções a valer' },

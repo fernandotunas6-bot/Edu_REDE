@@ -46,7 +46,7 @@ export default function MyCardReviews({ me }) {
           <h3 className="mb-2 flex items-center gap-2 font-semibold"><BadgeCheck className="h-4 w-4" />O meu cartão</h3>
           <p className="mb-3 text-sm text-muted-foreground">
             O cartão de identificação, com o seu código, a categoria, a igreja e um QR que qualquer pessoa pode usar para confirmar que é colportor
-            da Livraria. Imprima, recorte e plastifique. Se o perder, peça à equipa um novo: o antigo deixa de ser válido.
+            da escola. Imprima, recorte e plastifique. Se o perder, peça à equipa um novo: o antigo deixa de ser válido.
           </p>
           <Button size="sm" onClick={imprimir} disabled={busy}><Printer className="mr-1.5 h-4 w-4" />Imprimir o meu cartão</Button>
         </div>

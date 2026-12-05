@@ -196,7 +196,7 @@ export default function ReportsPanel({ data, ops, books, run, soMissao = false, 
                   <FormField label="Devolver para corrigir" className="flex-1"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="O que o colportor tem de corrigir" maxLength={500} /></FormField>
                   <Button variant="outline" onClick={() => run(async () => { await devolverPelaMissao(current.id, reason); setOpen(null); }, 'Relatório devolvido ao colportor.')}>Devolver</Button>
                   {!current.missao_confirmado_em && (
-                    <Button onClick={() => run(async () => { await confirmarPelaMissao(current.id, nota); setOpen(null); }, 'Confirmado. A livraria já o pode validar.')}>Confirmar</Button>
+                    <Button onClick={() => run(async () => { await confirmarPelaMissao(current.id, nota); setOpen(null); }, 'Confirmado. A escola já o pode validar.')}>Confirmar</Button>
                   )}
                 </DialogFooter>
               )}

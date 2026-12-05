@@ -141,7 +141,7 @@ export default function InicioDoColportor({
   const atalhos = [
     { id: 'relatorio', icone: Send, rotulo: 'Registar vendas', ajuda: 'no relatório da semana' },
     { id: 'entregas', icone: Truck, rotulo: 'Entregas', ajuda: 'do site, perto de si' },
-    { id: 'conversas', icone: MessagesSquare, rotulo: 'Conversas', ajuda: naoLidas ? `${naoLidas} por ler` : 'grupo e livraria', contador: naoLidas },
+    { id: 'conversas', icone: MessagesSquare, rotulo: 'Conversas', ajuda: naoLidas ? `${naoLidas} por ler` : 'grupo e escola', contador: naoLidas },
     { id: 'livros', icone: BookOpen, rotulo: 'Os meus livros', ajuda: `${livros} à consignação` },
     { id: 'grupos', icone: Users, rotulo: 'Grupos', ajuda: 'campanhas e colegas' },
     { id: 'conta', icone: Scale, rotulo: 'Conta', ajuda: 'o que deve e lhe devem' },
@@ -175,7 +175,7 @@ export default function InicioDoColportor({
         <Indicador dados="horas" icone={Timer} rotulo="Horas da semana" valor={`${Number(esta.horas || 0).toLocaleString('pt-AO')} h`} rodape={<DaSemanaPassada atual={esta.horas} anterior={passada.horas} />} onClick={() => onIr('trabalho')} />
         <Indicador dados="comissao" icone={Wallet} rotulo="Comissão do ano" valor={kzCurto(ov?.year_commission)} rodape={<span className="text-xs text-muted-foreground">{Number(ov?.year_hours || 0).toLocaleString('pt-AO')} h validadas</span>} onClick={() => onIr('historico')} />
         <Indicador
-          dados="saldo" icone={Scale} rotulo={balance > 0 ? 'Deve à Livraria' : balance < 0 ? 'A Livraria deve-lhe' : 'Conta corrente'}
+          dados="saldo" icone={Scale} rotulo={balance > 0 ? 'Deve à escola' : balance < 0 ? 'A escola deve-lhe' : 'Conta corrente'}
           valor={balance ? kzCurto(Math.abs(balance)) : 'Em dia'} rodape={<span className="text-xs text-muted-foreground">{kzCurto(ov?.in_hand_value)} em livros</span>} onClick={() => onIr('conta')}
         />
       </div>

@@ -36,7 +36,7 @@ export default function MissoesPanel({ data, idx, reg, painel, run }) {
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm">
         <p>
-          Cada missão confirma ou devolve os relatórios dos seus colportores; a livraria valida (as vendas, o stock em mão e a comissão).
+          Cada missão confirma ou devolve os relatórios dos seus colportores; a escola valida (as vendas, o stock em mão e a comissão).
           Para entrar numa missão, a pessoa precisa de uma conta de gestor com <strong>«Colportagem da missão»</strong> (Utilizadores → a pessoa → permissões).
         </p>
         <p className="mt-1 text-muted-foreground">
@@ -58,7 +58,7 @@ export default function MissoesPanel({ data, idx, reg, painel, run }) {
                   <h3 className="flex items-center gap-2 font-semibold"><Landmark className="h-4 w-4 text-primary" />{m.name}</h3>
                   <p className="text-xs text-muted-foreground">{porMissao.get(m.id) || 0} colportores activos</p>
                 </div>
-                {equipa.length === 0 && <Pill tone="muted">Sem equipa: a livraria valida sem esperar</Pill>}
+                {equipa.length === 0 && <Pill tone="muted">Sem equipa: a escola valida sem esperar</Pill>}
               </header>
               <ul className="space-y-2">
                 {equipa.map((e) => (

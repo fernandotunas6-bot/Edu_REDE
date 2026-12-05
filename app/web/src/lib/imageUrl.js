@@ -5,6 +5,7 @@
  * Normaliza URLs de imagem — inclui links partilhados do Google Drive.
  */
 import SLIDE_VARIANTS from './slideVariants.json';
+import { eDoSite } from '@/lib/canonicalHost';
 export function extractDriveFileId(url) {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
@@ -20,15 +21,13 @@ export function extractDriveFileId(url) {
   return null;
 }
 
-// Endereços onde o próprio site já foi ou vai ser servido: os dois projectos do Cloudflare
-// Pages (e as pré-visualizações por ramo, `<ramo>.livraria-adventista.pages.dev`) — o novo
-// serve-se em `livraria-editora-adventista-ben.pages.dev`, com o sufixo que o Cloudflare lhe
-// acrescentou — e os domínios próprios, o `.ao` (oficial desde 2026-11-07) e o `.com` (antigo,
-// a redireccionar para o `.ao`). Uma imagem guardada com um destes endereços é um ficheiro do site, e tem
-// de ficar como caminho relativo: com o endereço completo, a mudança de projecto ou de
-// domínio tornava-a um pedido a outra origem, que o CSP (`img-src 'self'`) bloqueia — e
-// desligar o projecto antigo apagava-a de vez.
-const OWN_SITE_HOST = /^(?:[a-z0-9-]+\.)?livraria-(?:editora-)?adventista(?:-ben)?\.pages\.dev$|^(?:www\.)?livrariaadventista\.(?:com|ao)$/i;
+// Endereços do próprio site: o domínio da escola (VITE_SITE_URL, com e sem www) e os herdados da Livraria — os
+// projectos do Cloudflare Pages e os domínios `.ao` e `.com` —, com que os dados copiados guardam as capas (os
+// ficheiros estão também em /images deste site). Uma imagem guardada com um destes endereços é um ficheiro do site, e
+// tem de ficar como caminho relativo: com o endereço completo, a mudança de projecto ou de domínio tornava-a um pedido
+// a outra origem, que o CSP (`img-src 'self'`) bloqueia.
+export const HOSTS_HERDADOS = /^(?:[a-z0-9-]+\.)?livraria-(?:editora-)?adventista(?:-ben)?\.pages\.dev$|^(?:www\.)?livrariaadventista\.(?:com|ao)$/i;
+const OWN_SITE_HOST = { test: (hostname) => eDoSite(hostname) || HOSTS_HERDADOS.test(hostname) };
 
 /** `https://livraria-adventista.pages.dev/images/x.webp` → `/images/x.webp`; o resto fica igual. */
 export function toSiteRelativeUrl(url) {

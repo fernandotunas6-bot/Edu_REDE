@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * Livraria → Ligação ao site (docs/SINCRONIZACAO.md): emparelhar este KanGest com o posto criado no painel do site e
+ * Site e loja → Ligação ao site (docs/SINCRONIZACAO.md): emparelhar este KanGest com o posto criado no painel do site e
  * acompanhar o envio das facturas para a base central. Sem Internet, a loja vende como sempre e a fila espera.
  */
 import { useEffect, useState, type FormEvent } from "react";

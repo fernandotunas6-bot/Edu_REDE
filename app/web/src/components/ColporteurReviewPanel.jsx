@@ -71,7 +71,7 @@ export default function ColporteurReviewPanel({ orderNumber }) {
     <div className="space-y-4 rounded-2xl border bg-card p-5">
       <div>
         <h3 className="text-lg font-semibold">Avalie o colportor</h3>
-        <p className="text-sm text-muted-foreground">A sua opinião fica com a Livraria e o colportor vê só as estrelas e o comentário, sem o seu nome.</p>
+        <p className="text-sm text-muted-foreground">A sua opinião fica com a escola e o colportor vê só as estrelas e o comentário, sem o seu nome.</p>
       </div>
       {alvos.map((a) => {
         const f = form[a.colporteur_id] || { rating: 0, comment: '' };

@@ -54,7 +54,7 @@ describe('CourierShare sem o ponto do cliente', () => {
     expect(pedir.startsWith('https://wa.me/244923000000?text=')).toBe(true);
     const texto = decodeURIComponent(pedir.split('?text=')[1]);
     expect(texto).toContain('encomenda LA-0042');
-    expect(texto).toContain('https://livrariaadventista.ao/track?encomenda=LA-0042');
+    expect(texto).toContain('https://colegio.exemplo.ao/track?encomenda=LA-0042');
     expect(button('Navegar até à morada').getAttribute('href'))
       .toBe('https://www.google.com/maps/dir/?api=1&destination=Rua%201%2C%20Zango%2C%20Viana%2C%20Angola&travelmode=driving');
     expect(button('Navegar (Google Maps)')).toBeFalsy();

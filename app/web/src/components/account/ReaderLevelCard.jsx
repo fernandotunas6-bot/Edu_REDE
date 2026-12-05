@@ -46,7 +46,7 @@ export default function ReaderLevelCard({ status, className = '' }) {
             {member ? <ReaderBadge level={status.level} size="md" /> : (
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{info.label}</span>
             )}
-            {status.staff && <span className="text-xs text-muted-foreground">Equipa da Livraria: publica sempre na comunidade.</span>}
+            {status.staff && <span className="text-xs text-muted-foreground">Equipa da escola: publica sempre na comunidade.</span>}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
             {member

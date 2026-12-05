@@ -3,7 +3,7 @@
 
 // Capturas de ecrã para as fichas da App Store e da Play Store (docs/APPS.md):
 //
-//   node scripts/capturas-app-store.mjs [--site https://livrariaadventista.ao] [--saida dist/capturas]
+//   node scripts/capturas-app-store.mjs [--site https://colegio.ao] [--saida dist/capturas]   (sem --site: SITE_URL)
 //
 // Abre o site como o app o abre (o `window.Capacitor` da casca: sem «Instalar a app», sem venda
 // de edições digitais) nos tamanhos que cada loja pede, e guarda as imagens onde o fastlane as
@@ -72,7 +72,7 @@ function argumentos(argv) {
     return i >= 0 && argv[i + 1] ? argv[i + 1] : omissao;
   };
   return {
-    site: ler('--site', 'https://livrariaadventista.ao').replace(/\/$/, ''),
+    site: ler('--site', process.env.SITE_URL || '').replace(/\/$/, ''),
     saida: ler('--saida', 'dist/capturas'),
     lojaFalsa: argv.includes('--loja-falsa'),
   };
@@ -80,6 +80,7 @@ function argumentos(argv) {
 
 async function main() {
   const { site, saida, lojaFalsa } = argumentos(process.argv.slice(2));
+  if (!site) throw new Error('Falta o endereço do site: --site https://… ou a variável SITE_URL.');
   const { chromium } = await import('@playwright/test');
 
   const browser = await chromium.launch();

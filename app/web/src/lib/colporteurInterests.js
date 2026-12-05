@@ -124,7 +124,7 @@ export function pastorMessage(group, periodLabel) {
     `Os colportores da ${nomeDoSite()} encontraram ${group.rows.length === 1 ? 'esta pessoa interessada' : `estas ${group.rows.length} pessoas interessadas`} no ${group.districtId ? `distrito ${group.label}` : 'vosso campo'} (${periodLabel}):`,
     '',
     ...shown.map((r, i) => `${i + 1}. ${interestLine(r)}`),
-    ...(extra > 0 ? ['', `E mais ${extra}: peça à Livraria a lista completa.`] : []),
+    ...(extra > 0 ? ['', `E mais ${extra}: peça à escola a lista completa.`] : []),
     '',
     'Pedimos que alguém da igreja as contacte e visite. Obrigado!',
     `${nomeDoSite()} · Colportagem`,

@@ -134,7 +134,7 @@ export default function ColporteurAreaPage() {
                 <li key={k} className="flex justify-between gap-2"><span>{m.label}</span><strong className="tabular-nums">{Number(me.pct?.[k] ?? 0)}%</strong></li>
               ))}
             </ul>
-            {Object.keys(me.pct_by_type || {}).length > 0 && <p className="mt-2 text-xs text-muted-foreground">Alguns tipos de produto têm percentagem própria; a Livraria indica-a em cada guia.</p>}
+            {Object.keys(me.pct_by_type || {}).length > 0 && <p className="mt-2 text-xs text-muted-foreground">Alguns tipos de produto têm percentagem própria; a escola indica-a em cada guia.</p>}
           </div>
         </div>
 

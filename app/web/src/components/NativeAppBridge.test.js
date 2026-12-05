@@ -16,9 +16,9 @@ describe('seguidorDeLigacoes', () => {
     let t = 1000;
     const seguir = seguidorDeLigacoes(navegar, { agora: () => t });
     // appUrlOpen (guardado pelo plugin) e, logo a seguir, getLaunchUrl.
-    expect(seguir('https://livrariaadventista.ao/track?code=AB12')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/track?code=AB12')).toBe(true);
     t += 40;
-    expect(seguir('https://livrariaadventista.ao/track?code=AB12')).toBe(false);
+    expect(seguir('https://colegio.exemplo.ao/track?code=AB12')).toBe(false);
     expect(navegar).toHaveBeenCalledTimes(1);
     expect(navegar).toHaveBeenCalledWith('/track?code=AB12');
   });
@@ -27,11 +27,11 @@ describe('seguidorDeLigacoes', () => {
     const navegar = vi.fn();
     let t = 1000;
     const seguir = seguidorDeLigacoes(navegar, { agora: () => t });
-    seguir('https://livrariaadventista.ao/track?code=AB12');
+    seguir('https://colegio.exemplo.ao/track?code=AB12');
     t += 40;
-    expect(seguir('https://livrariaadventista.ao/product/abc')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/product/abc')).toBe(true);
     t += 60_000;
-    expect(seguir('https://livrariaadventista.ao/product/abc')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/product/abc')).toBe(true);
     expect(navegar).toHaveBeenCalledTimes(3);
   });
 
@@ -47,7 +47,7 @@ describe('seguidorDeLigacoes', () => {
 describe('caminhoDaNotificacao', () => {
   it('as páginas do site, pelo caminho ou pelo endereço inteiro', () => {
     expect(caminhoDaNotificacao('/profile?tab=orders')).toBe('/profile?tab=orders');
-    expect(caminhoDaNotificacao('https://livrariaadventista.ao/novidades')).toBe('/novidades');
+    expect(caminhoDaNotificacao('https://colegio.exemplo.ao/novidades')).toBe('/novidades');
   });
 
   it('nada de fora do site', () => {

@@ -305,7 +305,7 @@ function App() {
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Em gestao.livrariaadventista.ao a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
+              {/* Em gestao.<domínio do site> a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
               {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
                   No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
               <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />

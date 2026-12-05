@@ -108,7 +108,7 @@ export default function ReaderProfilePage() {
                   <h1 className="mt-3 text-3xl font-semibold text-editorial-tinta">{reader.author_name}</h1>
                   <p className="text-sm text-editorial-tinta-suave">{readerSince(reader.since)}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {reader.is_staff && <span className="inline-flex items-center gap-1 rounded-full bg-editorial-tela px-2.5 py-1 text-xs font-semibold text-editorial-ouro-texto"><BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Equipa da Livraria</span>}
+                    {reader.is_staff && <span className="inline-flex items-center gap-1 rounded-full bg-editorial-tela px-2.5 py-1 text-xs font-semibold text-editorial-ouro-texto"><BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Equipa da escola</span>}
                     {reader.is_founder && <span className="inline-flex items-center gap-1 rounded-full bg-editorial-tela px-2.5 py-1 text-xs font-semibold text-editorial-ouro-texto"><Award className="h-3.5 w-3.5" aria-hidden="true" /> Membro fundador</span>}
                     {!reader.is_staff && <ReaderBadge level={readerLevel} size="md" className="px-2.5 py-1" />}
                   </div>

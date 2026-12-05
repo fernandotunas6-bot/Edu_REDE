@@ -161,7 +161,7 @@ function FichaDaMissao({ colporteur: c, idx, stores = [], onClose }) {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">{c.full_name} <CodeChip code={c.code} /></DialogTitle>
-          <DialogDescription>Para ler. A ficha, a categoria, os livros e as contas muda-os a livraria.</DialogDescription>
+          <DialogDescription>Para ler. A ficha, a categoria, os livros e as contas muda-os a escola.</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           {linhas.map(([l, v]) => (

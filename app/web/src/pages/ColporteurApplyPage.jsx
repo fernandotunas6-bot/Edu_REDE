@@ -72,7 +72,7 @@ export default function ColporteurApplyPage() {
     if (form.full_name.trim().length < 3) return setError('Indique o nome completo.');
     if (!/^9\d{8}$/.test(phone)) return setError('O telefone tem 9 algarismos e começa por 9 (ex.: 923 456 789).');
     if (!form.church_id && form.church_other.trim().length < 2) return setError('Escolha a sua igreja ou escreva o nome.');
-    if (!form.consent) return setError('Para continuar, aceite que a Livraria use estes dados para tratar a candidatura.');
+    if (!form.consent) return setError('Para continuar, aceite que a escola use estes dados para tratar a candidatura.');
     setSending(true);
     // O token do Cloudflare: se ainda não chegou, espera-se por ele (com o botão trancado) e a candidatura segue
     // sozinha quando chega. Antes, o aviso vermelho ficava no ecrã e era preciso carregar outra vez.
@@ -121,7 +121,7 @@ export default function ColporteurApplyPage() {
               O colportor leva às famílias da sua zona livros de saúde, família e esperança, e ganha uma percentagem de cada venda. Pode ser a tempo inteiro, nas horas livres ou nas férias, se for estudante.
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              {[[BookOpen, 'Livros da Livraria', 'Recebe os livros à consignação ou compra-os com desconto.'],
+              {[[BookOpen, 'Livros da escola', 'Recebe os livros à consignação ou compra-os com desconto.'],
                 [Clock, 'No seu ritmo', 'Tempo inteiro, parcial ou plano de estudante.'],
                 [HeartHandshake, 'Com a sua igreja', 'O pastor do seu distrito acompanha e recomenda.']].map(([Icon, t, d]) => (
                 <div key={t} className="rounded-xl border border-border bg-background p-4">
@@ -154,7 +154,7 @@ export default function ColporteurApplyPage() {
           ) : !dir.open ? (
             <div className="rounded-xl border border-border p-6">
               <h2 className="mb-2 text-xl font-bold">Candidaturas fechadas de momento</h2>
-              <p className="text-muted-foreground">{dir.note || 'Fale com o pastor do seu distrito ou com a Livraria para saber quando reabrem.'}</p>
+              <p className="text-muted-foreground">{dir.note || 'Fale com o pastor do seu distrito ou com a escola para saber quando reabrem.'}</p>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-8" noValidate>

@@ -23,7 +23,15 @@
 # aparece no ecrã nem nos argumentos dos comandos.
 #
 # Token: SUPABASE_ACCESS_TOKEN, ou o do Supabase CLI (~/.supabase/access-token).
+#
+# Edu_REDE: o endereço e o nome são os da escola. supabase/auth/ guarda-os como {SITE_URL}, {SITE_WWW},
+# {SITE_GESTAO} e {NOME}, que este script troca por SITE_URL (obrigatório, ex.: https://colegio.ao) e
+# NOME_DA_ESCOLA (por omissão «Colégio Adventista»).
 set -euo pipefail
+
+SITE_URL="${SITE_URL:?Defina SITE_URL com o endereço público da escola (ex.: https://colegio.ao)}"
+SITE_URL="${SITE_URL%/}"
+export SITE_URL NOME_DA_ESCOLA="${NOME_DA_ESCOLA:-Colégio Adventista}"
 
 REF="${SUPABASE_PROJECT_REF:?Defina SUPABASE_PROJECT_REF com o ref do projecto da escola}"
 API="https://api.supabase.com/v1/projects/$REF/config/auth"
@@ -44,13 +52,24 @@ actual() { curl -sf -H "Authorization: Bearer $TOKEN" "$API"; }
 desejado() {
   python3 - "$DIR" "${COM_EMAILS:-0}" <<'EOF'
 import json, sys, pathlib
+import os, urllib.parse
 d = pathlib.Path(sys.argv[1])
+site = os.environ["SITE_URL"]
+u = urllib.parse.urlsplit(site)
+base = u.hostname[4:] if u.hostname.startswith("www.") else u.hostname
+porta = f":{u.port}" if u.port else ""
+valores = {"{SITE_URL}": site, "{SITE_WWW}": f"{u.scheme}://www.{base}{porta}",
+           "{SITE_GESTAO}": f"{u.scheme}://gestao.{base}{porta}", "{NOME}": os.environ["NOME_DA_ESCOLA"]}
+def troca(t):
+    for k, v in valores.items():
+        t = t.replace(k, v)
+    return t
 c = json.loads((d / "config.json").read_text())
-body = {"site_url": c["site_url"], "uri_allow_list": ",".join(c["uri_allow_list"])}
+body = {"site_url": troca(c["site_url"]), "uri_allow_list": ",".join(troca(x) for x in c["uri_allow_list"])}
 if sys.argv[2] == "1":
     for name, subject in c["subjects"].items():
-        body[f"mailer_subjects_{name}"] = subject
-        body[f"mailer_templates_{name}_content"] = (d / "templates" / f"{name}.html").read_text()
+        body[f"mailer_subjects_{name}"] = troca(subject)
+        body[f"mailer_templates_{name}_content"] = troca((d / "templates" / f"{name}.html").read_text())
 print(json.dumps(body, ensure_ascii=False))
 EOF
 }
@@ -91,12 +110,12 @@ json.dump({k: cur.get(k) for k in want}, open(sys.argv[2], "w"), ensure_ascii=Fa
 # que considera válido. Um destino autorizado tem de voltar a ele; um estranho, ao site_url.
 verificar() {
   local falhas=0 destino volta
-  for destino in https://livrariaadventista.ao/reset-password https://www.livrariaadventista.ao/login \
-                 https://livraria-editora-adventista-ben.pages.dev/login https://evil.example.com/x; do
+  local www="${SITE_URL/:\/\/www./://}"; www="${www/:\/\//://www.}"
+  for destino in "$SITE_URL/reset-password" "$www/login" https://evil.example.com/x; do
     volta=$(curl -s -o /dev/null -w "%{redirect_url}" -H "apikey: $KEY" \
       "$AUTH/verify?token=invalido&type=recovery&redirect_to=$destino" | cut -d'#' -f1)
     case "$destino" in
-      https://evil.*) esperado="https://livrariaadventista.ao" ;;
+      https://evil.*) esperado="$SITE_URL" ;;
       *) esperado="$destino" ;;
     esac
     if [ "${volta%/}" = "${esperado%/}" ]; then echo "  ✓ $destino → $volta"
@@ -111,7 +130,7 @@ verificar() {
   else echo "  ✘ kangest://auth → $kangest (esperado o KanGest; a entrada com o Google passa pela página do site)"; falhas=$((falhas + 1)); fi
   local google
   google=$(curl -s -o /dev/null -w "%{redirect_url}" -H "apikey: $KEY" \
-    "$AUTH/authorize?provider=google&redirect_to=https://livrariaadventista.ao/profile")
+    "$AUTH/authorize?provider=google&redirect_to=$SITE_URL/profile")
   case "$google" in
     https://accounts.google.com/*redirect_uri=https%3A%2F%2F$REF.supabase.co%2Fauth%2Fv1%2Fcallback*) echo "  ✓ login Google vai para accounts.google.com com o callback do projecto" ;;
     *) echo "  ✘ login Google: $google"; falhas=$((falhas + 1)) ;;
@@ -154,7 +173,7 @@ case "${1:-}" in
     read -r -p "Pôr esta chave no Supabase (Authentication → Providers → Google)? [s/N] " r
     [ "$r" = "s" ] || { echo "Nada mudado."; exit 0; }
     printf '%s' "$body" | curl -sf -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @- "$API" >/dev/null
-    echo "Feito. Teste: entrar com a Google em https://livrariaadventista.ao/login."
+    echo "Feito. Teste: entrar com a Google em $SITE_URL/login."
     ;;
   --verificar)
     decidir_emails

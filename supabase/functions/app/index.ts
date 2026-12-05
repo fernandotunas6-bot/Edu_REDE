@@ -764,7 +764,7 @@ async function emailSuggestions(brand: Brand, email: string): Promise<Suggestion
     if (!r.pick.length) return undefined;
     const site = brand.siteUrl.replace(/\/$/, "");
     return {
-      title: r.personal ? "Escolhidos para si" : "Novidades na livraria",
+      title: r.personal ? "Escolhidos para si" : "Novidades na loja escolar",
       subtitle: r.personal ? "A partir dos livros que viu, guardou e comprou." : "Os últimos livros a chegar às nossas prateleiras.",
       books: r.pick.map((b: Row) => ({
         title: String(b.title || "Livro"),
@@ -1691,7 +1691,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     youtube: rec.youtube || "",
     pwa_enabled: !!rec.pwa_enabled,
     pwa_name: rec.pwa_name || rec.site_name,
-    pwa_short_name: rec.pwa_short_name || "Livraria",
+    pwa_short_name: rec.pwa_short_name || "Escola",
     pwa_theme_color: rec.pwa_theme_color || "#0c4a6e",
     // As ligações para descarregar os apps (página /app do site): vazias, ou antes da migração
     // `ligacoes_dos_apps`, a página oferece a app web.
@@ -1721,7 +1721,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     show_stores_in_footer: orTrue(rec.show_stores_in_footer),
     shop_hero_title: rec.shop_hero_title || "Todos os Livros",
     shop_hero_subtitle: rec.shop_hero_subtitle || "",
-    shop_hero_badge: rec.shop_hero_badge || "Catálogo da livraria",
+    shop_hero_badge: rec.shop_hero_badge || "Catálogo da loja escolar",
     shop_default_sort: rec.shop_default_sort || "featured",
     shop_per_page: Number(rec.shop_per_page) || 24,
     shop_show_featured: orTrue(rec.shop_show_featured),
@@ -4764,7 +4764,7 @@ route("POST", "/colportores/entregas/responder", sessao("Entre na sua conta de c
   }, auth!.id);
   if (result.status === "accepted" && ["", "received"].includes(String(result.previous_delivery_status || ""))) {
     runAfterResponse("Entrega aceite pelo colportor", () =>
-      notifyCustomerDeliveryStep(String(result.order_id), "confirmed", "Um colportor da Livraria perto de si vai fazer a entrega."));
+      notifyCustomerDeliveryStep(String(result.order_id), "confirmed", "Um colportor da escola perto de si vai fazer a entrega."));
   }
   dispatchDeliveryNotices();
   return json(result);
@@ -4988,7 +4988,7 @@ route("POST", "/colportores/candidatura", publica("formulário de candidatura; l
     if (!known) console.error("colporteur_apply", error.code, error.message);
     throw bad(known ? error.message : "Não foi possível registar a candidatura. Tente mais tarde.");
   }
-  return json({ message: "Candidatura recebida. A equipa da Livraria vai contactá-lo pelo telefone indicado.", id: (data as Row)?.id || null });
+  return json({ message: "Candidatura recebida. A equipa da escola vai contactá-lo pelo telefone indicado.", id: (data as Row)?.id || null });
 });
 
 route("POST", "/contacts/sync-batch", permissao("manage_users", "manage_marketing"), async ({ auth, body }) => {
@@ -6708,7 +6708,7 @@ function bookToChatItem(b: Row) {
 const CHAT_STOPWORDS = new Set([
   "procuro", "procurar", "procura", "livro", "livros", "quero", "queria", "gostaria", "comprar", "preciso", "sobre",
   "para", "pela", "pelo", "como", "qual", "quais", "voces", "vosso", "vossa", "algum", "alguma", "alguns", "algumas",
-  "livraria", "loja", "catalogo", "mostrar", "recomenda", "recomendam", "recomendacao", "sugestao", "sugestoes",
+  "livraria", "escola", "loja", "catalogo", "mostrar", "recomenda", "recomendam", "recomendacao", "sugestao", "sugestoes",
   "obrigado", "obrigada", "onde", "quanto", "custa", "preco", "precos", "esta", "estao", "isso", "este", "esta",
   "temos", "tens", "tem", "existe", "existem", "ainda", "favor", "podem", "pode", "poderia", "boas", "tarde", "noite",
   "esgotado", "esgotada", "stock", "disponivel", "volta", "quando", "autor", "autora", "titulo", "tema", "temas",

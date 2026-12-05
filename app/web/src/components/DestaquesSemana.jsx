@@ -117,7 +117,7 @@ export default function DestaquesSemana({ onCartOpen }) {
               <Sparkles className="h-3.5 w-3.5" /> DESTAQUES DA SEMANA
             </span>
             <h2 className="text-3xl md:text-5xl font-black tracking-tight">Destaques do Catálogo</h2>
-            <p className="text-slate-400 mt-2 text-base md:text-lg">Livros reais da livraria — em stock e seleccionados</p>
+            <p className="text-slate-400 mt-2 text-base md:text-lg">Livros reais da loja escolar — em stock e seleccionados</p>
           </motion.div>
 
           <div className="flex items-center gap-2">

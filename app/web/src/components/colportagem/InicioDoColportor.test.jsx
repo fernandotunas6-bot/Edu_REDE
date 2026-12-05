@@ -59,7 +59,7 @@ describe('InicioDoColportor', () => {
     expect(vendas.querySelector('[data-da-semana-passada]').dataset.daSemanaPassada).toBe('150');
     expect(vendas.textContent).toContain('Já passou a semana passada (150%)');
     expect(el.querySelector('[data-indicador="horas"]').textContent).toContain('(120%)');
-    expect(el.querySelector('[data-indicador="saldo"]').textContent).toContain('Deve à Livraria');
+    expect(el.querySelector('[data-indicador="saldo"]').textContent).toContain('Deve à escola');
   });
 
   it('o que falta fazer leva ao sítio certo, com a semana', async () => {

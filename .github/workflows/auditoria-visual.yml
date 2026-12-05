@@ -23,8 +23,8 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: Endereço do site
-        default: https://livrariaadventista.ao
+        description: Endereço do site (vazio = a variável SITE_URL do repositório)
+        default: ''
       paginas:
         description: Só estas páginas, separadas por vírgulas (vazio = todas)
         default: ''
@@ -59,9 +59,12 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           INPUT_URL: ${{ inputs.url }}
+          SITE_PADRAO: ${{ vars.SITE_URL }}
         run: |
-          echo "SITE_URL=${INPUT_URL:-https://livrariaadventista.ao}" >> "$GITHUB_ENV"
-          echo "ROTULO=${INPUT_URL:-https://livrariaadventista.ao}" >> "$GITHUB_ENV"
+          site="${INPUT_URL:-$SITE_PADRAO}"
+          if [ -z "$site" ]; then echo "::error::Falta o endereço: a variável SITE_URL do repositório, ou o url ao correr."; exit 1; fi
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+          echo "ROTULO=$site" >> "$GITHUB_ENV"
 
       # O mesmo build e o mesmo pós-build do deploy-cloudflare.yml, servidos como o Pages os serve
       # (scripts/auditoria-visual/servir.mjs): `/faq` a partir de `faq.html`, o resto pelo

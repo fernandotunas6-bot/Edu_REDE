@@ -100,7 +100,7 @@ export function pendenciasDoColportor({ reports = [], hoje, naoLidas = 0 } = {})
     out.push({
       id: 'conversas', tom: 'azul', separador: 'conversas',
       titulo: n === 1 ? '1 mensagem por ler' : `${n} mensagens por ler`,
-      texto: 'Do seu grupo, da missão ou da livraria.',
+      texto: 'Do seu grupo, da missão ou da escola.',
     });
   }
   return out;

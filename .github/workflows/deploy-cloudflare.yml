@@ -25,9 +25,10 @@ jobs:
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           missing=""
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY SITE_URL; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -48,6 +49,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          # O endereço público da escola (lib/canonicalHost.js): o www, as ligações da app e o Painel de Gestão.
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
       # Pós-build de SEO e partilha — o mesmo passo do scripts/deploy-site.sh: endereços
       # públicos do destino, livros e colecções no sitemap, e uma página de partilha por livro
@@ -92,8 +95,8 @@ jobs:
       - name: SEO e partilha do catálogo
         run: node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL"
         env:
-          # Não se deriva do nome do projecto: o endereço .pages.dev deste tem o sufixo -ben.
-          SITE_URL: ${{ vars.SITE_URL || 'https://livrariaadventista.ao' }}
+          # Não se deriva do nome do projecto: o Cloudflare pode acrescentar um sufixo ao endereço .pages.dev.
+          SITE_URL: ${{ vars.SITE_URL }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 

@@ -24,7 +24,7 @@ const TODAS = '__todas__';
 const COR_ESTADO = { atingida: '#10b981', adiantada: '#10b981', atras: '#f59e0b', critica: '#ef4444', 'sem-meta': '#94a3b8', 'sem-dados': '#94a3b8' };
 
 /**
- * O Painel de Gestão (docs/PAINEL-GESTAO.md). `variante`: 'pagina' (gestao.livrariaadventista.ao), 'admin' (secção
+ * O Painel de Gestão (docs/PAINEL-GESTAO.md). `variante`: 'pagina' (gestao.<domínio do site>), 'admin' (secção
  * do painel) ou 'tv' (letra maior, sem botões de edição; o logótipo fica na barra do modo TV). `extra`: o que fica no
  * canto da faixa de cima (sair, por exemplo). `aoVivo`: a configuração do gráfico ao vivo vinda do modo TV (nos
  * outros ecrãs, cada aparelho guarda a sua e muda-a na roda do próprio gráfico).
@@ -47,7 +47,7 @@ export default function PainelGestao({
     );
   }
   const r = dados.resumo || {};
-  const titulo = alvo ? nomeCurto(alvo, dados.alvos?.find((a) => a.id === alvo)?.nome) : 'Todas as livrarias';
+  const titulo = alvo ? nomeCurto(alvo, dados.alvos?.find((a) => a.id === alvo)?.nome) : 'Todos os campus';
   const est = estadoMeta({ vendido: r.mes, meta: r.meta, ritmoIdeal: r.ritmo_ideal });
   // o gráfico ao vivo no lugar escolhido (no modo TV, só «topo» fica dentro do painel; os outros são do ModoTv)
   const grafico = (lugar) => cfgGrafico.onde === lugar && (
@@ -237,7 +237,7 @@ function Heroi({ dados, titulo, alvo, canal, onFiltros, estado, tv, acoes, extra
             <Select value={alvo || TODAS} onValueChange={(v) => onFiltros({ alvo: v === TODAS ? '' : v, canal })}>
               <SelectTrigger className="h-9 w-[200px] border-white/20 bg-white/10 text-white" aria-label="Loja"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {dados.ve_tudo && <SelectItem value={TODAS}>Todas as livrarias</SelectItem>}
+                {dados.ve_tudo && <SelectItem value={TODAS}>Todos os campus</SelectItem>}
                 {lojas.map((a) => <SelectItem key={a.id} value={a.id}>{nomeCurto(a.id, a.nome)}</SelectItem>)}
               </SelectContent>
             </Select>

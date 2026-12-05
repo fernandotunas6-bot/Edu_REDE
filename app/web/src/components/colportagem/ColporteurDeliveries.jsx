@@ -184,7 +184,7 @@ export default function ColporteurDeliveries({ onChanged }) {
         <label className="flex items-center justify-between gap-3 text-sm">
           <span>
             <span className="font-medium">Aceito fazer entregas</span>
-            <span className="block text-xs text-muted-foreground">Encomendas pagas perto de si. Ganha os portes da encomenda, ou o mínimo da Livraria se for maior.</span>
+            <span className="block text-xs text-muted-foreground">Encomendas pagas perto de si. Ganha os portes da encomenda, ou o mínimo da escola se for maior.</span>
           </span>
           <Switch checked={!!data.accepts_deliveries} disabled={busy === 'aceita'}
             onCheckedChange={(v) => run('aceita', () => setAcceptsDeliveries(v), v ? 'Passa a receber entregas'

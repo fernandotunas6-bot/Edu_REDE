@@ -86,9 +86,9 @@ export const ADMIN_SECTIONS = {
   },
   // A publicidade da livraria nos espaços do site (migração 20261130150000, docs/PUBLICIDADE.md)
   publicidade: {
-    label: 'Publicidade', title: 'Publicidade da livraria', icon: Sparkles,
+    label: 'Publicidade', title: 'Publicidade da escola', icon: Sparkles,
     keywords: 'anuncios anuncio promocao campanha destaques laterais flutuante rostos colportores modelos prontos estilos',
-    description: 'Os anúncios da livraria nos espaços do site: modelos prontos, estilos de cores, rostos de colportores, datas e cliques.',
+    description: 'Os anúncios da escola nos espaços do site: modelos prontos, estilos de cores, rostos de colportores, datas e cliques.',
     allowed: (p) => p.marketing,
   },
   downloads: {
@@ -144,17 +144,17 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.settings,
   },
   // As vendas de todas as livrarias ao vivo, a meta do mês e o modo TV (docs/PAINEL-GESTAO.md); também em
-  // gestao.livrariaadventista.ao. O gerente de uma loja vê só a sua (view_store_dashboard).
+  // gestao.<domínio do site>. O gerente de uma loja vê só a sua (view_store_dashboard).
   'painel-gestao': {
     label: 'Painel de Gestão', title: 'Painel de Gestão — vendas ao vivo', icon: Activity,
     keywords: 'ao vivo tempo real bolsa meta mes objectivo objetivo tv televisao ecra fita vendas hoje projeccao gerente',
-    description: 'As vendas das livrarias e da loja online a acontecer: hoje, o mês, a meta e quanto falta, cada loja, os mais vendidos e o modo TV.',
+    description: 'As vendas dos campus e da loja online a acontecer: hoje, o mês, a meta e quanto falta, cada loja, os mais vendidos e o modo TV.',
     allowed: (p) => p.salesReports || p.storeDashboard,
     readOnly: (p) => !p.salesReportsEdit,
   },
   // O relatório conjunto: todas as livrarias num só sítio (consolidado-ui.js, docs/RELATORIOS.md).
   'relatorios-lojas': {
-    label: 'Todas as livrarias', title: 'Relatório conjunto das livrarias', icon: Building2,
+    label: 'Todos os campus', title: 'Relatório conjunto dos campus', icon: Building2,
     keywords: 'conjunto consolidado rede todas lojas estatisticas video ranking comparativo meses por registar',
     description: 'As vendas de todas as lojas num só sítio: totais da rede, ranking, cada loja e cada mês, vídeo e exportações. Os números lançam-se à mão ou a partir das vendas do sistema.',
     allowed: (p) => p.salesReports,
@@ -266,7 +266,7 @@ export const ADMIN_SECTIONS = {
   funcionarios: {
     label: 'Funcionários', title: 'Funcionários', icon: IdCard,
     keywords: 'rh recursos humanos fichas pessoal vendedores estafetas salarios ordenados',
-    description: 'A ficha de cada pessoa que trabalha na livraria e na Editora, com ou sem conta no painel, e os salários de cada mês.',
+    description: 'A ficha de cada pessoa que trabalha na escola, com ou sem conta no painel, e os salários de cada mês.',
     allowed: (p) => p.staff || p.finance,
     readOnly: (p) => !p.staff,
     views: [
@@ -301,7 +301,7 @@ export const ADMIN_SECTIONS = {
       { id: 'colportores', label: 'Colportores', icon: Users, keywords: 'fichas codigo cpt', description: 'As fichas dos colportores: código, categoria, igreja, zona e estado.' },
       { id: 'relatorios', label: 'Relatórios', icon: ClipboardList, keywords: 'semanais validar devolver', description: 'Relatórios semanais: validar ou devolver, ver quem falta e lançar por um colportor.' },
       { id: 'interessados', label: 'Interessados', icon: UsersRound, keywords: 'pastores contactos estudos biblicos visita oracao encaminhar whatsapp distrito', description: 'As pessoas interessadas que os colportores escrevem nos relatórios, por distrito, para enviar ao pastor por WhatsApp ou em papel.' },
-      { id: 'campanhas', label: 'Campanhas e grupos', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A livraria e a missão criam; o líder gere os membros na aplicação.' },
+      { id: 'campanhas', label: 'Campanhas e grupos', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A escola e a missão criam; o líder gere os membros na aplicação.' },
       { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
       { id: 'entregas', label: 'Entregas', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
       { id: 'guias', label: 'Guias e stock', icon: Truck, keywords: 'consignacao entrega devolucao compra', description: 'Guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
@@ -310,7 +310,7 @@ export const ADMIN_SECTIONS = {
       { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
       { id: 'percentagens', label: 'Percentagens', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
       { id: 'links', label: 'Links', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
-      { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a livraria validar.', allowed: (p) => p.colporteurs },
+      { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a escola validar.', allowed: (p) => p.colporteurs },
       { id: 'definicoes', label: 'Definições', icon: Settings2, keywords: 'candidaturas abertas nota formulario entregas percentagem base requisitos categoria', description: 'Candidaturas abertas ou fechadas, a nota do formulário, as entregas por colportor, a percentagem base e os requisitos de cada categoria.', allowed: (p) => p.colporteurs },
     ],
   },
@@ -364,7 +364,7 @@ export const ADMIN_SECTIONS = {
   kangest: {
     label: 'Ligação ao KanGest', title: 'Ligação ao KanGest', icon: Plug,
     keywords: 'kangest kigest facturacao faturacao balcao stock precos encomendas notas fila erros sincronizar api',
-    description: 'O programa de facturação das livrarias ligado ao site: stock e preços, encomendas facturadas, vendas ao balcão — e o que está na fila ou com erro.',
+    description: 'O programa de facturação dos campus ligado ao site: stock e preços, encomendas facturadas, vendas ao balcão — e o que está na fila ou com erro.',
     allowed: (p) => p.settings,
   },
   saude: {

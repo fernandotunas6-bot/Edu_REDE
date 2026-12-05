@@ -816,7 +816,7 @@ function ProductDetailPage() {
               <TabsContent value="video">
                 <div className="max-w-3xl">
                   <p className="mb-4 text-sm text-muted-foreground">
-                    A apresentação deste produto, pela livraria.
+                    A apresentação deste produto, pela escola.
                   </p>
                   <ProductVideo url={product.video_url} title={product.title} />
                 </div>

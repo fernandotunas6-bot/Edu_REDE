@@ -100,7 +100,7 @@ export default function KanGestDescarregar() {
               Para trazer os dados do KanGest oficial: no oficial, <em>Configurações → Sistema → Fazer cópia</em>; no KanGest Livraria,
               «Já tem uma cópia de segurança do KanGest?» no primeiro arranque.
             </li>
-            <li>Crie o posto da loja aqui em baixo e escreva o código no KanGest Livraria, em <em>Livraria → Ligação ao site</em>.</li>
+            <li>Crie o posto da loja aqui em baixo e escreva o código no KanGest Livraria, em <em>Site e loja → Ligação ao site</em>.</li>
             <li>
               Para as versões novas chegarem sozinhas: <em>Sistema → Sobre o KanGest → Actualizações → Usar a origem oficial</em>.
             </li>

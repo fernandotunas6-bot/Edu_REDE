@@ -22,8 +22,8 @@ export const CATEGORIES = {
 };
 
 export const SALE_MODES = {
-  consignacao: { label: 'Consignação', hint: 'A Livraria entrega os livros; o colportor paga o que vende e devolve o resto.' },
-  compra: { label: 'Compra com desconto', hint: 'O colportor compra à Livraria com o desconto e revende ao preço de capa.' },
+  consignacao: { label: 'Consignação', hint: 'A escola entrega os livros; o colportor paga o que vende e devolve o resto.' },
+  compra: { label: 'Compra com desconto', hint: 'O colportor compra à escola com o desconto e revende ao preço de capa.' },
   site: { label: 'Venda no site', hint: 'O cliente compra no site com o código do colportor.' },
 };
 

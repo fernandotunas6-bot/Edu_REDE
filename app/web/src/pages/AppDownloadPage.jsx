@@ -218,7 +218,7 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
       {estado === 'sem-sessao' && (
         <>
           <p className="text-sm text-muted-foreground">
-            A app Android é só para os <b className="text-foreground">colportores</b> e para a <b className="text-foreground">equipa</b> da livraria. Entre com a sua conta para a descarregar.
+            A app Android é só para os <b className="text-foreground">colportores</b> e para a <b className="text-foreground">equipa</b> da escola. Entre com a sua conta para a descarregar.
           </p>
           <Link to="/login?redirect=%2Fapp" className={botaoPreto} data-entrar-para-descarregar>
             <LogIn className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -282,7 +282,7 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
 const VANTAGENS = [
   [Timer, 'O trabalho do dia, sem Internet', 'Começar, contar o tempo e as vendas, e o relatório da semana feito sozinho.'],
   [Truck, 'Entregas com aviso', 'As encomendas do site perto de si chegam ao telemóvel, mesmo com a app fechada.'],
-  [MessagesSquare, 'O grupo sempre perto', 'As conversas com os colegas, o líder da missão e a equipa da livraria.'],
+  [MessagesSquare, 'O grupo sempre perto', 'As conversas com os colegas, o líder da missão e a equipa da escola.'],
 ];
 
 /**
@@ -373,7 +373,7 @@ export default function AppDownloadPage() {
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Descarregar a app</h1>
-        <p className="text-base text-white/85 sm:text-lg">Para os colportores e para a equipa da livraria: o trabalho do dia, as entregas e o grupo no telemóvel</p>
+        <p className="text-base text-white/85 sm:text-lg">Para os colportores e para a equipa da escola: o trabalho do dia, as entregas e o grupo no telemóvel</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">

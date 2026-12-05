@@ -318,7 +318,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
               </div>
             ))}
           </div>
-          <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
+          <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela escola.</p>
           {ops.reports.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não enviou relatórios.</p> : (
             <ul className="divide-y divide-border text-sm">
               {[...ops.reports].sort((a, b) => String(b.week_start).localeCompare(String(a.week_start))).map((r) => (
@@ -356,7 +356,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
 
         <TabsContent value="conta" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
+            <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à escola (livros à consignação e vendas por pagar).` : balance < 0 ? `A escola deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
             <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="mr-1.5 h-4 w-4" />Extracto</Button>
           </div>
           <ul className="divide-y divide-border text-sm">

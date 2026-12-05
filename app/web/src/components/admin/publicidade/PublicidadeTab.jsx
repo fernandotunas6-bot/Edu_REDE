@@ -255,7 +255,7 @@ function EscolherRosto({ anuncio, colportor, onColportor, onImagem, pasta }) {
         <p className="text-sm font-medium">Um colportor que autorizou</p>
         <p className="text-xs text-muted-foreground">
           Só aparecem os colportores activos com fotografia e a autorização marcada na ficha («Pode aparecer na publicidade da
-          livraria»). Se ele a retirar, o anúncio sai do site sozinho.
+          escola»). Se ele a retirar, o anúncio sai do site sozinho.
         </p>
         {colportores === null ? (
           <p className="mt-2 text-sm text-muted-foreground">A carregar…</p>
@@ -581,7 +581,7 @@ export default function PublicidadeTab() {
     <div className="space-y-6" data-publicidade-painel="">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Os anúncios da livraria nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
+          Os anúncios da escola nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
           nas laterais dos ecrãs largos e num cartão flutuante. Escolha um modelo pronto e troque só o que quiser.
         </p>
         <Button onClick={() => setGaleria(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />Novo anúncio</Button>

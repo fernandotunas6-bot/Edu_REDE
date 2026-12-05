@@ -21,12 +21,12 @@ const ESTADOS = {
 };
 const dataHora = (v) => (v ? new Date(v).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) : '—');
 
-/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Livraria (Livraria → Ligação ao site). */
+/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Livraria (Site e loja → Ligação ao site). */
 export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
   const copiar = (txt) => navigator.clipboard?.writeText(txt).then(() => toast.success('Copiado.'), () => toast.error('Não foi possível copiar.'));
   return (
     <div className="rounded-xl border border-estado-ok/40 bg-estado-ok-fundo p-4 text-sm" role="status">
-      <p className="font-semibold">Escreva este código no KanGest Livraria, em Livraria → Ligação ao site</p>
+      <p className="font-semibold">Escreva este código no KanGest Livraria, em Site e loja → Ligação ao site</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-background px-3 py-2 font-mono text-2xl font-bold tracking-[0.2em]">{codigo}</code>
         <Button size="sm" variant="outline" onClick={() => copiar(codigo)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
@@ -58,7 +58,7 @@ function EncomendasDoPosto({ p, onGuardar }) {
   const mudou = emitir !== !!p.emitir_encomendas || portes !== (p.artigo_portes || '') || generico !== (p.artigo_generico || '')
     || modo !== ((p.pagamentos || {})['*'] || '');
   async function guardar() {
-    if (emitir && !p.emitir_encomendas && !confirm(`O KanGest de «${p.nome}» passa a emitir a nota de encomenda de cada encomenda online da loja dele, a factura/recibo quando o pagamento for confirmado no site, a nota de crédito dos reembolsos e a anulação das canceladas.\n\nConfirme no KanGest dessa loja, em Livraria → Ligação ao site, quem emite as encomendas online.`)) return;
+    if (emitir && !p.emitir_encomendas && !confirm(`O KanGest de «${p.nome}» passa a emitir a nota de encomenda de cada encomenda online da loja dele, a factura/recibo quando o pagamento for confirmado no site, a nota de crédito dos reembolsos e a anulação das canceladas.\n\nConfirme no KanGest dessa loja, em Site e loja → Ligação ao site, quem emite as encomendas online.`)) return;
     setAGuardar(true);
     try {
       await onGuardar({ emitir_encomendas: emitir, artigo_portes: portes, artigo_generico: generico, modo_pagamento: modo });
@@ -187,7 +187,7 @@ export default function KanGestPostos({ lojas = [] }) {
               {c.tipo_codigo} {c.serie}: {(c.postos || []).join(' e ')} ({c.documentos} documento(s)).
             </p>
           ))}
-          <p className="text-xs">Em cada KanGest, em «Ligação à livraria», carregue em «Usar o prefixo do site». Os documentos novos saem cada um com a sua série.</p>
+          <p className="text-xs">Em cada KanGest, em «Ligação ao site», carregue em «Usar o prefixo do site». Os documentos novos saem cada um com a sua série.</p>
         </div>
       )}
       {!estado.configurado && (

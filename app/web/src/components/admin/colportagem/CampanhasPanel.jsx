@@ -97,7 +97,7 @@ export default function CampanhasPanel({ data, idx, reg, run, soMissao = false, 
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          As campanhas e os grupos vêem-se na aplicação do colportor (Grupos), com a conversa de cada grupo. O líder junta e retira os colegas da sua missão; a livraria e a missão também, aqui.
+          As campanhas e os grupos vêem-se na aplicação do colportor (Grupos), com a conversa de cada grupo. O líder junta e retira os colegas da sua missão; a escola e a missão também, aqui.
         </p>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setGrupo({ nome: '', campanha_id: '', field_id: soMissao ? missoes[0]?.id || '' : '', lider_id: '', activo: true })}><Users className="mr-1.5 h-4 w-4" />Novo grupo</Button>
@@ -155,7 +155,7 @@ export default function CampanhasPanel({ data, idx, reg, run, soMissao = false, 
               <FormField label="Descrição (opcional)"><Textarea value={campanha.descricao} rows={2} maxLength={2000} onChange={(e) => setCampanha({ ...campanha, descricao: e.target.value })} /></FormField>
               <FormField label="Missão">
                 <NativeSelect value={campanha.field_id} onChange={(v) => setCampanha({ ...campanha, field_id: v })}>
-                  {!soMissao && <option value="">Todas as missões (da livraria)</option>}
+                  {!soMissao && <option value="">Todas as missões (da escola)</option>}
                   {missoes.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </NativeSelect>
               </FormField>

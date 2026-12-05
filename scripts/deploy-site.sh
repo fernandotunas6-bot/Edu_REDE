@@ -5,15 +5,13 @@
 #   npm run deploy:site -- --preview → pré-visualização com o nome do ramo actual
 #
 # Variáveis para escolher o destino:
-#   CLOUDFLARE_PAGES_PROJECT → projecto Pages (por omissão livraria-editora-adventista, na conta
-#                              Cloudflare <conta pessoal do dono> — é nela que o wrangler
-#                              tem de estar autenticado: `npx wrangler@4 whoami`)
-#   SITE_URL                 → o endereço público (por omissão https://livrariaadventista.ao).
-#                              Não se deriva do nome do projecto: o endereço .pages.dev deste
-#                              é livraria-editora-adventista-ben.pages.dev, com um sufixo que o
-#                              Cloudflare acrescentou por o nome já existir noutra conta. Vai para o canonical,
-#                              as etiquetas de partilha, o sitemap e o robots.txt (ver
-#                              scripts/seo-catalogo.mjs), e é o que a verificação final testa.
+#   CLOUDFLARE_PAGES_PROJECT → o projecto Pages da escola (obrigatório; o wrangler tem de estar
+#                              autenticado na conta dele: `npx wrangler@4 whoami`)
+#   SITE_URL                 → o endereço público da escola (obrigatório). Não se deriva do nome do
+#                              projecto: o Cloudflare pode acrescentar um sufixo ao endereço .pages.dev.
+#                              Vai para o build (VITE_SITE_URL), o canonical, as etiquetas de partilha,
+#                              o sitemap e o robots.txt (ver scripts/seo-catalogo.mjs), e é o que a
+#                              verificação final testa.
 #
 # Garante que se publica exactamente a ponta do ramo remoto: várias sessões trabalham no
 # mesmo ramo e um build antigo publicado por cima apaga correcções já em produção.
@@ -21,11 +19,15 @@
 # VITE_SUPABASE_PUBLISHABLE_KEY.
 set -euo pipefail
 
-PROJECT="${CLOUDFLARE_PAGES_PROJECT:-livraria-editora-adventista}"
-PROD_BRANCHES="${PROD_BRANCHES:-main claude/youthful-heisenberg-rq5gnw}"
-SITE_URL="${SITE_URL:-https://livrariaadventista.ao}"
+PROJECT="${CLOUDFLARE_PAGES_PROJECT:-}"
+PROD_BRANCHES="${PROD_BRANCHES:-main}"
+SITE_URL="${SITE_URL:-}"
 
 fail() { echo "✘ $*" >&2; exit 1; }
+
+[ -n "$PROJECT" ] || fail "Falta CLOUDFLARE_PAGES_PROJECT: o projecto Pages da escola."
+[ -n "$SITE_URL" ] || fail "Falta SITE_URL: o endereço público da escola (ex.: https://colegio.ao)."
+export VITE_SITE_URL="$SITE_URL"
 
 cd "$(git rev-parse --show-toplevel)"
 branch="$(git rev-parse --abbrev-ref HEAD)"

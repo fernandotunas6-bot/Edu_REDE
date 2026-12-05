@@ -90,7 +90,7 @@ export default function GruposDoColportor({ me, onConversa }) {
 
       <section className="space-y-3">
         <p className="font-semibold">Os seus grupos</p>
-        {meus.length === 0 && <p className="text-sm text-muted-foreground">Ainda não está em nenhum grupo. A missão ou a livraria juntam-no a um, ou o líder de um grupo.</p>}
+        {meus.length === 0 && <p className="text-sm text-muted-foreground">Ainda não está em nenhum grupo. A missão ou a escola juntam-no a um, ou o líder de um grupo.</p>}
         {meus.map((g) => {
           const campanha = daCampanha(g.campanha_id);
           const n = dados.grupos.filter((x) => x.campanha_id && x.campanha_id === g.campanha_id).length || 1;

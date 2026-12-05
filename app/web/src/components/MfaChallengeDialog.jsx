@@ -54,7 +54,7 @@ export default function MfaChallengeDialog({ factorId, onVerified, onLogout }) {
           </div>
           <DialogTitle className="text-center">Verificação em dois passos</DialogTitle>
           <DialogDescription className="text-center">
-            Abra a aplicação autenticadora no telemóvel e introduza o código de 6 algarismos da Livraria.
+            Abra a aplicação autenticadora no telemóvel e introduza o código de 6 algarismos da escola.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
@@ -84,7 +84,7 @@ export default function MfaChallengeDialog({ factorId, onVerified, onLogout }) {
           {/* Sem isto, quem perdeu o telemóvel ficava parado aqui sem saber o que fazer. Um administrador repõe a
               verificação em Utilizadores (POST /admin/users/mfa-reset). */}
           <p className="text-center text-xs text-muted-foreground" data-mfa-perdeu="">
-            Perdeu o telemóvel ou mudou de aplicação? Um administrador da livraria pode repor a verificação: saia da
+            Perdeu o telemóvel ou mudou de aplicação? Um administrador da escola pode repor a verificação: saia da
             conta e fale connosco.
           </p>
         </form>

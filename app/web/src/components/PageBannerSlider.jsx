@@ -36,7 +36,7 @@ export default function PageBannerSlider({
   fallbackImages = SHOP_BANNER_IMAGES,
   overlayOpacity = 0.65,
   contentClassName = 'text-left',
-  ariaLabel = 'Banners da livraria',
+  ariaLabel = 'Banners da escola',
   // No telemóvel, mais baixo e sem os pontos (a imagem continua a mudar sozinha): na loja, os
   // livros têm de aparecer no primeiro ecrã (análise crítica de 2026-11-20).
   compactOnMobile = false,

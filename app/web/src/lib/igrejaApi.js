@@ -3,6 +3,7 @@
  * Cuidar de uma igreja não é ser da equipa: as regras estão nas funções da base (private.cuida_da_igreja).
  */
 import { supabase } from '@/lib/supabaseClient';
+import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 
 const MIGRACAO = 'O espaço das igrejas ainda não está na base de dados (migração 20261201140000 por aplicar).';
 
@@ -55,7 +56,7 @@ export const PAPEIS_NA_IGREJA = {
   secretario: 'Secretário',
 };
 
-const origem = () => (typeof window !== 'undefined' ? window.location.origin : 'https://livrariaadventista.ao');
+const origem = () => (typeof window !== 'undefined' ? window.location.origin : CANONICAL_ORIGIN);
 
 /** O link de candidatura da igreja (o que já existia: abre o formulário com a igreja escolhida). */
 export const linkDeCandidatura = (cn) => `${origem()}/colportor/candidatura${cn ? `?igreja=${encodeURIComponent(cn)}` : ''}`;

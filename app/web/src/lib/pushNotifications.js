@@ -127,7 +127,7 @@ async function subscreverNoApp({ appUpdates, pedida = false } = {}) {
   guardarToken(token);
   // Android: o canal dos avisos (o servidor manda para ele; sem ele o Android usa um genérico).
   if (eAppAndroid()) {
-    await push.createChannel?.({ id: 'livraria', name: 'Avisos da livraria', description: 'Encomendas, comunidade e novidades', importance: 4 }).catch?.(() => {});
+    await push.createChannel?.({ id: 'livraria', name: 'Avisos da escola', description: 'Encomendas, comunidade e novidades', importance: 4 }).catch?.(() => {});
   }
   await pb.send('/push/native/subscribe', {
     method: 'POST',

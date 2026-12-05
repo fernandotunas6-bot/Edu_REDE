@@ -10,13 +10,14 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import PainelGestao, { BotoesPainel } from '@/components/gestao/PainelGestao';
 import { escreverFiltros, lerFiltros } from '@/lib/painelGestao';
 import { EM_GESTAO, ENDERECO_GESTAO } from '@/lib/gestaoHost';
+import { nomeDoSite } from '@/lib/brand';
 
 const MetasDialog = lazy(() => import('@/components/gestao/MetasDialog'));
 const PublicidadeDialog = lazy(() => import('@/components/gestao/PublicidadeTv').then((m) => ({ default: m.PublicidadeDialog })));
 const ModoTv = lazy(() => import('@/components/gestao/ModoTv'));
 
 /**
- * Painel de Gestão (docs/PAINEL-GESTAO.md): em gestao.livrariaadventista.ao (e /gestao), e dentro do painel
+ * Painel de Gestão (docs/PAINEL-GESTAO.md): em gestao.<domínio do site> (e /gestao), e dentro do painel
  * (`embutido`, Relatórios → Painel de Gestão). Os filtros ficam no endereço (?loja=…&canal=…&tv=1).
  */
 export default function PainelGestaoPage({ embutido = false }) {
@@ -28,7 +29,7 @@ export default function PainelGestaoPage({ embutido = false }) {
   const [dados, setDados] = useState(null);
   const [metas, setMetas] = useState(false);
   const [publicidade, setPublicidade] = useState(false);
-  const nome = settings?.site_name || 'Livraria';
+  const nome = settings?.site_name || nomeDoSite();
   const logo = settings?.logo_url || settings?.logo || '';
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function PainelGestaoPage({ embutido = false }) {
   if (embutido) {
     return (
       <div className="space-y-3">
-        {!EM_GESTAO && (
+        {!EM_GESTAO && ENDERECO_GESTAO && (
           <p className="text-xs text-muted-foreground">
             Também em <a className="inline-flex items-center gap-1 underline" href={ENDERECO_GESTAO} target="_blank" rel="noopener noreferrer">
               {ENDERECO_GESTAO.replace('https://', '')}<ExternalLink className="h-3 w-3" /></a>, em ecrã inteiro e no modo TV.

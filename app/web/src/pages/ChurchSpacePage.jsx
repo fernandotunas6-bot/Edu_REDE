@@ -30,7 +30,7 @@ const waDoTelefone = (phone) => {
 /** O que quem cuida de uma igreja pode fazer (o mesmo texto no convite e no espaço vazio). */
 const O_QUE_FAZ = [
   'Partilhar o link de candidatura da igreja com quem quer ser colportor.',
-  'Confirmar à Livraria as candidaturas da igreja (a aprovação continua a ser da Livraria).',
+  'Confirmar à escola as candidaturas da igreja (a aprovação continua a ser da escola).',
   'Acompanhar os colportores da igreja: as horas, as vendas e as entregas do ano.',
   'Manter em dia os contactos da igreja.',
 ];
@@ -104,7 +104,7 @@ export default function ChurchSpacePage() {
         ) : !espreita.valid ? (
           <>
             <h1 className="mb-2 text-xl font-bold">Este link já não serve</h1>
-            <p className="mb-4 text-muted-foreground">{espreita.reason || 'Peça outro à Livraria.'}</p>
+            <p className="mb-4 text-muted-foreground">{espreita.reason || 'Peça outro à escola.'}</p>
             <Button variant="outline" asChild><Link to="/">Ir para a loja</Link></Button>
           </>
         ) : (
@@ -142,7 +142,7 @@ export default function ChurchSpacePage() {
       <div className="rounded-2xl border border-border p-6">
         <h1 className="mb-2 text-xl font-bold">Esta conta não cuida de nenhuma igreja</h1>
         {erro && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{erro}</p>}
-        <p className="mb-3 text-muted-foreground">O pastor, o ancião ou o secretário de uma igreja pede à Livraria o link de acesso da igreja. Com ele, pode:</p>
+        <p className="mb-3 text-muted-foreground">O pastor, o ancião ou o secretário de uma igreja pede à escola o link de acesso da igreja. Com ele, pode:</p>
         <ul className="list-disc space-y-1 pl-5 text-sm">{O_QUE_FAZ.map((t) => <li key={t}>{t}</li>)}</ul>
       </div>
     );
@@ -215,7 +215,7 @@ export function EspacoDaIgreja({ churchId, papel }) {
 
       <section className="rounded-2xl border border-border p-5" aria-labelledby="link-da-igreja">
         <h2 id="link-da-igreja" className="mb-1 flex items-center gap-2 font-semibold"><Share2 className="h-4 w-4" />O link de candidatura da igreja</h2>
-        <p className="mb-3 text-sm text-muted-foreground">Quem o abre candidata-se a colportor já com esta igreja escolhida. A candidatura chega aqui e à Livraria.</p>
+        <p className="mb-3 text-sm text-muted-foreground">Quem o abre candidata-se a colportor já com esta igreja escolhida. A candidatura chega aqui e à escola.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input readOnly value={link} onFocus={(ev) => ev.target.select()} className="font-mono text-sm" aria-label="Link de candidatura" />
           <div className="flex gap-2">
@@ -281,7 +281,7 @@ function Candidaturas({ lista, onMudou }) {
     setBusy(`${k.id}-${resposta}`);
     try {
       await confirmarCandidatura(k.id, resposta, notas[k.id] ?? k.church_note ?? '');
-      toast({ title: resposta === 'sim' ? 'Candidatura confirmada. A Livraria decide a seguir.' : resposta === 'nao' ? 'Registado: a igreja não confirma.' : 'Resposta retirada.' });
+      toast({ title: resposta === 'sim' ? 'Candidatura confirmada. A escola decide a seguir.' : resposta === 'nao' ? 'Registado: a igreja não confirma.' : 'Resposta retirada.' });
       await onMudou();
     } catch (err) {
       toast({ variant: 'destructive', title: 'Não foi possível', description: err.message });
@@ -313,7 +313,7 @@ function Candidaturas({ lista, onMudou }) {
               {wa && <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary"><MessageCircle className="h-3.5 w-3.5" />WhatsApp</a>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`nota-${k.id}`} className="text-xs text-muted-foreground">Nota para a Livraria (opcional)</Label>
+              <Label htmlFor={`nota-${k.id}`} className="text-xs text-muted-foreground">Nota para a escola (opcional)</Label>
               <Textarea id={`nota-${k.id}`} rows={2} maxLength={500} value={notas[k.id] ?? k.church_note ?? ''} onChange={(ev) => setNotas((n) => ({ ...n, [k.id]: ev.target.value }))} />
             </div>
             <div className="flex flex-wrap gap-2">

@@ -31,7 +31,7 @@ const EVENT_TEXT = {
   nota: () => 'Nota',
   cartao: (d) => (d.accao === 'reemitido' ? 'Cartão reemitido (o anterior deixou de valer)' : 'Cartão emitido'),
   fotografia: (d) => (d.publicidade !== undefined
-    ? (d.publicidade ? 'Autorizou a fotografia na publicidade da livraria' : 'Retirada a autorização da fotografia na publicidade')
+    ? (d.publicidade ? 'Autorizou a fotografia na publicidade da escola' : 'Retirada a autorização da fotografia na publicidade')
     : `Fotografia ${d.accao || 'mudada'}${d.pelo === 'colportor' ? ' pelo colportor' : ''}`),
 };
 
@@ -107,7 +107,7 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
               onCheckedChange={(v) => run(() => setColporteurPhotoAds(c.id, v), v ? 'A fotografia pode aparecer na publicidade.' : 'A fotografia já não aparece na publicidade.')}
             />
             <span>
-              Pode aparecer na publicidade da livraria
+              Pode aparecer na publicidade da escola
               <span className="block text-xs text-muted-foreground">Só com a autorização do colportor. Fica no histórico da ficha.</span>
             </span>
           </label>

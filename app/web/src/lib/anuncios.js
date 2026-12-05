@@ -26,7 +26,7 @@ export const MODELOS = {
   },
   app: {
     nome: 'A aplicação',
-    descricao: 'O telemóvel com a aplicação da livraria e as lojas onde se instala.',
+    descricao: 'O telemóvel com a aplicação da escola e as lojas onde se instala.',
     campos: ['etiqueta', 'titulo', 'texto', 'botao'],
   },
   faixa: {
@@ -82,7 +82,7 @@ export const ESTILOS = {
     auroras: ['#ff4d8d', '#ffb86b', '#9b5cff'],
   },
   marca: {
-    nome: 'Cores da livraria', fundo: 'linear-gradient(135deg,#0a1f3a 0%,#1b355e 52%,#0e9cc8 100%)',
+    nome: 'Cores da escola', fundo: 'linear-gradient(135deg,#0a1f3a 0%,#1b355e 52%,#0e9cc8 100%)',
     destaque: '#f2b705', sobreDestaque: '#0a1f3a', texto: '#ffffff', suave: 'rgba(255,255,255,.78)',
     auroras: ['#0e9cc8', '#f2b705', '#5b8def'],
   },
@@ -237,7 +237,7 @@ export function validarAnuncio(a) {
 export const MODELOS_PRONTOS = [
   {
     id: 'livro-do-mes', nome: 'Livro do mês', modelo: 'livro', estilo: 'noite', posicoes: ['inicio-meio', 'lateral'],
-    conteudo: { etiqueta: 'Livro do mês', titulo: '', texto: 'Uma leitura para toda a família, escolhida pela livraria.', botao: 'Ver o livro' },
+    conteudo: { etiqueta: 'Livro do mês', titulo: '', texto: 'Uma leitura para toda a família, escolhida pela escola.', botao: 'Ver o livro' },
   },
   {
     id: 'promocao', nome: 'Promoção de um livro', modelo: 'livro', estilo: 'coral', posicoes: ['loja-topo', 'flutuante'],
@@ -247,7 +247,7 @@ export const MODELOS_PRONTOS = [
     id: 'seja-colportor', nome: 'Seja colportor', modelo: 'rosto', estilo: 'ouro', posicoes: ['inicio-fim', 'lateral'],
     conteudo: {
       etiqueta: 'Colportagem', titulo: 'Leve a esperança de casa em casa',
-      texto: 'Junte-se aos colportores da livraria: formação, livros à consignação e a sua percentagem.',
+      texto: 'Junte-se aos colportores da escola: formação, livros à consignação e a sua percentagem.',
       botao: 'Quero ser colportor', link: '/colportor/candidatura', tratamento: 'natural',
     },
   },
@@ -269,7 +269,7 @@ export const MODELOS_PRONTOS = [
   },
   {
     id: 'app', nome: 'A aplicação', modelo: 'app', estilo: 'marca', posicoes: ['inicio-fim', 'lateral'],
-    conteudo: { etiqueta: 'Grátis', titulo: 'A livraria no seu telemóvel', texto: 'Encomende em segundos e acompanhe as entregas.', botao: 'Instalar a aplicação' },
+    conteudo: { etiqueta: 'Grátis', titulo: 'A escola no seu telemóvel', texto: 'Encomende em segundos e acompanhe as entregas.', botao: 'Instalar a aplicação' },
   },
   {
     id: 'aviso', nome: 'Aviso rápido', modelo: 'faixa', estilo: 'noite', posicoes: ['inicio-topo', 'loja-topo'],

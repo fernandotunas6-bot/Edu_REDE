@@ -174,8 +174,8 @@ describe('PainelDeDownload', () => {
     const el = await render(<PainelDeDownload settings={{ app_android_url: APK }} aparelho="outro" />);
     expect(el.querySelector('[data-o-meu]')).toBeNull();
     expect(el.querySelector('[data-qr] svg path').getAttribute('d').length).toBeGreaterThan(200);
-    expect(el.querySelector('[data-qr]').textContent).toContain('livrariaadventista.ao/app');
-    expect(ENDERECO_DA_PAGINA).toBe('https://livrariaadventista.ao/app');
+    expect(el.querySelector('[data-qr]').textContent).toContain('colegio.exemplo.ao/app');
+    expect(ENDERECO_DA_PAGINA).toBe('https://colegio.exemplo.ao/app');
   });
 
   it('dentro dos apps não há nada para descarregar, nem se fala das outras lojas', async () => {
@@ -189,7 +189,7 @@ describe('PainelDeDownload', () => {
 
 describe('CodigoQr', () => {
   it('desenha o mesmo código para o mesmo endereço, e outro para outro', async () => {
-    const el = await render(<><CodigoQr texto="https://livrariaadventista.ao/app" /><CodigoQr texto="https://livrariaadventista.ao/app" /><CodigoQr texto="https://livrariaadventista.ao/shop" /></>);
+    const el = await render(<><CodigoQr texto="https://colegio.exemplo.ao/app" /><CodigoQr texto="https://colegio.exemplo.ao/app" /><CodigoQr texto="https://colegio.exemplo.ao/shop" /></>);
     const [a, b, c] = [...el.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
     expect(a).toBe(b);
     expect(a).not.toBe(c);

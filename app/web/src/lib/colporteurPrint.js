@@ -57,7 +57,7 @@ ${STYLE}</style></head><body>
   ${doc.notes ? `<p><strong>Notas:</strong> ${esc(doc.notes)}</p>` : ''}
   <table><thead><tr><th>Código</th><th>Título</th><th class="n">Qtd</th><th class="n">Preço de capa</th>${purchase ? '<th class="n">Desc.</th>' : ''}<th class="n">Valor</th></tr></thead>
   <tbody>${rows}${discount}<tr class="tot"><td colspan="${purchase ? 5 : 4}">${totalLabel}</td><td class="n">${kz(Math.abs(doc.amount))}</td></tr></tbody></table>
-  <div class="sig"><div>Pela Livraria</div><div>O colportor</div></div>
+  <div class="sig"><div>Pela escola</div><div>O colportor</div></div>
   </body></html>`;
 }
 
@@ -75,9 +75,9 @@ ${STYLE}</style></head><body>
   <h1>Extracto de conta · ${esc(colporteur?.code)} · ${esc(colporteur?.full_name)}</h1>
   <p class="muted">${esc(brandName)} · ${new Date().toLocaleString('pt-AO')}</p>
   <table><thead><tr><th>Data</th><th>Movimento</th><th>Descrição</th><th class="n">Deve</th><th class="n">Haver</th><th class="n">Saldo</th></tr></thead><tbody>${rows}
-  <tr class="tot"><td colspan="5">${last > 0 ? 'O colportor deve à Livraria' : last < 0 ? 'A Livraria deve ao colportor' : 'Contas certas'}</td><td class="n">${kz(Math.abs(last))}</td></tr></tbody></table>
+  <tr class="tot"><td colspan="5">${last > 0 ? 'O colportor deve à escola' : last < 0 ? 'A escola deve ao colportor' : 'Contas certas'}</td><td class="n">${kz(Math.abs(last))}</td></tr></tbody></table>
   ${hand}
-  <div class="sig"><div>Pela Livraria</div><div>O colportor</div></div>
+  <div class="sig"><div>Pela escola</div><div>O colportor</div></div>
   </body></html>`;
 }
 
@@ -112,7 +112,7 @@ ${STYLE}
   <table><thead><tr><th>${esc(groupLabel)}</th>${cols.map(([h]) => `<th class="n">${esc(h)}</th>`).join('')}</tr></thead>
   <tbody>${rows.map((r) => line(r)).join('')}${line(totals, true)}</tbody></table>
   ${notes.map((t) => `<p class="muted" style="margin-top:8px">${esc(t)}</p>`).join('')}
-  <div class="sig">${cabecalho?.missao ? '<div>O Secretário da Missão</div><div>O Director de Publicações</div>' : '<div>Pela Livraria</div><div>Director de Publicações</div>'}</div>
+  <div class="sig">${cabecalho?.missao ? '<div>O Secretário da Missão</div><div>O Director de Publicações</div>' : '<div>Pela escola</div><div>Director de Publicações</div>'}</div>
   </body></html>`;
 }
 
@@ -209,7 +209,7 @@ export function interestsHtml({ groups, period, formatPhone, weekLabel, brandNam
     <td>${esc(r.colporteur ? `${r.colporteur.code} ${r.colporteur.name}` : '')}</td><td>${esc(r.churchLabel)}</td><td>${esc(weekLabel(r.weekStart))}</td></tr>`).join('')
   }</tbody></table>
   <p class="muted" style="margin-top:8px">${g.rows.length} ${g.rows.length === 1 ? 'pessoa' : 'pessoas'}. Para a igreja contactar e visitar.</p>
-  <div class="sig"><div>Pela Livraria</div><div>O pastor do distrito</div></div>
+  <div class="sig"><div>Pela escola</div><div>O pastor do distrito</div></div>
   </section>`;
   return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Interessados · ${esc(period)}</title><style>${estiloBaseImpressao()}
 ${STYLE}

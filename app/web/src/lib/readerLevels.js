@@ -13,7 +13,7 @@ export const READER_LEVELS = {
   novo: { rank: 0, label: 'Conta nova', short: 'Conta nova', description: 'Ainda não faz parte da Comunidade de Leitores.' },
   leitor: { rank: 1, label: 'Leitor', short: 'Leitor', description: 'Membro da Comunidade de Leitores.' },
   assiduo: { rank: 2, label: 'Leitor assíduo', short: 'Assíduo', description: 'Já leu vários livros connosco.' },
-  honra: { rank: 3, label: 'Leitor de honra', short: 'Honra', description: 'Um dos leitores mais fiéis da Livraria.' },
+  honra: { rank: 3, label: 'Leitor de honra', short: 'Honra', description: 'Um dos leitores mais fiéis da escola.' },
 };
 
 export const DEFAULT_READER_RULES = { engage_enabled: true, engage_min_days: 30, engage_active_days: 5, tier_assiduo: 5, tier_honra: 15 };

@@ -150,10 +150,17 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 1. **Criar um projecto Supabase novo** para a escola e ligá-lo com `supabase link --project-ref <ref-da-escola>`.
 2. **Aplicar as migrações** com `supabase db push`, incluindo a `20261205100000_gestao_escolar`.
 3. **Publicar o Edge Function** com `supabase functions deploy app --project-ref <ref-da-escola>`.
-4. **Configurar o site**: em `app/web/.env`, pôr `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os do projecto novo.
+4. **Configurar o site**: em `app/web/.env`, pôr `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os do projecto novo
+   e, para publicar desta máquina, `VITE_SITE_URL` com o endereço da escola.
 5. **Definir as variáveis do repositório** no GitHub (*Settings › Secrets and variables › Actions › Variables*):
    `SITE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `KANGEST_SITE_PADRAO`.
-   Sem elas, a vigia, o ensaio de restauro e a cópia de segurança não correm, de propósito.
+   Sem elas, a vigia, o ensaio de restauro e a cópia de segurança não correm, de propósito. Sem `SITE_URL`, o deploy
+   pára no primeiro passo: é o endereço que o build recebe (`VITE_SITE_URL`, em `lib/canonicalHost.js`) para o
+   canonical, o sitemap, o `www` que volta ao endereço principal, as ligações que abrem na app e o endereço do Painel
+   de Gestão (`gestao.<domínio>`). `scripts/deploy-site.sh` pede também `SITE_URL` e `CLOUDFLARE_PAGES_PROJECT`.
+   - **A autenticação do projecto novo**: `SUPABASE_PROJECT_REF=… VITE_SUPABASE_PUBLISHABLE_KEY=… SITE_URL=https://…
+     NOME_DA_ESCOLA="…" bash scripts/configurar-auth.sh`. Põe o endereço da escola (com o `www` e o `gestao.`) nos
+     destinos autorizados e o nome da escola nos emails de conta (`supabase/auth/`, com `{SITE_URL}` e `{NOME}`).
 6. **Desligar o GitHub Actions** até o passo 5 estar feito, ou pelo menos o deploy da Cloudflare e do Supabase.
    Os segredos herdados da Livraria não servem aqui.
 7. **Primeiros dados**, no painel, como administrador:
@@ -188,9 +195,12 @@ predefinição do KanGest e os scripts próprios. Falta isto:
      As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que aponta para `media/email`
      do projecto da escola. Já não usam o projecto da Livraria.
 
-   Ainda falta, quando houver domínio: `turnstile.ts` e `appAndroid.ts`, `app/mobile/capacitor.config.json` (appId e url) e a lista de
-   domínios das capas no KanGest. O `https://livrariaadventista.ao` que fica no `index.html` é só a marca que o
-   pós-build troca pelo `SITE_URL`.
+   O endereço do site já vem do `SITE_URL` (acima). Ainda falta, quando houver domínio e identificador próprio da
+   app: `turnstile.ts` e `appAndroid.ts`, `app/mobile/capacitor.config.json` (appId e url), o esquema
+   `ao.livrariaadventista.app` (`lib/nativeApp.js`, `apns.ts`, `scripts/ligacoes-app.mjs` e a lista de endereços do
+   Auth) e a lista de domínios das capas no KanGest. O `https://livrariaadventista.ao` que fica no `index.html` é só a
+   marca que o pós-build troca pelo `SITE_URL`. Os endereços antigos da Livraria (`HOSTS_HERDADOS`, em
+   `lib/imageUrl.js`) continuam a contar como do próprio site, porque os dados copiados guardam as capas com eles.
 
 ## 7. Fases
 

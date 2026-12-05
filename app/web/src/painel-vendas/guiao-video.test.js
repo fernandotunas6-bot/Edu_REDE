@@ -69,7 +69,7 @@ describe('guiaoDoVideo', () => {
     ], 2026, 2025);
     const plano = planoVideoConjunto(c, 'lento');
     const g = guiaoDoVideo('conjunto', c, plano, 'lento');
-    expect(g[0]).toBe('Relatório conjunto de 2026: todas as livrarias, comparado com 2025.');
+    expect(g[0]).toBe('Relatório conjunto de 2026: todos os campus, comparado com 2025.');
     expect(g[plano.findIndex((x) => x.k === 'lojas')]).toMatch(/^Loja do Huambo lidera, com \d+,\d% das vendas da rede\. Segue-se a Loja do Lubango\.$/);
     expect(g[plano.findIndex((x) => x.k === 'loja' && x.l.id === 'l')]).toMatch(/^Loja do Lubango: 5,23 milhões de Kz — \d+,\d% da rede\.$/);
   });

@@ -81,7 +81,7 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
     const pronta = terminar(sessao, Date.now());
     mudarSessao(null);
     mudarFila(porNaFila(lerFila(me.id), pronta));
-    toast({ title: `Trabalho registado: ${duracao(pronta.minutes)}.`, description: navigator.onLine === false ? 'Segue para a livraria quando houver Internet.' : undefined });
+    toast({ title: `Trabalho registado: ${duracao(pronta.minutes)}.`, description: navigator.onLine === false ? 'Segue para a escola quando houver Internet.' : undefined });
     despachar();
   };
 
@@ -196,7 +196,7 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
         <p className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
           <CloudOff className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            {fila.length} {fila.length === 1 ? 'sessão está' : 'sessões estão'} no telemóvel {aEnviar ? 'a seguir para a livraria…' : 'à espera de Internet.'}
+            {fila.length} {fila.length === 1 ? 'sessão está' : 'sessões estão'} no telemóvel {aEnviar ? 'a seguir para a escola…' : 'à espera de Internet.'}
             {' '}Seguem sozinhas quando a ligação voltar.
             {!aEnviar && <Button variant="link" size="sm" className="h-auto p-0 pl-1" onClick={despachar}>Enviar agora</Button>}
           </span>

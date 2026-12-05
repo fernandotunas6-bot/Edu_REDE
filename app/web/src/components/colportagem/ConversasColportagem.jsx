@@ -16,7 +16,7 @@ import {
 import { NativeSelect, Pill } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
 
-const LADO = { livraria: 'Livraria', missao: 'Missão' };
+const LADO = { livraria: 'Escola', missao: 'Missão' };
 
 /**
  * As conversas da colportagem (migração colportagem_campanhas_grupos_conversas). `modo` 'colportor' (a aplicação: os

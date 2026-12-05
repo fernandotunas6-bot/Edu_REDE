@@ -7,7 +7,7 @@ import {
   storeJsonLd,
 } from './structuredData.js';
 
-const ORIGIN = 'https://livrariaadventista.ao';
+const ORIGIN = 'https://colegio.exemplo.ao';
 
 // A forma que o `api/EcommerceApi.js` devolve (bookToProduct).
 const book = (over = {}) => ({
@@ -167,14 +167,14 @@ describe('storeJsonLd', () => {
     latitude: -12.7756,
     longitude: 15.7396,
   };
-  const origin = 'https://livrariaadventista.ao';
+  const origin = 'https://colegio.exemplo.ao';
 
   it('descreve a loja com morada, telefone, fotografias e coordenadas', () => {
     expect(storeJsonLd(LOJA, { origin })).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Store',
       name: 'Livraria Adventista — Huambo',
-      url: 'https://livrariaadventista.ao/lojas#loja-huambo',
+      url: 'https://colegio.exemplo.ao/lojas#loja-huambo',
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Rua da Missão, 12',
@@ -183,11 +183,11 @@ describe('storeJsonLd', () => {
       },
       telephone: '+244923428459',
       image: [
-        'https://livrariaadventista.ao/images/lojas/huambo-1.webp',
-        'https://livrariaadventista.ao/images/lojas/huambo-2.webp',
+        'https://colegio.exemplo.ao/images/lojas/huambo-1.webp',
+        'https://colegio.exemplo.ao/images/lojas/huambo-2.webp',
       ],
       geo: { '@type': 'GeoCoordinates', latitude: -12.7756, longitude: 15.7396 },
-      parentOrganization: { '@id': 'https://livrariaadventista.ao/#organizacao' },
+      parentOrganization: { '@id': 'https://colegio.exemplo.ao/#organizacao' },
     });
   });
 

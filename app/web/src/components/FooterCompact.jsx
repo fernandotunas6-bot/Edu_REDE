@@ -42,9 +42,9 @@ export default function FooterCompact() {
 
   const atalho = 'flex min-h-11 items-center gap-2 rounded-xl border border-background/15 bg-background/5 px-3 py-2.5 text-sm text-background/85 transition-colors active:bg-background/15';
   const redes = [
-    { href: safeLinkUrl(settings.facebook), label: 'Página de Facebook da livraria', Icon: Facebook },
-    { href: safeLinkUrl(settings.instagram), label: 'Instagram da livraria', Icon: Instagram },
-    { href: safeLinkUrl(settings.youtube), label: 'Canal do YouTube da livraria', Icon: Youtube },
+    { href: safeLinkUrl(settings.facebook), label: 'Página de Facebook da escola', Icon: Facebook },
+    { href: safeLinkUrl(settings.instagram), label: 'Instagram da escola', Icon: Instagram },
+    { href: safeLinkUrl(settings.youtube), label: 'Canal do YouTube da escola', Icon: Youtube },
   ].filter((r) => r.href);
   const pe = 'inline-flex min-h-11 items-center text-xs text-background/70 underline underline-offset-2';
 

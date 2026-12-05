@@ -191,7 +191,7 @@ export const MENU: GrupoMenu[] = [
   {
     // a edição da livraria: o navegador e, depois, a gestão da loja online (docs/ECOSSISTEMA.md)
     id: "livraria",
-    titulo: "Livraria",
+    titulo: "Site e loja",
     icon: Globe,
     itens: [
       { label: "Loja online", to: "/loja-online" },

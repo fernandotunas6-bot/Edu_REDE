@@ -316,7 +316,7 @@ export default function MegaMenu() {
       to: '/admin',
       panel: (
         <PanelLayout
-          heading="Gestão da livraria"
+          heading="Gestão da escola"
           lead="As suas áreas do painel"
           footerLink={<SeeAll to="/admin" label="Abrir painel" onNavigate={close} />}
           aside={more.length > 0 ? (

@@ -16,16 +16,19 @@
  *  · Ordem: unidades, depois valor, depois título.
  */
 
+import { eDoSite } from '@/lib/canonicalHost';
+import { HOSTS_HERDADOS } from '@/lib/imageUrl';
+
 export const MAX_LISTA = 10;
 
 const chaveDe = (r) => (r.book_id ? 'id:' + r.book_id : 'tt:' + String(r.titulo || '').trim().toLowerCase());
 const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? 0 : Number(v));
 const cents = (v) => Math.round(num(v) * 100);
 
-// Os endereços do próprio site. As capas do catálogo estão em https://livrariaadventista.com/
-// images/capas/… (o domínio antigo, que agora redirecciona para o .ao): o site não manda CORS e o
-// vídeo não pode desenhar uma imagem de outra origem sem ele. Pelo caminho, são da mesma origem.
-const HOSTS_PROPRIOS = /^(www\.)?livrariaadventista\.(ao|com)$|^livraria-editora-adventista-ben\.pages\.dev$/i;
+// Os endereços do próprio site: o da escola e os herdados da Livraria, com que os dados copiados guardam as capas
+// (lib/imageUrl.js). O site não manda CORS e o vídeo não pode desenhar uma imagem de outra origem sem ele. Pelo
+// caminho, são da mesma origem.
+const HOSTS_PROPRIOS = { test: (hostname) => eDoSite(hostname) || HOSTS_HERDADOS.test(hostname) };
 export function enderecoProprio(u) {
   try {
     const x = new URL(u);

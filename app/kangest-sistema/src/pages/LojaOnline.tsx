@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * Livraria → Loja online (docs/LOJA-ONLINE.md): as encomendas desta loja e o catálogo do site, da cópia local que chega
+ * Site e loja → Loja online (docs/LOJA-ONLINE.md): as encomendas desta loja e o catálogo do site, da cópia local que chega
  * com cada sincronização. Lê-se também sem Internet (a última cópia). As alterações fazem-se no painel do site, aberto
  * no navegador do KanGest, com o login de cada pessoa.
  */
@@ -159,7 +159,7 @@ export default function LojaOnline() {
           <Empty
             icon={<Link2 className="size-6" />}
             title="Esta loja ainda não está ligada ao site"
-            text="Ligue-a em Livraria → Ligação ao site, com o código do painel. As encomendas e o catálogo chegam na primeira sincronização."
+            text="Ligue-a em Site e loja → Ligação ao site, com o código do painel. As encomendas e o catálogo chegam na primeira sincronização."
             action={
               <Link to="/ligacao-site">
                 <Button>Ligar ao site</Button>

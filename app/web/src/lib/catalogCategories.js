@@ -10,7 +10,7 @@ export const SHOWCASE_CATEGORIES = [
   {
     id: 'catalogo',
     title: 'Catálogo Geral',
-    description: 'O acervo completo da livraria',
+    description: 'O acervo completo da loja escolar',
     accent: '#0ea5c9',
     minBooks: 1,
     filter: (p) => (p.type?.value || '') === 'Catálogo Geral',

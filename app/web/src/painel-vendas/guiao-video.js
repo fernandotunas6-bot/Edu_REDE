@@ -146,7 +146,7 @@ function fraseConjunto(cena, c, breve) {
   const rede = c.destaques && c.destaques.rede ? c.destaques.rede : null;
   switch (cena.k) {
     case 'capa':
-      return `Relatório conjunto de ${A}: todas as livrarias${B != null ? ', comparado com ' + B : ''}.`;
+      return `Relatório conjunto de ${A}: todos os campus${B != null ? ', comparado com ' + B : ''}.`;
     case 'resumo': {
       if (!R.ultimo) return `Ainda não há vendas registadas em ${A}.`;
       const base = `Até ${R.ultimo.mes}, a rede vendeu ${kzDito(R.ytd2)}`;
@@ -156,7 +156,7 @@ function fraseConjunto(cena, c, breve) {
     }
     case 'lojas': {
       const ordem = c.lojas.filter((l) => l.temDados).sort((a, b) => (a.posicao || 99) - (b.posicao || 99));
-      if (!ordem.length) return `Nenhuma livraria tem vendas registadas em ${A}.`;
+      if (!ordem.length) return `Nenhum campus tem vendas registadas em ${A}.`;
       return `${nome(ordem[0])} lidera, com ${pctSimples(ordem[0].quota)} das vendas da rede.`
         + (ordem[1] && !breve ? ` Segue-se a ${nome(ordem[1])}.` : '');
     }
@@ -185,7 +185,7 @@ function fraseConjunto(cena, c, breve) {
       return R.projeccao != null ? `No acumulado, ${kzDito(R.ytd2)}. Projecção da rede para ${A}: ${kzDito(R.projeccao)}.` : `No acumulado, ${kzDito(R.ytd2)}.`;
     case 'pendentes': {
       const n = (c.pendentes || []).length;
-      return n ? `Faltam registar meses em ${n} ${n === 1 ? 'livraria' : 'livrarias'}: ${lista(c.pendentes.map((p) => lojaDe({ name: p.nome })))}.` : '';
+      return n ? `Faltam registar meses em ${n} campus: ${lista(c.pendentes.map((p) => lojaDe({ name: p.nome })))}.` : '';
     }
     case 'destaque':
       return fraseDestaque(rede);

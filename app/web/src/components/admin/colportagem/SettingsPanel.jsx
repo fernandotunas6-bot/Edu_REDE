@@ -28,7 +28,7 @@ const DELIVERY = [
   ['delivery_offer_minutes', 'Prazo para aceitar uma entrega (minutos)', 'Contados em horário de funcionamento. Depois passa ao colportor seguinte.'],
   ['delivery_near_km', 'Muito perto, por GPS (km)', 'Até esta distância, ganha a quem está no mesmo município sem localização.'],
   ['delivery_max_km', 'Distância máxima por GPS (km)', 'Mais longe do que isto, só se for da mesma província.'],
-  ['delivery_min_fee', 'Mínimo por entrega (Kz)', 'O colportor fica com os portes, nunca menos do que isto (com envio grátis os portes são 0). A diferença paga-a a Livraria. 0 = só os portes.'],
+  ['delivery_min_fee', 'Mínimo por entrega (Kz)', 'O colportor fica com os portes, nunca menos do que isto (com envio grátis os portes são 0). A diferença paga-a a escola. 0 = só os portes.'],
 ];
 
 export function SettingsPanel({ data, run }) {
@@ -64,7 +64,7 @@ export function SettingsPanel({ data, run }) {
         <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
           <Switch className="mt-0.5" checked={!!form.missao_confirma_antes} onCheckedChange={(v) => setForm({ ...form, missao_confirma_antes: v })} />
           <span>
-            A livraria só valida um relatório depois de a missão do colportor o confirmar
+            A escola só valida um relatório depois de a missão do colportor o confirmar
             <span className="block text-xs text-muted-foreground">Vale para as missões que têm equipa (Colportagem → Missões). Uma missão sem equipa não atrasa ninguém.</span>
           </span>
         </label>
