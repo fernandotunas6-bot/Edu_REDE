@@ -97,8 +97,9 @@ import {
   type EmailMessage, type ProviderResult,
 } from "./emailProviders.ts";
 import {
-  SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
-  saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
+  MENSAGEM_SO_NA_ESCOLA, SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
+  saleChannelFrom, settingNumber, shippingPhrase, soNaEscolaForaDoLevantamento, successPath, unconfirmedOrdersToCancel,
+  unpaidOrdersToCancel,
 } from "./checkoutRules.ts";
 import {
   type PaymentAction, type PaymentResult, customerNoticeFor, deliveryNeedsPayment, kz as kwanza, outstanding, parseAmount,
@@ -2627,7 +2628,7 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
   // loja, nem portes; com impressos, o envio é o deles. Qualquer edição digital precisa de conta,
   // que é onde o livro abre. O `place_order` confirma tudo isto; aqui é para as mensagens certas.
   // Sem a coluna `digital` (migração por aplicar), a leitura falha e nada conta como digital.
-  const { data: cartBooks } = await db.from("stock_books").select("id, versions, digital")
+  const { data: cartBooks } = await db.from("stock_books").select("id, versions, digital, product_type")
     .in("id", [...new Set(cartItems.map((i) => i.book_id))]);
   const digital = digitalCart(cartItems, cartBooks || []);
   if (digital.any && !auth) throw new HttpError(401, "Entre na sua conta para comprar a edição digital: é na conta que o livro fica.");
@@ -2637,6 +2638,8 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
   const shippingMethod = digital.all ? "digital"
     : SHIPPING_METHODS.includes(data.shippingMethod) && data.shippingMethod !== "digital" ? data.shippingMethod : "delivery";
   const isDigital = shippingMethod === "digital";
+  // Edu_REDE: os comestíveis da loja da escola levantam-se no campus (migração loja_da_escola).
+  if (soNaEscolaForaDoLevantamento(cartBooks || [], shippingMethod)) throw bad(MENSAGEM_SO_NA_ESCOLA);
   // O recibo da edição digital vai para o email escrito, ou para o da conta.
   const email = clip(data.customerEmail, 254) || (isDigital ? clip(auth?.email, 254) : "");
 

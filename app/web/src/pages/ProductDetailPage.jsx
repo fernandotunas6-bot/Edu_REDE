@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   ShoppingCart as ShoppingCartIcon, Loader2, ChevronLeft, ChevronRight, CheckCircle, 
   XCircle, Minus, Plus, BookOpen, User, Layers, Eye, MessageCircle, Heart, Star, Sparkles, Trash2, ThumbsUp, MessagesSquare,
-  Truck, Wallet, Youtube, Share2,
+  Truck, Wallet, Youtube, Share2, School,
 } from 'lucide-react';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,7 +43,7 @@ import AviseMeQuandoChegar from '@/components/AviseMeQuandoChegar.jsx';
 import { deliveryWindow, formatWindow } from '@/lib/deliveryEstimate';
 import { addRecentlyViewed } from '@/lib/recentlyViewed';
 import { MOTION } from '@/lib/motion';
-import { hasReadingSample, productType, variantNames } from '@/lib/productTypes';
+import { hasReadingSample, isBookType, productType, soLevantaNaEscola, variantNames } from '@/lib/productTypes';
 import { breadcrumbJsonLd, jsonLdString, productJsonLd } from '@/lib/structuredData';
 import CommunityFeed from '@/components/community/CommunityFeed';
 import ProductDownloads from '@/components/downloads/ProductDownloads';
@@ -338,6 +338,9 @@ function ProductDetailPage() {
     ]),
   ]);
 
+  // Edu_REDE: os comestíveis da loja da escola não vão por entrega: levantam-se no campus (lib/productTypes.js).
+  const soNaEscola = soLevantaNaEscola(product.product_type);
+
   // Uma linha só sobre o stock, logo abaixo do preço, em vez dos três avisos soltos que
   // estavam espalhados pela coluna.
   const availability = product.digital_fora_da_app && !product.purchasable
@@ -354,7 +357,9 @@ function ProductDetailPage() {
         ? { ok: false, label: `Só ${availableStock} disponíve${availableStock === 1 ? 'l' : 'is'}`, tone: 'text-destructive' }
         : isStockManaged && product.stock_low
           ? { ok: true, label: `Restam ${availableStock} — pode esgotar em breve`, tone: 'text-orange-700 dark:text-orange-400' }
-          : { ok: true, label: 'Em stock, pronto a enviar', tone: 'text-emerald-700 dark:text-emerald-400' };
+          : soNaEscola
+            ? { ok: true, label: 'Disponível — levanta-se na escola', tone: 'text-emerald-700 dark:text-emerald-400' }
+            : { ok: true, label: 'Em stock, pronto a enviar', tone: 'text-emerald-700 dark:text-emerald-400' };
 
   // Partilhar o livro: a folha do sistema no telemóvel; sem ela, copia-se a ligação; e se nem
   // isso der, abre-se o WhatsApp para escolher a conversa.
@@ -386,7 +391,8 @@ function ProductDetailPage() {
   // Ficha técnica: o que se compara entre edições e se pergunta ao telefone.
   const specs = [
     ['Autor', product.subtitle],
-    ['Editora', product.publisher],
+    // Edu_REDE: só os livros têm editora (um uniforme ou um lanche, não).
+    ['Editora', isBookType(product.product_type) ? product.publisher : null],
     ['Idioma', product.language],
     ['Páginas', product.pages > 0 ? product.pages : null],
     ['Ano', product.year > 0 ? product.year : null],
@@ -705,6 +711,15 @@ function ProductDetailPage() {
 
             {/* O que acontece depois de comprar: a dúvida que trazia as pessoas ao WhatsApp. */}
             <ul className="mb-6 space-y-2.5 border-t border-border pt-4 text-sm">
+              {soNaEscola ? (
+                <li className="flex items-start gap-2.5" data-so-na-escola>
+                  <School className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    <strong className="font-medium text-foreground">Levanta-se na escola.</strong>{' '}
+                    <span className="text-muted-foreground">Os comestíveis não vão por entrega ao domicílio: no carrinho, escolha o campus onde os vai buscar.</span>
+                  </span>
+                </li>
+              ) : (
               <li className="flex items-start gap-2.5">
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
@@ -717,6 +732,7 @@ function ProductDetailPage() {
                   )}
                 </span>
               </li>
+              )}
               <li className="flex items-start gap-2.5">
                 <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span><strong className="font-medium text-foreground">Pagamento na entrega</strong> <span className="text-muted-foreground">ou por transferência.</span></span>

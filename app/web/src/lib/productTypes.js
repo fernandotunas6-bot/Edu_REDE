@@ -7,16 +7,23 @@
  *
  * `isBook` liga os campos próprios de livros no painel (autor, ISBN, páginas, amostra).
  * `sized` diz que o produto costuma ter tamanhos, que se registam como variantes.
+ * `soNaEscola` (Edu_REDE): levanta-se na escola, sem entrega ao domicílio (os comestíveis). O servidor confirma
+ * (supabase/functions/app/checkoutRules.ts, `TIPOS_SO_NA_ESCOLA`).
+ *
+ * Edu_REDE: a loja da escola vem primeiro (a ordem é a dos grupos na loja e a das listas do painel): os produtos da
+ * escola, os uniformes, o material escolar e didáctico e os comestíveis; depois os livros e o resto.
  */
 export const PRODUCT_TYPES = [
+  { value: 'escola', label: 'Produto da escola', plural: 'Produtos da escola', prefix: 'ESC' },
+  { value: 'uniforme', label: 'Uniforme escolar', plural: 'Uniformes da escola', prefix: 'UNI', sized: true },
+  { value: 'papelaria', label: 'Material escolar / Papelaria', plural: 'Material escolar e papelaria', prefix: 'MAT' },
+  { value: 'didatico', label: 'Material didáctico', plural: 'Materiais didácticos', prefix: 'DID' },
+  { value: 'alimentar', label: 'Comestível / Lanche', plural: 'Comestíveis e lanches', prefix: 'ALI', soNaEscola: true },
   { value: 'livro', label: 'Livro', plural: 'Livros', prefix: 'LIV', isBook: true },
   { value: 'biblia', label: 'Bíblia / Hinário', plural: 'Bíblias e hinários', prefix: 'BIB', isBook: true },
   { value: 'revista', label: 'Lição / Revista', plural: 'Lições e revistas', prefix: 'REV', isBook: true },
-  { value: 'papelaria', label: 'Material de igreja / Papelaria', plural: 'Material de igreja e papelaria', prefix: 'MAT' },
-  { value: 'musica', label: 'Música / Multimédia', plural: 'Música e multimédia', prefix: 'MUS' },
   { value: 'vestuario', label: 'T-shirt / Vestuário', plural: 'T-shirts e vestuário', prefix: 'VES', sized: true },
-  { value: 'uniforme', label: 'Uniforme escolar', plural: 'Uniformes dos colégios', prefix: 'UNI', sized: true },
-  { value: 'didatico', label: 'Material didáctico', plural: 'Materiais didácticos', prefix: 'DID' },
+  { value: 'musica', label: 'Música / Multimédia', plural: 'Música e multimédia', prefix: 'MUS' },
   { value: 'desbravadores', label: 'Desbravadores', plural: 'Materiais dos Desbravadores', prefix: 'DBV', sized: true },
 ];
 
@@ -25,6 +32,13 @@ const BY_VALUE = Object.fromEntries(PRODUCT_TYPES.map((t) => [t.value, t]));
 export const productType = (value) => BY_VALUE[value] || BY_VALUE.livro;
 export const productTypeLabel = (value) => productType(value).label;
 export const isBookType = (value) => !!productType(value).isBook;
+/** Levanta-se na escola, sem entrega ao domicílio (Edu_REDE: os comestíveis). */
+export const soLevantaNaEscola = (value) => !!productType(value).soNaEscola;
+
+/** Os títulos das linhas do carrinho que só se levantam na escola: com alguma, o levantamento é a única entrega. */
+export function soNaEscolaNoCarrinho(cartItems = []) {
+  return (cartItems || []).filter((i) => soLevantaNaEscola(i?.product?.product_type)).map((i) => String(i.product?.title || 'Produto'));
+}
 
 /**
  * Como se chamam as variantes deste tipo na loja: tamanhos (vestuário, uniformes), edições

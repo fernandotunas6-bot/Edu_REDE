@@ -30,7 +30,7 @@ import { openWhatsAppOrder } from '@/lib/whatsapp';
 import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel, shippingRules, descricaoDoEnvio } from '@/lib/shipping';
 import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
-import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
+import { cartItemTitle, cartVariantLabel, soNaEscolaNoCarrinho } from '@/lib/productTypes';
 import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos, quantidadesDosProdutos } from '@/lib/storeStock';
 import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
@@ -261,6 +261,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   const physicalCents = cartDigital ? cartDigital.physicalCents : subtotalCents;
   const needsLogin = !!cartDigital?.any && !user;
   const digitalTitles = titleList(cartDigital?.titles || []);
+  // Edu_REDE: os comestíveis da loja da escola levantam-se no campus (lib/productTypes.js, `soNaEscola`; o servidor
+  // recusa outra entrega). Com algum no carrinho, o levantamento é a única entrega oferecida.
+  const soNaEscola = useMemo(() => soNaEscolaNoCarrinho(cartItems), [cartItems]);
+  const metodosDeEnvio = soNaEscola.length ? [SHIPPING_METHODS.pickup] : Object.values(SHIPPING_METHODS);
+  useEffect(() => {
+    if (soNaEscola.length && form.shippingMethod !== 'pickup') setForm((f) => ({ ...f, shippingMethod: 'pickup' }));
+  }, [soNaEscola.length, form.shippingMethod]);
   const FREE_SHIPPING_THRESHOLD = shippingRules(settings).freeThresholdCents;
   const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - physicalCents);
   const freeShippingProgress = FREE_SHIPPING_THRESHOLD > 0
@@ -827,11 +834,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         A edição digital de <strong className="text-foreground">{digitalTitles}</strong> não tem envio: abre na sua biblioteca. O envio e os portes são dos impressos.
                       </p>
                     )}
+                    {soNaEscola.length > 0 && (
+                      <p className="text-xs text-muted-foreground" data-so-na-escola>
+                        <strong className="text-foreground">{titleList(soNaEscola)}</strong> {soNaEscola.length === 1 ? 'levanta-se' : 'levantam-se'} na escola: os comestíveis não vão por entrega ao domicílio. Escolha o campus onde os vai buscar.
+                      </p>
+                    )}
                     <RadioGroup
                       value={form.shippingMethod}
                       onValueChange={(v) => setForm({ ...form, shippingMethod: v, pickupStore: v === 'pickup' ? form.pickupStore : '' })}
                     >
-                      {Object.values(SHIPPING_METHODS).map((opt) => {
+                      {metodosDeEnvio.map((opt) => {
                         const cost = calcShippingCents(opt.id, physicalCents, settings);
                         const Icon = opt.icon;
                         return (
@@ -1225,7 +1237,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                   )}
                   {shippingOpen && !digitalOnly && (
                     <div className="rounded-lg border border-border bg-background p-2 space-y-1">
-                      {Object.values(SHIPPING_METHODS).map((opt) => {
+                      {metodosDeEnvio.map((opt) => {
                         const cost = calcShippingCents(opt.id, physicalCents, settings);
                         const Icon = opt.icon;
                         const selected = form.shippingMethod === opt.id;

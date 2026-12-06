@@ -21,11 +21,11 @@ fazer para pôr a escola no ar.
 | Colportores | Professores | `professores`, `atribuicoes`, `horarios` |
 | Catálogo de livros | Plano curricular | `classes`, `cursos`, `disciplinas`, `plano_curricular` |
 | KanGest (caixa da loja) | Tesouraria da escola | fase 3, ver §7 |
-| Loja online | Loja escolar: uniformes, material e livros | sem mudanças; as vendas continuam no circuito das encomendas |
+| Loja online | Loja da escola: produtos da escola, uniformes, material, comestíveis e livros | as vendas continuam no circuito das encomendas; ver §11 |
 | Comunidade, Igreja, app móvel | Ficam como estão | — |
 
 Os módulos da Livraria (encomendas, stock, colportagem, produção…) **continuam lá**. A escola junta-se a eles e não os
-substitui. Assim, a loja escolar (uniformes, material) funciona sem código novo.
+substitui. A loja da escola (§11) é a loja da Livraria, com dois tipos de produto a mais e a regra dos comestíveis.
 
 ## 2. A base de dados
 
@@ -498,3 +498,39 @@ sair em 3 dias fica dado por perdido. Os avisos ficam 13 meses.
 - Um fornecedor de email em Configurações, e o push configurado, para esses canais.
 - Para a SMS: a chave `PRO2SMS_API_KEY`, a integração ligada em Integrações › PRO2SMS (com o teto diário) e a SMS ligada
   nas definições da escola.
+
+## 11. A loja da escola
+
+A loja online continua, agora como **loja da escola**: o título por omissão do catálogo é «Loja da escola» (muda-se em
+Configurações › Catálogo e loja, «Título do hero»), e o menu «Loja» e a página inicial abrem pelas secções da escola. Cada secção é um tipo de produto
+(`app/web/src/lib/productTypes.js`; a lista das secções é `LOJA_DA_ESCOLA`, em `lib/catalogCategories.js`), e abre a loja
+filtrada por esse tipo (`/shop?tipo=…`):
+
+| Secção | Tipo | Código | O que é |
+|---|---|---|---|
+| Produtos da escola | `escola` | ESC-001 | Com o nome e o emblema da escola: agendas, mochilas, garrafas, cadernos |
+| Uniformes | `uniforme` | UNI-001 | Com tamanhos (variantes), como já eram |
+| Material escolar | `papelaria` | MAT-001 | Cadernos, canetas e papelaria |
+| Material didáctico | `didatico` | DID-001 | Para aprender em casa e na sala |
+| Comestíveis e lanches | `alimentar` | ALI-001 | O que se compra para o intervalo |
+| Livros e manuais | `livro` | LIV-001 | Manuais e livros de leitura |
+
+Os outros tipos da Livraria (bíblias, lições, música, vestuário, desbravadores) continuam a existir, a seguir a estes.
+Um produto novo entra no painel (Produtos › Novo), escolhendo o tipo; o código sai sozinho, com o prefixo do tipo.
+
+**Os comestíveis levantam-se na escola.** Não vão por entrega ao domicílio:
+
+- a página do produto diz «Disponível — levanta-se na escola» e «Levanta-se na escola.» em vez do prazo de entrega;
+- com um comestível no carrinho, o levantamento é a única entrega oferecida, já escolhida, com a razão escrita; escolhe-se
+  o campus (as lojas físicas são os campus, §1);
+- o servidor recusa outra entrega (`supabase/functions/app/checkoutRules.ts`, `soNaEscolaForaDoLevantamento`), com
+  «Os comestíveis levantam-se na escola: escolha o levantamento e o campus onde os vai buscar.».
+
+Só os livros, as bíblias e as lições têm editora: os outros produtos já não ficam com «Livraria Adventista» por omissão,
+e a migração tira-a aos que a tinham ficado (`20261206233000_loja_da_escola.sql`).
+
+Os testes: `scripts/pglite/loja-da-escola.mjs` (tipos, códigos, editora), `checkoutRules.test.ts` (a regra do servidor),
+`productTypes.test.js` e `catalogCategories.test.js`, e o teste de ponta a ponta «loja da escola» em `e2e/compra.spec.js`
+(o lanche: da página do produto ao levantamento).
+
+Para pôr no ar: aplicar a migração `20261206233000_loja_da_escola.sql` e publicar de novo a Edge Function `app`.

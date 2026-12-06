@@ -109,8 +109,8 @@ const empty = {
   kangest_url: '',
   footer_columns: null,
   show_stores_in_footer: true,
-  shop_hero_title: 'Todos os Livros',
-  shop_hero_subtitle: 'Livros, material e uniformes da escola — pesquisa, pré-visualização e compra segura.',
+  shop_hero_title: 'Loja da escola',
+  shop_hero_subtitle: 'Uniformes, produtos da escola, material escolar, livros e lanches. Compre aqui e levante na escola.',
   shop_hero_badge: 'Loja da escola',
   shop_default_sort: 'featured',
   shop_per_page: 24,
@@ -1223,7 +1223,7 @@ export default function SettingsTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-title">Título do hero</Label>
-            <Input id="config-shop-hero-title" value={form.shop_hero_title} onChange={(e) => set('shop_hero_title', e.target.value)} placeholder="Todos os Livros" />
+            <Input id="config-shop-hero-title" value={form.shop_hero_title} onChange={(e) => set('shop_hero_title', e.target.value)} placeholder="Loja da escola" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-subtitle">Subtítulo do hero</Label>
@@ -1266,7 +1266,7 @@ export default function SettingsTab() {
           </div>
           <div className="rounded-xl border p-4 text-sm" style={{ background: `linear-gradient(135deg, ${form.pwa_theme_color || '#0c4a6e'}, ${form.primary_color || '#0ea5c9'})` }}>
             <p className="text-white/80 text-xs mb-1">Pré-visualização do hero</p>
-            <p className="text-white font-bold text-lg">{form.shop_hero_title || 'Todos os Livros'}</p>
+            <p className="text-white font-bold text-lg">{form.shop_hero_title || 'Loja da escola'}</p>
             <p className="text-white/85 text-sm">{form.shop_hero_subtitle || form.tagline}</p>
           </div>
           <div className="space-y-3 p-4 rounded-xl border">

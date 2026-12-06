@@ -45,7 +45,7 @@ const FALLBACK_SLIDES = [
   {
     id: '3',
     title: 'Loja escolar',
-    subtitle: 'Os manuais, os livros de leitura e o material escolar, com entrega ou levantamento na escola.',
+    subtitle: 'Os uniformes, os produtos da escola, o material escolar, os livros e os lanches, com entrega ou levantamento na escola.',
     image: '/images/site/slide-catalogo.webp',
     cta_text: 'Ver a loja escolar',
     cta_link: '/shop',

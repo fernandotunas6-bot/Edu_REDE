@@ -146,8 +146,8 @@ export function resolveShopBgMode(settings = {}) {
 }
 
 export const shopDefaults = {
-  shop_hero_title: 'Todos os Livros',
-  shop_hero_subtitle: 'O catálogo completo da loja escolar — pesquisa avançada, pré-visualização e compra segura.',
+  shop_hero_title: 'Loja da escola',
+  shop_hero_subtitle: 'Uniformes, produtos da escola, material escolar, livros e lanches. Compre aqui e levante na escola.',
   shop_hero_badge: 'Catálogo da loja escolar',
   shop_default_sort: 'featured',
   shop_per_page: 24,

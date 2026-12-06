@@ -12,7 +12,7 @@ import {
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
 import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
-import { SHOWCASE_CATEGORIES, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
+import { LOJA_DA_ESCOLA, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { adminPermissions } from '@/lib/adminSections';
@@ -174,7 +174,7 @@ export default function MegaMenu() {
       panel: (
         <PanelLayout
           heading="Na loja escolar"
-          lead="Manuais, livros de leitura e material escolar"
+          lead="Uniformes, produtos da escola, material escolar, livros e lanches"
           footerLink={<SeeAll to="/shop" label="Ver toda a loja" onNavigate={close} />}
           aside={(
             <ShortcutList
@@ -202,7 +202,8 @@ export default function MegaMenu() {
             <div className="border-l border-border pl-5">
               <p className="rotulo text-muted-foreground mb-2">Categorias</p>
               <ul className="space-y-0.5">
-                {SHOWCASE_CATEGORIES.filter((c) => !['stock', 'destaques'].includes(c.id)).map((c) => (
+                {/* Edu_REDE: as secções da loja da escola, por tipo de produto (lib/catalogCategories.js). */}
+                {LOJA_DA_ESCOLA.map((c) => (
                   <li key={c.id}>
                     <Link to={categoryLink(c)} onClick={close} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted whitespace-nowrap">
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#0ea5c9' }} />

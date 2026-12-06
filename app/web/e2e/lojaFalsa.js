@@ -36,7 +36,8 @@ const CORS = {
   'access-control-expose-headers': 'Content-Range, Retry-After, X-Request-Id',
 };
 
-const livro = (campos) => ({
+/** Um produto do catálogo, com os campos que o site lê; por omissão é um livro (os testes passam `product_type`). */
+export const livro = (campos) => ({
   author: '', description: '', genre: 'Geral', stock: 10, active: true, featured: false,
   product_type: 'livro', versions: [], collection_id: null, cover: '', cover_image: '',
   sale_price: null, sale_starts_at: null, sale_ends_at: null, stock_low: false, stock_alert: false,
@@ -378,6 +379,10 @@ export class LojaFalsa {
     }
 
     const envio = ['delivery', 'pickup', 'express'].includes(corpo.shippingMethod) ? corpo.shippingMethod : 'delivery';
+    // A regra da Edge Function (checkoutRules.ts, soNaEscolaForaDoLevantamento): os comestíveis levantam-se na escola.
+    if (envio !== 'pickup' && linhas.some(({ livro: l }) => l.product_type === 'alimentar')) {
+      return erro('Os comestíveis levantam-se na escola: escolha o levantamento e o campus onde os vai buscar.');
+    }
     const metodo = this.pagamentos.find((p) => p.code === corpo.paymentMethodCode);
     if (!metodo) return erro('Método de pagamento indisponível.');
     if (metodo.shipping_methods && !metodo.shipping_methods.includes(envio)) return erro('Este pagamento não serve para o envio escolhido.');

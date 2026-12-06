@@ -3,7 +3,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { test as base, expect } from '@playwright/test';
-import { LojaFalsa } from './lojaFalsa.js';
+import { LojaFalsa, livro } from './lojaFalsa.js';
 
 // O fluxo de compra de ponta a ponta, como o faz quem compra: catálogo → livro → carrinho →
 // dados e pagamento → página de sucesso → rastreio → confirmação de recepção.
@@ -213,6 +213,39 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
     customerEmail: '', phone: '+244 923 456 789', checkoutSignature: '',
   });
   expect(loja.encomendas[0]).toMatchObject({ total: 12000, shipping_cost: 0, pickup_store: 'Loja do Huambo' });
+});
+
+// Edu_REDE — a loja da escola: um lanche (tipo «alimentar») não vai por entrega ao domicílio, levanta-se no campus.
+test('loja da escola: o lanche levanta-se na escola, e o carrinho só oferece o levantamento', async ({ page, loja }) => {
+  loja.livros.push(livro({
+    id: 'lanche-sumo', book_code: 'ALI-001', title: 'Sumo de manga 330 ml', product_type: 'alimentar',
+    genre: '', price: 350, stock: 30, publisher: '',
+  }));
+  // A página do produto já o diz, antes do carrinho; e um lanche não tem editora.
+  await page.goto('/product/lanche-sumo');
+  await expect(page.locator('[data-so-na-escola]').getByText('Levanta-se na escola.')).toBeVisible();
+  await expect(page.getByText('Disponível — levanta-se na escola')).toBeVisible();
+  await expect(page.getByText('Editora', { exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Comprar Agora' }).click();
+  const c = carrinho(page);
+  await expect(c).toBeVisible();
+  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
+  // Só o levantamento, já escolhido, e a razão à vista.
+  await expect(c.getByRole('radio', { name: /Levantamento na loja/ })).toBeChecked();
+  await expect(c.getByRole('radio', { name: /Entrega ao domicílio|Entrega expressa/ })).toHaveCount(0);
+  await expect(c.locator('[data-so-na-escola]')).toContainText('Sumo de manga 330 ml levanta-se na escola');
+  await expect(c.getByText('Local de entrega em Angola')).toHaveCount(0);
+
+  await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
+  await c.getByLabel('Telefone *').fill(CLIENTE.telefone);
+  await c.getByRole('radio', { name: /Loja do Huambo/ }).click();
+  await c.getByRole('radio', { name: /Pagar no Balcão/ }).click();
+  await c.getByRole('button', { name: /Confirmar Compra · Kz 350(,00)?/ }).click();
+
+  await expect(page).toHaveURL(/\/success\?/);
+  expect(loja.pedidosCheckout[0]).toMatchObject({ shippingMethod: 'pickup', pickupStore: 'Loja do Huambo' });
+  expect(loja.encomendas[0]).toMatchObject({ total: 350, shipping_cost: 0, shipping_method: 'pickup' });
 });
 
 test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {

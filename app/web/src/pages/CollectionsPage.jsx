@@ -215,7 +215,7 @@ export default function CollectionsPage() {
                   <h3 className="rotulo text-foreground">Filtrar categoria</h3>
                   <div className="space-y-1">
                     {[
-                      { id: 'all', label: 'Todos os Livros', count: books.length },
+                      { id: 'all', label: 'Todos os produtos', count: books.length },
                       { id: 'educational', label: 'Educativos', count: counts.educational },
                       { id: 'inspirational', label: 'Inspiracionais', count: counts.inspirational },
                       { id: 'children', label: 'Infantis', count: counts.children }
@@ -266,7 +266,7 @@ export default function CollectionsPage() {
                       </div>
                       <div className="space-y-2 flex-1 overflow-y-auto">
                         {[
-                          { id: 'all', label: 'Todos os Livros', count: books.length },
+                          { id: 'all', label: 'Todos os produtos', count: books.length },
                           { id: 'educational', label: 'Educativos', count: counts.educational },
                           { id: 'inspirational', label: 'Inspiracionais', count: counts.inspirational },
                           { id: 'children', label: 'Infantis', count: counts.children }
