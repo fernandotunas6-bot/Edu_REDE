@@ -44,6 +44,7 @@ describe('privacySections', () => {
     expect(text).toMatch(/\/pre-inscricao/);
     expect(text).toMatch(/secretaria e a direcção/);
     expect(text).toMatch(/só depois de a direcção as publicar/);
+    expect(text).toMatch(/Avisos aos encarregados.*pede-o à secretaria/);
   });
 
   it('ids únicos para os links da página', () => {

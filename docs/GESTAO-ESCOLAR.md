@@ -131,6 +131,7 @@ volta a calcular tudo.
   - Plano curricular;
   - Ano lectivo.
 - **Painel › Escola › Gestão escolar › Pré-inscrições**: os pedidos do site (ver §9).
+- **Painel › Escola › Gestão escolar › Avisos**: os avisos aos encarregados e por onde saiu cada um (ver §10).
 - **/oferta-formativa** e **/pre-inscricao**: o site público da escola (ver §9).
 - **/escola**, «A minha escola» ([`pages/EscolaPage.jsx`](../app/web/src/pages/EscolaPage.jsx)), aparece no menu da conta só a quem tem lá alguma coisa.
 - Partes comuns ([`components/escola/`](../app/web/src/components/escola)):
@@ -141,8 +142,9 @@ volta a calcular tudo.
   - o horário;
   - o recibo, em talão de 80 mm.
 
-O Edge Function `app` não precisa de rotas novas nesta fase, porque toda a lógica está nas funções `escola_*`, chamadas por
-`supabase.rpc`. As rotas só entram quando o KanGest passar a sincronizar a tesouraria (§7).
+Quase toda a lógica está nas funções `escola_*`, chamadas por `supabase.rpc`. O Edge Function `app` só tem as rotas
+que precisam do servidor: a sincronização do KanGest (§8), a pré-inscrição do site (§9) e o envio dos avisos aos
+encarregados (§10).
 
 ## 6. Pôr a escola no ar (fase 0)
 
@@ -213,7 +215,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 2. Painel da escola e «A minha escola» | feito, com testes |
 | 3. KanGest como administração e tesouraria da escola: ver §8 | feito: modo escolar por omissão e a escola do KanGest no site; as notas e as faltas de volta ao KanGest por fazer |
 | 4. Site público da escola: textos, oferta formativa e pré-inscrições: ver §9 | feito, com testes; as pré-inscrições no KanGest por fazer |
-| 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem | por fazer |
+| 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem: ver §10 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -373,3 +375,56 @@ testada por [`scripts/pglite/escola-pre-inscricoes.mjs`](../scripts/pglite/escol
 ### O que falta
 
 - As pré-inscrições no KanGest: hoje a secretaria que trabalha no KanGest vê-as no painel do site.
+
+## 10. Os avisos aos encarregados
+
+A migração [`20261206150000_escola_avisos`](../supabase/migrations/20261206150000_escola_avisos.sql) e o envio em
+[`escolaAvisos.ts`](../supabase/functions/app/escolaAvisos.ts) (testes em
+[`scripts/pglite/escola-avisos.mjs`](../scripts/pglite/escola-avisos.mjs) e `escolaAvisos.test.ts`).
+
+### O que a escola avisa
+
+| Aviso | Quando | A quem |
+|---|---|---|
+| Propina a vencer | Às 8 h, N dias antes do vencimento (3 por omissão, de 1 a 15) | Ao encarregado principal; sem principal marcado, a todos |
+| Propina em atraso | Às 8 h do dia seguinte ao vencimento, uma vez; só as que venceram na última semana | Ao encarregado principal; sem principal marcado, a todos |
+| Notas publicadas | Quando a direcção publica o trimestre, a cada aluno com notas nele, com as negativas («Negativas: Matemática (8).») | A todos os encarregados |
+| Faltas | Às 17 h 30, as faltas por justificar do dia, uma mensagem por aluno com as disciplinas. Olha também os dois dias antes, para as aulas registadas no dia seguinte | A todos os encarregados |
+
+- Só alunos activos, e só encarregados com «Recebe os avisos da escola» (na ficha do aluno › Encarregados; sim por
+  omissão).
+- Cada aviso tem uma chave (tipo, aluno ou cobrança, dia ou trimestre, encarregado). Correr os geradores outra vez,
+  retirar e voltar a publicar as notas, ou um dia sem agendador, nunca repete um aviso.
+- Uma falta justificada antes das 17 h 30 já não sai. Um atraso não é falta.
+
+### Por onde sai
+
+- **No sino do site**: logo, a quem tem conta ligada (`customer_notifications`, tipo `escola`). Abre «A minha escola» no
+  educando certo, nas propinas ou nas notas (`/escola?aluno=…&aba=propinas`).
+- **Email**: o do encarregado ou, sem ele, o da conta. Com o botão «Abrir «A minha escola»» para quem tem conta.
+- **Push**: para os aparelhos da conta.
+- **SMS** (pela PRO2SMS, como os outros avisos): só se a escola a ligar nas definições e a integração estiver ligada.
+  Chega a quem não tem email nem conta, mas cada SMS é paga e conta para o teto diário. Vai sem acentos, com o nome da
+  escola no início, em duas partes no máximo; a ligação só vai a quem tem conta.
+
+O agendador `escola-avisos` (de 5 em 5 minutos) chama `POST /cron/escola-avisos` só entre as 7 h e as 21 h de Luanda e
+só quando há avisos por enviar. O que fica pronto à noite (notas publicadas às 22 h, por exemplo) sai às 7 h. O que não
+sair em 3 dias fica dado por perdido. Os avisos ficam 13 meses.
+
+### No painel
+
+- **Ano lectivo › Definições da escola › Avisos aos encarregados** (a direcção): ligar ou desligar cada tipo, os dias
+  de antecedência da propina e a SMS.
+- **Gestão escolar › Avisos** (toda a equipa da escola): os avisos dos últimos 30 dias, com o texto, o aluno, o
+  encarregado e o estado: por enviar, enviado (e por onde: email, SMS, push, sino) ou não saiu (e porquê). «Não saiu»
+  quer dizer que a família não tem email, conta nem SMS: a secretaria tem de ligar.
+- A direcção pode **preparar já** os avisos de hoje (propinas ou faltas) sem esperar pelo agendador
+  (`escola_gerar_avisos`).
+
+### Para funcionar
+
+- Os segredos `email_queue_url` e `email_queue_token` no Vault, e `EMAIL_QUEUE_TOKEN` no Edge Function: os mesmos dos
+  outros avisos.
+- Um fornecedor de email em Configurações, e o push configurado, para esses canais.
+- Para a SMS: a chave `PRO2SMS_API_KEY`, a integração ligada em Integrações › PRO2SMS (com o teto diário) e a SMS ligada
+  nas definições da escola.

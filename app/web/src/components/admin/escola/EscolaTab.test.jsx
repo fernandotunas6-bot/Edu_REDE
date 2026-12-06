@@ -25,6 +25,8 @@ const api = {
   alunoPorId: vi.fn(),
   encarregadosDoAluno: vi.fn(),
   matriculasDoAluno: vi.fn(),
+  avisosAosEncarregados: vi.fn(),
+  gerarAvisos: vi.fn(),
 };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, hasPermission: (k) => chaves.has(k), user: { id: 'u' } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
@@ -186,6 +188,53 @@ describe('Gestão escolar no painel', () => {
     await clicar(botao('Ana Ngola'));
     expect(botao('Aceitar')).toBeTruthy();
     expect(botao('Passar a aluno')).toBeFalsy();
+  });
+
+  it('os avisos aos encarregados: o que saiu, por onde, e o que não saiu', async () => {
+    chaves = new Set(['escola_tesouraria']);
+    api.carregarReferencia.mockResolvedValue({
+      ...REF,
+      configuracao: { ...REF.configuracao, avisos_propinas: true, avisos_propinas_dias: 3, avisos_notas: true, avisos_faltas: false, avisos_sms: false },
+    });
+    const base = { aluno: { id: 'a1', nome: 'Pedro Ngola', numero_processo: '2026/00001' }, link: '/escola', erro: '' };
+    api.avisosAosEncarregados.mockResolvedValue([
+      { ...base, id: 'v1', tipo: 'propina_vencida', titulo: 'Propina em atraso · Pedro Ngola', texto: 'Propina de outubro de 2026 de Pedro Ngola: 15 000 Kz por pagar desde 10/10/2026.', criado: '2026-10-11T07:07:00Z', enviado_em: '2026-10-11T07:10:00Z', canais: { email: 'enviado', push: 1, sino: true }, encarregado: { nome: 'Maria Ngola', telefone: '+244 923 456 789' } },
+      { ...base, id: 'v2', tipo: 'faltas', titulo: 'Falta · Pedro Ngola', texto: 'Pedro Ngola faltou a 1 aula no dia 10/10/2026: Matemática.', criado: '2026-10-10T16:37:00Z', enviado_em: '2026-10-10T16:40:00Z', canais: {}, erro: 'O encarregado não recebe avisos.', encarregado: { nome: 'Tomás Tio', telefone: '+244 923 555 666' } },
+      { ...base, id: 'v3', tipo: 'notas_publicadas', titulo: 'Notas do 1.º trimestre · Pedro Ngola', texto: 'Já saíram as notas do 1.º trimestre de Pedro Ngola (7.ª Classe, turma A). Sem negativas.', criado: '2026-12-06T21:30:00Z', enviado_em: null, canais: {}, encarregado: { nome: 'Maria Ngola', telefone: '+244 923 456 789' } },
+    ]);
+    await mount();
+    await clicar(botao('Avisos'));
+    expect(api.avisosAosEncarregados).toHaveBeenCalledWith({ dias: 30 });
+    expect(texto()).toContain('A escola avisa: propinas (3 dias antes e no dia seguinte ao vencimento), notas publicadas.');
+    expect(texto()).toContain('a SMS está desligada');
+    expect(texto()).toContain('Propina em atraso');
+    expect(texto()).toContain('Email · Push · Sino do site');
+    expect(texto()).toContain('Não saiu');
+    expect(texto()).toContain('O encarregado não recebe avisos.');
+    expect(texto()).toContain('Por enviar');
+    // só a direcção prepara os avisos à mão
+    expect(botao('Preparar já: propinas')).toBeFalsy();
+  });
+
+  it('a direcção prepara já os avisos das faltas de hoje', async () => {
+    chaves = new Set(['escola_direccao']);
+    api.avisosAosEncarregados.mockResolvedValue([]);
+    api.gerarAvisos.mockResolvedValue(2);
+    await mount();
+    await clicar(botao('Avisos'));
+    expect(texto()).toContain('Ainda não houve avisos nos últimos 30 dias.');
+    await clicar(botao('Preparar já: faltas de hoje'));
+    expect(api.gerarAvisos).toHaveBeenCalledWith('faltas');
+    expect(toast).toHaveBeenCalledWith({ title: '2 avisos novos por enviar' });
+    expect(api.avisosAosEncarregados).toHaveBeenCalledTimes(2);
+  });
+
+  it('sem a migração dos avisos, diz o que falta', async () => {
+    chaves = new Set(['escola_secretaria']);
+    api.avisosAosEncarregados.mockRejectedValue(Object.assign(new Error('relation "public.escola_avisos" does not exist'), { code: '42P01' }));
+    await mount();
+    await clicar(botao('Avisos'));
+    expect(texto()).toContain('migração 20261206150000_escola_avisos por aplicar');
   });
 
   it('a tesouraria não vê as pré-inscrições', async () => {

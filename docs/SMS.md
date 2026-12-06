@@ -30,6 +30,7 @@ A Twilio chegou a ser integrada (#54) e saiu a 2026-11-08, por decisão do dono.
 | Passos da encomenda | Paga, expedida e a caminho, se o WhatsApp não foi | 1 | Não |
 | Colportores | Ofertas de entrega e avisos, se o WhatsApp não foi | até 2 | Não |
 | Equipa | Avisos urgentes, se o WhatsApp não foi | até 2 | Não |
+| Avisos da escola | Propinas, notas publicadas e faltas aos encarregados, além do email e do push. Liga-se nas definições da escola, não aqui (docs/GESTAO-ESCOLAR.md §10) | até 2 | Não |
 
 «Se o WhatsApp não foi» quer dizer que o WhatsApp não está configurado ou que a Meta recusou. Texto livre fora da janela de 24 horas pode ser aceite pela Meta e não chegar, e nesse caso não sai SMS.
 

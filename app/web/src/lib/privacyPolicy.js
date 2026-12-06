@@ -99,6 +99,7 @@ export function privacySections(settings = {}) {
       blocks: [
         { p: '**Pré-inscrição.** Quem pré-inscreve um educando em [Pré-inscrição](/pre-inscricao) dá-nos o nome, a data de nascimento e o sexo do aluno, a classe (e o curso) pretendida, a escola anterior, as necessidades especiais que quiser indicar, e o nome, o parentesco, o telefone e o email (opcional) do encarregado de educação. Usamo-los só para tratar a pré-inscrição e contactar a família. Vêem-nos a secretaria e a direcção da escola. Se a pré-inscrição seguir, os dados passam para a ficha do aluno; se não seguir, a direcção pode apagá-la, e pode pedir-nos que o façamos.' },
         { p: '**Alunos e encarregados.** A ficha do aluno (número de processo, identificação, morada, contactos e necessidades especiais), as matrículas, as notas, as faltas, as propinas e os recibos servem a vida escolar e a tesouraria. Vê-os a equipa da escola, cada área só o que precisa (a secretaria, a tesouraria, a área pedagógica e a direcção); os professores vêem os alunos das suas turmas; em [A minha escola](/escola), o aluno e os seus encarregados vêem as notas (só depois de a direcção as publicar), as faltas, o horário, as propinas e os recibos. Os encarregados recebem os avisos da escola pelo telefone e pelo email que indicaram.' },
+        { p: '**Avisos aos encarregados.** Quando a escola os tem ligados, o encarregado recebe avisos da propina a vencer ou em atraso (o principal), das notas publicadas (com as disciplinas com negativa) e das faltas por justificar do dia, com o nome do aluno: por email, por notificação e no sino do site (quem tem conta) e, se a escola o escolher, por SMS, enviada pela PRO2SMS. A equipa da escola vê a lista dos avisos e por onde saiu cada um. Quem não os quiser receber pede-o à secretaria.' },
       ],
     },
     {
@@ -126,7 +127,7 @@ export function privacySections(settings = {}) {
           'Cloudflare: alojamento do site, estatísticas de visitas sem cookies e o filtro de links da comunidade;',
           'o serviço de email configurado pela loja (Brevo, Cloudflare ou SendGrid), para os emails de conta, encomendas e atendimento;',
           'WhatsApp Business (Meta), quando falamos consigo por WhatsApp;',
-          'PRO2SMS, para enviar SMS: o número de telemóvel e o texto da mensagem (o código para confirmar o telefone e, se a loja o usar, avisos da encomenda);',
+          'PRO2SMS, para enviar SMS: o número de telemóvel e o texto da mensagem (o código para confirmar o telefone e, se a loja o usar, avisos da encomenda e os avisos da escola aos encarregados);',
           'Google: entrada com a conta Google, tipos de letra do site, mapas das lojas e, se for o caso, o assistente (Gemini);',
           'OpenStreetMap, para os mapas das lojas quando não se usa o do Google;',
           'DeepSeek, se for o serviço de inteligência artificial escolhido para o assistente;',
@@ -146,7 +147,7 @@ export function privacySections(settings = {}) {
           'Encomendas e comprovativos de entrega: durante o tempo que a lei fiscal e comercial exige.',
           'Publicações da comunidade: até as apagar ou a sua conta ser apagada.',
           'Conversas do assistente sem conta e sem pedido de ajuda: 90 dias.',
-          'Pré-inscrições: até passarem a ficha de aluno ou, se não seguirem, até a escola as apagar ou nos pedir que o façamos. Fichas, matrículas, notas, faltas e recibos dos alunos: durante o percurso escolar e, depois, durante o tempo que a lei da educação e a lei fiscal exigem (o processo do aluno e os recibos).',
+          'Pré-inscrições: até passarem a ficha de aluno ou, se não seguirem, até a escola as apagar ou nos pedir que o façamos. Fichas, matrículas, notas, faltas e recibos dos alunos: durante o percurso escolar e, depois, durante o tempo que a lei da educação e a lei fiscal exigem (o processo do aluno e os recibos). Avisos aos encarregados: 13 meses.',
           'Candidaturas a colportor: enquanto estiverem em análise, ou até pedir que as apaguemos; fichas, relatórios, horas de trabalho, fotografias das folhas e contas dos colportores: enquanto colaborar connosco e, depois, durante o tempo que a lei fiscal e comercial exige.',
           'Conversas da colportagem: enquanto o colportor colaborar connosco. As conversas com a equipa e com colegas apagam-se com a ficha do colportor; numa conversa de grupo, as mensagens ficam no grupo com o nome de quem as escreveu.',
           'Newsletter e campanhas: até deixar de as querer receber.',

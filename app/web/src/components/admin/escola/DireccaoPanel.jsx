@@ -168,9 +168,14 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
     multa_tolerancia_dias: cfg.multa_tolerancia_dias ?? 0, peso_exame: cfg.peso_exame ?? 0.4,
     pre_inscricoes_abertas: !!cfg.pre_inscricoes_abertas, pre_inscricoes_ano_id: cfg.pre_inscricoes_ano_id || '',
     pre_inscricoes_texto: cfg.pre_inscricoes_texto || '', oferta_mostrar_precos: !!cfg.oferta_mostrar_precos,
+    avisos_propinas: cfg.avisos_propinas ?? true, avisos_propinas_dias: cfg.avisos_propinas_dias ?? 3,
+    avisos_notas: cfg.avisos_notas ?? true, avisos_faltas: cfg.avisos_faltas ?? true, avisos_sms: !!cfg.avisos_sms,
   });
   // sem a migração 20261206120000 as colunas do site não existem: a secção não aparece nem se grava
   const comSite = 'pre_inscricoes_abertas' in cfg;
+  // o mesmo para os avisos aos encarregados (migração 20261206150000)
+  const comAvisos = 'avisos_propinas' in cfg;
+  const marcar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.checked }));
   const anosFuturos = ordenarAnos(anos).filter((a) => a.activo || a.fim >= hojeEmAngola());
   const mudar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   return (
@@ -184,6 +189,10 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
           ...(comSite ? {
             pre_inscricoes_abertas: f.pre_inscricoes_abertas, pre_inscricoes_ano_id: f.pre_inscricoes_ano_id || null,
             pre_inscricoes_texto: f.pre_inscricoes_texto.trim(), oferta_mostrar_precos: f.oferta_mostrar_precos,
+          } : {}),
+          ...(comAvisos ? {
+            avisos_propinas: f.avisos_propinas, avisos_propinas_dias: Math.min(15, Math.max(1, Number(f.avisos_propinas_dias) || 3)),
+            avisos_notas: f.avisos_notas, avisos_faltas: f.avisos_faltas, avisos_sms: f.avisos_sms,
           } : {}),
         };
         if (await correr(() => guardarConfiguracao(linha), 'Definições gravadas')) onMudou();
@@ -217,6 +226,37 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
             <Textarea value={f.pre_inscricoes_texto} onChange={(e) => setF((x) => ({ ...x, pre_inscricoes_texto: e.target.value }))} rows={3} maxLength={2000} />
           </FormField>
           <p className="text-xs text-muted-foreground sm:col-span-2">As classes que a escola tem escolhem-se em «Plano curricular › Classes e avaliação»; as disciplinas de cada uma, no plano.</p>
+        </fieldset>
+      )}
+      {comAvisos && (
+        <fieldset disabled={!pode} className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">Avisos aos encarregados</legend>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            Saem por email, push e no sino do site, das 7 h às 21 h. Cada encarregado pode deixar de os receber (ficha do aluno › Encarregados).
+            O que saiu, e por onde, está em «Avisos».
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5" checked={f.avisos_propinas} onChange={marcar('avisos_propinas')} />
+            <span><strong>Propinas.</strong> Antes do vencimento e, se ficar por pagar, no dia seguinte. Ao encarregado principal.</span>
+          </label>
+          <FormField label="Quantos dias antes" hint="De 1 a 15.">
+            <Input type="number" min="1" max="15" value={f.avisos_propinas_dias} onChange={mudar('avisos_propinas_dias')} disabled={!f.avisos_propinas} />
+          </FormField>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5" checked={f.avisos_notas} onChange={marcar('avisos_notas')} />
+            <span><strong>Notas publicadas.</strong> Quando a direcção publica um trimestre, com as negativas. A todos os encarregados.</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5" checked={f.avisos_faltas} onChange={marcar('avisos_faltas')} />
+            <span><strong>Faltas.</strong> Às 17 h 30, as faltas por justificar do dia. A todos os encarregados.</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-0.5" checked={f.avisos_sms} onChange={marcar('avisos_sms')} />
+            <span>
+              <strong>Também por SMS.</strong> Chega a quem não tem email nem conta, mas cada SMS é paga: conta para o teto diário de
+              «Integrações › PRO2SMS», que tem de estar ligada.
+            </span>
+          </label>
         </fieldset>
       )}
       {pode ? <div className="flex justify-end"><Button type="submit">Gravar definições</Button></div> : <p className="text-xs text-muted-foreground">Só a direcção muda as definições.</p>}

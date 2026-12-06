@@ -122,6 +122,7 @@ import { cleanTelemetry } from "./telemetry.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 import { ERRO_DA_PRE_INSCRICAO, limparPreInscricao } from "./preInscricao.ts";
+import { caminhoDoAviso, canaisDoAviso, cartaDoAviso, ligacaoDoAviso, smsDoAviso } from "./escolaAvisos.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const db: SupabaseClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -4883,6 +4884,80 @@ async function dispatchRestockNotifications(limit = 50) {
 }
 
 /**
+ * Avisos da escola aos encarregados (migração escola_avisos, docs/GESTAO-ESCOLAR.md §10): propina a vencer ou em
+ * atraso, notas publicadas, faltas. A base de dados escreveu-os (um por encarregado) e já os pôs no sino de quem tem
+ * conta; aqui vão o email, o push e, se a escola a ligou, a SMS (escolaAvisos.ts decide os canais). Cada aviso é
+ * reservado antes de sair e cada canal tem a sua chave: correr duas vezes não repete nada. O que não saiu em 3 dias
+ * fica dado por perdido (uma propina avisada uma semana depois já não serve).
+ */
+async function dispatchEscolaAvisos(limit = 100) {
+  const cutoff = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+  await db.from("escola_avisos").update({ enviado_em: nowISO(), erro: "Não saiu a tempo (mais de 3 dias à espera)." })
+    .is("enviado_em", null).lt("criado", cutoff);
+  const { data: pending, error } = await db.from("escola_avisos")
+    .select("id, tipo, encarregado_id, titulo, texto, link")
+    .is("enviado_em", null).order("criado", { ascending: true }).limit(limit);
+  if (error) {
+    console.log("dispatchEscolaAvisos:", error.message);
+    return { pending: 0, sent: 0 };
+  }
+  if (!pending?.length) return { pending: 0, sent: 0 };
+  const ids = [...new Set(pending.map((a: Row) => String(a.encarregado_id)))];
+  const [{ data: encs }, { data: cfg }, settings, smsConfig] = await Promise.all([
+    db.from("encarregados").select("id, nome, telefone, email, profile_id, recebe_avisos").in("id", ids),
+    db.from("escola_configuracoes").select("nome_da_escola, avisos_sms").maybeSingle(),
+    getSettings(),
+    getSmsConfig(),
+  ]);
+  const enc = new Map<string, Row>((encs || []).map((e: Row) => [String(e.id), e]));
+  const contas = [...new Set((encs || []).filter((e: Row) => e.profile_id && !e.email).map((e: Row) => String(e.profile_id)))];
+  const { data: perfis } = contas.length
+    ? await db.from("profiles").select("id, email").in("id", contas)
+    : { data: [] as Row[] };
+  const emailDaConta = new Map<string, string>((perfis || []).map((p: Row) => [String(p.id), String(p.email || "")]));
+  const brand = emailBrand(settings);
+  const site = String(brand.siteUrl || "").replace(/\/$/, "");
+  const smsLigada = !!(cfg?.avisos_sms && smsConfig);
+  const escola = String(cfg?.nome_da_escola || brand.siteName || "");
+  let sent = 0;
+  for (const a of pending as Row[]) {
+    const { data: claimed } = await db.from("escola_avisos").update({ enviado_em: nowISO() })
+      .eq("id", a.id).is("enviado_em", null).select("id");
+    if (!claimed?.length) continue;
+    const e = enc.get(String(a.encarregado_id)) || null;
+    const plano = canaisDoAviso(e, { emailDaConta: e?.profile_id ? emailDaConta.get(String(e.profile_id)) : "", smsLigada });
+    const aviso = { id: String(a.id), tipo: String(a.tipo), titulo: String(a.titulo), texto: String(a.texto), link: a.link };
+    const ligacao = ligacaoDoAviso(site, aviso, !!plano.push);
+    const canais: Row = {};
+    let erro = plano.motivo;
+    try {
+      if (plano.email) {
+        const ok = await sendLetter(settings, plano.email, cartaDoAviso(brand, aviso, { nome: e?.nome, ligacao }),
+          { context: "escola", customer_name: e?.nome || "", dedupe: `escola:${a.id}:email` });
+        canais.email = ok ? "enviado" : "falhou";
+      }
+      if (plano.sms && smsConfig) {
+        const res = await sendSms(plano.sms, smsDoAviso(aviso, ligacao, escola), smsConfig,
+          { context: "escola", customer_name: e?.nome || "", subject: aviso.titulo, dedupe: `escola:${a.id}:sms` });
+        canais.sms = res.ok ? "enviada" : (res.code || "falhou");
+      }
+      if (plano.push) {
+        canais.push = await sendUserPush(plano.push, settings, {
+          title: aviso.titulo, body: clipText(aviso.texto, 160), url: caminhoDoAviso(aviso.link), tag: `escola-${a.id}`,
+        });
+        canais.sino = true;
+      }
+    } catch (err) {
+      erro = clipText((err as Error)?.message || String(err), 300);
+      console.log("aviso da escola:", erro);
+    }
+    await db.from("escola_avisos").update({ canais, erro: clipText(erro, 300) }).eq("id", a.id);
+    if (canais.email === "enviado" || canais.sms === "enviada" || Number(canais.push) > 0) sent++;
+  }
+  return { pending: pending.length, sent };
+}
+
+/**
  * Avisos aos colportores (entrega oferecida, livros entregues, entrega retirada ou cancelada):
  * WhatsApp para o telefone dele e push para a conta, a qualquer hora — a oferta tem prazo. O
  * aviso dentro do site foi escrito pela base de dados (customer_notifications, tipo
@@ -5743,6 +5818,18 @@ route("POST", "/cron/staff-dispatch", segredo("x-queue-token do agendador (EMAIL
     console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock }));
   }
   return json({ ...staff, customers, community, colporteurs, releases, restock });
+});
+
+/** Envio dos avisos da escola aos encarregados (pg_cron de 5 em 5 minutos, de dia e só quando há algum). */
+route("POST", "/cron/escola-avisos", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
+  const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
+  if (!expected) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("cron-escola-avisos", ip, 30)) throw tooMany("Demasiados pedidos.");
+  const given = (req.headers.get("x-queue-token") || "").trim();
+  if (!secretsMatch(given, expected)) throw new HttpError(401, "Token inválido.");
+  const result = await dispatchEscolaAvisos();
+  if (result.pending) console.log("Avisos da escola (cron):", JSON.stringify(result));
+  return json(result);
 });
 
 const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delivery", "support", "urgent"];

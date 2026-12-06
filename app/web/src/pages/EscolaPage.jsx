@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, GraduationCap, LayoutDashboard, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/Header.jsx';
@@ -38,6 +38,7 @@ const Erro = ({ children }) => <p className="rounded-lg bg-destructive/10 p-3 te
 export default function EscolaPage() {
   const { ready, isAuthed } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [area, setArea] = useState(undefined);
   const [erro, setErro] = useState('');
@@ -58,7 +59,15 @@ export default function EscolaPage() {
     for (const e of area.educandos || []) out.push({ id: `aluno:${e.id}`, label: e.nome.split(' ')[0], aluno: e, educando: true });
     return out;
   }, [area]);
-  useEffect(() => { if (perfis.length && !perfis.some((p) => p.id === quem)) setQuem(perfis[0].id); }, [perfis, quem]);
+  // Os avisos da escola abrem /escola?aluno=…&aba=propinas|notas: o educando certo, no separador certo.
+  const [params] = useSearchParams();
+  const alunoPedido = params.get('aluno') || '';
+  const abaPedida = params.get('aba') || '';
+  useEffect(() => {
+    if (!perfis.length) return;
+    const pedido = perfis.find((p) => p.id === `aluno:${alunoPedido}`);
+    setQuem((agora) => (pedido ? pedido.id : perfis.some((p) => p.id === agora) ? agora : perfis[0].id));
+  }, [perfis, alunoPedido]);
 
   const equipa = area?.equipa && Object.values(area.equipa).some(Boolean);
   let corpo;
@@ -69,7 +78,7 @@ export default function EscolaPage() {
       <div className="rounded-2xl border border-border p-6">
         <h1 className="mb-2 text-xl font-bold">A minha escola</h1>
         <p className="mb-4 text-muted-foreground">Alunos, encarregados de educação e professores: entre na sua conta para ver as notas, as faltas, as propinas e o horário.</p>
-        <Button onClick={() => navigate(`/login?redirect=${encodeURIComponent('/escola')}`)}>Entrar</Button>
+        <Button onClick={() => navigate(`/login?redirect=${encodeURIComponent(`/escola${location.search}`)}`)}>Entrar</Button>
       </div>
     );
   } else if (!temAreaNaEscola(area)) {
@@ -107,7 +116,9 @@ export default function EscolaPage() {
           </div>
         )}
         {perfil?.id === 'professor' && <AreaDoProfessor professor={area.professor} ano={area.ano_lectivo} />}
-        {perfil?.aluno && <AreaDoAluno key={perfil.id} aluno={perfil.aluno} educando={perfil.educando} />}
+        {perfil?.aluno && (
+          <AreaDoAluno key={`${perfil.id}:${perfil.aluno.id === alunoPedido ? abaPedida : ''}`} aluno={perfil.aluno} educando={perfil.educando} abaInicial={perfil.aluno.id === alunoPedido ? abaPedida : ''} />
+        )}
       </div>
     );
   }
@@ -126,8 +137,8 @@ export default function EscolaPage() {
 }
 
 /** O aluno (ou o educando): boletim, propinas e recibos, horário. */
-export function AreaDoAluno({ aluno, educando = false }) {
-  const [aba, setAba] = useState('notas');
+export function AreaDoAluno({ aluno, educando = false, abaInicial = '' }) {
+  const [aba, setAba] = useState(['notas', 'propinas', 'horario'].includes(abaInicial) ? abaInicial : 'notas');
   const m = aluno.matricula;
   return (
     <div className="space-y-4">

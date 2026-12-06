@@ -218,7 +218,8 @@ export async function encarregadosDoAluno(alunoId) {
 
 /** Cria ou actualiza o encarregado e liga-o ao aluno. */
 export async function guardarEncarregado(alunoId, e) {
-  const linha = { ...limpo(e, ['nome', 'telefone', 'telefone_alternativo', 'email', 'documento', 'profissao', 'morada']), updated: new Date().toISOString() };
+  // recebe_avisos só vem de uma ficha já gravada (migração 20261206150000_escola_avisos); a nova fica com o da base (sim)
+  const linha = { ...limpo(e, ['nome', 'telefone', 'telefone_alternativo', 'email', 'documento', 'profissao', 'morada', 'recebe_avisos']), updated: new Date().toISOString() };
   const enc = e.id
     ? dados(await supabase.from('encarregados').update(linha).eq('id', e.id).select().single())
     : dados(await supabase.from('encarregados').insert(linha).select().single());
@@ -390,3 +391,19 @@ export async function apagarPreInscricao(id) {
 
 /** Um aluno pelo id (para abrir a ficha logo a seguir a converter uma pré-inscrição). */
 export const alunoPorId = async (id) => dados(await supabase.from('alunos').select('*').eq('id', id).single());
+
+// ---------------------------------------------------------------------------------------------------------------
+// Avisos aos encarregados (migração 20261206150000_escola_avisos)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Os avisos dos últimos `dias` dias, dos mais recentes para os mais antigos, com o aluno e o encarregado. */
+export async function avisosAosEncarregados({ dias = 30 } = {}) {
+  const desde = new Date(Date.now() - dias * 24 * 3600 * 1000).toISOString();
+  return todas(() => supabase.from('escola_avisos')
+    .select('id, tipo, titulo, texto, link, criado, enviado_em, canais, erro, aluno:alunos(id, nome, numero_processo), encarregado:encarregados(id, nome, telefone, email, profile_id, recebe_avisos)')
+    .gte('criado', desde)
+    .order('criado', { ascending: false }));
+}
+
+/** A direcção prepara já os avisos de hoje: 'propinas' ou 'faltas'. Devolve quantos ficaram por enviar. */
+export const gerarAvisos = (tipo) => rpc('escola_gerar_avisos', { p_tipo: tipo });

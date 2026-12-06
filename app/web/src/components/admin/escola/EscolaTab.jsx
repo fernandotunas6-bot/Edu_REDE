@@ -17,6 +17,7 @@ import NotasPanel from './NotasPanel';
 import PlanoPanel from './PlanoPanel';
 import DireccaoPanel from './DireccaoPanel';
 import PreInscricoesPanel from './PreInscricoesPanel';
+import AvisosPanel from './AvisosPanel';
 
 /**
  * Gestão escolar no painel: as vistas de cada área da escola (secretaria, tesouraria, pedagógico, direcção), com o
@@ -84,7 +85,7 @@ export default function EscolaTab() {
         <Button variant="ghost" size="sm" onClick={recarregar}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
       </div>
       <AdminViewNav state={sv} />
-      {!ano && !['direccao', 'plano', 'pre-inscricoes'].includes(sv.view) ? (
+      {!ano && !['direccao', 'plano', 'pre-inscricoes', 'avisos'].includes(sv.view) ? (
         <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           Ainda não há anos lectivos. {perms.escolaDireccao ? 'Crie o primeiro em «Ano lectivo».' : 'A direcção cria-o em «Ano lectivo».'}
         </div>
@@ -92,6 +93,7 @@ export default function EscolaTab() {
         <>
           {sv.view === 'alunos' && <AlunosPanel {...comum} />}
           {sv.view === 'pre-inscricoes' && <PreInscricoesPanel {...comum} />}
+          {sv.view === 'avisos' && <AvisosPanel {...comum} />}
           {sv.view === 'turmas' && <TurmasPanel {...comum} />}
           {sv.view === 'tesouraria' && <TesourariaPanel {...comum} />}
           {sv.view === 'notas' && <NotasPanel {...comum} />}

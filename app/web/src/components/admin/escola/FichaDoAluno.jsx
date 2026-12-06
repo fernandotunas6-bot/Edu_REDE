@@ -179,6 +179,7 @@ function Encarregados({ alunoId, podeEscrever, soLeitura = false, correr }) {
               {e.nome} <span className="font-normal text-muted-foreground">· {PARENTESCOS[e.parentesco] || e.parentesco}</span>
               {e.principal && <span className="ml-2"><Pill tone="blue">Principal</Pill></span>}
               {e.profile_id && <span className="ml-1"><Pill tone="green">Tem conta</Pill></span>}
+              {e.recebe_avisos === false && <span className="ml-1"><Pill tone="amber">Sem avisos</Pill></span>}
             </p>
             <p className="text-muted-foreground">{[e.telefone, e.telefone_alternativo, e.email].filter(Boolean).join(' · ')}</p>
             {(e.profissao || e.morada) && <p className="text-xs text-muted-foreground">{[e.profissao, e.morada].filter(Boolean).join(' · ')}</p>}
@@ -249,8 +250,14 @@ function FormDoEncarregado({ alunoId, inicial, correr, onFeito, onVoltar }) {
       </div>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={!!f.principal} onCheckedChange={(v) => setF((x) => ({ ...x, principal: !!v }))} />
-        Encarregado principal (o que recebe os avisos e responde pelas propinas)
+        Encarregado principal (responde pelas propinas e recebe os avisos delas)
       </label>
+      {'recebe_avisos' in f && (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={f.recebe_avisos !== false} onCheckedChange={(v) => setF((x) => ({ ...x, recebe_avisos: !!v }))} />
+          Recebe os avisos da escola (propinas, notas publicadas e faltas, por email, SMS e no site)
+        </label>
+      )}
       {aviso && <p className="rounded-md bg-muted px-3 py-2 text-xs">{aviso}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onVoltar}>Voltar</Button>

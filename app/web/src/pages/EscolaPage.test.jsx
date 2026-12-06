@@ -42,11 +42,11 @@ const { default: EscolaPage } = await import('./EscolaPage');
 let root;
 let host;
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-async function mount() {
+async function mount(url = '/escola') {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root.render(<MemoryRouter initialEntries={['/escola']}><EscolaPage /></MemoryRouter>));
+  await act(async () => root.render(<MemoryRouter initialEntries={[url]}><EscolaPage /></MemoryRouter>));
   for (let i = 0; i < 6; i++) await flush();
 }
 const botao = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim().includes(t));
@@ -125,6 +125,27 @@ describe('A minha escola', () => {
     expect(texto()).toContain('Propina de Outubro');
     expect(texto()).not.toContain('Taxa de matrícula'); // paga: não aparece nas por pagar
     expect(texto()).toContain('REC-2026-000001');
+  });
+
+  it('a ligação de um aviso abre o educando certo, nas propinas', async () => {
+    auth = { ready: true, isAuthed: true, user: { id: 'u1' } };
+    api.minhaArea.mockResolvedValue({
+      ano_lectivo: ANO, equipa: SEM_EQUIPA, professor: null, aluno: null,
+      educandos: [
+        { id: 'a1', nome: 'Pedro Ngola', numero_processo: '2026/00001', parentesco: 'pai', matricula: MATRICULA },
+        { id: 'a2', nome: 'Rita Ngola', numero_processo: '2026/00002', parentesco: 'pai', matricula: { ...MATRICULA, id: 'm2' } },
+      ],
+    });
+    api.boletim.mockResolvedValue(BOLETIM);
+    api.cobrancasDoAluno.mockResolvedValue([
+      { id: 'c9', descricao: 'Propina de novembro de 2026', valor: 15000, valor_pago: 0, vencimento: '2026-11-10', estado: 'por_pagar' },
+    ]);
+    api.recibosDoAluno.mockResolvedValue([]);
+    await mount('/escola?aluno=a2&aba=propinas');
+    expect(api.cobrancasDoAluno).toHaveBeenCalledWith('a2');
+    expect(api.boletim).not.toHaveBeenCalled();
+    expect(texto()).toContain('Rita Ngola');
+    expect(texto()).toContain('Propina de novembro de 2026');
   });
 
   it('o professor lança as notas da sua disciplina e grava só as linhas mudadas', async () => {
