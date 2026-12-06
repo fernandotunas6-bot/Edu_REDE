@@ -1,15 +1,16 @@
-# Publicidade da livraria
+# Publicidade da escola
 
 Guia para quem gere o painel. Fica em **Painel → Catálogo → Publicidade** e é para quem tem a permissão **Marketing**.
 
-Só a livraria anuncia: não há anunciantes de fora, nem anúncios pagos. Os anúncios ocupam os espaços vazios do site
-com os livros, a colportagem, a aplicação e as campanhas da própria livraria.
+Só a escola anuncia: não há anunciantes de fora, nem anúncios pagos. Os anúncios ocupam os espaços vazios do site
+com as matrículas, os eventos, os produtos da loja escolar, a aplicação e as campanhas da própria escola. As notícias
+e o calendário têm o seu lugar próprio, no «Site da escola» (ver [GESTAO-ESCOLAR.md](GESTAO-ESCOLAR.md), §15).
 
 ## 1. Criar um anúncio
 
 1. Carregue em **Novo anúncio** e escolha um **modelo pronto**. Quando ainda não há anúncios, a galeria já aparece
    na página.
-2. Troque só o que quiser: o livro, a fotografia, os textos, as cores, os espaços onde aparece e as datas.
+2. Troque só o que quiser: o produto, a fotografia, os textos, as cores, os espaços onde aparece e as datas.
 3. À direita, veja como fica em cada formato: **Banda larga**, **No telemóvel**, **Coluna lateral** e **Cartão
    flutuante**.
 4. Carregue em **Criar o anúncio**. O site pode levar até 5 minutos a mostrá-lo.
@@ -21,28 +22,28 @@ ligar ou desligar sem o apagar.
 
 | Modelo pronto | Desenho | Cores | Espaços já marcados |
 |---|---|---|---|
-| Livro do mês | Livro em destaque | Noite dourada | Início (meio), laterais |
-| Promoção de um livro | Livro em destaque | Coral | Loja, cartão flutuante |
-| Seja colportor | Rosto | Ouro | Início (fim), laterais |
-| O colportor da sua igreja | Rosto (duotom) | Oceano | Página do livro, laterais |
+| Matrículas abertas | Rosto | Ouro | Início (fim), laterais |
+| Os nossos professores | Rosto (duotom) | Oceano | Início (meio), laterais |
+| Produto em destaque | Produto em destaque | Noite dourada | Início (meio), laterais |
+| Promoção de um produto | Produto em destaque | Coral | Loja, cartão flutuante |
 | Campanha do mês | Campanha | Esmeralda | Início (topo) |
-| Evento na loja | Campanha | Vinho | Início (meio), cartão flutuante |
-| A aplicação | A aplicação | Cores da livraria | Início (fim), laterais |
+| Evento na escola | Campanha | Vinho | Início (meio), cartão flutuante |
+| A aplicação | A aplicação | Cores da escola | Início (fim), laterais |
 | Aviso rápido | Faixa | Noite dourada | Início (topo), loja |
 
 ### Os desenhos
 
-- **Livro em destaque:**
-  - a capa de um livro do catálogo a flutuar, com o preço e a promoção;
-  - o título, o autor, a capa e o preço vêm do catálogo: quando o preço muda, o anúncio muda;
-  - se o livro deixar de estar à venda, o anúncio sai do site sozinho;
-  - o título do anúncio pode ficar vazio (usa o do livro).
+- **Produto em destaque:**
+  - a fotografia de um produto da loja escolar a flutuar, com o preço e a promoção;
+  - o nome, a fotografia e o preço vêm da loja: quando o preço muda, o anúncio muda;
+  - se o produto deixar de estar à venda, o anúncio sai do site sozinho;
+  - o título do anúncio pode ficar vazio (usa o do produto).
 - **Rosto:**
   - uma pessoa real com uma frase;
-  - a fotografia é a de um colportor que autorizou (ver o ponto 4) ou uma fotografia carregada;
+  - a fotografia carrega-se, e é de quem autorizou (de um aluno, com a autorização do encarregado);
   - o tratamento **Natural** mostra a fotografia como é; o **Duotom** pinta-a com as cores do estilo.
 - **Campanha:** um título grande sobre cores em movimento, com uma imagem se quiser.
-- **A aplicação:** o telemóvel com a aplicação da livraria.
+- **A aplicação:** o telemóvel com a aplicação da escola.
 - **Faixa:** uma linha com brilho, para um aviso rápido.
 
 Os **estilos de cores** são sete:
@@ -53,7 +54,7 @@ Os **estilos de cores** são sete:
 - Esmeralda;
 - Ouro;
 - Vinho;
-- Cores da livraria.
+- Cores da escola.
 
 ### Os textos
 
@@ -69,9 +70,8 @@ Os **estilos de cores** são sete:
 - **Ligação para fora do site:** abre noutro separador.
 - **Ligações recusadas:** o painel não grava nenhuma outra (`http://`, `javascript:`…).
 - **Ligação vazia:** o botão leva a um destino próprio do desenho:
-  - no livro em destaque, à página do livro;
-  - na aplicação, a `/app`;
-  - no rosto de um colportor, à candidatura a colportor.
+  - no produto em destaque, à página do produto;
+  - na aplicação, a `/app`.
 
 As imagens carregadas são reduzidas no próprio computador antes de subir:
 
@@ -82,11 +82,11 @@ As imagens carregadas são reduzidas no próprio computador antes de subir:
 
 | Espaço | Onde | Formato |
 |---|---|---|
-| Início, por baixo do slider | Página inicial | Banda larga |
-| Início, entre os destaques e o catálogo | Página inicial | Banda larga |
+| Início, por baixo do acesso rápido | Página inicial | Banda larga |
+| Início, entre as notícias e a loja escolar | Página inicial | Banda larga |
 | Início, antes do rodapé | Página inicial | Banda larga |
-| Loja, por cima dos livros | Loja e categorias | Banda larga |
-| Página do livro, por baixo da descrição | Cada livro | Banda larga |
+| Loja, por cima dos produtos | Loja e categorias | Banda larga |
+| Página do produto, por baixo da descrição | Cada produto | Banda larga |
 | As laterais vazias dos ecrãs largos | Todas as páginas públicas | Coluna lateral |
 | Cartão flutuante no canto do ecrã | Todas as páginas públicas | Cartão flutuante |
 
@@ -103,7 +103,7 @@ As imagens carregadas são reduzidas no próprio computador antes de subir:
   - o painel, a entrada e a recuperação da palavra-passe;
   - o checkout, a página do pagamento feito e a confirmação da encomenda;
   - a newsletter e o cancelamento da subscrição;
-  - o KanGest e a verificação do cartão do colportor.
+  - o KanGest.
 - **Menos movimento:** quem pediu menos movimento no telemóvel ou no computador vê as cores e as auroras paradas.
 
 ## 3. Qual anúncio aparece
@@ -130,7 +130,7 @@ Cada clique no botão conta para o número de **cliques** da lista. Não se guar
 
 ## 4. Os rostos reais
 
-- **Os colportores que aparecem:**
+- **Os colportores** (da Livraria; a base ainda os aceita, mas o painel da escola já não os oferece):
   - só os **activos**, com **fotografia** e com a **autorização para a publicidade** (`photo_ads`);
   - a autorização marca-se na ficha do colportor (ver [COLPORTAGEM.md](COLPORTAGEM.md), «As fotografias dos
     colportores»).

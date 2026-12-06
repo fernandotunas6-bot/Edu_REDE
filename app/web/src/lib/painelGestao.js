@@ -484,7 +484,7 @@ export const FONTES_MONTRA = { destaques: 'Destaques', catalogo: 'Temas do catá
 export const MONTRA_PADRAO = { fonte: 'destaques', aCada: 5, duracao: 60, semInternet: true, semPublicidade: true, precos: true };
 export const MONTRA_A_CADA = [0, 3, 5, 10, 15];
 export const MONTRA_DURACOES = [30, 60, 90, 120];
-// os temas que a página inicial também não mostra como prateleira (CatalogShowcase)
+// os temas que não são um tema que se procure: os destaques, o «em stock» e a etiqueta interna «Catálogo Geral»
 const TEMAS_FORA = new Set(['destaques', 'stock', 'catalogo']);
 
 /** A configuração da montra guardada nesta TV. */

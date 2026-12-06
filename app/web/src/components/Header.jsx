@@ -36,12 +36,14 @@ import { useSiteNotice } from '@/hooks/useSiteNotice';
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
   { to: '/escola', label: 'A minha escola' },
+  { to: '/noticias', label: 'Notícias' },
+  { to: '/calendario', label: 'Calendário' },
   { to: '/oferta-formativa', label: 'Oferta formativa' },
   { to: '/pre-inscricao', label: 'Pré-inscrição' },
   { to: '/shop', label: 'Loja escolar' },
-  { to: '/materiais', label: 'Materiais' },
-  { to: '/lojas', label: 'Campus' },
   { to: '/about', label: 'A escola' },
+  { to: '/lojas', label: 'Campus' },
+  { to: '/materiais', label: 'Materiais' },
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];

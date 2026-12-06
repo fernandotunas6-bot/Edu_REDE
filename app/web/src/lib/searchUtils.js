@@ -143,6 +143,8 @@ export const PAGINAS_DO_SITE = [
   { texto: 'A minha escola', rota: '/escola', palavras: 'escola minha notas pautas faltas horário propinas aluno encarregado professor boletim turma' },
   { texto: 'Pré-inscrição', rota: '/pre-inscricao', palavras: 'pré-inscrição inscrição inscrever matrícula matrículas vaga entrevista novo aluno' },
   { texto: 'Oferta formativa', rota: '/oferta-formativa', palavras: 'oferta formativa classes ensino primário secundário cursos níveis propinas preços' },
+  { texto: 'Notícias', rota: '/noticias', palavras: 'notícias noticias novidades comunicados comunicado conquistas eventos jornal blogue' },
+  { texto: 'Calendário escolar', rota: '/calendario', palavras: 'calendário calendario agenda datas ano lectivo trimestre provas exames feriados férias reuniões reunião encarregados' },
   { texto: 'Campus e horários', rota: '/lojas', palavras: 'campus escolas escola lojas loja morada horário levantar levantamento luanda benguela huambo lubango bié mapa direcções' },
   { texto: 'A sua encomenda', rota: '/encomenda', palavras: 'rastrear rastreio encomenda pedido estado pagamento levantamento onde está' },
   { texto: 'Perguntas frequentes', rota: '/faq', palavras: 'perguntas frequentes ajuda dúvidas pagamento como comprar' },

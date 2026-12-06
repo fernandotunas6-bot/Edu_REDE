@@ -15,7 +15,7 @@
 // avisos, nos emails e noutras páginas do site.
 
 import {
-  Activity, ArrowLeftRight, BookMarked, CalendarCheck, GraduationCap, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
+  Activity, ArrowLeftRight, BookMarked, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, HandCoins, IdCard, Image, KeyRound, LayoutDashboard, LayoutTemplate, Mail,
   Map as MapIcon, Megaphone, UserRound,
   MessageCircle, MessageSquare, PackageCheck, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
@@ -34,7 +34,7 @@ export const ADMIN_GROUPS = [
   { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
   { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'fichas-kangest'] },
   { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
-  { id: 'escola', label: 'Escola', sections: ['escola', 'preceptoria'] },
+  { id: 'escola', label: 'Escola', sections: ['escola', 'site-escola', 'preceptoria'] },
   { id: 'sistema', label: 'Sistema', sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
 ];
 
@@ -80,8 +80,8 @@ export const ADMIN_SECTIONS = {
   // A publicidade da livraria nos espaços do site (migração 20261130150000, docs/PUBLICIDADE.md)
   publicidade: {
     label: 'Publicidade', title: 'Publicidade da escola', icon: Sparkles,
-    keywords: 'anuncios anuncio promocao campanha destaques laterais flutuante rostos colportores modelos prontos estilos',
-    description: 'Os anúncios da escola nos espaços do site: modelos prontos, estilos de cores, rostos de colportores, datas e cliques.',
+    keywords: 'anuncios anuncio promocao campanha destaques laterais flutuante modelos prontos estilos',
+    description: 'Os anúncios da escola nos espaços do site: modelos prontos, estilos de cores, datas e cliques.',
     allowed: (p) => p.marketing,
   },
   downloads: {
@@ -271,6 +271,18 @@ export const ADMIN_SECTIONS = {
       { id: 'avisos', label: 'Avisos', icon: Bell, keywords: 'avisos encarregados sms email push propinas atraso notas publicadas faltas mensagens familias', description: 'Os avisos aos encarregados: propinas a vencer e em atraso, notas publicadas e faltas, e por onde saiu cada um.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
     ],
   },
+  // O site do colégio (migração 20261208090000_site_do_colegio): as notícias e o calendário escolar. Escrevem a
+  // direcção, a secretaria e quem tem o «Marketing» (private.escola_pode_o_site).
+  'site-escola': {
+    label: 'Site da escola', title: 'Site da escola', icon: Newspaper,
+    keywords: 'noticias comunicados conquistas calendario eventos agenda feriados ferias provas reunioes encarregados site pagina inicial',
+    description: 'As notícias e os comunicados do site, e o calendário escolar: reuniões, provas, feriados, férias e actividades.',
+    allowed: (p) => p.siteDaEscola,
+    views: [
+      { id: 'noticias', label: 'Notícias', icon: Newspaper, keywords: 'escrever publicar rascunho agendar destaque imagem comunicado', description: 'Escrever, publicar ou agendar as notícias, os comunicados e as conquistas.' },
+      { id: 'calendario', label: 'Calendário', icon: CalendarDays, keywords: 'eventos marcar feriado ferias provas exames reuniao actividade interno', description: 'Os eventos do calendário escolar: os públicos aparecem no site, os internos só aqui.' },
+    ],
+  },
   // A Preceptoria (migração 20261207100000_escola_preceptoria): os alunos por igreja, com o registo das igrejas lá dentro.
   // O preceptor e o registo das igrejas escrevem no registo; a secretaria e a direcção lêem-no e mudam a igreja dos alunos.
   preceptoria: {
@@ -381,6 +393,8 @@ export function adminPermissions({ isAdmin = false, hasPermission = () => false 
     escolaTesouraria: has('escola_tesouraria'),
     escolaPedagogico: has('escola_pedagogico'),
     escolaDireccao: has('escola_direccao'),
+    // O site da escola (as notícias e o calendário): a direcção, a secretaria e o marketing.
+    siteDaEscola: has('manage_marketing') || has('escola_direccao') || has('escola_secretaria'),
     // A Preceptoria: os alunos por igreja (o preceptor, a secretaria e a direcção) e o registo das igrejas (lê quem vê
     // a Preceptoria; escreve o preceptor e quem gere o registo).
     preceptoria: has('escola_preceptoria') || has('escola_secretaria') || has('escola_direccao'),

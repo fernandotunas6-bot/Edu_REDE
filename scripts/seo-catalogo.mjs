@@ -28,8 +28,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  FIXED_PAGES, bookShareDescription, fixedPageFile, isSafeId, renderSharePage, rewriteSiteUrl,
-  sitemapEntry, SITE_NAME, usarNomeDoSite,
+  FIXED_PAGES, bookShareDescription, fixedPageFile, isSafeId, isSafeSlug, noticiaShareDescription, renderSharePage,
+  rewriteSiteUrl, sitemapEntry, SITE_NAME, usarNomeDoSite,
 } from './seo-paginas.mjs';
 import { manifestoDaApp, nomeNoIndex, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
 
@@ -153,6 +153,34 @@ try {
   process.exit(degradar ? 0 : 1);
 }
 
+// As notícias publicadas do site da escola (/noticias/<slug>), de 50 em 50, como a página as lê
+// (escola_noticias_publicas). Ao contrário do catálogo, não param o deploy: sem elas, o site sai com
+// as notícias só na lista de /noticias — a escola pode ainda não ter a migração do site.
+async function noticiasPublicas() {
+  const todas = [];
+  let antes = null;
+  for (let pagina = 0; pagina < 40; pagina += 1) {
+    const res = await fetch(`${api}/rest/v1/rpc/escola_noticias_publicas`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_limite: 50, p_antes: antes, p_categoria: null }),
+    });
+    if (!res.ok) throw new Error(`escola_noticias_publicas: HTTP ${res.status}`);
+    const lote = await res.json();
+    if (!Array.isArray(lote)) throw new Error('escola_noticias_publicas: resposta inesperada');
+    todas.push(...lote);
+    if (lote.length < 50) break;
+    antes = lote[lote.length - 1].publicada_em;
+  }
+  return todas;
+}
+let noticias = [];
+try {
+  noticias = (await insistir(noticiasPublicas, 3, 'notícias')).filter((n) => isSafeSlug(n?.slug) && n.titulo);
+} catch (err) {
+  console.warn(`⚠ notícias fora do sitemap e sem página de partilha (${err.message})`);
+}
+
 const coverOf = (b) => b.cover
   || (b.cover_image ? `${api}/storage/v1/object/public/media/stock_books/${b.id}/${encodeURIComponent(b.cover_image)}` : '');
 const bookList = books.filter((b) => isSafeId(b.id) && b.title);
@@ -160,6 +188,7 @@ const bookList = books.filter((b) => isSafeId(b.id) && b.title);
 // 2. Sitemap.
 const sitemap = read('sitemap.xml');
 const lines = [
+  ...noticias.map((n) => sitemapEntry(`${site}/noticias/${n.slug}`, n.publicada_em, 'monthly', '0.6')),
   ...bookList.map((b) => sitemapEntry(`${site}/product/${b.id}`, b.updated, 'weekly', '0.6')),
 ];
 write('sitemap.xml', sitemap.replace('</urlset>', `${lines.join('\n')}\n</urlset>`));
@@ -170,6 +199,15 @@ const indexHtml = read('index.html');
 let pages;
 try {
   pages = [
+    ...noticias.map((n) => [`noticias/${n.slug}.html`, renderSharePage(indexHtml, {
+      title: n.titulo,
+      description: noticiaShareDescription(n),
+      image: absolute(n.imagem),
+      imageAlt: n.titulo,
+      url: `${site}/noticias/${n.slug}`,
+      type: 'article',
+      cartaoGrande: true,
+    })]),
     ...bookList.map((b) => [`product/${b.id}.html`, renderSharePage(indexHtml, {
       title: b.title,
       description: bookShareDescription(b),
@@ -187,4 +225,4 @@ try {
 }
 for (const [name, html] of pages) write(name, html);
 
-console.log(`→ sitemap e partilha: ${bookList.length} produtos`);
+console.log(`→ sitemap e partilha: ${noticias.length} notícias e ${bookList.length} produtos`);

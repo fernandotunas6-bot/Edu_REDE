@@ -248,6 +248,34 @@ export function blocosDoTexto(corpo) {
   return blocos;
 }
 
+/**
+ * O estado de uma notícia no painel: «rascunho» (não publicada), «agendada» (publicada com uma data ainda no futuro) ou
+ * «publicada» (o público já a vê).
+ */
+export function estadoDaNoticia(noticia, agora = new Date()) {
+  if (!noticia?.publicada) return 'rascunho';
+  if (noticia.publicada_em && new Date(noticia.publicada_em) > agora) return 'agendada';
+  return 'publicada';
+}
+
+const UMA_HORA = 3600000;
+
+/** Uma data (timestamptz) para o campo «data e hora» do painel, na hora de Angola (UTC+1): «2027-03-14T09:30». */
+export function paraOCampoDeData(quando) {
+  if (!quando) return '';
+  const d = new Date(quando);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Date(d.getTime() + UMA_HORA).toISOString().slice(0, 16);
+}
+
+/** O valor do campo «data e hora» (hora de Angola) como timestamptz; vazio dá null (publicar agora). */
+export function doCampoDeData(valor) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(valor || ''));
+  if (!m) return null;
+  const [, a, mes, dia, h, min] = m.map(Number);
+  return new Date(Date.UTC(a, mes - 1, dia, h, min) - UMA_HORA).toISOString();
+}
+
 const escaparIcs = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 const diaIcs = (diaIso) => diaIso.replace(/-/g, '');
 

@@ -18,6 +18,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { adminPermissions } from '@/lib/adminSections';
 import { staffShortcuts } from '@/lib/siteAreas';
 import { MOTION } from '@/lib/motion';
+import { BRAND } from '@/lib/brand';
 
 const OPEN_DELAY = 90;
 const CLOSE_DELAY = 160;
@@ -216,24 +217,26 @@ export default function MegaMenu() {
       ),
     },
     {
-      id: 'ajuda',
-      label: 'Ajuda',
-      to: '/faq',
+      // Edu_REDE: «A escola» (antes «Ajuda»): quem somos, o que ensinamos, como se entra e onde estamos.
+      id: 'escola',
+      label: 'A escola',
+      to: '/about',
+      activo: ['/about', '/oferta-formativa', '/pre-inscricao', '/lojas', '/materiais', '/faq', '/contact'],
       panel: (
         <PanelLayout
-          heading="A escola e o apoio"
-          lead="Visite-nos ou fale connosco"
+          heading="Conheça a escola"
+          lead="Quem somos, o que ensinamos e como se faz a inscrição"
           footerLink={<SeeAll to="/lojas" label="Ver os campus" onNavigate={close} />}
           aside={(
             <ShortcutList
               title="Informação"
               onNavigate={close}
               items={[
-                { to: '/pre-inscricao', label: 'Pré-inscrição', description: 'Inscrever um novo aluno', icon: ClipboardList },
+                { to: '/about', label: 'Sobre a escola', description: 'A missão, os valores e a equipa', icon: Info },
                 { to: '/oferta-formativa', label: 'Oferta formativa', description: 'Classes, cursos e disciplinas', icon: GraduationCap },
+                { to: '/pre-inscricao', label: 'Pré-inscrição', description: 'Inscrever um novo aluno', icon: ClipboardList },
                 { to: '/lojas', label: 'Campus', description: 'Moradas, horários e mapa', icon: MapPin },
-                { to: '/about', label: 'Sobre a escola', icon: Info },
-                { to: '/materiais', label: 'Materiais', description: 'Revistas, lições e folhetos', icon: BookOpen },
+                { to: '/materiais', label: 'Materiais', description: 'Para descarregar', icon: BookOpen },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
                 { to: '/contact', label: 'Contacto', icon: Mail },
                 ...(whatsapp ? [{ href: `https://wa.me/${whatsapp}`, label: 'WhatsApp', description: settings.whatsapp || settings.contact_phone, icon: MessageCircle }] : []),
@@ -263,7 +266,7 @@ export default function MegaMenu() {
           ) : (
             <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               <MapPin className="h-6 w-6 mx-auto mb-2 text-primary" />
-              {settings.contact_address || 'Luanda, Angola'}
+              {settings.contact_address || BRAND.address}
             </div>
           )}
         </PanelLayout>
@@ -316,6 +319,16 @@ export default function MegaMenu() {
   }
 
   const active = menus.find((m) => m.id === open);
+  const menu = (id) => menus.find((m) => m.id === id);
+  // A ordem no cabeçalho: os menus com painel e as ligações simples, como num site de colégio.
+  const ordem = [
+    { menu: menu('escola') },
+    { link: { to: '/noticias', label: 'Notícias' } },
+    { link: { to: '/calendario', label: 'Calendário' } },
+    { link: { to: '/escola', label: 'A minha escola' } },
+    { menu: menu('livros') },
+    ...(menu('gestao') ? [{ menu: menu('gestao') }] : []),
+  ];
 
   return (
     <div onMouseLeave={() => schedule(null, CLOSE_DELAY)}>
@@ -327,8 +340,24 @@ export default function MegaMenu() {
         >
           Início
         </Link>
-        {menus.map((m) => {
-          const current = location.pathname === m.to || (m.to !== '/' && location.pathname.startsWith(m.to));
+        {ordem.map((item) => {
+          if (item.link) {
+            const { to, label } = item.link;
+            const current = location.pathname === to || location.pathname.startsWith(`${to}/`);
+            return (
+              <Link
+                key={to}
+                to={to}
+                aria-current={current ? 'page' : undefined}
+                className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${current ? 'text-dourado' : 'text-white/80'}`}
+                onMouseEnter={() => schedule(null, CLOSE_DELAY)}
+              >
+                {label}
+              </Link>
+            );
+          }
+          const m = item.menu;
+          const current = (m.activo || [m.to]).some((to) => location.pathname === to || location.pathname.startsWith(`${to}/`));
           return (
             <div key={m.id} className="flex items-center" onMouseEnter={() => schedule(m.id, open ? 0 : OPEN_DELAY)}>
               <Link
@@ -353,24 +382,6 @@ export default function MegaMenu() {
             </div>
           );
         })}
-        {/* Links simples, como o "Início": A minha escola, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/escola', label: 'A minha escola' }, { to: '/oferta-formativa', label: 'Oferta formativa' }, { to: '/materiais', label: 'Materiais', so: '2xl' }].map(({ to, label, so }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`${so === '2xl' ? 'hidden 2xl:inline-block ' : ''}whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${location.pathname === to ? 'text-dourado' : 'text-white/80'}`}
-            onMouseEnter={() => schedule(null, CLOSE_DELAY)}
-          >
-            {label}
-          </Link>
-        ))}
-        <Link
-          to="/about"
-          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${location.pathname === '/about' ? 'text-dourado' : 'text-white/80'}`}
-          onMouseEnter={() => schedule(null, CLOSE_DELAY)}
-        >
-          Sobre
-        </Link>
       </nav>
 
       <AnimatePresence>

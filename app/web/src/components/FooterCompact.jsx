@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Facebook, Instagram, GraduationCap, MapPin, MessageCircle, ShieldCheck, Truck, Youtube } from 'lucide-react';
+import { CalendarDays, CreditCard, Facebook, GraduationCap, Instagram, MapPin, MessageCircle, Newspaper, ShieldCheck, Truck, Youtube } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { ligacaoKanguele } from '@/lib/kanguele';
 import { BRAND } from '@/lib/brand';
@@ -83,6 +83,14 @@ export default function FooterCompact() {
           <Link to="/pre-inscricao" className={atalho}>
             <GraduationCap className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Pré-inscrição
+          </Link>
+          <Link to="/noticias" className={atalho}>
+            <Newspaper className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Notícias
+          </Link>
+          <Link to="/calendario" className={atalho}>
+            <CalendarDays className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Calendário
           </Link>
           <Link to="/lojas" className={atalho}>
             <MapPin className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />

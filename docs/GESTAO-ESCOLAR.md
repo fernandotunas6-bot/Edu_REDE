@@ -254,7 +254,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem: ver §10 | feito, com testes |
 | A. Apagar do site o que era só da Livraria: ver §14 | feito, com testes |
 | Preceptoria: os alunos por igreja: ver §13 | feito, com testes |
-| B. Site de colégio: página inicial, menu, notícias e calendário | por fazer |
+| B. Site de colégio: página inicial, menu, notícias e calendário: ver §15 | feito, com testes |
 | C. Portal da família (como o PowerSchool) em «A minha escola» | por fazer |
 | D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
@@ -648,3 +648,44 @@ páginas da escola (`scripts/seo-paginas.mjs`).
 colportagem (`colporteurs`, relatórios, consignações, entregas), as permissões `manage_colporteurs` e
 `colportagem_missao`, o canal de SMS «colporteurs» (desligado e escondido) e os plugins nativos do Trajeto em
 `app/mobile`. Uma migração de limpeza pode apagá-los mais tarde, com os testes PGlite da colportagem.
+
+## 15. Fase B: o site de colégio
+
+O site passa a abrir como o de um colégio: a escola primeiro e a loja escolar depois.
+
+- **A página inicial** (`HomePage.jsx`): o carrossel; o **acesso rápido** (pré-inscrição, «A minha escola», calendário e
+  oferta formativa, `home/AcessoRapido.jsx`); **a nossa escola**, com o lema do painel (`settings.tagline`) e três
+  pilares; **as notícias e os próximos eventos** (`home/NoticiasEEventos.jsx`, que se esconde enquanto não houver nem
+  umas nem outros); **a loja escolar** (uma fila de produtos e os atalhos para os uniformes, o material e a cantina); e a
+  faixa das **matrículas e pré-inscrições**, nas cores das faixas do logotipo. Os três espaços de publicidade da inicial
+  continuam (`inicio-topo`, `inicio-meio`, `inicio-fim`).
+- **O menu** (`header/MegaMenu.jsx`): Início · A escola (sobre, oferta formativa, pré-inscrição, campus, materiais,
+  perguntas frequentes, contacto, WhatsApp) · Notícias · Calendário · A minha escola · Loja escolar. No telemóvel, o
+  menu lateral, a folha «Categorias» da barra de baixo e o rodapé têm as mesmas entradas; a pesquisa do site também
+  encontra as notícias e o calendário.
+- **As notícias** (`/noticias`, `/noticias/<endereço>`; `/noticia/<endereço>` leva para lá): notícias, comunicados,
+  eventos e conquistas, com filtro por categoria e «Ver mais notícias». Cada notícia tem a fotografia, o texto (as linhas
+  que começam por `## ` são subtítulos e as que começam por `- ` são listas), a partilha por WhatsApp, Facebook e
+  ligação, os dados estruturados (`NewsArticle`) e «Mais notícias». Uma notícia só aparece depois de publicada e com a
+  data de publicação já chegada: dá para agendar.
+- **O calendário escolar** (`/calendario`; `/calendario-escolar` e `/agenda` levam para lá): o mês em grelha, com os
+  tipos de evento por cor e um filtro, a lista do mês e o calendário em `.ics` para descarregar ou juntar ao calendário do
+  telemóvel. O início e o fim do ano lectivo e dos trimestres entram sozinhos, a partir de «Gestão escolar › Ano lectivo».
+- **No painel**, «Escola › Site da escola» (`admin/siteEscola/`): as notícias (rascunho, agendada, publicada; em
+  destaque; a fotografia carrega-se ou escolhe-se da galeria) e os eventos (dia ou vários dias, hora, local; os internos
+  só se vêem no painel). Escrevem a direcção, a secretaria e quem tem o «Marketing» (`siteDaEscola` em
+  `lib/adminSections.js`, `private.escola_pode_o_site()` na base).
+
+**Na base** (migração `20261208090000_site_do_colegio.sql`, testes em `scripts/pglite/site-do-colegio.mjs`): as tabelas
+`escola_noticias` e `escola_eventos`, que o site não lê directamente, e as funções públicas `escola_noticias_publicas`
+(de 50 em 50, por data), `escola_noticia` (uma, com as três seguintes) e `escola_calendario_publico` (no máximo 400
+dias, com o ano lectivo e os trimestres).
+
+**SEO** (`scripts/seo-paginas.mjs` e `scripts/seo-catalogo.mjs`): `/noticias` e `/calendario` são páginas fixas do mapa
+do site, e cada notícia publicada entra no mapa e tem a sua página de partilha (`noticias/<endereço>.html`, com a
+fotografia em cartão grande). Se a base não responder às notícias, o site sai na mesma, sem elas no mapa.
+
+**O assistente do site** pode ligar às notícias e ao calendário (`chatEngine.ts`).
+
+**Testes de ponta a ponta**: `e2e/site-da-escola.spec.js` (a inicial, o menu, as notícias, o calendário e o painel da
+secretaria), no computador e no telemóvel.

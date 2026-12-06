@@ -47,6 +47,77 @@ const texto = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 const media = (a, b, c) => ([a, b, c].some((v) => v === null || v === undefined) ? null : Math.round(((a + b + c) / 3) * 100) / 100);
 const erro = (message, status = 400, code = 'P0001') => ({ status, corpo: { code, message, details: null, hint: null } });
 
+/**
+ * As notícias de exemplo do site (escola_noticias), com as fotografias que o colégio enviou (docs/IMAGENS.md). A última
+ * é um rascunho: o público não a vê.
+ */
+export const NOTICIAS_DE_EXEMPLO = () => [
+  {
+    id: uuid(501), slug: 'regresso-as-aulas-2026-2027', categoria: 'comunicado', destaque: true, publicada: true,
+    titulo: 'Regresso às aulas: boas-vindas ao ano lectivo 2026/2027',
+    resumo: 'As aulas começam a 7 de Setembro de 2026. Saiba o que os alunos precisam no primeiro dia.',
+    corpo: 'As aulas do ano lectivo 2026/2027 começam na segunda-feira, 7 de Setembro de 2026. Damos as boas-vindas aos '
+      + 'alunos que regressam e aos que chegam pela primeira vez.\n\n## No primeiro dia\n\n- o uniforme completo da escola;\n'
+      + '- o material escolar da lista da classe;\n- o lanche e a garrafa de água.\n\nOs horários das turmas estão em '
+      + '«A minha escola». Qualquer dúvida, fale com a secretaria.',
+    imagem: '/images/site/noticia-regresso.webp', publicada_em: '2026-08-24T08:00:00.000Z',
+    created: '2026-08-23T16:00:00.000Z', updated: '2026-08-24T08:00:00.000Z',
+  },
+  {
+    id: uuid(502), slug: 'visita-de-estudo-ao-centro-medico-adventista', categoria: 'evento', destaque: false, publicada: true,
+    titulo: 'Visita de estudo ao Centro Médico Adventista',
+    resumo: 'Os alunos foram conhecer de perto o trabalho dos profissionais de saúde.',
+    corpo: 'Numa visita de estudo ao Centro Médico Adventista, os alunos conheceram os serviços e o trabalho dos '
+      + 'profissionais de saúde, e falaram sobre os cuidados com o corpo e a alimentação.\n\nAgradecemos à equipa do '
+      + 'Centro Médico pela forma como recebeu os alunos.',
+    imagem: '/images/site/noticia-centro-medico.webp', publicada_em: '2026-11-14T10:00:00.000Z',
+    created: '2026-11-14T09:00:00.000Z', updated: '2026-11-14T10:00:00.000Z',
+  },
+  {
+    id: uuid(503), slug: 'transporte-escolar', categoria: 'comunicado', destaque: false, publicada: true,
+    titulo: 'Transporte escolar: inscrições e rotas',
+    resumo: 'A carrinha da escola leva e traz os alunos. As inscrições fazem-se na secretaria.',
+    corpo: 'A escola tem transporte escolar para os alunos inscritos. As rotas e os horários são combinados no início de '
+      + 'cada trimestre.\n\n## Como inscrever\n\n- na secretaria da escola;\n- com o nome do aluno, a turma e o ponto de '
+      + 'recolha.',
+    imagem: '/images/site/noticia-transporte.webp', publicada_em: '2026-10-02T09:00:00.000Z',
+    created: '2026-10-01T09:00:00.000Z', updated: '2026-10-02T09:00:00.000Z',
+  },
+  {
+    id: uuid(504), slug: 'matriculas-abertas-2025-2026', categoria: 'comunicado', destaque: false, publicada: true,
+    titulo: 'Matrículas abertas para o ano lectivo 2025-2026',
+    resumo: 'As matrículas e as confirmações para 2025-2026 estão abertas na secretaria.',
+    corpo: 'Estão abertas as matrículas e as confirmações de matrícula para o ano lectivo 2025-2026.\n\nPara um aluno novo, '
+      + 'faça primeiro a pré-inscrição no site.',
+    imagem: '/images/site/noticia-matriculas.webp', publicada_em: '2025-06-24T09:00:00.000Z',
+    created: '2025-06-24T08:00:00.000Z', updated: '2025-06-24T09:00:00.000Z',
+  },
+  {
+    id: uuid(505), slug: 'festa-de-fim-de-ano', categoria: 'evento', destaque: false, publicada: false,
+    titulo: 'Festa de fim de ano (rascunho)', resumo: 'Ainda por publicar.', corpo: 'Texto por acabar.',
+    imagem: '', publicada_em: null, created: '2026-12-01T09:00:00.000Z', updated: '2026-12-01T09:00:00.000Z',
+  },
+];
+
+/** Os eventos de exemplo do calendário (escola_eventos), a contar de hoje; o conselho pedagógico é interno. */
+export const EVENTOS_DE_EXEMPLO = () => [
+  { id: uuid(601), titulo: 'Visita de estudo da 7.ª classe', descricao: '', tipo: 'actividade', inicio: diaEmAngola(-3), fim: null, hora: '08:30', local: 'Centro Médico Adventista', publico: true },
+  { id: uuid(602), titulo: 'Reunião de encarregados de educação', descricao: 'A entrega das notas do trimestre.', tipo: 'reuniao', inicio: diaEmAngola(5), fim: null, hora: '15:00', local: 'Salão da escola', publico: true },
+  { id: uuid(603), titulo: 'Provas trimestrais', descricao: 'O calendário de cada turma está em «A minha escola».', tipo: 'exame', inicio: diaEmAngola(9), fim: diaEmAngola(13), hora: '', local: '', publico: true },
+  { id: uuid(604), titulo: 'Culto de acção de graças', descricao: '', tipo: 'actividade', inicio: diaEmAngola(16), fim: null, hora: '08:00', local: 'Igreja Central Adventista', publico: true },
+  { id: uuid(605), titulo: 'Dia aberto da escola', descricao: 'Venha conhecer as salas, os professores e as actividades.', tipo: 'evento', inicio: diaEmAngola(20), fim: null, hora: '09:00', local: '', publico: true },
+  { id: uuid(606), titulo: 'Férias escolares', descricao: '', tipo: 'ferias', inicio: diaEmAngola(25), fim: diaEmAngola(40), hora: '', local: '', publico: true },
+  { id: uuid(607), titulo: 'Conselho pedagógico', descricao: 'Interno.', tipo: 'reuniao', inicio: diaEmAngola(6), fim: null, hora: '14:00', local: 'Sala dos professores', publico: false },
+];
+
+/** O ano lectivo e os trimestres (o calendário público junta-lhes o início e o fim, tipo «escola»). */
+const DATAS_DA_ESCOLA = [
+  ['Início do ano lectivo 2026/2027', '2026-09-07'], ['Fim do 1.º trimestre (2026/2027)', '2026-12-11'],
+  ['Início do 2.º trimestre (2026/2027)', '2027-01-05'], ['Fim do 2.º trimestre (2026/2027)', '2027-04-02'],
+  ['Início do 3.º trimestre (2026/2027)', '2027-04-12'], ['Fim do 3.º trimestre (2026/2027)', '2027-07-16'],
+  ['Fim do ano lectivo 2026/2027', '2027-07-31'],
+].map(([titulo, inicio], i) => ({ id: `ano-${i}`, titulo, descricao: '', tipo: 'escola', inicio, fim: null, hora: '', local: '' }));
+
 export class EscolaFalsa {
   constructor() {
     this.configuracao = { pre_inscricoes_abertas: true, pre_inscricoes_texto: 'Pré-inscrições abertas até 31 de Janeiro.', oferta_mostrar_precos: true };
@@ -56,6 +127,9 @@ export class EscolaFalsa {
     this.pedidosDePreInscricao = [];
     /** As funções escola_* chamadas: { nome, args, conta } (conta: o id da sessão, ou null). */
     this.chamadas = [];
+    /** O site da escola (20261208090000_site_do_colegio): as notícias e os eventos, que o painel muda. */
+    this.noticias = NOTICIAS_DE_EXEMPLO();
+    this.eventos = EVENTOS_DE_EXEMPLO();
 
     const turma7A = {
       id: IDS.turma7A, nome: 'A', classe_id: IDS.setima, curso_id: null, ano_lectivo_id: IDS.ano, turno: 'manha', director_id: IDS.marta,
@@ -133,7 +207,91 @@ export class EscolaFalsa {
       aulas: [...this.aulas].sort((a, b) => b.data.localeCompare(a.data) || b.tempo - a.tempo),
       cobrancas: this.cobrancas,
       pagamentos_escolares: this.pagamentos,
+      // O painel «Site da escola»: as notícias das mais recentes para as mais antigas, os eventos por data.
+      escola_noticias: [...this.noticias].sort((a, b) => b.created.localeCompare(a.created)),
+      escola_eventos: [...this.eventos].sort((a, b) => a.inicio.localeCompare(b.inicio)),
     };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // O site da escola: as notícias e o calendário (as funções públicas e a escrita do painel)
+  // -------------------------------------------------------------------------------------------------------------
+
+  #publicadas() {
+    const agora = new Date().toISOString();
+    return this.noticias.filter((n) => n.publicada && n.publicada_em && n.publicada_em <= agora)
+      .sort((a, b) => b.publicada_em.localeCompare(a.publicada_em) || a.id.localeCompare(b.id));
+  }
+
+  #noticiasPublicas({ p_limite: limite = 12, p_antes: antes = null, p_categoria: categoria = null } = {}) {
+    const quantas = Math.min(Math.max(Number(limite) || 12, 1), 50);
+    return this.#publicadas()
+      .filter((n) => (!antes || n.publicada_em < new Date(antes).toISOString()) && (!categoria || n.categoria === categoria))
+      .slice(0, quantas)
+      .map(({ id, slug, titulo, resumo, imagem, categoria: c, destaque, publicada_em }) => ({ id, slug, titulo, resumo, imagem, categoria: c, destaque, publicada_em }));
+  }
+
+  #noticia(slug) {
+    const todas = this.#publicadas();
+    const n = todas.find((x) => x.slug === String(slug || '').trim().toLowerCase());
+    if (!n) return null;
+    return {
+      id: n.id, slug: n.slug, titulo: n.titulo, resumo: n.resumo, corpo: n.corpo, imagem: n.imagem, categoria: n.categoria,
+      destaque: n.destaque, publicada_em: n.publicada_em, actualizada_em: n.updated,
+      mais: todas.filter((o) => o.id !== n.id).slice(0, 3)
+        .map(({ slug: s, titulo, imagem, categoria, publicada_em }) => ({ slug: s, titulo, imagem, categoria, publicada_em })),
+    };
+  }
+
+  #calendario({ p_de: de, p_ate: ate } = {}) {
+    const desde = de || diaEmAngola();
+    const ateA = ate || diaEmAngola(90);
+    if (ateA < desde) return erro('O fim do período tem de ser depois do início.');
+    const tocam = (e) => e.inicio <= ateA && (e.fim || e.inicio) >= desde;
+    const eventos = this.eventos.filter((e) => e.publico && tocam(e))
+      .map(({ publico, ...e }) => ({ ...e, origem: 'evento' }));
+    const datas = DATAS_DA_ESCOLA.filter(tocam).map((e) => ({ ...e, origem: 'ano' }));
+    return {
+      status: 200,
+      corpo: [...eventos, ...datas].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.hora.localeCompare(b.hora) || a.titulo.localeCompare(b.titulo)),
+    };
+  }
+
+  /**
+   * POST, PATCH e DELETE em /rest/v1/escola_noticias e escola_eventos (o painel «Site da escola»): { status, corpo }
+   * com as linhas escritas, ou null para outra tabela. Sem conta, a RLS recusa.
+   */
+  escrever(metodo, tabela, params, corpo, conta) {
+    const lista = { escola_noticias: this.noticias, escola_eventos: this.eventos }[tabela];
+    if (!lista) return null;
+    if (!conta) return erro('new row violates row-level security policy', 401, '42501');
+    const agora = new Date().toISOString();
+    const id = String(params.get('id') || '').replace(/^eq\./, '');
+    const publicar = (n) => (tabela === 'escola_noticias' && n.publicada && !n.publicada_em ? { ...n, publicada_em: agora } : n);
+    if (metodo === 'POST') {
+      const novas = (Array.isArray(corpo) ? corpo : [corpo]).map((c, i) => publicar({
+        ...(tabela === 'escola_noticias'
+          ? { resumo: '', corpo: '', imagem: '', categoria: 'noticia', destaque: false, publicada: false, publicada_em: null }
+          : { descricao: '', tipo: 'evento', fim: null, hora: '', local: '', publico: true }),
+        ...c, id: uuid(700 + lista.length + i), created: agora, updated: agora,
+      }));
+      if (tabela === 'escola_noticias' && novas.some((n) => lista.some((x) => x.slug === n.slug))) {
+        return erro('duplicate key value violates unique constraint "escola_noticias_slug_key"', 409, '23505');
+      }
+      lista.push(...novas);
+      return { status: 201, corpo: novas };
+    }
+    const i = lista.findIndex((x) => x.id === id);
+    if (metodo === 'PATCH') {
+      if (i < 0) return { status: 200, corpo: [] };
+      lista[i] = publicar({ ...lista[i], ...corpo, updated: agora });
+      return { status: 200, corpo: [lista[i]] };
+    }
+    if (metodo === 'DELETE') {
+      if (i >= 0) lista.splice(i, 1);
+      return { status: 200, corpo: [] };
+    }
+    return null;
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -210,6 +368,9 @@ export class EscolaFalsa {
     this.chamadas.push({ nome, args, conta: conta?.id || null });
     switch (nome) {
       case 'escola_oferta_publica': return { status: 200, corpo: this.oferta() };
+      case 'escola_noticias_publicas': return { status: 200, corpo: this.#noticiasPublicas(args) };
+      case 'escola_noticia': return { status: 200, corpo: this.#noticia(args.p_slug) };
+      case 'escola_calendario_publico': return this.#calendario(args);
       case 'escola_minha_area': return { status: 200, corpo: this.#minhaArea(conta) };
       case 'escola_boletim': return this.#boletim(args.p_matricula, conta);
       case 'escola_horario': return { status: 200, corpo: this.horarios[args.p_turma] || [] };

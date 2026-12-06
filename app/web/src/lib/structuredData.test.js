@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  SCHEMA_CURRENCY, breadcrumbJsonLd, isbn13, jsonLdString, languageCode, plainText, productJsonLd,
+  SCHEMA_CURRENCY, breadcrumbJsonLd, isbn13, jsonLdString, languageCode, noticiaJsonLd, plainText, productJsonLd,
   storeJsonLd,
 } from './structuredData.js';
 
@@ -212,5 +212,32 @@ describe('storeJsonLd', () => {
     expect(storeJsonLd(null, { origin })).toBeNull();
     expect(storeJsonLd({ id: 'x' }, { origin })).toBeNull();
     expect(storeJsonLd(LOJA, {})).toBeNull();
+  });
+});
+
+// Edu_REDE: as notícias do site da escola.
+describe('noticiaJsonLd', () => {
+  const NOTICIA = {
+    slug: 'regresso-as-aulas', titulo: 'Regresso às aulas', resumo: 'As aulas começam a 7 de Setembro.',
+    imagem: '/images/site/noticia-regresso.webp', publicada_em: '2026-08-20T08:00:00+00:00', actualizada_em: '2026-08-21T09:00:00+00:00',
+  };
+
+  it('é um NewsArticle com o endereço, a imagem e as datas', () => {
+    const d = noticiaJsonLd(NOTICIA, { origin: ORIGIN });
+    expect(d['@type']).toBe('NewsArticle');
+    expect(d.url).toBe(`${ORIGIN}/noticias/regresso-as-aulas`);
+    expect(d.image).toEqual([`${ORIGIN}/images/site/noticia-regresso.webp`]);
+    expect(d.description).toBe('As aulas começam a 7 de Setembro.');
+    expect(d.datePublished).toBe(NOTICIA.publicada_em);
+    expect(d.dateModified).toBe(NOTICIA.actualizada_em);
+    expect(d.publisher['@type']).toBe('EducationalOrganization');
+  });
+
+  it('sem imagem nem resumo, não os inventa; sem título ou origem, nada', () => {
+    const d = noticiaJsonLd({ ...NOTICIA, imagem: '', resumo: '' }, { origin: ORIGIN });
+    expect(d).not.toHaveProperty('image');
+    expect(d).not.toHaveProperty('description');
+    expect(noticiaJsonLd({ ...NOTICIA, titulo: '' }, { origin: ORIGIN })).toBeNull();
+    expect(noticiaJsonLd(NOTICIA, {})).toBeNull();
   });
 });

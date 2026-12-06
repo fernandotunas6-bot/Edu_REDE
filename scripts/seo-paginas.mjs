@@ -54,7 +54,7 @@ export function plainSummary(html, max = 160) {
  * bater, é preferível rebentar aqui (o pós-build avisa e não gera páginas) do que publicar
  * páginas com a etiqueta genérica da loja.
  */
-export function renderSharePage(indexHtml, { title, description, image, url, type = 'website', imageAlt = '' }) {
+export function renderSharePage(indexHtml, { title, description, image, url, type = 'website', imageAlt = '', cartaoGrande = false }) {
   let html = indexHtml;
   const set = (pattern, replacement, label) => {
     const matches = html.match(pattern);
@@ -82,10 +82,17 @@ export function renderSharePage(indexHtml, { title, description, image, url, typ
     set(/\s*<meta property="og:image:width" content="[^"]*" \/>/g, '', 'og:image:width');
     set(/\s*<meta property="og:image:height" content="[^"]*" \/>/g, '', 'og:image:height');
     set(/<meta property="og:image:alt" content="[^"]*" \/>/g, `<meta property="og:image:alt" content="${escapeHtml(imageAlt || title)}" />`, 'og:image:alt');
-    // Capa vertical: o cartão grande do X cortava-a ao meio.
-    set(/<meta name="twitter:card" content="[^"]*" \/>/g, '<meta name="twitter:card" content="summary" />', 'twitter:card');
+    // Capa vertical: o cartão grande do X cortava-a ao meio. A fotografia de uma notícia é
+    // deitada (cartaoGrande) e fica com o cartão grande.
+    set(/<meta name="twitter:card" content="[^"]*" \/>/g, `<meta name="twitter:card" content="${cartaoGrande ? 'summary_large_image' : 'summary'}" />`, 'twitter:card');
   }
   return html;
+}
+
+/** Descrição de partilha de uma notícia do site da escola: o resumo, ou uma frase com o nome da escola. */
+export function noticiaShareDescription(noticia) {
+  const resumo = plainSummary(noticia?.resumo);
+  return resumo || `${String(noticia?.titulo || 'Notícia').trim()}. Uma notícia de ${SITE_NAME}.`;
 }
 
 /** Descrição de partilha de um livro: a sinopse, ou uma frase com o autor quando não há. */
@@ -113,6 +120,8 @@ export function bookShareDescription(book) {
  */
 export const FIXED_PAGES = [
   { path: '/shop', title: 'Loja escolar', description: 'Os manuais, os livros de leitura, os uniformes e o material escolar, com pagamento seguro e entrega ou levantamento na escola.' },
+  { path: '/noticias', title: 'Notícias', get description() { return `As notícias, os comunicados e as conquistas de ${SITE_NAME}.`; } },
+  { path: '/calendario', title: 'Calendário escolar', get description() { return `O calendário escolar de ${SITE_NAME}: o ano lectivo, os trimestres, as provas, as reuniões, os feriados, as férias e os eventos.`; } },
   { path: '/oferta-formativa', title: 'Oferta formativa', get description() { return `${SITE_NAME}: as classes, os cursos e as disciplinas, do primário ao secundário.`; } },
   { path: '/pre-inscricao', title: 'Pré-inscrição', get description() { return `${SITE_NAME}: pré-inscreva o seu educando online, e a secretaria contacta-o.`; } },
   { path: '/lojas', title: 'Campus', get description() { return `${SITE_NAME}: moradas, horários, contactos e mapa dos campus.`; } },

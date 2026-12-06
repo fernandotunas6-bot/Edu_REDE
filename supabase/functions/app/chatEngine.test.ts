@@ -226,6 +226,19 @@ describe("IA: pedido e filtro da resposta", () => {
     expect(sanitizeAi({ reply: "" }, ctx("x"))).toBeNull();
   });
 
+  it("as ligações que as instruções dão à IA passam todas pelo filtro", () => {
+    const regra = buildSystemPrompt(ctx("x"), "/").match(/só com caminhos desta lista: ([^.]+)\./)![1];
+    const caminhos = [...regra.matchAll(/\/[a-z-]+/g)].map((m) => m[0]);
+    expect(caminhos).toEqual(expect.arrayContaining(["/pre-inscricao", "/noticias", "/calendario", "/escola"]));
+    const links = caminhos.map((path) => ({ label: "Ir", path }));
+    const r = sanitizeAi({ reply: "Ok.", links: [...links, { label: "Notícia", path: "/noticias/feira-de-ciencias" }] }, ctx("x"))!;
+    expect(r.links).toHaveLength(3);
+    for (const path of [...caminhos, "/noticias/feira-de-ciencias"]) {
+      expect(sanitizeAi({ reply: "Ok.", links: [{ label: "Ir", path }] }, ctx("x"))!.links, path).toEqual([{ label: "Ir", path }]);
+    }
+    expect(sanitizeAi({ reply: "Ok.", links: [{ label: "Ir", path: "/noticias/../admin" }] }, ctx("x"))!.links).toEqual([]);
+  });
+
   it("os sinais valem também para a IA: pedido de pessoa oferece sempre a equipa", () => {
     const r = sanitizeAi({ reply: "Claro, posso ajudar.", offer_handoff: false }, ctx("quero falar com um humano", { loggedIn: true }))!;
     expect(r.offer_handoff).toBe(true);

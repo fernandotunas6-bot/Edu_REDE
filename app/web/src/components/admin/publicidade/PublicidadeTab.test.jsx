@@ -99,7 +99,7 @@ describe('PublicidadeTab', () => {
     const linha = document.querySelector('[data-anuncio-linha]');
     expect(linha.textContent).toContain('Feira');
     expect(linha.textContent).toContain('No ar');
-    expect(linha.textContent).toContain('Início, por baixo do slider');
+    expect(linha.textContent).toContain('Início, por baixo do acesso rápido');
     expect(linha.textContent).toContain('7 cliques');
     await act(async () => linha.querySelector('[role="switch"]').click());
     await espera();

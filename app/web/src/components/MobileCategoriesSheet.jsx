@@ -55,6 +55,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <div className="grid grid-cols-2 gap-1">
               {[
                 ['/oferta-formativa', 'Oferta formativa'], ['/pre-inscricao', 'Pré-inscrição'],
+                ['/noticias', 'Notícias'], ['/calendario', 'Calendário escolar'],
                 ['/escola', 'A minha escola'], ['/materiais', 'Materiais para descarregar'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>

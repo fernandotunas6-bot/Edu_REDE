@@ -156,6 +156,12 @@ describe('a pesquisa de tudo do site (27/11)', () => {
     expect(searchSitePages('x')).toEqual([]);
   });
 
+  it('as notícias e o calendário escolar (Fase B)', () => {
+    expect(searchSitePages('comunicados').map((p) => p.rota)).toEqual(['/noticias']);
+    expect(searchSitePages('feriados').map((p) => p.rota)).toEqual(['/calendario']);
+    expect(searchSitePages('trimestre').map((p) => p.rota)).toContain('/calendario');
+  });
+
   it('só páginas da escola: nada da livraria que saiu (Fase A)', () => {
     expect(searchSitePages('matricula').map((p) => p.rota)).toContain('/pre-inscricao');
     for (const termo of ['colportor', 'comunidade', 'colecções', 'devolução']) expect(searchSitePages(termo), termo).toEqual([]);

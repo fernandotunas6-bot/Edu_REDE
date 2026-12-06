@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  FIXED_PAGES, SOURCE_URL, bookShareDescription, escapeHtml, fixedPageFile, isSafeId, isSafeSlug, plainSummary,
-  renderSharePage, rewriteSiteUrl,
+  FIXED_PAGES, SOURCE_URL, bookShareDescription, escapeHtml, fixedPageFile, isSafeId, isSafeSlug, noticiaShareDescription,
+  plainSummary, renderSharePage, rewriteSiteUrl,
 } from './seo-paginas.mjs';
 
 // O index.html real do site: se alguém mudar as etiquetas de partilha, estes testes dizem-no
@@ -59,6 +59,16 @@ describe('renderSharePage', () => {
     expect(html).toContain('og:image:width');
   });
 
+  it('a fotografia de uma notícia (deitada) fica com o cartão grande', () => {
+    const html = renderSharePage(INDEX, {
+      title: 'Feira de Ciências', description: 'D', image: 'https://a.invalid/f.webp', url: 'https://a.invalid/noticias/feira',
+      type: 'article', cartaoGrande: true,
+    });
+    expect(meta(html, 'name', 'twitter:card')).toBe('summary_large_image');
+    expect(meta(html, 'property', 'og:type')).toBe('article');
+    expect(html).not.toContain('og:image:width');
+  });
+
   it('rebenta se uma etiqueta deixar de existir no index.html', () => {
     const broken = INDEX.replace(/<meta property="og:url"[^>]*\/>/, '');
     expect(() => renderSharePage(broken, { title: 'T', description: 'D', url: 'https://a.invalid/p' })).toThrow('og:url');
@@ -79,6 +89,12 @@ describe('textos', () => {
       .toBe('Caminho a Cristo, de Ellen G. White. À venda na loja escolar (Colégio Adventista do Huambo), com entrega em Angola e levantamento na escola.');
     expect(bookShareDescription({ title: 'Hinário', author: '' })).toMatch(/^Hinário\. À venda/);
     expect(bookShareDescription({ title: 'X', description: '<p>Sinopse.</p>' })).toBe('Sinopse.');
+  });
+
+  it('a descrição de uma notícia é o resumo, ou uma frase com o nome da escola', () => {
+    expect(noticiaShareDescription({ titulo: 'Feira de Ciências', resumo: 'Os trabalhos da 9.ª classe.' })).toBe('Os trabalhos da 9.ª classe.');
+    expect(noticiaShareDescription({ titulo: 'Feira de Ciências', resumo: '' }))
+      .toBe('Feira de Ciências. Uma notícia de Colégio Adventista do Huambo.');
   });
 
   it('escapeHtml', () => {

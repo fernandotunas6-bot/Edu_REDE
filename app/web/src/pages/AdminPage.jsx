@@ -78,6 +78,7 @@ const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
 const StaffAlertBar = lazy(() => import('@/components/admin/StaffAlertBar'));
 const EscolaTab = lazy(() => import('@/components/admin/escola/EscolaTab'));
 const PreceptoriaTab = lazy(() => import('@/components/admin/preceptoria/PreceptoriaTab'));
+const SiteDaEscolaTab = lazy(() => import('@/components/admin/siteEscola/SiteDaEscolaTab'));
 const ProducaoTab = lazy(() => import('@/components/admin/producao/ProducaoTab'));
 const FuncionariosTab = lazy(() => import('@/components/admin/funcionarios/FuncionariosTab'));
 const FinanceTab = lazy(() => import('@/components/admin/FinanceTab'));
@@ -786,6 +787,14 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="escola">
                 <Suspense fallback={spinner}>
                   <EscolaTab />
+                </Suspense>
+              </AdminSection>
+            )}
+            {/* O site da escola (migração 20261208090000_site_do_colegio): as notícias e o calendário escolar. */}
+            {perms.siteDaEscola && (
+              <AdminSection active={activeTab} value="site-escola">
+                <Suspense fallback={spinner}>
+                  <SiteDaEscolaTab />
                 </Suspense>
               </AdminSection>
             )}

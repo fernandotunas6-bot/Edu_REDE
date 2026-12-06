@@ -10,8 +10,8 @@
 /** Os modelos: o desenho de cada anúncio. `campos` são os textos que se trocam no painel. */
 export const MODELOS = {
   livro: {
-    nome: 'Livro em destaque',
-    descricao: 'A capa de um livro do catálogo a flutuar, com o preço e a promoção de agora.',
+    nome: 'Produto em destaque',
+    descricao: 'A fotografia de um produto da loja escolar a flutuar, com o preço e a promoção de agora.',
     campos: ['etiqueta', 'titulo', 'texto', 'botao'],
   },
   rosto: {
@@ -90,11 +90,11 @@ export const ESTILOS = {
 
 /** Os espaços do site. `formato`: o desenho que o espaço pede (uma banda larga, uma coluna, um cartão). */
 export const POSICOES = {
-  'inicio-topo': { nome: 'Início, por baixo do slider', formato: 'bloco' },
-  'inicio-meio': { nome: 'Início, entre os destaques e o catálogo', formato: 'bloco' },
+  'inicio-topo': { nome: 'Início, por baixo do acesso rápido', formato: 'bloco' },
+  'inicio-meio': { nome: 'Início, entre as notícias e a loja escolar', formato: 'bloco' },
   'inicio-fim': { nome: 'Início, antes do rodapé', formato: 'bloco' },
-  'loja-topo': { nome: 'Loja, por cima dos livros', formato: 'bloco' },
-  produto: { nome: 'Página do livro, por baixo da descrição', formato: 'bloco' },
+  'loja-topo': { nome: 'Loja, por cima dos produtos', formato: 'bloco' },
+  produto: { nome: 'Página do produto, por baixo da descrição', formato: 'bloco' },
   lateral: { nome: 'As laterais vazias dos ecrãs largos', formato: 'lateral' },
   flutuante: { nome: 'Cartão flutuante no canto do ecrã', formato: 'flutuante' },
 };

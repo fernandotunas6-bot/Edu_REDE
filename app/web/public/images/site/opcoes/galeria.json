@@ -134,5 +134,37 @@
   "mini": "/images/site/opcoes/mini/capa-areia.webp",
   "largura": 400,
   "altura": 600
+ },
+ {
+  "tipo": "noticia",
+  "rotulo": "Cartaz «Regresso às aulas»",
+  "url": "/images/site/noticia-regresso.webp",
+  "mini": "/images/site/opcoes/mini/noticia-regresso.webp",
+  "largura": 1200,
+  "altura": 800
+ },
+ {
+  "tipo": "noticia",
+  "rotulo": "Visita ao Centro Médico Adventista",
+  "url": "/images/site/noticia-centro-medico.webp",
+  "mini": "/images/site/opcoes/mini/noticia-centro-medico.webp",
+  "largura": 1200,
+  "altura": 800
+ },
+ {
+  "tipo": "noticia",
+  "rotulo": "A carrinha da escola",
+  "url": "/images/site/noticia-transporte.webp",
+  "mini": "/images/site/opcoes/mini/noticia-transporte.webp",
+  "largura": 1200,
+  "altura": 800
+ },
+ {
+  "tipo": "noticia",
+  "rotulo": "Cartaz «Matrículas abertas»",
+  "url": "/images/site/noticia-matriculas.webp",
+  "mini": "/images/site/opcoes/mini/noticia-matriculas.webp",
+  "largura": 1200,
+  "altura": 800
  }
 ]

@@ -6,8 +6,8 @@ vi.mock('@/lib/supabaseClient', () => ({ supabase: {} }));
 vi.mock('@/lib/mediaUpload', () => ({ uploadPublicImage: vi.fn() }));
 
 const {
-  blocosDoTexto, calendarioIcs, dataDaNoticia, eventosDoDia, grelhaDoMes, limitesDoMes, outroMes, proximosEventos,
-  quandoEEvento, slugDoTitulo,
+  blocosDoTexto, calendarioIcs, dataDaNoticia, doCampoDeData, estadoDaNoticia, eventosDoDia, grelhaDoMes, limitesDoMes,
+  outroMes, paraOCampoDeData, proximosEventos, quandoEEvento, slugDoTitulo,
 } = await import('@/lib/siteDaEscola');
 
 describe('o endereço de uma notícia', () => {
@@ -95,5 +95,26 @@ describe('o texto de uma notícia', () => {
       { tipo: 'paragrafo', linhas: ['<b>não</b> é HTML'] },
     ]);
     expect(blocosDoTexto('')).toEqual([]);
+  });
+});
+
+describe('o painel das notícias', () => {
+  const AGORA = new Date('2027-03-14T10:00:00Z');
+
+  it('rascunho, agendada ou publicada', () => {
+    expect(estadoDaNoticia({ publicada: false, publicada_em: '2027-01-01T00:00:00Z' }, AGORA)).toBe('rascunho');
+    expect(estadoDaNoticia({ publicada: true, publicada_em: '2027-03-20T08:00:00Z' }, AGORA)).toBe('agendada');
+    expect(estadoDaNoticia({ publicada: true, publicada_em: '2027-03-14T09:00:00Z' }, AGORA)).toBe('publicada');
+    expect(estadoDaNoticia({ publicada: true, publicada_em: null }, AGORA)).toBe('publicada');
+  });
+
+  it('a data de publicação no campo do painel, na hora de Angola, e de volta', () => {
+    expect(paraOCampoDeData('2027-03-14T08:30:00Z')).toBe('2027-03-14T09:30');
+    expect(paraOCampoDeData('2027-03-14T23:30:00Z')).toBe('2027-03-15T00:30');
+    expect(doCampoDeData('2027-03-14T09:30')).toBe('2027-03-14T08:30:00.000Z');
+    expect(doCampoDeData(paraOCampoDeData('2026-12-31T23:59:00Z'))).toBe('2026-12-31T23:59:00.000Z');
+    expect(paraOCampoDeData(null)).toBe('');
+    expect(doCampoDeData('')).toBeNull();
+    expect(doCampoDeData('14/03/2027')).toBeNull();
   });
 });

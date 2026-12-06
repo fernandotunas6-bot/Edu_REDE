@@ -167,6 +167,30 @@ export function storeJsonLd(store, { origin } = {}) {
   };
 }
 
+/**
+ * Uma notícia do site da escola (/noticias/:slug) como NewsArticle: o título, o resumo, a imagem, as datas e a escola
+ * como autora e editora (Edu_REDE).
+ */
+export function noticiaJsonLd(noticia, { origin } = {}) {
+  if (!noticia?.slug || !noticia?.titulo || !origin) return null;
+  const imagem = absoluteUrl(noticia.imagem, origin);
+  const escola = { '@type': 'EducationalOrganization', '@id': `${CANONICAL_ORIGIN || origin}/#organizacao`, name: nomeDoSite() };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: noticia.titulo.slice(0, 110),
+    url: `${origin}/noticias/${encodeURIComponent(noticia.slug)}`,
+    mainEntityOfPage: `${origin}/noticias/${encodeURIComponent(noticia.slug)}`,
+    ...(noticia.resumo ? { description: plainText(noticia.resumo, 300) } : {}),
+    ...(imagem ? { image: [imagem] } : {}),
+    ...(noticia.publicada_em ? { datePublished: noticia.publicada_em } : {}),
+    ...(noticia.actualizada_em ? { dateModified: noticia.actualizada_em } : {}),
+    inLanguage: 'pt-AO',
+    author: escola,
+    publisher: escola,
+  };
+}
+
 export function breadcrumbJsonLd(items) {
   const list = (items || []).filter((i) => i?.name && i?.url);
   if (list.length < 2) return null;

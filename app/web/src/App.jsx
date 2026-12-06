@@ -61,6 +61,9 @@ const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
 const EscolaPage = lazy(() => import('@/pages/EscolaPage.jsx'));
 const OfertaFormativaPage = lazy(() => import('@/pages/OfertaFormativaPage.jsx'));
 const PreInscricaoPage = lazy(() => import('@/pages/PreInscricaoPage.jsx'));
+const NoticiasPage = lazy(() => import('@/pages/NoticiasPage.jsx'));
+const NoticiaPage = lazy(() => import('@/pages/NoticiaPage.jsx'));
+const CalendarioPage = lazy(() => import('@/pages/CalendarioPage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
@@ -111,6 +114,12 @@ function UnsubscribeAliasRedirect() {
 function EncomendaAliasRedirect() {
   const { search, state } = useLocation();
   return <Navigate to={`/encomenda${search}`} state={state} replace />;
+}
+
+/** /noticia/:slug (no singular) leva a /noticias/:slug: o endereço que as pessoas escrevem de cabeça. */
+function NoticiaAliasRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/noticias/${encodeURIComponent(slug || '')}`} replace />;
 }
 
 class RouteErrorBoundaryView extends React.Component {
@@ -252,17 +261,22 @@ function GlobalWidgetsDaLoja({ pathname }) {
   // Páginas sem o assistente: escolha do painel (lib/floatingButtons.js).
   const showAssistant = afterLoad && !isFloatingHidden('chat', pathname, settings);
 
+  // Os que entram depois (ao primeiro gesto) têm o seu próprio Suspense: no mesmo dos outros, o React escondia a barra
+  // de baixo enquanto o código deles chegava, e o primeiro toque nela (em «Categorias») perdia-se. A barra não é lazy:
+  // fica fora de todos.
   return (
-    <Suspense fallback={null}>
-      <AppUpdateNotice />
-      <AvisoDoRelogio />
-      <PwaInstallBanner />
-      {NO_APP && <NativeAppBridge />}
-      {NO_APP && afterLoad && <VersaoNovaDaApp />}
-      {showAssistant && <LivrariaAssistant />}
-      {afterLoad && <PublicidadeGlobal pathname={pathname} />}
+    <>
+      <Suspense fallback={null}>
+        <AppUpdateNotice />
+        <AvisoDoRelogio />
+        <PwaInstallBanner />
+        {NO_APP && <NativeAppBridge />}
+      </Suspense>
+      {NO_APP && afterLoad && <Suspense fallback={null}><VersaoNovaDaApp /></Suspense>}
+      {showAssistant && <Suspense fallback={null}><LivrariaAssistant /></Suspense>}
+      {afterLoad && <Suspense fallback={null}><PublicidadeGlobal pathname={pathname} /></Suspense>}
       <MobileBottomNav />
-    </Suspense>
+    </>
   );
 }
 
@@ -356,6 +370,12 @@ function App() {
               <Route path="/pre-inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
               <Route path="/inscricao" element={<Navigate to="/pre-inscricao" replace />} />
               <Route path="/inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/noticias" element={<NoticiasPage />} />
+              <Route path="/noticias/:slug" element={<NoticiaPage />} />
+              <Route path="/noticia/:slug" element={<NoticiaAliasRedirect />} />
+              <Route path="/calendario" element={<CalendarioPage />} />
+              <Route path="/calendario-escolar" element={<Navigate to="/calendario" replace />} />
+              <Route path="/agenda" element={<Navigate to="/calendario" replace />} />
               <Route path="/ser-colportor" element={<Navigate to="/" replace />} />
               <Route path="/colportores" element={<Navigate to="/" replace />} />
 

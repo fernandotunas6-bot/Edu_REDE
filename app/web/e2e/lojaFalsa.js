@@ -62,7 +62,7 @@ const CATALOGO = () => [
 ];
 
 const DEFINICOES = {
-  site_name: 'Livraria Adventista', tagline: 'Literatura que edifica e transforma', primary_color: '#083d87',
+  site_name: 'Colégio Adventista do Huambo', tagline: 'Educação Adventista, rumo à excelência', primary_color: '#083d87',
   pwa_theme_color: '#052757', highlight_color: '#f9b61e', // as cores do logotipo do colégio
   contact_email: 'loja@exemplo.invalid', contact_phone: '', whatsapp: '',
   shipping_free_threshold: 20000, shipping_cost: 1500, shipping_express_cost: 0,
@@ -264,7 +264,19 @@ export class LojaFalsa {
   #rest(request, url, json) {
     const [tabela, funcao] = url.pathname.replace('/rest/v1/', '').split('/');
     if (tabela === 'rpc') return this.#rpc(request, funcao, json);
-    if (request.method() !== 'GET') return json([], 200);
+    if (request.method() !== 'GET') {
+      // As notícias e os eventos do site da escola escrevem-se (escolaFalsa.js); o resto responde vazio, como sempre.
+      let corpo = null;
+      try { corpo = request.postDataJSON(); } catch { /* sem corpo */ }
+      const r = this.escola.escrever(request.method(), tabela, url.searchParams, corpo, this.#contaDoPedido(request));
+      if (!r) return json([], 200);
+      if (r.status >= 400) return json(r.corpo, r.status);
+      if ((request.headers().accept || '').includes('vnd.pgrst.object')) {
+        return r.corpo.length === 1 ? json(r.corpo[0], r.status)
+          : json({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned', details: `The result contains ${r.corpo.length} rows` }, 406);
+      }
+      return json(r.corpo, r.status);
+    }
     const dados = {
       stock_books: this.livros,
       physical_stores: this.lojas,
@@ -302,6 +314,8 @@ export class LojaFalsa {
     switch (rota) {
       case 'GET /settings': return json(this.definicoes);
       case 'GET /integrations': return json({});
+      // A configuração das imagens do painel (só a equipa a pede): sem o Google Drive.
+      case 'GET /admin/media-config': return json({ google_drive: { enabled: false } });
       // O assistente fica desligado: não faz parte da compra e ocuparia o canto do ecrã.
       case 'GET /chat/config': return json({ enabled: false, ai: false, provider: 'faq', welcome: '', handoff: false, whatsapp: '' });
       case 'GET /payment-methods': return json({ methods: this.pagamentos });

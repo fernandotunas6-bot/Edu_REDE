@@ -25,7 +25,8 @@ describe('permissões por área', () => {
 
   it('cada permissão diz o que abre, calculado do registo das secções', () => {
     expect(opensText('escola_preceptoria')).toBe('Preceptoria');
-    expect(opensText('escola_secretaria')).toBe('Gestão escolar, Preceptoria');
+    expect(opensText('escola_direccao')).toContain('Site da escola');
+    expect(opensText('escola_secretaria')).toBe('Gestão escolar, Site da escola, Preceptoria');
     expect(opensText('manage_settings')).not.toContain('Integrações');
     // as do KanGest não abrem nada no painel
     expect(opensText('kangest_caixa')).toBe('');

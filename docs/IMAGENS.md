@@ -48,7 +48,8 @@ antes.
 | O cartaz «Regresso às aulas — Boas-vindas!» (início a 07/09/2026) | `noticia-regresso.webp` |
 | O cartaz «Matrículas abertas 2025-2026» (da página da escola no Facebook, 24/06/2025) | `noticia-matriculas.webp` |
 
-As de `noticia-*.webp` servem às notícias de exemplo da demonstração. Os dois cartazes vão inteiros, sobre um fundo
+As de `noticia-*.webp` servem às notícias de exemplo da demonstração e estão na galeria do painel (tipo `noticia`),
+para se escolherem ao escrever uma notícia no «Site da escola». Os dois cartazes vão inteiros, sobre um fundo
 desfocado deles próprios, para caberem no formato das notícias sem se cortar o texto.
 
 **As fotografias de alunos precisam da autorização dos encarregados.** Antes de pôr mais, confirme que a escola a tem
