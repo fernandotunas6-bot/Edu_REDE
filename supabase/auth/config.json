@@ -4,7 +4,7 @@
     "{SITE_URL}/**",
     "{SITE_WWW}/**",
     "{SITE_GESTAO}/**",
-    "ao.livrariaadventista.app://**",
+    "ao.edurede.escola://**",
     "kangest://auth**"
   ],
   "subjects": {

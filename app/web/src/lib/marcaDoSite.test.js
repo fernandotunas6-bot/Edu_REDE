@@ -33,6 +33,14 @@ describe('o nome, o logotipo e os contactos são os do painel', () => {
     expect(contactosNumaLinha(m)).toBe('Bairro Académico, Huambo · +244 923 000 000 · secretaria@escola.ao');
   });
 
+  it('o emblema do painel vem antes do logotipo nos espaços de ícone; vazio, o escudo de omissão', () => {
+    expect(marcaDe({ logo_url: 'https://cdn.exemplo.ao/logo.png', emblema_url: ' https://cdn.exemplo.ao/escudo.png ' }).emblema)
+      .toBe('https://cdn.exemplo.ao/escudo.png');
+    expect(marcaDe({ emblema_url: 'https://cdn.exemplo.ao/escudo.png' })).toMatchObject({ proprio: false, logo: LOGO_POR_OMISSAO });
+    expect(marcaDe({ emblema_url: '  ' }).emblema).toBe(EMBLEMA_POR_OMISSAO);
+    expect(EMBLEMA_POR_OMISSAO).toBe('/logo-icon.svg');
+  });
+
   it('um nome só de espaços conta como vazio', () => {
     definirNomeDoSite('   ');
     expect(nomeDoSite()).toBe(BRAND.name);

@@ -26,8 +26,10 @@ const CACHE_MAX_AGE = 7 * DAY_MS;
 
 function applyHead(data) {
   if (typeof document === 'undefined' || !data) return;
-  if (data.favicon_url) {
-    const favHref = withCacheBust(data.favicon_url, data.assets_version);
+  // sem favicon no painel, o emblema da escola (se houver) faz de favicon
+  const favicon = data.favicon_url || data.emblema_url;
+  if (favicon) {
+    const favHref = withCacheBust(favicon, data.assets_version);
     let link = document.querySelector("link[rel='icon']");
     if (!link) {
       link = document.createElement('link');
@@ -60,6 +62,7 @@ export function SiteSettingsProvider({ children }) {
     site_name: BRAND.name,
     logo_url: '',
     favicon_url: '',
+    emblema_url: '',
     assets_version: '',
     shipping_free_threshold: 20000,
     shipping_cost: 1500,

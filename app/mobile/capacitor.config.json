@@ -1,19 +1,19 @@
 {
-  "appId": "ao.livrariaadventista.app",
-  "appName": "Livraria Adventista",
+  "appId": "ao.edurede.escola",
+  "appName": "Colégio Adventista",
   "webDir": "www",
   "server": {
-    "url": "https://livrariaadventista.ao",
+    "url": "https://site-da-escola.invalid",
     "errorPath": "offline.html"
   },
   "ios": {
-    "appendUserAgent": "LivrariaAdventistaApp/1 (iOS)",
+    "appendUserAgent": "EduRedeEscola/1 (iOS)",
     "contentInset": "never",
     "backgroundColor": "#ffffff",
     "allowsLinkPreview": false
   },
   "android": {
-    "appendUserAgent": "LivrariaAdventistaApp/1 (Android)",
+    "appendUserAgent": "EduRedeEscola/1 (Android)",
     "backgroundColor": "#ffffff",
     "allowMixedContent": false
   },

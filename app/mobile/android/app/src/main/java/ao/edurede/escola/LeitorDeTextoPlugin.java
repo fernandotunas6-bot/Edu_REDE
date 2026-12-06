@@ -1,4 +1,4 @@
-package ao.livrariaadventista.app;
+package ao.edurede.escola;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

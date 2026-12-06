@@ -50,10 +50,10 @@ test('com a conta da equipa, cada toque pede uma ligação nova e o APK descarre
     page.waitForEvent('download'),
     android.locator('[data-descarregar="android"]').click(),
   ]);
-  expect(descarga.suggestedFilename()).toBe('livraria-adventista.apk');
+  expect(descarga.suggestedFilename()).toBe('app-da-escola.apk');
   // A ligação da página já podia ter passado dos 15 minutos: o toque pediu outra.
   expect(loja.ligacoesDoApk).toBe(antes + 1);
-  expect(descarga.url()).toBe(`https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=e2e-${loja.ligacoesDoApk}`);
+  expect(descarga.url()).toBe(`https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=e2e-${loja.ligacoesDoApk}`);
 });
 
 test('um cliente com conta não descarrega: vê a razão e a app web', async ({ page, loja }) => {

@@ -1,4 +1,4 @@
-package ao.livrariaadventista.app;
+package ao.edurede.escola;
 
 import android.Manifest;
 import android.app.Notification;

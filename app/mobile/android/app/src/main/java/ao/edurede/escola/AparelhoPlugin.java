@@ -1,4 +1,4 @@
-package ao.livrariaadventista.app;
+package ao.edurede.escola;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;

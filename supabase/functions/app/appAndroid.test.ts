@@ -41,6 +41,6 @@ describe("versaoDaApp", () => {
   });
 
   it("o APK vive numa pasta própria do balde", () => {
-    expect(CAMINHO_DO_APK).toBe("android/livraria-adventista.apk");
+    expect(CAMINHO_DO_APK).toBe("android/app-da-escola.apk");
   });
 });

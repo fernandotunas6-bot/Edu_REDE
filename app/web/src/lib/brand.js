@@ -30,10 +30,11 @@ export function definirNomeDoSite(nome) {
 
 /**
  * O logotipo de omissão: o da Educação Adventista (hub.adventisteducation.org, «Brand Asset
- * Downloads»; os originais em public/marca/). As regras da marca: o «A» nunca aparece sem a
- * assinatura «Adventist Education», e as cores são as oficiais — por isso, em fundo escuro,
- * vai sobre uma placa branca (o «claro») em vez de ser recolorido, e nos espaços pequenos
- * demais para a assinatura (favicon, ícone da app) fica o emblema neutro da escola.
+ * Downloads»; os originais em public/marca/). As cores são as oficiais: em fundo escuro vai sobre
+ * uma placa branca (o «claro») em vez de ser recolorido. Nos espaços pequenos demais para a
+ * assinatura (favicon, ícone da app, menu do painel) fica o emblema: o escudo com o símbolo da
+ * Educação Adventista dentro (pedido do dono a 6/12; scripts/emblema-da-escola.mjs), que a escola
+ * troca em Configurações → Imagens → Emblema.
  */
 export const LOGO_POR_OMISSAO = '/logo-educacao-adventista.png';
 export const LOGO_CLARO_POR_OMISSAO = '/logo-educacao-adventista-claro.png';
@@ -67,8 +68,9 @@ export function pageTitle(suffix) {
 /**
  * A identidade da escola tirada das definições do site: nome, logotipo e contactos. É o que
  * os documentos (recibos, boletins, pautas), o painel e a app mostram. Sem logotipo no painel,
- * `logo` e `logoClaro` são os da Educação Adventista e `emblema` (para os espaços de ícone) o
- * emblema neutro; `proprio` diz se a escola carregou o seu.
+ * `logo` e `logoClaro` são os da Educação Adventista. `emblema` (para os espaços de ícone) é o
+ * emblema do painel, senão o logotipo do painel, senão o escudo de omissão; `proprio` diz se a
+ * escola carregou o seu logotipo.
  */
 export function marcaDe(settings) {
   const s = settings || {};
@@ -79,7 +81,7 @@ export function marcaDe(settings) {
     proprio: !!texto(s.logo_url),
     logo: texto(s.logo_url) || LOGO_POR_OMISSAO,
     logoClaro: texto(s.logo_url) || LOGO_CLARO_POR_OMISSAO,
-    emblema: texto(s.logo_url) || EMBLEMA_POR_OMISSAO,
+    emblema: texto(s.emblema_url) || texto(s.logo_url) || EMBLEMA_POR_OMISSAO,
     email: texto(s.contact_email),
     telefone: texto(s.contact_phone),
     whatsapp: texto(s.whatsapp),

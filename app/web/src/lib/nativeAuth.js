@@ -6,7 +6,7 @@
 // · Google: a Google recusa o login dentro de um WebView. Pede-se o endereço ao Supabase sem
 //   sair da página (`skipBrowserRedirect`) e abre-se no navegador do sistema: no iPhone, a folha de
 //   login do iOS (WebAuthPlugin); no Android, um separador do Chrome (plugin Browser), que volta ao
-//   app pelo `appUrlOpen`. O regresso a `ao.livrariaadventista.app://auth/callback` traz a sessão:
+//   app pelo `appUrlOpen`. O regresso a `ao.edurede.escola://auth/callback` traz a sessão:
 //   um `code` (PKCE) ou os tokens depois do `#` (fluxo implícito, o do site).
 // · Apple: a folha nativa dá um token de identidade, que o Supabase troca por uma sessão
 //   (`signInWithIdToken`). A Apple só dá o nome na primeira vez: se o perfil não tiver nome,

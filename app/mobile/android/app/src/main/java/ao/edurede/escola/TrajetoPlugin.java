@@ -1,4 +1,4 @@
-package ao.livrariaadventista.app;
+package ao.edurede.escola;
 
 import android.Manifest;
 import android.content.Context;
@@ -74,7 +74,8 @@ public class TrajetoPlugin extends Plugin implements TrajetoService.Ouvinte {
             comecar(call);
         } else {
             call.reject(
-                "A app precisa da localização exacta para mostrar o caminho ao cliente. Ligue-a em Definições → Apps → Livraria Adventista → Permissões → Localização.",
+                "A app precisa da localização exacta para mostrar o caminho ao cliente. Ligue-a em Definições → Apps → "
+                    + getContext().getString(R.string.app_name) + " → Permissões → Localização.",
                 "SEM_PERMISSAO"
             );
         }

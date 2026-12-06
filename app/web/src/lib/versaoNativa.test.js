@@ -15,7 +15,7 @@ describe('a versão nativa da aplicação', () => {
   });
 
   it('a versão publicada vem da Edge Function, só quando a app está pronta para esta conta', async () => {
-    const url = 'https://x.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=t';
+    const url = 'https://x.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=t';
     expect(await versaoPublicada(async () => ({ estado: 'pronta', version: '1.0.0', build: 45, url })))
       .toEqual({ version: '1.0.0', build: 45, url });
     for (const estado of ['sem-sessao', 'recusada', 'sem-versao', 'erro']) expect(await versaoPublicada(async () => ({ estado }))).toBeNull();

@@ -77,6 +77,13 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # O nome e os endereços da escola na ficha (scripts/app-da-escola.mjs): só usa o Node que o Mac já tem.
+      - name: Nome e endereços da escola
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: node scripts/app-da-escola.mjs
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: capturas-app-store
@@ -101,7 +108,7 @@ jobs:
           command -v fastlane >/dev/null || sudo gem install fastlane --no-document
           fastlane deliver \
             --api_key_path "$ASC_KEY_JSON" \
-            --app_identifier ao.livrariaadventista.app \
+            --app_identifier ao.edurede.escola \
             --metadata_path app/mobile/fastlane/metadata/ios \
             --screenshots_path "$RUNNER_TEMP/capturas/ios" \
             --overwrite_screenshots true \

@@ -17,7 +17,7 @@ export const SUPABASE_FALSO = 'https://supabase.e2e.invalid';
 
 const API = '/functions/v1/app';
 // A ligação assinada do APK no balde privado «apps» (GET /aplicacao/android, supabase/functions/app/appAndroid.ts).
-export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk';
+export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk';
 // A chave em que o supabase-js guarda a sessão: «sb-» + a primeira parte do nome do servidor.
 const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_FALSO).hostname.split('.')[0]}-auth-token`;
 
@@ -218,7 +218,7 @@ export class LojaFalsa {
     if (url.origin + url.pathname === APK_ASSINADO) {
       return route.fulfill({
         status: 200,
-        headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="livraria-adventista.apk"' },
+        headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="app-da-escola.apk"' },
         body: 'APK de teste',
       });
     }

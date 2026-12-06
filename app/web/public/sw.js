@@ -33,7 +33,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'Livraria Adventista', body: 'Tem uma nova actualização.', url: '/' };
+  let data = { title: 'Aviso da escola', body: 'Tem uma nova actualização.', url: '/' };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch (err) {}

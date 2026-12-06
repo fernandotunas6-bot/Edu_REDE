@@ -29,7 +29,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- O regresso do login com a Google (lib/nativeAuth.js): ao.livrariaadventista.app://auth/callback -->
+            <!-- O regresso do login com a Google (lib/nativeAuth.js): ao.edurede.escola://auth/callback -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -43,8 +43,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="livrariaadventista.ao" />
-                <data android:host="www.livrariaadventista.ao" />
+                <data android:host="site-da-escola.invalid" />
             </intent-filter>
 
         </activity>

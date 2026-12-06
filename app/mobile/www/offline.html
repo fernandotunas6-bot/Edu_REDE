@@ -76,13 +76,13 @@
 <main>
   <img src="logo.svg" alt="">
   <h1>Sem ligação à internet</h1>
-  <p>A Livraria Adventista precisa de internet para abrir. Verifique os dados móveis ou o Wi‑Fi e tente outra vez.</p>
+  <p>A app da escola precisa de internet para abrir. Verifique os dados móveis ou o Wi‑Fi e tente outra vez.</p>
   <button id="tentar" type="button">Tentar outra vez</button>
   <small id="estado" role="status" aria-live="polite"></small>
 </main>
 <script>
-  // O endereço do site é o `server.url` do capacitor.config.json.
-  var SITE = 'https://livrariaadventista.ao/';
+  // O endereço do site é o `server.url` do capacitor.config.json (scripts/app-da-escola.mjs).
+  var SITE = 'https://site-da-escola.invalid/';
   var botao = document.getElementById('tentar');
   var estado = document.getElementById('estado');
 

@@ -14,7 +14,7 @@
 import { eDoSite } from '@/lib/canonicalHost';
 
 /** O app usa este esquema para voltar do login no navegador do sistema (Info.plist). */
-export const ESQUEMA_DO_APP = 'ao.livrariaadventista.app';
+export const ESQUEMA_DO_APP = 'ao.edurede.escola';
 export const REGRESSO_DO_LOGIN = `${ESQUEMA_DO_APP}://auth/callback`;
 
 /** Os endereços do site que o app abre por dentro (ligações universais e o próprio site). */

@@ -1,4 +1,4 @@
-package ao.livrariaadventista.app;
+package ao.edurede.escola;
 
 import android.os.Bundle;
 import android.view.ViewGroup;

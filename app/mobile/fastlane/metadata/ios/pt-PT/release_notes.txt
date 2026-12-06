@@ -1,1 +1,1 @@
-Primeira versão da app da Livraria Adventista: o catálogo, as compras, o rastreio das entregas, a biblioteca, a comunidade e as notificações no iPhone e no iPad.
+Primeira versão da app da escola: as notas, as faltas, as propinas e o horário dos alunos, o registo das aulas dos professores e os avisos da escola no iPhone e no iPad.

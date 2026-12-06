@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { DataError } from '@/lib/dataClient';
 import { ROTA_DA_APP, ligacaoDoApk, pedirAppAndroid } from './appAndroid';
 
-const ASSINADA = 'https://bggqkjjqbjhbjsckzopj.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=abc&download=livraria-adventista.apk';
+const ASSINADA = 'https://bggqkjjqbjhbjsckzopj.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=abc&download=app-da-escola.apk';
 
 describe('ligacaoDoApk', () => {
   it('só a ligação assinada do balde «apps» do Supabase serve', () => {

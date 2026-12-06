@@ -4,7 +4,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MARCADOR } from './app-da-escola.mjs';
 import { BUNDLE_ID, assetLinksAndroid, associacaoApple, impressoesAndroid, teamIdValido } from './ligacoes-app.mjs';
+
+// O domínio guardado no repositório; o da escola entra na compilação (scripts/app-da-escola.test.mjs).
+const HOST = new URL(MARCADOR).hostname;
 
 const CAPACITOR = JSON.parse(readFileSync(resolve(__dirname, '../app/mobile/capacitor.config.json'), 'utf8'));
 const XCODE = readFileSync(resolve(__dirname, '../app/mobile/ios/App/App.xcodeproj/project.pbxproj'), 'utf8');
@@ -36,10 +40,8 @@ describe('apple-app-site-association (iPhone)', () => {
   });
 
   it('o app aceita as ligações e as palavras-passe do site', () => {
-    for (const host of ['livrariaadventista.ao', 'www.livrariaadventista.ao']) {
-      expect(ENTITLEMENTS).toContain(`applinks:${host}`);
-      expect(ENTITLEMENTS).toContain(`webcredentials:${host}`);
-    }
+    expect(ENTITLEMENTS).toContain(`applinks:${HOST}`);
+    expect(ENTITLEMENTS).toContain(`webcredentials:${HOST}`);
   });
 
   it('o Pages serve o ficheiro como JSON', () => {
@@ -67,8 +69,7 @@ describe('assetlinks.json (Android)', () => {
 
   it('o pacote do Android é o mesmo do Capacitor, e o app pede a verificação das ligações', () => {
     expect(GRADLE).toContain(`applicationId "${BUNDLE_ID}"`);
-    expect(MANIFESTO).toMatch(/<intent-filter android:autoVerify="true">[\s\S]*?android:host="livrariaadventista\.ao"/);
-    expect(MANIFESTO).toContain('android:host="www.livrariaadventista.ao"');
+    expect(MANIFESTO).toMatch(new RegExp(`<intent-filter android:autoVerify="true">[\\s\\S]*?android:host="${HOST.replace(/\./g, '\\.')}"`));
   });
 
   it('o regresso do login abre o app', () => {

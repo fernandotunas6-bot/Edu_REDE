@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   primary_color: '#0ea5c9',
   logo_url: '',
   favicon_url: '',
+  emblema_url: '',
   contact_email: '',
   contact_phone: '',
   contact_address: 'Luanda, Angola',

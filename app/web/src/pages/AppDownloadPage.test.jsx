@@ -23,7 +23,7 @@ vi.mock('@/hooks/useInstalarApp', () => ({ useInstalarApp: () => ({ visivel: ins
 // A app Android é só para os colportores e para a equipa: a conta e a resposta da Edge Function (lib/appAndroid.js).
 let auth = { ready: true, user: null };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
-const ASSINADA = 'https://x.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=t';
+const ASSINADA = 'https://x.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=t';
 let resposta = { estado: 'pronta', version: '1.0.0', build: 57, url: ASSINADA };
 let pedidos = 0;
 vi.mock('@/lib/appAndroid', () => ({ pedirAppAndroid: async () => { pedidos += 1; return resposta; } }));

@@ -1645,7 +1645,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   if (!rec) {
     return json({
       site_name: DEFAULT_SITE_NAME, tagline: "Educação que edifica e transforma", primary_color: "#0ea5c9",
-      logo_url: "", favicon_url: "", contact_email: "", contact_phone: "",
+      logo_url: "", favicon_url: "", emblema_url: "", contact_email: "", contact_phone: "",
       contact_address: "Luanda, Angola", pwa_enabled: true, pwa_theme_color: "#0c4a6e", shipping_free_threshold: 20000,
       shipping_cost: 1500, maintenance_mode: false, google_oauth_enabled: false,
       header_welcome_logged: "Bem-vindo de volta, {nome}",
@@ -1679,6 +1679,8 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     primary_color: rec.primary_color || "#0ea5c9",
     logo_url: brandImage("logo_url", "logo"),
     favicon_url: brandImage("favicon_url", "favicon"),
+    // o emblema (migração emblema_da_escola): os espaços pequenos do site e o ícone da app do telemóvel
+    emblema_url: brandImage("emblema_url", "emblema"),
     assets_version: rec.updated || rec.created || "",
     login_bg_url: rec.login_bg_url || "",
     contact_email: rec.contact_email || "",
@@ -4769,7 +4771,7 @@ route("GET", "/aplicacao/android", sessao("Entre com a sua conta da escola, de c
   const { data: ficheiro } = await balde.download(CAMINHO_DA_VERSAO);
   const versao = versaoDaApp(ficheiro ? await ficheiro.text().then((t) => JSON.parse(t)).catch(() => null) : null);
   if (!versao) return json({ message: "A app Android ainda está a ser preparada. Volte a tentar mais tarde.", codigo: "sem_versao" }, 404);
-  const { data: assinada, error: erroDaLigacao } = await balde.createSignedUrl(CAMINHO_DO_APK, VALIDADE_DA_LIGACAO, { download: "livraria-adventista.apk" });
+  const { data: assinada, error: erroDaLigacao } = await balde.createSignedUrl(CAMINHO_DO_APK, VALIDADE_DA_LIGACAO, { download: "app-da-escola.apk" });
   if (erroDaLigacao || !assinada?.signedUrl) return json({ message: "A app Android ainda está a ser preparada. Volte a tentar mais tarde.", codigo: "sem_versao" }, 404);
   return json({ ...versao, url: assinada.signedUrl, expires_in: VALIDADE_DA_LIGACAO });
 });

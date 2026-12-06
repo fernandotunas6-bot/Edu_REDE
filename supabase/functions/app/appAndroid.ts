@@ -10,8 +10,8 @@
  */
 
 export const BALDE_DA_APP = "apps";
-export const CAMINHO_DO_APK = "android/livraria-adventista.apk";
-export const CAMINHO_DA_VERSAO = "android/livraria-adventista.json";
+export const CAMINHO_DO_APK = "android/app-da-escola.apk";
+export const CAMINHO_DA_VERSAO = "android/app-da-escola.json";
 /** 15 minutos: chega para descarregar num telemóvel lento, e a ligação não serve para partilhar. */
 export const VALIDADE_DA_LIGACAO = 15 * 60;
 
@@ -42,7 +42,7 @@ export function recusaDaApp(
   }
 }
 
-/** O que o workflow escreve em livraria-adventista.json, já conferido; `null` se não serve. */
+/** O que o workflow escreve em app-da-escola.json, já conferido; `null` se não serve. */
 export function versaoDaApp(valor: unknown): { version: string; build: number; tag: string; published_at: string } | null {
   if (!valor || typeof valor !== "object") return null;
   const v = valor as Record<string, unknown>;

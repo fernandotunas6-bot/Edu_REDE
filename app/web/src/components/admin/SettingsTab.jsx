@@ -77,6 +77,7 @@ const empty = {
   primary_color: '#0ea5c9',
   logo_url: '',
   favicon_url: '',
+  emblema_url: '',
   login_bg_url: '',
   about_top_image_url: '',
   about_side_image_url: '',
@@ -190,6 +191,11 @@ export default function SettingsTab() {
   const [faviconRemoved, setFaviconRemoved] = useState(false);
   const [hadLogoFile, setHadLogoFile] = useState(false);
   const [hadFaviconFile, setHadFaviconFile] = useState(false);
+  // O emblema da escola (migração emblema_da_escola): o campo só aparece, e só se grava, com a coluna.
+  const [hasEmblema, setHasEmblema] = useState(false);
+  const [emblemaFile, setEmblemaFile] = useState(null);
+  const [emblemaRemoved, setEmblemaRemoved] = useState(false);
+  const [hadEmblemaFile, setHadEmblemaFile] = useState(false);
   // As imagens da página Sobre dependem da migração `imagens_sobre`. Enquanto as colunas não
   // existirem, os campos não aparecem e não são gravados: enviá-los faria o PostgREST
   // recusar o registo inteiro e partir o gravar das Configurações.
@@ -241,18 +247,24 @@ export default function SettingsTab() {
         setHasPrazos(hasColumn(r, 'shipping_days'));
         setHadLogoFile(!!r.logo);
         setHadFaviconFile(!!r.favicon);
+        setHasEmblema(hasColumn(r, 'emblema_url'));
+        setHadEmblemaFile(!!r.emblema);
         setLogoRemoved(false);
         setFaviconRemoved(false);
+        setEmblemaRemoved(false);
         setLogoFile(null);
         setFaviconFile(null);
+        setEmblemaFile(null);
         const logoFromFile = r.logo ? pb.files.getURL(r, r.logo) : '';
         const favFromFile = r.favicon ? pb.files.getURL(r, r.favicon) : '';
+        const emblemaFromFile = r.emblema ? pb.files.getURL(r, r.emblema) : '';
         setForm({
           site_name: r.site_name || empty.site_name,
           tagline: r.tagline || '',
           primary_color: r.primary_color || '#0ea5c9',
           logo_url: logoFromFile || sanitizeImageUrlForSave(r.logo_url) || '',
           favicon_url: favFromFile || sanitizeImageUrlForSave(r.favicon_url) || '',
+          emblema_url: emblemaFromFile || sanitizeImageUrlForSave(r.emblema_url) || '',
           login_bg_url: r.login_bg_url || '',
           about_top_image_url: r.about_top_image_url || '',
           about_side_image_url: r.about_side_image_url || '',
@@ -394,7 +406,7 @@ export default function SettingsTab() {
   useEffect(() => {
     if (!loading) setBaseline(JSON.stringify(form));
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = !loading && (baseline !== JSON.stringify(form) || !!logoFile || !!faviconFile || logoRemoved || faviconRemoved);
+  const dirty = !loading && (baseline !== JSON.stringify(form) || !!logoFile || !!faviconFile || logoRemoved || faviconRemoved || !!emblemaFile || emblemaRemoved);
   const discard = () => {
     setLogoFile(null);
     setFaviconFile(null);
@@ -467,6 +479,10 @@ export default function SettingsTab() {
         await removeImageFromRecord('site_settings', id, 'favicon', 'favicon_url');
         data.favicon_url = '';
       }
+      if (hasEmblema && emblemaRemoved && id) {
+        await removeImageFromRecord('site_settings', id, 'emblema', 'emblema_url');
+        data.emblema_url = '';
+      }
 
       // Colunas que nasceram em migrações: só vão no pedido quando existem mesmo na base de
       // dados. Ver `lib/optionalColumns.js` — e lá está também porque é que o padrão antigo
@@ -506,6 +522,9 @@ export default function SettingsTab() {
             .filter((m) => m.name),
         }],
         [hasYoutube, { youtube: (form.youtube || '').trim() }],
+        [hasEmblema, {
+          emblema_url: emblemaRemoved || form.emblema_url?.startsWith('blob:') ? '' : sanitizeImageUrlForSave(form.emblema_url),
+        }],
         [hasKangestUrl, { kangest_url: kangest ? ligacaoKanguele(kangest) : KANGUELE_SITE }],
         [hasAppLinks, {
           app_android_url: ligacaoDaApp(form.app_android_url),
@@ -541,10 +560,19 @@ export default function SettingsTab() {
         await removeImageFromRecord('site_settings', id, 'favicon');
       }
 
+      if (hasEmblema && emblemaFile && id) {
+        await uploadImageToRecord('site_settings', id, 'emblema', emblemaFile);
+        await syncUploadedImageUrl('site_settings', id, 'emblema', 'emblema_url');
+      } else if (hasEmblema && data.emblema_url && !emblemaRemoved && hadEmblemaFile && !emblemaFile) {
+        await removeImageFromRecord('site_settings', id, 'emblema');
+      }
+
       setLogoFile(null);
       setFaviconFile(null);
+      setEmblemaFile(null);
       setLogoRemoved(false);
       setFaviconRemoved(false);
+      setEmblemaRemoved(false);
 
       await refresh();
       toast({ title: 'Configurações guardadas' });
@@ -611,6 +639,19 @@ export default function SettingsTab() {
             previewClassName="h-20 w-40"
             driveConfig={driveImageConfig}
           />
+          {hasEmblema && (
+            <ImageField
+              label="Emblema"
+              value={form.emblema_url}
+              onChange={(v) => { set('emblema_url', v); setEmblemaRemoved(false); }}
+              onFileChange={(f) => { setEmblemaFile(f); if (f) setEmblemaRemoved(false); }}
+              onClear={() => setEmblemaRemoved(true)}
+              aspect="1:1"
+              hint="Emblema: PNG ou WebP quadrado, com fundo transparente · 512×512px · Os espaços pequenos (menu do painel, entrada da app, separador do navegador sem favicon) e o ícone da app do telemóvel, na próxima compilação. Vazio: o escudo com o símbolo da Educação Adventista"
+              previewClassName="h-16 w-16"
+              driveConfig={driveImageConfig}
+            />
+          )}
           <ImageField
             label="Favicon"
             value={form.favicon_url}

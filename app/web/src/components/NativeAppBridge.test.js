@@ -38,7 +38,7 @@ describe('seguidorDeLigacoes', () => {
   it('o que não é do site não navega', () => {
     const navegar = vi.fn();
     const seguir = seguidorDeLigacoes(navegar);
-    expect(seguir('ao.livrariaadventista.app://auth/callback?code=x')).toBe(false);
+    expect(seguir('ao.edurede.escola://auth/callback?code=x')).toBe(false);
     expect(seguir('https://evil.example/track')).toBe(false);
     expect(navegar).not.toHaveBeenCalled();
   });

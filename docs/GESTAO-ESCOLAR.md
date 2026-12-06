@@ -175,7 +175,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
    5. criar as turmas e os professores;
    6. matricular os alunos.
 8. **Marca da escola: nome, logotipo e contactos.** Escrevem-se no painel, em **Configurações**: *Marca* (nome da
-   escola, slogan), *Imagens* (logotipo, favicon) e *Contactos* (email, telefone, WhatsApp, morada). Nada disto
+   escola, slogan), *Imagens* (logotipo, emblema, favicon) e *Contactos* (email, telefone, WhatsApp, morada). Nada disto
    está escrito no código. Chegam a todo o lado:
    - no site, ao cabeçalho, ao rodapé, aos títulos das páginas e à app instalada (manifesto);
    - no painel, à barra lateral e aos relatórios;
@@ -191,18 +191,25 @@ predefinição do KanGest e os scripts próprios. Falta isto:
      - o «A» não se usa sem a assinatura «Adventist Education»;
      - as cores são as oficiais (Pantone 295 e 1235).
 
-     Por isso, em fundo escuro o logotipo vai sobre uma placa branca, e nos ícones pequenos (favicon, ícone da app)
-     fica um emblema neutro da escola. A página de marca diz que todo o conteúdo tem direitos e não pode ser usado
-     sem autorização. Confirme a autorização com a Educação Adventista da Divisão, ou carregue o logotipo próprio
-     da escola.
+     Por isso, em fundo escuro o logotipo vai sobre uma placa branca. Nos ícones pequenos (favicon, menu do painel,
+     ícone da app do telemóvel) fica o **emblema**: o escudo da escola com o símbolo da Educação Adventista dentro
+     (pedido do dono a 6/12; desenhado por `scripts/emblema-da-escola.mjs` a partir de `public/marca/`). Num ícone a
+     assinatura não se lê, por isso o escudo leva só o «A» com as faixas: é preciso confirmar com a Educação
+     Adventista da Divisão que este uso é aceite. A página de marca diz que todo o conteúdo tem direitos e não pode
+     ser usado sem autorização. Confirme a autorização, ou carregue o logotipo e o emblema próprios da escola.
+   - O emblema troca-se em *Configurações → Imagens → Emblema* (migração `20261206231000_emblema_da_escola`): imagem
+     quadrada, 512 × 512, fundo transparente. Vai logo para os espaços pequenos do site (e para o separador do
+     navegador, se não houver favicon) e, na compilação seguinte, para o ícone da app do telemóvel (docs/APPS.md).
+     Sem emblema, conta o logotipo do painel; sem os dois, o escudo de omissão.
    - Os emails, sem logotipo no painel, vão buscar o logotipo ao próprio site (`SITE_URL` + `/logo-educacao-adventista-claro.png`).
      As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que aponta para `media/email`
      do projecto da escola. Já não usam o projecto da Livraria.
 
-   O endereço do site já vem do `SITE_URL` (acima). Ainda falta, quando houver domínio e identificador próprio da
-   app: `turnstile.ts` e `appAndroid.ts`, `app/mobile/capacitor.config.json` (appId e url), o esquema
-   `ao.livrariaadventista.app` (`lib/nativeApp.js`, `apns.ts`, `scripts/ligacoes-app.mjs` e a lista de endereços do
-   Auth) e a lista de domínios das capas no KanGest. O `https://livrariaadventista.ao` que fica no `index.html` é só a
+   O endereço do site já vem do `SITE_URL` (acima). A app do telemóvel tem identidade própria: o identificador
+   `ao.edurede.escola` (iPhone, Android, login, notificações, ligações do site e lista de endereços do Auth), e o
+   endereço e o nome da escola entram na compilação com o `SITE_URL` e o `NOME_DA_ESCOLA` (`scripts/app-da-escola.mjs`,
+   docs/APPS.md). Ainda falta, quando houver domínio: os domínios do widget do Turnstile (no Cloudflare) e a lista de
+   domínios das capas no KanGest. O `https://livrariaadventista.ao` que fica no `index.html` é só a
    marca que o pós-build troca pelo `SITE_URL`. Os endereços antigos da Livraria (`HOSTS_HERDADOS`, em
    `lib/imageUrl.js`) continuam a contar como do próprio site, porque os dados copiados guardam as capas com eles.
 

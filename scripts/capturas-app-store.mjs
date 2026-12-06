@@ -5,16 +5,16 @@
 //
 //   node scripts/capturas-app-store.mjs [--site https://colegio.ao] [--saida dist/capturas]   (sem --site: SITE_URL)
 //
-// Abre o site como o app o abre (o `window.Capacitor` da casca: sem «Instalar a app», sem venda
-// de edições digitais) nos tamanhos que cada loja pede, e guarda as imagens onde o fastlane as
-// procura:
+// Abre o site da escola como o app o abre (o `window.Capacitor` da casca: sem «Instalar a app»,
+// sem venda de edições digitais) nos tamanhos que cada loja pede, e guarda as imagens onde o
+// fastlane as procura:
 //   · <saida>/ios/pt-PT/ (fastlane deliver):
 //       iPhone 6,9" — 1320 × 2868 (440 × 956 pontos, ×3), obrigatório;
 //       iPad 13"    — 2064 × 2752 (1032 × 1376 pontos, ×2), porque o app também corre no iPad;
 //   · <saida>/android/pt-PT/images/phoneScreenshots/ (fastlane supply):
 //       telemóvel Android — 1080 × 1920 (360 × 640, ×3), 9:16 como a Play Store aceita.
 //
-// Corre no GitHub Actions (.github/workflows/ios-ficha.yml), com o catálogo verdadeiro. Para o
+// Corre no GitHub Actions (.github/workflows/ios-ficha.yml), com o site verdadeiro. Para o
 // testar sem rede: `--loja-falsa` usa a loja em memória dos testes de ponta a ponta
 // (app/web/e2e/lojaFalsa.js) e o site construído para eles (vite preview em `--site`).
 
@@ -30,8 +30,8 @@ export const APARELHOS = [
 ];
 
 const UA = {
-  apple: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 LivrariaAdventistaApp/1 (iOS)',
-  google: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 LivrariaAdventistaApp/1 (Android)',
+  apple: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 EduRedeEscola/1 (iOS)',
+  google: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 EduRedeEscola/1 (Android)',
 };
 
 /** Onde fica cada captura (relativo a `--saida`). */
@@ -39,18 +39,14 @@ export const pastaDaLoja = (aparelho) => (aparelho.loja === 'apple'
   ? path.join('ios', 'pt-PT')
   : path.join('android', 'pt-PT', 'images', 'phoneScreenshots'));
 
-/**
- * As páginas, pela ordem em que aparecem na App Store. `produto` é a ficha do primeiro livro do
- * catálogo (o endereço só se sabe depois de abrir a loja).
- */
+/** As páginas públicas da escola, pela ordem em que aparecem na App Store. */
 export const PAGINAS = [
   { id: '01-inicio', caminho: '/' },
-  { id: '02-loja', caminho: '/shop' },
-  { id: '03-livro', caminho: 'produto' },
-  { id: '04-colecoes', caminho: '/colecoes' },
+  { id: '02-oferta', caminho: '/oferta-formativa' },
+  { id: '03-pre-inscricao', caminho: '/pre-inscricao' },
+  { id: '04-loja', caminho: '/shop' },
   { id: '05-comunidade', caminho: '/comunidade' },
-  { id: '06-rastreio', caminho: '/track' },
-  { id: '07-lojas', caminho: '/lojas' },
+  { id: '06-contacto', caminho: '/contact' },
 ];
 
 /** O nome do ficheiro: o fastlane ordena pelo nome e reconhece o aparelho pelo tamanho. */
@@ -84,7 +80,6 @@ async function main() {
   const { chromium } = await import('@playwright/test');
 
   const browser = await chromium.launch();
-  let caminhoDoLivro = '';
   let total = 0;
   try {
     for (const aparelho of APARELHOS) {
@@ -108,16 +103,7 @@ async function main() {
       const page = await context.newPage();
 
       for (const pagina of PAGINAS) {
-        let destino = pagina.caminho;
-        if (destino === 'produto') {
-          if (!caminhoDoLivro) {
-            await page.goto(`${site}/shop`, { waitUntil: 'networkidle', timeout: 60_000 });
-            caminhoDoLivro = await page.locator('a[href*="/product/"]').first().getAttribute('href', { timeout: 15_000 }).catch(() => '');
-          }
-          if (!caminhoDoLivro) { console.warn('capturas: sem livros na loja, fica sem a ficha do livro'); continue; }
-          destino = new URL(caminhoDoLivro, site).pathname;
-        }
-        await page.goto(`${site}${destino}`, { waitUntil: 'networkidle', timeout: 60_000 });
+        await page.goto(`${site}${pagina.caminho}`, { waitUntil: 'networkidle', timeout: 60_000 });
         // As imagens a carregar devagar e as animações de entrada: espera-se que assentem.
         await page.waitForTimeout(1500);
         await page.evaluate(() => window.scrollTo(0, 0));

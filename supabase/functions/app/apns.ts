@@ -21,7 +21,7 @@
 
 import { DEFAULT_SITE_NAME } from "./marca.ts";
 export const APNS_PREFIX = "apns:";
-export const APNS_TOPIC_PADRAO = "ao.livrariaadventista.app";
+export const APNS_TOPIC_PADRAO = "ao.edurede.escola";
 
 export type ApnsConfig = {
   keyId: string;

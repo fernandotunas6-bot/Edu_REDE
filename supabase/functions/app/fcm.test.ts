@@ -85,7 +85,7 @@ describe("fcmMessage", () => {
         token: TOKEN,
         notification: { title: "Pagamento confirmado", body: "LA-1" },
         data: { url: "/profile?tab=orders" },
-        android: { priority: "high", ttl: "86400s", notification: { channel_id: "livraria", tag: "encomenda" } },
+        android: { priority: "high", ttl: "86400s", notification: { channel_id: "escola", tag: "encomenda" } },
       },
     });
   });
@@ -94,7 +94,7 @@ describe("fcmMessage", () => {
     const m = fcmMessage(TOKEN, { title: "Entrega para si — LA-1", body: "Aceite até…", url: "/colportor?tab=entregas&encomenda=x1", tag: "entrega-x1", channel: "entregas" });
     expect(m.message.android.notification).toEqual({ channel_id: "entregas", notification_priority: "PRIORITY_MAX", visibility: "PUBLIC", tag: "entrega-x1" });
     // um canal desconhecido vai pelo de sempre
-    expect(fcmMessage(TOKEN, { title: "x", body: "", url: "/", channel: "outro" }).message.android.notification).toEqual({ channel_id: "livraria" });
+    expect(fcmMessage(TOKEN, { title: "x", body: "", url: "/", channel: "outro" }).message.android.notification).toEqual({ channel_id: "escola" });
   });
 });
 
