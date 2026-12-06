@@ -369,6 +369,37 @@ export const minhaArea = () => rpc('escola_minha_area');
 export { temAreaNaEscola } from '@/lib/escola';
 
 // ---------------------------------------------------------------------------------------------------------------
+// O portal da família (Fase C, migração 20261209090000_portal_da_familia)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Tudo de um aluno para o portal: { aluno, matricula, professores, assiduidade, percurso, avisos }. */
+export const portalDoAluno = (alunoId) => rpc('escola_portal', { p_aluno: alunoId });
+
+/** O encarregado pede a justificação de uma falta; o director de turma recebe-a no sino. */
+export const pedirJustificacao = (aulaId, matriculaId, texto) =>
+  rpc('escola_pedir_justificacao', { p_aula: aulaId, p_matricula: matriculaId, p_texto: texto });
+
+/** O director de turma (ou a secretaria, ou a área pedagógica) aceita ou recusa um pedido; recusar pede o porquê. */
+export const responderJustificacao = (aulaId, matriculaId, aceitar, resposta = '') =>
+  rpc('escola_responder_justificacao', { p_aula: aulaId, p_matricula: matriculaId, p_aceitar: aceitar, p_resposta: resposta });
+
+/** O encarregado liga ou desliga os avisos da escola (propinas, notas, faltas). */
+export const osMeusAvisos = (recebe) => rpc('escola_os_meus_avisos', { p_recebe: recebe });
+
+/**
+ * Os pedidos de justificação à espera de resposta dos alunos de uma turma (pelas matrículas), os mais antigos primeiro,
+ * com o dia, o tempo e a disciplina da aula (pela falta: presencas → aulas), mesmo que a aula já seja antiga.
+ */
+export async function pedidosDeJustificacao(matriculaIds = []) {
+  if (!matriculaIds.length) return [];
+  return todas(() => supabase.from('escola_justificacoes')
+    .select('aula_id, matricula_id, texto, pedido_em, presenca:presencas(aula:aulas(data, tempo, disciplina:disciplinas(nome)))')
+    .in('matricula_id', matriculaIds)
+    .eq('estado', 'pendente')
+    .order('pedido_em'));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Pré-inscrições do site (migração 20261206120000_escola_pre_inscricoes)
 // ---------------------------------------------------------------------------------------------------------------
 

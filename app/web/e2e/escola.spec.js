@@ -5,8 +5,9 @@ import { CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
 import { CONTA_DA_ENCARREGADA, CONTA_DA_PROFESSORA, IDS, diaEmAngola } from './escolaFalsa.js';
 
 // As páginas da escola de ponta a ponta, no build de produção: a oferta formativa e a pré-inscrição (sem conta), e
-// «A minha escola» da encarregada (notas, propinas, horário) e da professora (lançar notas, registar a aula, a pauta e
-// as faltas da turma). A escola do outro lado é a de escolaFalsa.js; as regras a sério estão provadas contra as
+// «A minha escola» da encarregada (o portal do aluno: o resumo, as notas, as faltas com os pedidos de justificação, as
+// propinas, o horário, o percurso e os professores) e da professora (lançar notas, registar a aula, a pauta, as faltas
+// da turma e a resposta aos pedidos). A escola do outro lado é a de escolaFalsa.js; as regras a sério estão provadas contra as
 // migrações em scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de
 // dados espera.
 
@@ -184,15 +185,30 @@ test.describe('a encarregada de educação', () => {
     await loja.entrarComo(page, CONTA_DA_ENCARREGADA);
   });
 
-  test('vê as notas publicadas, as propinas, os recibos e o horário de cada educando', async ({ page, loja }) => {
+  test('vê o resumo, as notas publicadas, as propinas, os recibos e o horário de cada educando', async ({ page, loja }) => {
     await page.goto('/escola');
     await expect(page.getByRole('heading', { level: 1, name: 'A minha escola' })).toBeVisible();
-    await expect(page.getByText('Ano lectivo 2026/2027')).toBeVisible();
+    await expect(page.getByText('Ano lectivo 2026/2027', { exact: true })).toBeVisible();
     const quem = page.getByRole('tablist', { name: 'Quem' });
-    await expect(quem.getByRole('button')).toHaveText(['Ana', 'Pedro']);
+    await expect(quem.getByRole('tab')).toHaveText([/Ana.*7\.ª classe A/, /Pedro.*1\.ª classe B/]);
+    await expect(quem.getByRole('tab', { name: /Ana/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Processo 2024-0012 · 7.ª classe A · 2026/2027 · Mãe')).toBeVisible();
+    await expect(page.getByText('Direcção de turma: Marta Chissola')).toBeVisible();
+
+    // O resumo: o que pede atenção primeiro (a propina vencida, a falta por justificar, o pedido à espera) e os números
+    // do ano (8 aulas, 2 faltas: 75 % de presença).
+    await expect(page.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('list', { name: 'Pede atenção' }).getByRole('button')).toHaveText([
+      /20\s000 Kz em propinas já venceram\./,
+      '1 falta por justificar. Se houve motivo, peça a justificação.',
+      '1 pedido de justificação à espera do director de turma.',
+    ]);
+    await expect(page.getByText('75 %')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Da escola', exact: true })).toContainText('Regresso às aulas');
+    await expect(page.getByRole('switch', { name: /Receber os avisos/ })).toBeChecked();
 
     // O boletim: só o 1.º trimestre está publicado. A negativa a Matemática fica a vermelho.
+    await page.getByRole('tab', { name: 'Notas' }).click();
     const matematica = page.getByRole('row', { name: /^Matemática/ });
     await expect(matematica.getByRole('cell')).toHaveText(['Matemática', '9', '·', '·', '—', '—', '—']);
     await expect(matematica.getByRole('cell').nth(1)).toHaveClass(/text-red-600/);
@@ -219,10 +235,13 @@ test.describe('a encarregada de educação', () => {
     await expect(primeiraAula).toContainText('Marta Chissola · Sala 12');
     await expect(page.getByRole('listitem').filter({ hasText: 'Física' })).toContainText('Sala Lab. 2');
 
-    // O outro educando: ainda sem notas publicadas, e o separador volta às notas.
-    await quem.getByRole('button', { name: 'Pedro' }).click();
+    // O outro educando: o separador volta ao resumo, sem nada a pedir atenção; ainda sem notas publicadas.
+    await quem.getByRole('tab', { name: /Pedro/ }).click();
     await expect(page.getByText('Processo 2025-0040 · 1.ª classe B · 2026/2027 · Mãe')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Notas e faltas' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Direcção de turma: Rosa Ngueve')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Pede atenção' })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Notas' }).click();
     await expect(page.getByText('A escola ainda não publicou as notas do 1.º trimestre.')).toBeVisible();
 
     // Só se pediram os boletins dos educandos dela.
@@ -236,6 +255,83 @@ test.describe('a encarregada de educação', () => {
     await expect(page.getByRole('tab', { name: 'Propinas' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Nada vencido. Obrigado!')).toBeVisible();
     await expect(page.getByText('Sem propinas por pagar.')).toBeVisible();
+  });
+
+  test('pede a justificação de uma falta; a directora de turma recusa, e o pedido segue outra vez', async ({ page, loja }) => {
+    // O aviso das faltas abre o educando no separador das faltas.
+    await page.goto(`/escola?aluno=${IDS.ana}&aba=faltas`);
+    await expect(page.getByRole('tab', { name: 'Faltas' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('row', { name: /^Matemática/ }).getByRole('cell')).toHaveText(['Matemática', '4', '1', '0', '0', '75 %']);
+    const pedida = page.getByRole('row', { name: new RegExp(`^${diaEmAngola(-6)} · 2\\.º`) });
+    await expect(pedida).toContainText('À espera de resposta');
+    await expect(pedida).toContainText('«Esteve com febre e foi ao centro de saúde.»');
+    await expect(pedida.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('row', { name: new RegExp(`^${diaEmAngola(-1)} · 3\\.º`) })).toContainText('Atraso');
+
+    const falta = page.getByRole('row', { name: new RegExp(`^${diaEmAngola(-2)} · 2\\.º`) });
+    await falta.getByRole('button', { name: 'Pedir a justificação' }).click();
+    const dialogo = page.getByRole('dialog', { name: /^Justificar a falta de / });
+    await expect(dialogo).toContainText('Matemática, 2.º tempo.');
+    await expect(dialogo.getByRole('button', { name: 'Enviar o pedido' })).toBeDisabled();
+    await dialogo.getByLabel('Motivo da falta').fill('Foi ao funeral da avó.');
+    await dialogo.getByRole('button', { name: 'Enviar o pedido' }).click();
+    await expect(aviso(page, 'Pedido enviado ao director de turma.')).toBeVisible();
+    await expect(falta).toContainText('À espera de resposta');
+    await expect(falta.getByRole('button')).toHaveCount(0);
+    expect(chamadas(loja, 'escola_pedir_justificacao').map((c) => c.args)).toEqual([
+      { p_aula: IDS.aulaDeAnteontem, p_matricula: IDS.mAna, p_texto: 'Foi ao funeral da avó.' },
+    ]);
+
+    // A directora de turma abre o aviso do pedido: as faltas da turma, com os dois pedidos da Ana. Recusa o novo.
+    await loja.entrarComo(page, CONTA_DA_PROFESSORA);
+    await page.goto(`/escola?turma=${IDS.turma7A}&aba=faltas`);
+    await expect(page.getByRole('tab', { name: 'Faltas da turma' })).toHaveAttribute('aria-selected', 'true');
+    const pedidos = page.getByRole('region', { name: 'Pedidos de justificação' }).getByRole('listitem');
+    await expect(pedidos).toHaveCount(2);
+    const novo = pedidos.filter({ hasText: 'Foi ao funeral da avó.' });
+    await expect(novo).toContainText(`${diaEmAngola(-2)} · 2.º tempo · Matemática`);
+    await novo.getByRole('button', { name: 'Recusar' }).click();
+    const recusa = page.getByRole('dialog', { name: 'Recusar a justificação de Ana Kiala' });
+    await recusa.getByLabel('Porque recusa').fill('Falta o comprovativo; traga-o à secretaria.');
+    await recusa.getByRole('button', { name: 'Recusar' }).click();
+    await expect(aviso(page, 'Justificação recusada')).toBeVisible();
+    await expect(pedidos).toHaveCount(1);
+    expect(chamadas(loja, 'escola_responder_justificacao').map((c) => c.args)).toEqual([
+      { p_aula: IDS.aulaDeAnteontem, p_matricula: IDS.mAna, p_aceitar: false, p_resposta: 'Falta o comprovativo; traga-o à secretaria.' },
+    ]);
+
+    // A encarregada vê a resposta e pode pedir outra vez.
+    await loja.entrarComo(page, CONTA_DA_ENCARREGADA);
+    await page.goto(`/escola?aluno=${IDS.ana}&aba=faltas`);
+    await expect(falta).toContainText('Justificação recusada');
+    await expect(falta).toContainText('Resposta: Falta o comprovativo; traga-o à secretaria.');
+    await expect(falta.getByRole('button', { name: 'Pedir outra vez' })).toBeVisible();
+  });
+
+  test('o percurso mostra o ano passado com o boletim, e os professores da turma', async ({ page, loja }) => {
+    await page.goto(`/escola?aluno=${IDS.ana}&aba=percurso`);
+    const passado = page.getByRole('row', { name: /^2025\/2026/ });
+    await expect(passado.getByRole('cell')).toHaveText(['2025/2026', '6.ª classe', 'A', 'Transita', '7,7', 'Ver o boletim']);
+    await expect(page.getByRole('row', { name: /^2026\/2027/ })).toContainText('Notas por lançar');
+    await passado.getByRole('button', { name: 'Ver o boletim' }).click();
+    await expect(page.getByRole('row', { name: /^Educação Moral e Cívica/ }).getByRole('cell').nth(1)).toHaveText('8');
+    await expect(passado.getByRole('button', { name: 'Fechar o boletim' })).toHaveAttribute('aria-expanded', 'true');
+    expect(chamadas(loja, 'escola_boletim').map((c) => c.args.p_matricula)).toEqual([IDS.mAnaPassado]);
+
+    await page.getByRole('tab', { name: 'Professores' }).click();
+    await expect(page.getByText('Direcção de turma · 7.ª classe A')).toBeVisible();
+    const professores = page.getByRole('list', { name: 'As disciplinas e os professores' }).getByRole('listitem');
+    await expect(professores).toHaveText([/Língua Portuguesa.*Domingos Sapalo/, /Matemática.*Marta Chissola/, /Física.*Ainda por atribuir/]);
+  });
+
+  test('desliga os avisos da escola no resumo', async ({ page, loja }) => {
+    await page.goto('/escola');
+    const avisos = page.getByRole('switch', { name: /Receber os avisos/ });
+    await expect(avisos).toBeChecked();
+    await avisos.click();
+    await expect(aviso(page, 'Deixa de receber os avisos da escola.')).toBeVisible();
+    await expect(avisos).not.toBeChecked();
+    expect(chamadas(loja, 'escola_os_meus_avisos').map((c) => c.args)).toEqual([{ p_recebe: false }]);
   });
 });
 
@@ -343,5 +439,24 @@ test.describe('a professora', () => {
     await expect(falta).toContainText('Falta justificada');
     await expect(falta).toContainText('Consulta médica, com atestado');
     await expect(falta.getByRole('button', { name: 'Justificar' })).toHaveCount(0);
+  });
+
+  test('como directora de turma, aceita o pedido de justificação de uma encarregada', async ({ page, loja }) => {
+    await page.getByRole('tab', { name: 'Faltas da turma' }).click();
+    const pedido = page.getByRole('region', { name: 'Pedidos de justificação' }).getByRole('listitem', { name: 'Pedido de Ana Kiala' });
+    await expect(pedido).toContainText(`${diaEmAngola(-6)} · 2.º tempo · Língua Portuguesa`);
+    await expect(pedido).toContainText('«Esteve com febre e foi ao centro de saúde.»');
+    const falta = page.getByRole('row', { name: new RegExp(`^Ana Kiala ${diaEmAngola(-6)} · 2\\.º`) });
+    await expect(falta).toContainText('Pedido do encarregado');
+
+    await pedido.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(aviso(page, 'Falta justificada')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Pedidos de justificação' })).toHaveCount(0);
+    await expect(falta).toContainText('Falta justificada');
+    await expect(falta).toContainText('Esteve com febre e foi ao centro de saúde.');
+    await expect(falta).not.toContainText('Pedido do encarregado');
+    expect(chamadas(loja, 'escola_responder_justificacao').map((c) => c.args)).toEqual([
+      { p_aula: IDS.aulaDaSemana, p_matricula: IDS.mAna, p_aceitar: true, p_resposta: '' },
+    ]);
   });
 });

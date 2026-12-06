@@ -144,6 +144,7 @@ volta a calcular tudo.
 - **Painel › Escola › Gestão escolar › Avisos**: os avisos aos encarregados e por onde saiu cada um (ver §10).
 - **/oferta-formativa** e **/pre-inscricao**: o site público da escola (ver §9).
 - **/escola**, «A minha escola» ([`pages/EscolaPage.jsx`](../app/web/src/pages/EscolaPage.jsx)), aparece no menu da conta só a quem tem lá alguma coisa.
+  O aluno e o encarregado têm lá o portal do aluno ([`components/escola/portal/`](../app/web/src/components/escola/portal), ver §16).
 - Partes comuns ([`components/escola/`](../app/web/src/components/escola)):
   - a grelha de notas;
   - o registo da aula;
@@ -255,7 +256,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | A. Apagar do site o que era só da Livraria: ver §14 | feito, com testes |
 | Preceptoria: os alunos por igreja: ver §13 | feito, com testes |
 | B. Site de colégio: página inicial, menu, notícias e calendário: ver §15 | feito, com testes |
-| C. Portal da família (como o PowerSchool) em «A minha escola» | por fazer |
+| C. Portal da família (como o PowerSchool) em «A minha escola»: ver §16 | feito, com testes |
 | D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
 
@@ -689,3 +690,57 @@ fotografia em cartão grande). Se a base não responder às notícias, o site sa
 
 **Testes de ponta a ponta**: `e2e/site-da-escola.spec.js` (a inicial, o menu, as notícias, o calendário e o painel da
 secretaria), no computador e no telemóvel.
+
+## 16. Fase C: o portal da família
+
+«A minha escola» passa a ter, para o aluno e para o encarregado, um portal à maneira do PowerSchool
+(`components/escola/portal/PortalDoAluno.jsx`). No topo, um cartão por educando, com as iniciais e a turma (e, ao
+professor que também é encarregado, «As minhas turmas»). Por baixo, o cabeçalho do aluno (processo, turma, ano,
+parentesco e a direcção de turma) e sete separadores:
+
+- **Resumo** (`ResumoDoAluno.jsx`): primeiro o que pede atenção, e cada alerta abre o separador onde se resolve. São as
+  propinas vencidas, as faltas por justificar e os pedidos de justificação à espera. Depois vêm quatro números (a
+  presença, as faltas por justificar, a dívida com a próxima propina, a situação do ano) e as aulas de hoje, pelo
+  horário. A seguir, os comunicados e os próximos eventos do site (Fase B). Ao encarregado aparece ainda o interruptor
+  dos avisos da escola (propinas, notas, faltas).
+- **Notas**: o boletim, só com os trimestres publicados.
+- **Faltas** (`FaltasDoAluno.jsx`): a presença do ano, por disciplina, e as faltas e os atrasos um a um. O encarregado
+  pede ali a **justificação de uma falta**, com o motivo, e vê o estado do pedido: à espera, aceite, ou recusado com a
+  resposta do director de turma. Um pedido recusado pode pedir-se outra vez.
+- **Propinas**: o que está por pagar e os recibos.
+- **Horário**: o horário da turma.
+- **Percurso** (`PercursoDoAluno.jsx`): cada ano na escola, com a classe, a turma, o resultado e a média. O boletim de
+  cada ano abre por baixo.
+- **Professores** (`ProfessoresDoAluno.jsx`): a direcção de turma e quem dá cada disciplina.
+
+Os avisos da escola abrem o portal no educando e no separador certos (`/escola?aluno=<id>&aba=faltas|notas|propinas`).
+
+**O director de turma** recebe no sino cada pedido de justificação. O aviso abre `/escola?turma=<id>&aba=faltas`, isto
+é, a turma em «Faltas da turma». Os pedidos aparecem em cima, com o motivo. **Aceitar** justifica a falta com o motivo
+dado. **Recusar** pede o porquê, e o encarregado vê-o e recebe um aviso. As faltas com pedido têm a marca «Pedido do
+encarregado». Justificar a falta à mão também aceita o pedido que estiver à espera. A secretaria e a área pedagógica
+também podem responder.
+
+**Na base** (migração `20261209090000_portal_da_familia.sql`, testes em `scripts/pglite/portal-da-familia.mjs`):
+
+- a tabela `escola_justificacoes` (um pedido por falta; quem a lê é quem vê a matrícula);
+- o gatilho que acerta o pedido quando a falta muda: justificada fica aceite; deixar de ser falta apaga o pedido;
+- `escola_pedir_justificacao`, só pelo encarregado do aluno e só de uma falta por justificar; avisa o director de
+  turma;
+- `escola_responder_justificacao`, pelo director de turma, a secretaria ou a área pedagógica; avisa o encarregado;
+- `escola_os_meus_avisos`, para o encarregado ligar ou desligar os avisos;
+- `escola_portal`, com tudo de um aluno de uma vez: a matrícula com a direcção de turma, os professores, a assiduidade
+  com os registos e os pedidos, o percurso com o resultado de cada ano, e os avisos.
+
+O aviso das faltas (§10) passa a dizer ao encarregado que pode pedir a justificação em «A minha escola».
+
+**As contas do portal** (presença, alertas, aulas do dia, próxima propina) estão em `lib/portalDaFamilia.js`, com
+testes unitários. A página tem os seus em `pages/EscolaPage.test.jsx`.
+
+**Testes de ponta a ponta**: em `e2e/escola.spec.js`, no computador e no telemóvel.
+
+- A encarregada vê o resumo, as notas, as propinas e o horário.
+- Pede a justificação de uma falta; a directora de turma recusa-a; a encarregada vê a resposta e pode pedir outra vez.
+- A encarregada vê o percurso, com o boletim do ano passado, e os professores.
+- A encarregada desliga os avisos.
+- A directora de turma aceita um pedido.

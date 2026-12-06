@@ -5,8 +5,9 @@
 // Uma escola em memória por teste: a oferta formativa (escola_oferta_publica), as pré-inscrições que chegam à Edge
 // Function, e uma turma do ano em curso (7.ª A) com três alunos, uma encarregada com dois educandos e uma professora
 // que dá Matemática e é directora de turma. As funções escola_* respondem com as formas que as migrações devolvem
-// (20261205100000_gestao_escolar, 20261206120000_escola_pre_inscricoes), e as que escrevem mudam o que as leituras
-// seguintes vêem: a nota lançada aparece na pauta, a aula registada nas últimas aulas, a falta justificada na lista.
+// (20261205100000_gestao_escolar, 20261206120000_escola_pre_inscricoes, 20261209090000_portal_da_familia), e as que
+// escrevem mudam o que as leituras seguintes vêem: a nota lançada aparece na pauta, a aula registada nas últimas aulas,
+// a falta justificada na lista, o pedido de justificação no portal da encarregada e nas faltas da directora de turma.
 //
 // As regras a sério (permissões, RLS, médias, trimestres fechados) estão testadas contra as migrações reais em
 // scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de dados espera.
@@ -30,7 +31,9 @@ export const IDS = {
   marta: uuid(61), domingos: uuid(62),
   ana: uuid(71), bruno: uuid(72), carla: uuid(73), pedro: uuid(74),
   mAna: uuid(81), mBruno: uuid(82), mCarla: uuid(83), mPedro: uuid(84),
-  aulaDeOntem: uuid(91),
+  /** A matrícula da Ana no ano passado (6.ª classe, 2025/2026): o percurso do portal. */
+  mAnaPassado: uuid(85),
+  aulaDeOntem: uuid(91), aulaDeAnteontem: uuid(92), aulaDaSemana: uuid(93),
 };
 
 const NOMES = {
@@ -163,16 +166,31 @@ export class EscolaFalsa {
       nota(IDS.mAna, IDS.mat, 1, 8, 9, 10), nota(IDS.mBruno, IDS.mat, 1, 14, 13, 15), nota(IDS.mCarla, IDS.mat, 1, 11, 12, 10),
       nota(IDS.mAna, IDS.lp, 1, 13, 13, 13), nota(IDS.mAna, IDS.mat, 2, 12, null, null),
     ];
-    // Ontem, ao 3.º tempo de Língua Portuguesa, a Carla faltou: é a falta que a directora de turma justifica.
-    this.aulas = [{
-      id: IDS.aulaDeOntem, turma_id: IDS.turma7A, disciplina_id: IDS.lp, data: diaEmAngola(-1), tempo: 3, sumario: 'Leitura e interpretação de texto',
-      disciplina: { id: IDS.lp, nome: NOMES[IDS.lp] },
-      presencas: [
-        { matricula_id: IDS.mAna, estado: 'presente', justificacao: '' },
-        { matricula_id: IDS.mBruno, estado: 'presente', justificacao: '' },
-        { matricula_id: IDS.mCarla, estado: 'falta', justificacao: '' },
-      ],
+    // As aulas dadas da 7.ª A. Ontem, ao 3.º tempo de Língua Portuguesa, a Carla faltou: é a falta que a directora de
+    // turma justifica (e a Ana chegou atrasada). Anteontem, a Ana faltou a Matemática: é a que a encarregada pede para
+    // justificar. Na semana passada faltou a Língua Portuguesa, e esse pedido já está à espera da directora de turma.
+    const aula = (id, disciplina_id, dias, tempo, sumario, estados = {}) => ({
+      id, turma_id: IDS.turma7A, disciplina_id, data: diaEmAngola(dias), tempo, sumario,
+      disciplina: { id: disciplina_id, nome: NOMES[disciplina_id] },
+      presencas: [IDS.mAna, IDS.mBruno, IDS.mCarla].map((matricula_id) => ({ matricula_id, estado: estados[matricula_id] || 'presente', justificacao: '' })),
+    });
+    this.aulas = [
+      aula(IDS.aulaDeOntem, IDS.lp, -1, 3, 'Leitura e interpretação de texto', { [IDS.mAna]: 'atraso', [IDS.mCarla]: 'falta' }),
+      aula(IDS.aulaDeAnteontem, IDS.mat, -2, 2, 'Fracções e percentagens', { [IDS.mAna]: 'falta' }),
+      aula(uuid(94), IDS.lp, -3, 1, 'Os sinais de pontuação'),
+      aula(uuid(95), IDS.mat, -4, 1, 'Números decimais: exercícios'),
+      aula(IDS.aulaDaSemana, IDS.lp, -6, 2, 'Ortografia: a acentuação', { [IDS.mAna]: 'falta', [IDS.mBruno]: 'atraso' }),
+      aula(uuid(96), IDS.mat, -7, 1, 'Revisões para a prova'),
+      aula(uuid(97), IDS.lp, -8, 3, 'Composição: a descrição'),
+      aula(uuid(98), IDS.mat, -9, 2, 'Os números inteiros'),
+    ];
+    /** Os pedidos de justificação (escola_justificacoes): o da semana passada está à espera da directora de turma. */
+    this.justificacoes = [{
+      aula_id: IDS.aulaDaSemana, matricula_id: IDS.mAna, texto: 'Esteve com febre e foi ao centro de saúde.', estado: 'pendente',
+      pedido_por: CONTA_DA_ENCARREGADA.id, pedido_em: `${diaEmAngola(-5)}T18:30:00Z`, resposta: '', respondido_por: null, respondido_em: null,
     }];
+    /** Se a encarregada recebe os avisos da escola (encarregados.recebe_avisos). */
+    this.recebeAvisos = true;
     const cobranca = (id, aluno_id, descricao, valor, valor_pago, estado, vencimento) => ({
       id: uuid(id), aluno_id, tipo: 'propina', descricao, valor, valor_pago, estado, vencimento, created: `${vencimento}T08:00:00Z`,
     });
@@ -205,6 +223,11 @@ export class EscolaFalsa {
       notas: this.notas,
       // Como o `order=data.desc,tempo.desc` das últimas aulas.
       aulas: [...this.aulas].sort((a, b) => b.data.localeCompare(a.data) || b.tempo - a.tempo),
+      // Os pedidos de justificação, os mais antigos primeiro, com a aula embutida (presenca:presencas(aula:aulas(…))).
+      escola_justificacoes: [...this.justificacoes].sort((a, b) => a.pedido_em.localeCompare(b.pedido_em)).map((j) => {
+        const au = this.aulas.find((a) => a.id === j.aula_id);
+        return { ...j, presenca: { aula: { data: au.data, tempo: au.tempo, disciplina: { nome: au.disciplina.nome } } } };
+      }),
       cobrancas: this.cobrancas,
       pagamentos_escolares: this.pagamentos,
       // O painel «Site da escola»: as notícias das mais recentes para as mais antigas, os eventos por data.
@@ -378,6 +401,10 @@ export class EscolaFalsa {
       case 'escola_lancar_notas': return this.#lancarNotas(args, conta);
       case 'escola_registar_aula': return this.#registarAula(args, conta);
       case 'escola_justificar_falta': return this.#justificarFalta(args, conta);
+      case 'escola_portal': return this.#portal(args.p_aluno, conta);
+      case 'escola_pedir_justificacao': return this.#pedirJustificacao(args, conta);
+      case 'escola_responder_justificacao': return this.#responderJustificacao(args, conta);
+      case 'escola_os_meus_avisos': return this.#osMeusAvisos(args, conta);
       default: return null;
     }
   }
@@ -413,6 +440,7 @@ export class EscolaFalsa {
 
   /** Só a encarregada vê os boletins dos educandos (escola_boletim recusa os outros). */
   #boletim(matriculaId, conta) {
+    if (matriculaId === IDS.mAnaPassado && conta?.id === CONTA_DA_ENCARREGADA.id) return { status: 200, corpo: this.#boletimDoAnoPassado() };
     const m = this.matriculas.find((x) => x.id === matriculaId);
     if (!m || conta?.id !== CONTA_DA_ENCARREGADA.id || ![IDS.ana, IDS.pedro].includes(m.aluno_id)) {
       return erro('Sem acesso a este boletim.', 403, '42501');
@@ -451,6 +479,112 @@ export class EscolaFalsa {
         resultado: { situacao: 'incompleto', media: null },
       },
     };
+  }
+
+  /** O boletim da Ana na 6.ª classe (2025/2026): o ano fechado, todos os trimestres publicados, transitou. */
+  #boletimDoAnoPassado() {
+    const linha = (disciplina_id, mt1, mt2, mt3) => {
+      const mfd = Math.round(((mt1 + mt2 + mt3) / 3) * 100) / 100;
+      return { disciplina_id, disciplina: NOMES[disciplina_id], com_exame: false, mt1, mt2, mt3, mfd, exame: null, cf: Math.round(mfd), aprovado: Math.round(mfd) >= 5 };
+    };
+    return {
+      matricula_id: IDS.mAnaPassado, aluno: this.alunos.find((a) => a.id === IDS.ana),
+      turma: { id: 'turma-6a-2025', nome: 'A', turno: 'manha', classe: '6.ª classe', curso: null },
+      ano_lectivo: '2025/2026', estado: 'concluida', escala: { maxima: 10, minima: 5 }, trimestres_publicados: [1, 2, 3],
+      disciplinas: [linha(IDS.lp, 7, 8, 8), linha(IDS.mat, 6, 7, 8), linha(IDS.emc, 8, 8, 9)],
+      faltas: { injustificadas: 2, justificadas: 5, atrasos: 3 },
+      resultado: { situacao: 'transita', media: 7.7 },
+    };
+  }
+
+  /** O portal do aluno (escola_portal): só os educandos da encarregada, com as faltas e os pedidos que há agora. */
+  #portal(alunoId, conta) {
+    if (conta?.id !== CONTA_DA_ENCARREGADA.id || ![IDS.ana, IDS.pedro].includes(alunoId)) {
+      return erro('Sem permissão para ver este aluno.', 403, '42501');
+    }
+    const aluno = this.alunos.find((a) => a.id === alunoId);
+    const m = this.#matriculaActual(alunoId);
+    const da7A = m.turma_id === IDS.turma7A;
+    const minhas = this.aulas.flatMap((au) => au.presencas.filter((p) => p.matricula_id === m.id).map((p) => ({ ...p, aula: au })));
+    const quantas = (lista, estado) => lista.filter((p) => p.estado === estado).length;
+    const contas = (lista) => ({ aulas: lista.length, faltas: quantas(lista, 'falta'), justificadas: quantas(lista, 'falta_justificada'), atrasos: quantas(lista, 'atraso') });
+    const nomesDasDisciplinas = [...new Set(minhas.map((p) => p.aula.disciplina.nome))].sort((a, b) => a.localeCompare(b, 'pt'));
+    const pedido = (p) => {
+      const j = this.justificacoes.find((x) => x.aula_id === p.aula.id && x.matricula_id === m.id);
+      return j ? { texto: j.texto, estado: j.estado, resposta: j.resposta, pedido_em: j.pedido_em, respondido_em: j.respondido_em } : null;
+    };
+    const resultadoDeAgora = { situacao: 'incompleto', media: null };
+    return {
+      status: 200,
+      corpo: {
+        aluno: { id: aluno.id, nome: aluno.nome, numero_processo: aluno.numero_processo, estado: 'activo' },
+        matricula: {
+          ...m, estado: 'activa', turno: da7A ? 'manha' : 'tarde', sala: da7A ? '12' : '3', curso: null, ano_activo: true,
+          director: da7A ? 'Marta Chissola' : 'Rosa Ngueve',
+        },
+        professores: da7A
+          ? this.plano.map((p) => ({ disciplina: NOMES[p.disciplina_id], professor: this.atribuicoes.find((a) => a.disciplina_id === p.disciplina_id)?.professor.nome || null }))
+          : [IDS.lp, IDS.mat, IDS.em].map((d) => ({ disciplina: NOMES[d], professor: 'Rosa Ngueve' })),
+        assiduidade: {
+          ...contas(minhas),
+          por_disciplina: nomesDasDisciplinas.map((disciplina) => ({ disciplina, ...contas(minhas.filter((p) => p.aula.disciplina.nome === disciplina)) })),
+          registos: minhas.filter((p) => p.estado !== 'presente')
+            .sort((a, b) => b.aula.data.localeCompare(a.aula.data) || b.aula.tempo - a.aula.tempo)
+            .map((p) => ({
+              aula_id: p.aula.id, data: p.aula.data, tempo: p.aula.tempo, disciplina: p.aula.disciplina.nome, estado: p.estado,
+              justificacao: p.justificacao, pedido: pedido(p),
+            })),
+        },
+        percurso: [
+          { matricula_id: m.id, ano: '2026/2027', classe: m.classe, turma: m.turma, estado: 'activa', actual: true, resultado: resultadoDeAgora },
+          ...(alunoId === IDS.ana ? [{
+            matricula_id: IDS.mAnaPassado, ano: '2025/2026', classe: '6.ª classe', turma: 'A', estado: 'concluida', actual: false,
+            resultado: { situacao: 'transita', media: 7.7 },
+          }] : []),
+        ],
+        avisos: { recebe: this.recebeAvisos },
+      },
+    };
+  }
+
+  /** O encarregado pede a justificação de uma falta (escola_pedir_justificacao): um pedido recusado volta a esperar. */
+  #pedirJustificacao({ p_aula, p_matricula, p_texto }, conta) {
+    if (conta?.id !== CONTA_DA_ENCARREGADA.id || ![IDS.mAna, IDS.mPedro].includes(p_matricula)) {
+      return erro('Só o encarregado de educação do aluno pede a justificação de uma falta.', 403, '42501');
+    }
+    const p = this.aulas.find((a) => a.id === p_aula)?.presencas.find((x) => x.matricula_id === p_matricula);
+    if (!p) return erro('O aluno não tem esta aula.');
+    if (p.estado !== 'falta') return erro('Só uma falta por justificar se pode justificar.');
+    const t = String(p_texto ?? '').trim();
+    if (t.length < 3) return erro('Escreva o motivo da falta.');
+    if (t.length > 300) return erro('O motivo vai até 300 caracteres.');
+    const novo = { texto: t, estado: 'pendente', pedido_por: conta.id, pedido_em: new Date().toISOString(), resposta: '', respondido_por: null, respondido_em: null };
+    const j = this.justificacoes.find((x) => x.aula_id === p_aula && x.matricula_id === p_matricula);
+    if (j) Object.assign(j, novo);
+    else this.justificacoes.push({ aula_id: p_aula, matricula_id: p_matricula, ...novo });
+    return { status: 200, corpo: { estado: 'pendente' } };
+  }
+
+  /** A directora de turma aceita (a falta fica justificada com o motivo) ou recusa (com o porquê) um pedido. */
+  #responderJustificacao({ p_aula, p_matricula, p_aceitar, p_resposta = '' }, conta) {
+    const au = this.aulas.find((a) => a.id === p_aula);
+    if (!au) return erro('Aula não encontrada.');
+    if (!this.#daProfessora(au.turma_id, conta)) return erro('Sem permissão: só a secretaria, a área pedagógica ou o director de turma.', 403, '42501');
+    const j = this.justificacoes.find((x) => x.aula_id === p_aula && x.matricula_id === p_matricula);
+    if (!j) return erro('Não há pedido de justificação para esta falta.');
+    if (j.estado !== 'pendente') return erro('Este pedido já teve resposta.');
+    const resposta = String(p_resposta ?? '').trim();
+    if (!p_aceitar && resposta.length < 3) return erro('Diga porque recusa a justificação.');
+    if (resposta.length > 300) return erro('A resposta vai até 300 caracteres.');
+    if (p_aceitar) Object.assign(au.presencas.find((x) => x.matricula_id === p_matricula), { estado: 'falta_justificada', justificacao: j.texto });
+    Object.assign(j, { estado: p_aceitar ? 'aceite' : 'recusada', resposta, respondido_por: conta.id, respondido_em: new Date().toISOString() });
+    return { status: 200, corpo: { estado: j.estado } };
+  }
+
+  #osMeusAvisos({ p_recebe }, conta) {
+    if (conta?.id !== CONTA_DA_ENCARREGADA.id) return erro('Esta conta não é de um encarregado de educação.', 403, '42501');
+    this.recebeAvisos = !!p_recebe;
+    return { status: 200, corpo: this.recebeAvisos };
   }
 
   #daProfessora(turmaId, conta) {
@@ -510,6 +644,9 @@ export class EscolaFalsa {
     const p = this.aulas.find((a) => a.id === p_aula)?.presencas.find((x) => x.matricula_id === p_matricula);
     if (!p || p.estado !== 'falta') return erro('Esta falta não existe ou já foi justificada.');
     Object.assign(p, { estado: 'falta_justificada', justificacao: texto(p_justificacao, 300) });
+    // Como o gatilho escola_justificacoes_da_presenca: o pedido que estava à espera fica aceite.
+    const j = this.justificacoes.find((x) => x.aula_id === p_aula && x.matricula_id === p_matricula && x.estado === 'pendente');
+    if (j) Object.assign(j, { estado: 'aceite', respondido_por: conta.id, respondido_em: new Date().toISOString() });
     return { status: 200, corpo: null };
   }
 }

@@ -186,7 +186,7 @@ lista = await avisos(`tipo = 'faltas'`);
 check('as faltas da Ana vão aos dois encarregados; justificada, atraso e o Tio sem avisos não', n === 2 && lista.length === 2
   && lista.every((a) => a.aluno_id === ana.id), lista.map((a) => a.enc));
 check('o texto das faltas', lista[0].titulo === 'Faltas · Ana Aluna'
-  && lista[0].texto === 'Ana Maria Aluna faltou a 2 aulas no dia 05/10/2026: Língua Portuguesa, Matemática. Se houve motivo, fale com o director de turma para a justificar.', lista[0].texto);
+  && lista[0].texto === 'Ana Maria Aluna faltou a 2 aulas no dia 05/10/2026: Língua Portuguesa, Matemática. Se houve motivo, peça a justificação em «A minha escola».', lista[0].texto);
 const lp6 = await aula(disc.LP, '2026-10-06', 1);
 await presenca(lp6, matBeto, 'falta');
 await presenca(lp5, matCarla, 'falta'); // registada no dia seguinte, para o dia 5
