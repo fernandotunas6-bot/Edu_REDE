@@ -126,7 +126,7 @@ export default function ModoTv({ canal = '', alvoInicial = '', onSair, logo, nom
         {cfg.rodarLojas && roda.length > 1 && (
           <span className="flex gap-1">
             {roda.map((a, k) => (
-              <span key={a || 'todas'} className={cn('rounded-full px-2 py-0.5 text-[11px]', k === indice % roda.length ? 'bg-white font-semibold text-[#075a70]' : 'bg-white/10 text-white/75')}>
+              <span key={a || 'todas'} className={cn('rounded-full px-2 py-0.5 text-[11px]', k === indice % roda.length ? 'bg-white font-semibold text-escuro' : 'bg-white/10 text-white/75')}>
                 {a ? nomeCurto(a, alvos.find((x) => x.id === a)?.nome) : 'Todas'}
               </span>
             ))}
@@ -166,7 +166,7 @@ export default function ModoTv({ canal = '', alvoInicial = '', onSair, logo, nom
                     <div className="flex flex-wrap gap-1">
                       {Object.entries(TRANSICOES).map(([id, rot]) => (
                         <button key={id} type="button" onClick={() => mudar({ transicao: id })}
-                          className={cn('rounded-md px-2 py-1 text-xs', cfg.transicao === id ? 'bg-white font-semibold text-[#075a70]' : 'bg-white/10 text-white/80 hover:bg-white/20')}>
+                          className={cn('rounded-md px-2 py-1 text-xs', cfg.transicao === id ? 'bg-white font-semibold text-escuro' : 'bg-white/10 text-white/80 hover:bg-white/20')}>
                           {rot}
                         </button>
                       ))}
@@ -187,7 +187,7 @@ export default function ModoTv({ canal = '', alvoInicial = '', onSair, logo, nom
                       <div className="flex flex-wrap gap-1">
                         {Object.entries(FONTES_MONTRA).map(([id, rot]) => (
                           <button key={id} type="button" onClick={() => mudarMontra({ fonte: id })}
-                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.fonte === id ? 'bg-white font-semibold text-[#075a70]' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{rot}</button>
+                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.fonte === id ? 'bg-white font-semibold text-escuro' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{rot}</button>
                         ))}
                       </div>
                     </div>
@@ -196,7 +196,7 @@ export default function ModoTv({ canal = '', alvoInicial = '', onSair, logo, nom
                       <div className="flex flex-wrap gap-1">
                         {MONTRA_A_CADA.map((m) => (
                           <button key={m} type="button" onClick={() => mudarMontra({ aCada: m })}
-                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.aCada === m ? 'bg-white font-semibold text-[#075a70]' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{m ? `de ${m} em ${m} min` : 'nunca'}</button>
+                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.aCada === m ? 'bg-white font-semibold text-escuro' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{m ? `de ${m} em ${m} min` : 'nunca'}</button>
                         ))}
                       </div>
                     </div>
@@ -205,7 +205,7 @@ export default function ModoTv({ canal = '', alvoInicial = '', onSair, logo, nom
                       <div className="flex flex-wrap gap-1">
                         {MONTRA_DURACOES.map((d) => (
                           <button key={d} type="button" onClick={() => mudarMontra({ duracao: d })}
-                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.duracao === d ? 'bg-white font-semibold text-[#075a70]' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{d < 60 ? `${d} s` : d % 60 ? `${Math.floor(d / 60)} min ${d % 60} s` : `${d / 60} min`}</button>
+                            className={cn('rounded-md px-2 py-1 text-xs', cfgMontra.duracao === d ? 'bg-white font-semibold text-escuro' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{d < 60 ? `${d} s` : d % 60 ? `${Math.floor(d / 60)} min ${d % 60} s` : `${d / 60} min`}</button>
                         ))}
                       </div>
                     </div>

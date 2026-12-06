@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import pb from '@/lib/dataClient';
-import { BRAND } from '@/lib/brand';
+import { BRAND, CORES_DO_LOGOTIPO } from '@/lib/brand';
 import { resolveShopBgMode } from '@/lib/shopTheme';
 import { storeGallery } from '@/lib/stores';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
@@ -10,7 +10,8 @@ import { APP_API_URL, supabase } from '@/lib/supabaseClient';
 const DEFAULT_SETTINGS = {
   site_name: BRAND.name,
   tagline: BRAND.tagline,
-  primary_color: '#0ea5c9',
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   logo_url: '',
   favicon_url: '',
   emblema_url: '',
@@ -18,7 +19,7 @@ const DEFAULT_SETTINGS = {
   contact_phone: '',
   contact_address: 'Luanda, Angola',
   pwa_enabled: true,
-  pwa_theme_color: '#0c4a6e',
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
   shipping_free_threshold: 20000,
   shipping_cost: 1500,
   shipping_express_cost: 3000,

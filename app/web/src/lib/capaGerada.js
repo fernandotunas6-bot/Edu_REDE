@@ -10,7 +10,7 @@ import { nomeDoSite } from '@/lib/brand';
 
 // as cores das capas, escuras o bastante para o texto branco passar o contraste AA
 const CORES = [
-  ['#0b4f6c', '#0e7490'], // petróleo
+  ['#0c3265', '#00447c'], // azul do logotipo da Educação Adventista
   ['#7c2d12', '#b45309'], // terracota
   ['#14532d', '#15803d'], // verde
   ['#3b0764', '#7e22ce'], // violeta

@@ -103,7 +103,7 @@ export default function PortaDaApp() {
         <ul className="mt-8 grid grid-cols-2 gap-3">
           {O_QUE_TRAZ.map(([Icone, titulo, texto]) => (
             <li key={titulo} className="rounded-2xl border border-white/15 bg-white/[0.07] p-3.5">
-              <Icone className="h-5 w-5 text-[#67e8f9]" aria-hidden="true" />
+              <Icone className="h-5 w-5 text-dourado" aria-hidden="true" />
               <p className="mt-2 text-sm font-semibold leading-snug">{titulo}</p>
               <p className="mt-1 text-xs leading-relaxed text-white/70">{texto}</p>
             </li>

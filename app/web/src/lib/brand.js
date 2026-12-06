@@ -36,6 +36,13 @@ export function definirNomeDoSite(nome) {
  * Educação Adventista dentro (pedido do dono a 6/12; scripts/emblema-da-escola.mjs), que a escola
  * troca em Configurações → Imagens → Emblema.
  */
+/**
+ * As cores do logotipo da Educação Adventista (do SVG oficial, public/marca/): o azul (Pantone 295), o azul-marinho e
+ * o dourado (Pantone 1235). São as cores por omissão do site, do painel, dos recibos e da app; mudam-se em
+ * Configurações → Marca (cor principal, cor de destaque) e → App (cor do tema).
+ */
+export const CORES_DO_LOGOTIPO = Object.freeze({ azul: '#00447c', marinho: '#0c3265', dourado: '#fdbb30' });
+
 export const LOGO_POR_OMISSAO = '/logo-educacao-adventista.png';
 export const LOGO_CLARO_POR_OMISSAO = '/logo-educacao-adventista-claro.png';
 export const EMBLEMA_POR_OMISSAO = '/logo-icon.svg';

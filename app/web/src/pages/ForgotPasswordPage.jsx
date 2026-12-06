@@ -79,7 +79,7 @@ export default function ForgotPasswordPage() {
       >
         {sentTo ? (
           <div className="space-y-5" data-recuperar-enviado="">
-            <div role="status" className="flex gap-3 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-900 dark:text-sky-200">
+            <div role="status" className="flex gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm text-escuro dark:text-foreground">
               <MailCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
               <p>
                 Se houver uma conta com <strong className="wrap-break-word">{sentTo}</strong>, o link já vai a caminho. Abra-o e

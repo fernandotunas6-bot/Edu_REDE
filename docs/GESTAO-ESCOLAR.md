@@ -204,6 +204,29 @@ predefinição do KanGest e os scripts próprios. Falta isto:
    - Os emails, sem logotipo no painel, vão buscar o logotipo ao próprio site (`SITE_URL` + `/logo-educacao-adventista-claro.png`).
      As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que aponta para `media/email`
      do projecto da escola. Já não usam o projecto da Livraria.
+   - **As cores são as do logotipo** (pedido do dono a 6/12). Tiram-se de `public/marca/educacao-adventista.svg` e
+     ficam em `CORES_DO_LOGOTIPO` (`lib/brand.js`):
+
+     | Cor | Hex | Onde |
+     |---|---|---|
+     | Azul | `#00447c` | cor principal: botões, ligações, preços, gráficos (`primary`, `marca`) |
+     | Azul-marinho | `#0c3265` | barra de topo, rodapé, faixas escuras, barra do telemóvel (`escuro`) |
+     | Dourado | `#fdbb30` | destaques sobre o escuro: realces, etiquetas, linhas das faixas (`dourado`) |
+
+     Mudam-se em *Configurações → Marca*, nos campos **Cor Principal**, **Cor de destaque** e **Cor do Tema Mobile**.
+     O botão **Usar as cores do logotipo** repõe as três.
+
+     A migração `20261207090000_cor_de_destaque` faz duas coisas:
+     - cria a coluna `site_settings.highlight_color`;
+     - troca as cores que tinham ficado da Livraria (`#0ea5c9`, `#1b365d`, `#0c4a6e`) pelas do logotipo.
+
+     Uma cor escolhida pela escola fica como está (`scripts/pglite/cor-de-destaque.mjs`). O servidor (`/settings`) e
+     os emails usam as mesmas cores de origem. Sobre o azul o texto é branco; sobre o dourado é azul-marinho, porque o
+     branco não se lê no dourado.
+
+     No **KanGest Escola**, o jogo de cores de origem é o **«Educação Adventista (azul e dourado)»** (`educacao` em
+     `src/lib/cores.ts` e em `services/aparencia.rs`). Vale enquanto a escola não escolher outro em *Configurações →
+     Aparência*. O verde-petróleo do KanGest continua na lista.
 
    O endereço do site já vem do `SITE_URL` (acima). A app do telemóvel tem identidade própria: o identificador
    `ao.edurede.escola` (iPhone, Android, login, notificações, ligações do site e lista de endereços do Auth), e o

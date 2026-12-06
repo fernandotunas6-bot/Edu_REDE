@@ -49,6 +49,22 @@ export function podePuxarAqui(alvo, { doc = document, win = window } = {}) {
 }
 
 /**
+ * Manda os avisos ao app um a seguir ao outro, pela ordem em que se deram. O primeiro espera que o
+ * plugin carregue; sem a fila, um aviso dado depois (com o plugin já em memória) podia chegar antes
+ * dele, e o app ficava com o antigo: o «não pode puxar» de uma janela que entretanto fechou.
+ * Um aviso que falha (versão do app sem o plugin) não pára os seguintes.
+ */
+export function avisosPorOrdem(enviar) {
+  let fila = Promise.resolve();
+  return (valor) => {
+    fila = fila.then(() => enviar(valor)).catch(() => {
+      // Versão do app sem o puxar para actualizar: nada a dizer.
+    });
+    return fila;
+  };
+}
+
+/**
  * Puxar para actualizar (MainViewController.swift no iPhone, MainActivity.java no Android):
  * recarrega a página, a não ser que se perca alguma coisa — alterações por gravar
  * (lib/unsavedWork.js) — ou que o gesto fosse só deslizar (podePuxarAqui). Devolve o que fazer:
@@ -132,6 +148,7 @@ export default function NativeAppBridge() {
   // roubar o deslizar de uma janela ou de uma lista. No iPhone o próprio WKWebView já o sabe.
   useEffect(() => {
     if (!eAppAndroid()) return undefined;
+    const dizerAoApp = avisosPorOrdem((pode) => pluginAparelho().then((a) => a?.podePuxar({ sim: pode })));
     let ultimo = null;
     let agendado = 0;
     const dizer = () => {
@@ -139,9 +156,7 @@ export default function NativeAppBridge() {
       const pode = podePuxarAqui(ultimoToque.current);
       if (pode === ultimo) return;
       ultimo = pode;
-      pluginAparelho().then((a) => a?.podePuxar({ sim: pode })).catch(() => {
-        // Versão do app sem o puxar para actualizar: nada a dizer.
-      });
+      dizerAoApp(pode);
     };
     const agendar = () => { if (!agendado) agendado = requestAnimationFrame(dizer); };
     // Ao tocar diz-se logo, sem esperar: o app decide quando o dedo começa a andar.

@@ -6,6 +6,9 @@
  * de destaque (Abrir POS, Pagar, avisos). Os tons de cada uma — claros, escuros e os do tema escuro — calculam-se
  * aqui e entram como variáveis CSS (as mesmas do index.css). O «petroleo» é o do KanGest e usa o index.css tal como
  * está. A lista de ids tem de ser igual à de src-tauri/src/services/aparencia.rs (PALETAS).
+ *
+ * Edu_REDE — Gestão Escolar: o jogo de origem do KanGest Escola é o «educacao», com as cores do logotipo da Educação
+ * Adventista (azul #00447c e dourado #fdbb30); vale enquanto a escola não escolher outro.
  */
 export interface Cores {
   paleta: string;
@@ -20,7 +23,11 @@ export interface Paleta {
   destaque: string;
 }
 
+/** O jogo de origem do KanGest Escola (as cores do logotipo da Educação Adventista). */
+export const PALETA_DE_ORIGEM = "educacao";
+
 export const PALETAS: Paleta[] = [
+  { id: "educacao", nome: "Educação Adventista (azul e dourado)", marca: "#00447c", destaque: "#fdbb30" },
   { id: "petroleo", nome: "Verde-petróleo (KanGest)", marca: "#146b63", destaque: "#e09a2b" },
   { id: "azul", nome: "Azul-marinho", marca: "#1f4e8c", destaque: "#e8a33d" },
   { id: "oceano", nome: "Azul petróleo e ouro", marca: "#0a748f", destaque: "#c9963a" },
@@ -131,9 +138,11 @@ export function aplicarCores(c: Cores | null | undefined, escuro: boolean) {
     r.removeProperty(canalDe(v));
   }
   // para o CSS saber se é o jogo do KanGest (ex.: as capturas do ecrã de entrada, tiradas no verde, ficam a cinzento nos outros)
-  document.documentElement.dataset.paleta = c?.paleta ?? "petroleo";
-  if (!c || c.paleta === "petroleo") return;
-  for (const [k, v] of Object.entries(variaveis(c, escuro))) {
+  // sem jogo escolhido valem as cores do logotipo da Educação Adventista (o jogo de origem do KanGest Escola)
+  const jogo: Cores = c ?? { paleta: PALETA_DE_ORIGEM };
+  document.documentElement.dataset.paleta = jogo.paleta;
+  if (jogo.paleta === "petroleo") return;
+  for (const [k, v] of Object.entries(variaveis(jogo, escuro))) {
     r.setProperty(k, v);
     // o canal RGB acompanha a cor: no WebKit do macOS 12 e anteriores, as cores com transparência (bg-nav/95…) usam-no
     if (k.startsWith("--color-") && /^#[0-9a-f]{6}$/i.test(v)) r.setProperty(canalDe(k), deHex(v).join(" "));

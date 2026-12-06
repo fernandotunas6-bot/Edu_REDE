@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 // e a leitura da semana levam os valores em texto.
 const SERIES = {
   vendas: { nome: 'Na rua (relatório)', cor: 'bg-[#2e65b8] dark:bg-[#4d79c9]' },
-  site: { nome: 'No site (o seu código)', cor: 'bg-[#0ea6c8] dark:bg-[#16b0c9]' },
+  site: { nome: 'No site (o seu código)', cor: 'bg-primary dark:bg-marca' },
 };
 const ALTURA = 148;
 

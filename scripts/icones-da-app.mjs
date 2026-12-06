@@ -69,7 +69,7 @@ export function pagina(img, { logo, nome, cor }) {
     quadrado: '#ffffff',
     circulo: 'transparent',
     transparente: 'transparent',
-    destaque: `linear-gradient(120deg, ${cor} 0%, #0c4a6e 100%)`,
+    destaque: `linear-gradient(120deg, ${cor} 0%, #0c3265 100%)`,
   }[img.forma];
   const disco = img.forma === 'circulo'
     ? `<div style="position:absolute;inset:0;border-radius:50%;background:#ffffff"></div>`

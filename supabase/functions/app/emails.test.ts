@@ -97,14 +97,15 @@ describe("brandFromSettings", () => {
   it("tem valores de recurso sem configurações", () => {
     const b = brandFromSettings(null);
     expect(b.siteName).toBe("Colégio Adventista");
-    expect(b.color).toBe("#0ea5c9");
+    // o azul do logotipo da Educação Adventista
+    expect(b.color).toBe("#00447c");
     expect(b.logoUrl).toBe("");
   });
 
   it("recusa uma cor que não seja hexadecimal", () => {
     // Sem isto, um valor qualquer nas configurações entrava no `style=` dos emails.
     const b = brandFromSettings({ ...SETTINGS, primary_color: "red; background:url(x)" });
-    expect(b.color).toBe("#0ea5c9");
+    expect(b.color).toBe("#00447c");
   });
 
   it("recusa logótipos e endereços que não sejam https", () => {

@@ -137,7 +137,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
     if (variante === 'menu') {
       return (
         <Link to="/app" onClick={onDepois} className={className} {...props}>
-          <Download className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" /> Descarregar a app
+          <Download className="h-4 w-4 text-dourado" aria-hidden="true" /> Descarregar a app
         </Link>
       );
     }
@@ -170,7 +170,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
   } else if (variante === 'menu') {
     botao = (
       <button type="button" onClick={carregar} className={className} {...props}>
-        <Download className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" /> Instalar a app
+        <Download className="h-4 w-4 text-dourado" aria-hidden="true" /> Instalar a app
       </button>
     );
   } else {

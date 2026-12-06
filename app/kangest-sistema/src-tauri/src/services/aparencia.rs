@@ -14,8 +14,9 @@ use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
 const CHAVE_CORES: &str = "aparencia.cores";
-/// Os jogos de cores prontos (as cores de cada um estão em src/lib/cores.ts). «petroleo» é o do KanGest.
-pub const PALETAS: [&str; 7] = ["petroleo", "azul", "oceano", "vinho", "floresta", "grafite", "violeta"];
+/// Os jogos de cores prontos (as cores de cada um estão em src/lib/cores.ts). «petroleo» é o do KanGest; «educacao»
+/// (as cores do logotipo da Educação Adventista) é o de origem do KanGest Escola (Edu_REDE — Gestão Escolar).
+pub const PALETAS: [&str; 8] = ["educacao", "petroleo", "azul", "oceano", "vinho", "floresta", "grafite", "violeta"];
 
 fn hex(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit())

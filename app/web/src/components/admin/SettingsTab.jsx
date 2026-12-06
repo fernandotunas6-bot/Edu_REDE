@@ -11,7 +11,7 @@ import { SORT_OPTIONS, normalizeSort } from '@/lib/productSort';
 import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import { BRAND } from '@/lib/brand';
+import { BRAND, CORES_DO_LOGOTIPO } from '@/lib/brand';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,10 +71,17 @@ export function SecretField({ id, label, value, onChange, status, placeholder, c
   );
 }
 
+/** Uma cor #rrggbb (ou #rgb) válida, em minúsculas; vazio se não for. */
+const corHex = (v) => {
+  const t = String(v || '').trim().toLowerCase();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(t) ? t : '';
+};
+
 const empty = {
   site_name: BRAND.name,
   tagline: '',
-  primary_color: '#0ea5c9',
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   logo_url: '',
   favicon_url: '',
   emblema_url: '',
@@ -95,7 +102,7 @@ const empty = {
   pwa_short_name: BRAND.shortName,
   app_android_url: '',
   app_ios_url: '',
-  pwa_theme_color: '#0c4a6e',
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
   shipping_free_threshold: 20000,
   shipping_cost: 1500,
   maintenance_mode: false,
@@ -205,6 +212,8 @@ export default function SettingsTab() {
   const [hasYoutube, setHasYoutube] = useState(false);
   // As ligações para descarregar os apps (migração `ligacoes_dos_apps`, página /app do site).
   const [hasAppLinks, setHasAppLinks] = useState(false);
+  // A cor de destaque, o dourado do logotipo (migração cor_de_destaque).
+  const [hasHighlight, setHasHighlight] = useState(false);
   // O endereço do site da Kanguele, no crédito do rodapé (migração rodape_kanguele).
   const [hasKangestUrl, setHasKangestUrl] = useState(false);
   const [hasAboutImages, setHasAboutImages] = useState(false);
@@ -236,6 +245,7 @@ export default function SettingsTab() {
         setRecordId(r.id);
         setHasYoutube(hasColumn(r, 'youtube'));
         setHasAppLinks(hasColumn(r, 'app_android_url'));
+        setHasHighlight(hasColumn(r, 'highlight_color'));
         setHasKangestUrl(hasColumn(r, 'kangest_url'));
         setHasAboutImages(hasColumn(r, 'about_top_image_url'));
         setHasAboutTeam(hasColumn(r, 'about_team'));
@@ -261,7 +271,8 @@ export default function SettingsTab() {
         setForm({
           site_name: r.site_name || empty.site_name,
           tagline: r.tagline || '',
-          primary_color: r.primary_color || '#0ea5c9',
+          primary_color: r.primary_color || CORES_DO_LOGOTIPO.azul,
+          highlight_color: r.highlight_color || CORES_DO_LOGOTIPO.dourado,
           logo_url: logoFromFile || sanitizeImageUrlForSave(r.logo_url) || '',
           favicon_url: favFromFile || sanitizeImageUrlForSave(r.favicon_url) || '',
           emblema_url: emblemaFromFile || sanitizeImageUrlForSave(r.emblema_url) || '',
@@ -281,7 +292,7 @@ export default function SettingsTab() {
           pwa_short_name: r.pwa_short_name || BRAND.shortName,
           app_android_url: r.app_android_url || '',
           app_ios_url: r.app_ios_url || '',
-          pwa_theme_color: r.pwa_theme_color || '#0c4a6e',
+          pwa_theme_color: r.pwa_theme_color || CORES_DO_LOGOTIPO.marinho,
           shipping_free_threshold: r.shipping_free_threshold ?? 20000,
           shipping_cost: r.shipping_cost ?? 1500,
           maintenance_mode: !!r.maintenance_mode,
@@ -463,8 +474,8 @@ export default function SettingsTab() {
         smtp_port: Number(form.smtp_port) || 465,
         cloudflare_account_id: String(form.cloudflare_account_id || '').trim().slice(0, 64),
         shop_bg_mode: form.shop_bg_mode || 'gradient',
-        primary_color: form.primary_color || '#0ea5c9',
-        pwa_theme_color: form.pwa_theme_color || '#0c4a6e',
+        primary_color: form.primary_color || CORES_DO_LOGOTIPO.azul,
+        pwa_theme_color: form.pwa_theme_color || CORES_DO_LOGOTIPO.marinho,
         footer_columns: typeof form.footer_columns === 'string'
           ? (() => { try { return JSON.parse(form.footer_columns); } catch { return null; } })()
           : form.footer_columns,
@@ -526,6 +537,7 @@ export default function SettingsTab() {
           emblema_url: emblemaRemoved || form.emblema_url?.startsWith('blob:') ? '' : sanitizeImageUrlForSave(form.emblema_url),
         }],
         [hasKangestUrl, { kangest_url: kangest ? ligacaoKanguele(kangest) : KANGUELE_SITE }],
+        [hasHighlight, { highlight_color: corHex(form.highlight_color) || CORES_DO_LOGOTIPO.dourado }],
         [hasAppLinks, {
           app_android_url: ligacaoDaApp(form.app_android_url),
           app_ios_url: ligacaoDaApp(form.app_ios_url),
@@ -614,6 +626,32 @@ export default function SettingsTab() {
               <Input value={form.primary_color} onChange={(e) => set('primary_color', e.target.value)} className="font-mono" aria-label="Cor principal (código)" />
             </div>
           </div>
+          {hasHighlight && (
+            <div className="space-y-2" data-cor-de-destaque>
+              <Label>Cor de destaque</Label>
+              <div className="flex gap-2">
+                <Input type="color" value={form.highlight_color} onChange={(e) => set('highlight_color', e.target.value)} className="w-14 h-10 p-1" aria-label="Cor de destaque (escolher)" />
+                <Input value={form.highlight_color} onChange={(e) => set('highlight_color', e.target.value)} className="font-mono" aria-label="Cor de destaque (código)" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                O destaque sobre os fundos escuros: o menu activo, os ícones do rodapé, os títulos pequenos. Por omissão é o
+                dourado do logotipo da Educação Adventista.
+              </p>
+            </div>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setForm((f) => ({
+              ...f,
+              primary_color: CORES_DO_LOGOTIPO.azul,
+              pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
+              ...(hasHighlight ? { highlight_color: CORES_DO_LOGOTIPO.dourado } : {}),
+            }))}
+          >
+            Usar as cores do logotipo
+          </Button>
           <div className="flex items-center gap-3 p-3 rounded-lg border">
             <Switch checked={form.maintenance_mode} onCheckedChange={(v) => set('maintenance_mode', v)} aria-label="Modo manutenção (bloqueia as compras)" />
             <Label>Modo manutenção (bloqueia as compras)</Label>
@@ -1264,7 +1302,7 @@ export default function SettingsTab() {
               </Select>
             </div>
           </div>
-          <div className="rounded-xl border p-4 text-sm" style={{ background: `linear-gradient(135deg, ${form.pwa_theme_color || '#0c4a6e'}, ${form.primary_color || '#0ea5c9'})` }}>
+          <div className="rounded-xl border p-4 text-sm" style={{ background: `linear-gradient(135deg, ${form.pwa_theme_color || CORES_DO_LOGOTIPO.marinho}, ${form.primary_color || CORES_DO_LOGOTIPO.azul})` }}>
             <p className="text-white/80 text-xs mb-1">Pré-visualização do hero</p>
             <p className="text-white font-bold text-lg">{form.shop_hero_title || 'Loja da escola'}</p>
             <p className="text-white/85 text-sm">{form.shop_hero_subtitle || form.tagline}</p>

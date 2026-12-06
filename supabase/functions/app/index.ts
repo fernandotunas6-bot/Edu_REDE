@@ -1641,13 +1641,16 @@ function route(method: string, path: string, access: Access, handler: Handler | 
 
 route("GET", "/health", publica("estado do serviço, sem dados"), async () => json({ message: "API is healthy.", code: 200 }));
 
+/** Uma cor #rrggbb (ou #rgb) das configurações, ou vazio: o valor vai para o `style` do site. */
+const corDoSite = (v: unknown) => (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v ?? "").trim()) ? String(v).trim().toLowerCase() : "");
+
 route("GET", "/settings", publica("configurações públicas do site; os segredos não saem daqui"), async () => {
   const rec = await getSettings();
   if (!rec) {
     return json({
-      site_name: DEFAULT_SITE_NAME, tagline: "Educação que edifica e transforma", primary_color: "#0ea5c9",
+      site_name: DEFAULT_SITE_NAME, tagline: "Educação que edifica e transforma", primary_color: "#00447c", highlight_color: "#fdbb30",
       logo_url: "", favicon_url: "", emblema_url: "", contact_email: "", contact_phone: "",
-      contact_address: "Luanda, Angola", pwa_enabled: true, pwa_theme_color: "#0c4a6e", shipping_free_threshold: 20000,
+      contact_address: "Luanda, Angola", pwa_enabled: true, pwa_theme_color: "#0c3265", shipping_free_threshold: 20000,
       shipping_cost: 1500, maintenance_mode: false, google_oauth_enabled: false,
       header_welcome_logged: "Bem-vindo de volta, {nome}",
       header_welcome_guest: "Envio em todo o país · Compre sem conta",
@@ -1677,7 +1680,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   return publicJson({
     site_name: rec.site_name || DEFAULT_SITE_NAME,
     tagline: rec.tagline || "",
-    primary_color: rec.primary_color || "#0ea5c9",
+    // Edu_REDE: por omissão, as cores do logotipo da Educação Adventista (o azul, o dourado e o azul-marinho).
+    primary_color: rec.primary_color || "#00447c",
+    highlight_color: corDoSite(rec.highlight_color) || "#fdbb30",
     logo_url: brandImage("logo_url", "logo"),
     favicon_url: brandImage("favicon_url", "favicon"),
     // o emblema (migração emblema_da_escola): os espaços pequenos do site e o ícone da app do telemóvel
@@ -1697,7 +1702,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     pwa_enabled: !!rec.pwa_enabled,
     pwa_name: rec.pwa_name || rec.site_name,
     pwa_short_name: rec.pwa_short_name || "Escola",
-    pwa_theme_color: rec.pwa_theme_color || "#0c4a6e",
+    pwa_theme_color: rec.pwa_theme_color || "#0c3265",
     // As ligações para descarregar os apps (página /app do site): vazias, ou antes da migração
     // `ligacoes_dos_apps`, a página oferece a app web.
     app_android_url: appLink(rec.app_android_url),

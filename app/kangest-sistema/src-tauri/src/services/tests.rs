@@ -5383,6 +5383,9 @@ async fn aparencia_jogo_de_cores() {
     assert!(rpc_err(&st, "aparencia.guardar", json!({ "cores": { "paleta": "personalizada", "marca": "#12345", "destaque": "#e09a2b" } })).await.contains("duas cores"));
     let r = rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "personalizada", "marca": "#1F4E8C", "destaque": " #E09A2B " } })).await;
     assert_eq!(r["cores"], json!({ "paleta": "personalizada", "marca": "#1f4e8c", "destaque": "#e09a2b" }));
+    // o jogo de origem do KanGest Escola (as cores do logotipo da Educação Adventista) também se escolhe
+    let r = rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "educacao" } })).await;
+    assert_eq!(r["cores"], json!({ "paleta": "educacao" }));
     rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "vinho", "marca": "#000000" } })).await;
 
     // antes de entrar, o ecrã lê as cores; sem sessão nada se muda

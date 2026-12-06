@@ -65,7 +65,7 @@ const DEFAULT_FOOTER_COLUMNS = [
   },
 ];
 
-const ESTILO_LINK = 'block py-1.5 text-sm text-background/70 hover:text-[#22d3ee] transition-colors';
+const ESTILO_LINK = 'block py-1.5 text-sm text-background/70 hover:text-dourado transition-colors';
 
 /**
  * Uma ligação de uma coluna do rodapé. O endereço vem de `site_settings.footer_columns`,
@@ -212,7 +212,7 @@ const Footer = () => {
     // Com o aviso «Instalar App» à vista, o fim do rodapé ganha a altura dele (PwaInstallBanner,
     // canto direito): no fim da página tapava a «Política de privacidade» e os «Termos e condições».
     <footer
-      className="bg-foreground text-background"
+      className="bg-escuro text-background"
       style={{ paddingBottom: 'calc(var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px))' }}
     >
       <div className="container-custom section-spacing">
@@ -224,17 +224,17 @@ const Footer = () => {
             </p>
             <div className="flex gap-4">
               {safeLinkUrl(settings.facebook) && (
-                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Facebook className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.instagram) && (
-                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Instagram className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.youtube) && (
-                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da escola" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Youtube className="h-5 w-5" />
                 </a>
               )}
@@ -298,7 +298,7 @@ const Footer = () => {
                       <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="newsletter" />
                       <Button 
                         type="submit" 
-                        className="w-full bg-primary hover:bg-[#0891b2] text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(14,165,201,0.3)] hover:shadow-[0_6px_20px_rgba(14,165,201,0.4)] transition-all flex items-center justify-center cursor-pointer" 
+                        className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(0,68,124,0.3)] hover:shadow-[0_6px_20px_rgba(0,68,124,0.4)] transition-all flex items-center justify-center cursor-pointer" 
                         disabled={submitting}
                       >
                         <Mail className="h-4 w-4 mr-2" />
@@ -346,7 +346,7 @@ const Footer = () => {
         <div className="grid gap-8 lg:grid-cols-12 mb-12 border-t border-background/20 pt-10">
           <div className="lg:col-span-5">
             <h4 className="text-lg font-semibold mb-2 text-background flex items-center gap-2">
-              <PackageSearch className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
+              <PackageSearch className="h-4 w-4 text-dourado" aria-hidden="true" />
               Rastrear a sua encomenda
             </h4>
             <p className="text-sm text-background/60 mb-4">
@@ -378,7 +378,7 @@ const Footer = () => {
             <h4 className="text-lg font-semibold mb-4 text-background">Como compra e recebe</h4>
             <ul className="space-y-3 text-sm text-background/70">
               <li className="flex gap-3">
-                <Truck className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                <Truck className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                 <span>
                   Entrega em todo o país
                   {freeFrom > 0 && <> · portes grátis acima de {freeFrom.toLocaleString('pt-AO')} Kz</>}
@@ -386,22 +386,22 @@ const Footer = () => {
               </li>
               {hasPickup && (
                 <li className="flex gap-3">
-                  <Store className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                  <Store className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                   <span>Levantamento nas lojas, sem portes</span>
                 </li>
               )}
               <li className="flex gap-3">
-                <CheckCircle2 className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                 <span>Confirmação de recepção com assinatura digital</span>
               </li>
               {whatsappDigits && (
                 <li className="flex gap-3">
-                  <MessageCircle className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                   <a
                     href={`https://wa.me/${whatsappDigits}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="-my-1.5 inline-block py-1.5 hover:text-[#22d3ee] transition-colors"
+                    className="-my-1.5 inline-block py-1.5 hover:text-dourado transition-colors"
                   >
                     Falar por WhatsApp
                   </a>
@@ -413,7 +413,7 @@ const Footer = () => {
           {payments.length > 0 && (
             <div className="lg:col-span-3">
               <h4 className="text-lg font-semibold mb-4 text-background flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
+                <CreditCard className="h-4 w-4 text-dourado" aria-hidden="true" />
                 Pagamentos aceites
               </h4>
               <ul className="flex flex-wrap gap-2">
@@ -433,14 +433,14 @@ const Footer = () => {
         {showStores && stores.length > 0 && (
           <div className="mb-12 border-t border-background/20 pt-10">
             <h4 className="font-semibold text-lg mb-6 text-background flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-[#22d3ee]" />
+              <MapPin className="h-5 w-5 text-dourado" />
               As Nossas Lojas
-              <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-[#22d3ee] hover:underline">Ver todas com mapa</Link>
+              <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-dourado hover:underline">Ver todas com mapa</Link>
             </h4>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Object.entries(storesByProvince).map(([province, list]) => (
                 <div key={province}>
-                  <p className="rotulo text-[#22d3ee] mb-3">{province}</p>
+                  <p className="rotulo text-dourado mb-3">{province}</p>
                   <div className="space-y-4">
                     {list.map((store) => (
                       <div key={store.id} className="rounded-xl overflow-hidden bg-background/5 border border-background/10">
@@ -472,7 +472,7 @@ const Footer = () => {
                               href={mapsUrl(store)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs text-[#22d3ee] hover:underline mt-0.5"
+                              className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs text-dourado hover:underline mt-0.5"
                             >
                               <ExternalLink className="h-3 w-3" /> Ver no mapa
                             </a>
@@ -501,11 +501,11 @@ const Footer = () => {
               vem das Configurações (Rodapé), e um inválido volta ao de omissão (lib/kanguele.js). */}
           <p className="text-sm text-background/70">
             Desenvolvido pela{' '}
-            <a href={ligacaoKanguele(settings.kangest_url)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[#22d3ee]">Kanguele</a>
+            <a href={ligacaoKanguele(settings.kangest_url)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-dourado">Kanguele</a>
           </p>
           {/* Fora das colunas, que o painel pode mudar: as páginas legais ficam sempre ligadas. */}
-          <Link to="/privacidade" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Política de privacidade</Link>
-          <Link to="/termos" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Termos e condições</Link>
+          <Link to="/privacidade" className="text-sm text-background/70 underline underline-offset-2 hover:text-dourado">Política de privacidade</Link>
+          <Link to="/termos" className="text-sm text-background/70 underline underline-offset-2 hover:text-dourado">Termos e condições</Link>
         </div>
       </div>
     </footer>

@@ -394,7 +394,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
               <>
                 <UserMenu className="hidden sm:flex text-white" />
                 <Link to="/profile" className="sm:hidden" aria-label="Minha conta">
-                  <UserAvatar user={user} size="sm" className="ring-2 ring-[#22d3ee]/30" />
+                  <UserAvatar user={user} size="sm" className="ring-2 ring-dourado/30" />
                 </Link>
               </>
             ) : (
@@ -460,7 +460,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     setActiveSuggestion(-1);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
+                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-dourado"
                 aria-label="Pesquisar livros, material escolar e páginas do site"
                 role="combobox"
                 aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
@@ -469,7 +469,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 aria-autocomplete="list"
                 tabIndex={searchOpen ? 0 : -1}
               />
-              <Button type="submit" className="rounded-md bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
+              <Button type="submit" className="rounded-md bg-dourado text-neutral-950 hover:bg-dourado/90">
                 Pesquisar
               </Button>
             </div>
@@ -541,7 +541,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 <p className="font-semibold truncate text-white">{getUserDisplayName(user)}</p>
                 <p className="text-xs text-white/60 truncate">{user?.email}</p>
                 {isAdmin && (
-                  <span className="text-[10px] font-medium text-[#22d3ee]">Administrador</span>
+                  <span className="text-[10px] font-medium text-dourado">Administrador</span>
                 )}
               </div>
             </div>
@@ -560,7 +560,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 onClick={closeMobile}
                 className={`flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                   location.pathname === to
-                    ? 'bg-[#22d3ee]/15 text-[#22d3ee]'
+                    ? 'bg-dourado/15 text-dourado'
                     : 'text-white/80 hover:bg-white/5 hover:text-white'
                 }`}
                 tabIndex={mobileOpen ? 0 : -1}
@@ -578,7 +578,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <User className="h-4 w-4 text-[#22d3ee]" /> Minha Conta
+                  <User className="h-4 w-4 text-dourado" /> Minha Conta
                 </Link>
                 <Link
                   to={accountHref('orders')}
@@ -586,7 +586,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
+                  <ShoppingBag className="h-4 w-4 text-dourado" /> Encomendas
                 </Link>
                 <Link
                   to="/profile?tab=notifications"
@@ -594,7 +594,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <Bell className="h-4 w-4 text-[#22d3ee]" /> Notificações
+                  <Bell className="h-4 w-4 text-dourado" /> Notificações
                 </Link>
                 <Link
                   to="/profile?tab=biblioteca"
@@ -602,7 +602,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <Library className="h-4 w-4 text-[#22d3ee]" /> A minha biblioteca
+                  <Library className="h-4 w-4 text-dourado" /> A minha biblioteca
                 </Link>
                 {colporteur && (
                   <Link
@@ -611,7 +611,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <BadgeCheck className="h-4 w-4 text-[#22d3ee]" /> Área do colportor
+                    <BadgeCheck className="h-4 w-4 text-dourado" /> Área do colportor
                   </Link>
                 )}
                 {temAreaNaEscola(areaNaEscola) && (
@@ -621,7 +621,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <GraduationCap className="h-4 w-4 text-[#22d3ee]" /> A minha escola
+                    <GraduationCap className="h-4 w-4 text-dourado" /> A minha escola
                   </Link>
                 )}
                 {igrejas?.length > 0 && (
@@ -631,7 +631,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <Church className="h-4 w-4 text-[#22d3ee]" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
+                    <Church className="h-4 w-4 text-dourado" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
                   </Link>
                 )}
                 {canAccessAdmin && (
@@ -641,7 +641,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <LayoutDashboard className="h-4 w-4 text-[#22d3ee]" /> Painel da equipa
+                    <LayoutDashboard className="h-4 w-4 text-dourado" /> Painel da equipa
                   </Link>
                 )}
                 {/* As secções do painel que esta pessoa pode abrir (antes: "Painel de Vendas" a
@@ -654,7 +654,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 py-2.5 pl-10 pr-3 text-sm font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <Icon className="h-4 w-4 text-[#22d3ee]/80" aria-hidden="true" /> {label}
+                    <Icon className="h-4 w-4 text-dourado/80" aria-hidden="true" /> {label}
                   </Link>
                 ))}
                 <button
@@ -676,7 +676,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
             <Link
               to="/track"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-[#22d3ee]"
+              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-dourado"
               tabIndex={mobileOpen ? 0 : -1}
             >
               Rastrear Encomenda

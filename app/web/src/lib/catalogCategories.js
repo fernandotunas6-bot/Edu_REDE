@@ -9,7 +9,7 @@ import { inStock } from '@/lib/productSort';
  */
 export const LOJA_DA_ESCOLA = [
   { id: 'uniformes', tipo: 'uniforme', title: 'Uniformes', description: 'O uniforme da escola, por tamanho', accent: '#013766' },
-  { id: 'produtos-da-escola', tipo: 'escola', title: 'Produtos da escola', description: 'Com o nome e o emblema da escola', accent: '#0ea5c9' },
+  { id: 'produtos-da-escola', tipo: 'escola', title: 'Produtos da escola', description: 'Com o nome e o emblema da escola', accent: '#fdbb30' },
   { id: 'material-escolar', tipo: 'papelaria', title: 'Material escolar', description: 'Cadernos, mochilas e papelaria', accent: '#10b981' },
   { id: 'material-didactico', tipo: 'didatico', title: 'Material didáctico', description: 'Para aprender em casa e na sala', accent: '#8b5cf6' },
   { id: 'comestiveis', tipo: 'alimentar', title: 'Comestíveis e lanches', description: 'Para o intervalo; levantam-se na escola', accent: '#f97316' },
@@ -28,7 +28,7 @@ export const SHOWCASE_CATEGORIES = [
     id: 'catalogo',
     title: 'Catálogo Geral',
     description: 'O acervo completo da loja escolar',
-    accent: '#0ea5c9',
+    accent: '#00447c',
     minBooks: 1,
     filter: (p) => (p.type?.value || '') === 'Catálogo Geral',
   },
@@ -76,7 +76,7 @@ export const SHOWCASE_CATEGORIES = [
     id: 'pregacao',
     title: 'Pregação & Liderança',
     description: 'Sermões, liderança e missão',
-    accent: '#0c4a6e',
+    accent: '#0c3265',
     minBooks: 3,
     filter: (p) => /pregação|pregacao|sermão|sermao|liderança|lideranca|líder|lider|igreja em missão|evangelismo/i.test(`${p.title || ''} ${p.subtitle || ''}`),
   },

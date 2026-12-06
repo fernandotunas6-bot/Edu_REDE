@@ -24,13 +24,15 @@
  */
 
 import { DEFAULT_SITE_NAME } from "./marca.ts";
-const BRAND_FALLBACK_COLOR = "#0ea5c9";
-// Visual da loja: cabeçalho e rodapé no azul-escuro do site, corpo marfim, botões no
-// azul-petróleo dos botões da loja e detalhes dourados.
-const NAVY = "#141e33";
-const NAVY_DEEP = "#0b1426";
-const TEAL = "#0a748f";
-const TEAL_LIGHT = "#5fd0ea";
+// Edu_REDE: as cores do logotipo da Educação Adventista (app/web/src/lib/brand.js, CORES_DO_LOGOTIPO): o azul nos
+// botões e ligações, o azul-marinho no cabeçalho e no rodapé, e o dourado nos filetes.
+const BRAND_FALLBACK_COLOR = "#00447c";
+const NAVY = "#0c3265";
+const NAVY_DEEP = "#082647";
+const TEAL = "#00447c";
+const TEAL_LIGHT = "#fdbb30";
+/** O dourado do logotipo (Pantone 1235): só nos filetes e sobre o azul-marinho, onde se lê. */
+const GOLD_LOGO = "#fdbb30";
 const GOLD = "#b8892f";
 const INK = "#1d2a3f";
 const INK_SOFT = "#66707f";
@@ -212,7 +214,7 @@ function bannerBlock(doc: EmailDoc): string {
   return `<tr><td style="background:${NAVY_DEEP};line-height:0;font-size:0">
     <img src="${EMAIL_BANNERS[doc.banner]}" width="600" alt="" style="display:block;border:0;width:100%;max-width:600px;height:auto">
   </td></tr>
-  <tr><td style="background:${GOLD};height:3px;line-height:3px;font-size:0">&nbsp;</td></tr>`;
+  <tr><td style="background:${GOLD_LOGO};height:3px;line-height:3px;font-size:0">&nbsp;</td></tr>`;
 }
 
 function badge(doc: EmailDoc): string {
@@ -240,7 +242,7 @@ function heading(doc: EmailDoc): string {
     : "";
   return `<tr><td align="center" style="padding:${doc.banner ? "34px" : "20px"} 32px 0">
     <h1 style="margin:0;font:600 27px/1.25 ${SERIF};color:${INK}">${esc(doc.title)}</h1>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:14px auto 0"><tr><td width="48" height="2" style="width:48px;height:2px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr></table>${sub}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:14px auto 0"><tr><td width="48" height="2" style="width:48px;height:2px;background:${GOLD_LOGO};font-size:0;line-height:0">&nbsp;</td></tr></table>${sub}
   </td></tr>`;
 }
 
@@ -419,7 +421,7 @@ function footer(brand: Brand, doc: EmailDoc): string {
   return `<tr><td style="padding:34px 0 0;font-size:0;line-height:0">&nbsp;</td></tr>
   <tr><td align="center" style="background:${NAVY};padding:28px 32px 30px">
     <p style="margin:0 0 4px;font:600 17px/1.4 ${SERIF};color:#ffffff">${esc(brand.siteName)}</p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:10px auto 12px"><tr><td width="40" height="1" style="width:40px;height:1px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:10px auto 12px"><tr><td width="40" height="1" style="width:40px;height:1px;background:${GOLD_LOGO};font-size:0;line-height:0">&nbsp;</td></tr></table>
     ${bits.length ? `<p style="margin:0 0 12px;font:400 12px/1.8 ${FONT};color:${ON_NAVY}">${bits.join(" · ")}</p>` : ""}
     <p style="margin:0;font:400 12px/1.6 ${FONT};color:#8d97ab">${esc(doc.reason)}</p>
     ${unsubscribe ? `<p style="margin:10px 0 0;font:400 12px/1.6 ${FONT};color:#8d97ab"><a href="${esc(unsubscribe)}" style="color:#8d97ab;text-decoration:underline">Deixar de receber estas mensagens</a></p>` : ""}

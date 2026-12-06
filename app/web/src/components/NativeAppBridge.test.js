@@ -8,7 +8,7 @@ vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: 
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unread: 0 }) }));
 vi.mock('@/lib/pushNotifications', () => ({ sincronizarPushNativo: async () => false }));
 
-const { aoPuxarParaActualizar, caminhoDaNotificacao, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
+const { aoPuxarParaActualizar, avisosPorOrdem, caminhoDaNotificacao, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
 
 describe('seguidorDeLigacoes', () => {
   it('a ligação que abriu o app chega duas vezes e segue-se uma', () => {
@@ -127,5 +127,38 @@ describe('podePuxarAqui', () => {
     expect(podePuxarAqui(doc.getElementById('capa'), { doc, win })).toBe(true);
     carrossel.style.overflowY = 'scroll';
     expect(podePuxarAqui(doc.getElementById('capa'), { doc, win })).toBe(false);
+  });
+});
+
+// Edu_REDE — Gestão Escolar: o app recebia o «pode puxar» antes do «não pode» da janela que já fechou.
+describe('avisosPorOrdem', () => {
+  it('um aviso dado depois não passa à frente do que ainda espera pelo plugin', async () => {
+    const recebidos = [];
+    let soltarPlugin;
+    const plugin = new Promise((r) => { soltarPlugin = r; });
+    let primeira = true;
+    const dizer = avisosPorOrdem(async (pode) => {
+      // o primeiro espera que o plugin carregue; os outros já o têm em memória
+      if (primeira) { primeira = false; await plugin; }
+      recebidos.push(pode);
+    });
+    dizer(false);
+    const fim = dizer(true);
+    await Promise.resolve();
+    expect(recebidos).toEqual([]);
+    soltarPlugin();
+    await fim;
+    expect(recebidos).toEqual([false, true]);
+  });
+
+  it('um aviso que falha não pára os seguintes', async () => {
+    const recebidos = [];
+    const dizer = avisosPorOrdem(async (pode) => {
+      if (pode === 'falha') throw new Error('sem plugin');
+      recebidos.push(pode);
+    });
+    dizer('falha');
+    await dizer(true);
+    expect(recebidos).toEqual([true]);
   });
 });

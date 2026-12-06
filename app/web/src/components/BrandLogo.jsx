@@ -23,7 +23,7 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
   const logoUrl = hasCustomLogo
     ? withCacheBust(settings.logo_url, settings.assets_version)
     : defaultLogo;
-  const primaryColor = settings?.primary_color || '#0ea5c9';
+  const primaryColor = settings?.primary_color || '#00447c';
 
   if (isIconOnly) {
     const iconEl = (
@@ -104,7 +104,7 @@ export function BrandLogo({ className, linkTo = '/', variant = 'default', showTe
             {logoUrl ? (
               <img key={logoUrl} src={logoUrl} alt={siteName} className="h-full w-full object-contain p-0.5" />
             ) : (
-              <BookOpen className={cn('h-5 w-5 sm:h-6 sm:w-6', isLight ? 'text-[#22d3ee]' : '')} style={!isLight ? { color: primaryColor } : undefined} />
+              <BookOpen className={cn('h-5 w-5 sm:h-6 sm:w-6', isLight ? 'text-dourado' : '')} style={!isLight ? { color: primaryColor } : undefined} />
             )}
           </div>
           {showText && (

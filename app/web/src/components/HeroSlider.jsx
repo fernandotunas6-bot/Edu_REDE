@@ -122,10 +122,10 @@ function SlideContent({ slide }) {
         <div>
           {slide.promo_badge && <span className="inline-block bg-amber-400 text-amber-900 text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
           <h1 className="text-3xl sm:text-4xl/10 md:text-5xl/none font-bold mb-3 leading-tight">{slide.title}</h1>
-          {slide.book_author && <p className="text-[#22d3ee] font-medium mb-2">{slide.book_author}</p>}
+          {slide.book_author && <p className="text-dourado font-medium mb-2">{slide.book_author}</p>}
           {slide.subtitle && <p className="text-lg text-white/85 mb-2">{slide.subtitle}</p>}
           {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
-          {priceLabel && <p className="text-3xl font-bold text-[#22d3ee]">{priceLabel}</p>}
+          {priceLabel && <p className="text-3xl font-bold text-dourado">{priceLabel}</p>}
           {ctaButton}
         </div>
       </div>
@@ -167,7 +167,7 @@ function SlideContent({ slide }) {
       <h1 className="text-4xl sm:text-5xl/none md:text-6xl/none lg:text-7xl/none font-bold mb-4 md:mb-6 text-balance leading-tight">{slide.title}</h1>
       {slide.subtitle && <p className="text-lg md:text-xl text-white/85 mb-4 max-w-xl">{slide.subtitle}</p>}
       {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
-      {priceLabel && <p className="text-2xl font-bold text-[#22d3ee] mb-2">{priceLabel}</p>}
+      {priceLabel && <p className="text-2xl font-bold text-dourado mb-2">{priceLabel}</p>}
       {ctaButton}
     </div>
   );
@@ -251,7 +251,7 @@ const HeroSlider = () => {
 
   return (
     <section
-      className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] overflow-hidden bg-foreground"
+      className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] overflow-hidden bg-escuro"
       aria-label="Destaques"
       aria-roledescription="carrossel"
       {...(slides.length > 1 ? swipe : {})}
@@ -340,7 +340,7 @@ const HeroSlider = () => {
             {!paused && (
               <motion.div
                 key={`progress-${current}-${progressKey}`}
-                className="h-full bg-(--brand-primary)"
+                className="h-full bg-dourado"
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: duration / 1000, ease: 'linear' }}

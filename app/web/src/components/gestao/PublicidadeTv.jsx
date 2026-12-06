@@ -437,7 +437,7 @@ export function PublicidadeDialog({ open, onOpenChange, onMudou }) {
           <Button type="submit"><Plus className="mr-1 h-4 w-4" />Acrescentar</Button>
         </form>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
-          <label className={cn('inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#0a748f] px-3 py-2 text-sm font-semibold text-white hover:bg-[#075a70]', envio && 'pointer-events-none opacity-60')}>
+          <label className={cn('inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-escuro', envio && 'pointer-events-none opacity-60')}>
             <Upload className="h-4 w-4" />Carregar do computador
             <input type="file" multiple accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp,image/gif" className="sr-only"
               onChange={(e) => { carregar(e.target.files); e.target.value = ''; }} />

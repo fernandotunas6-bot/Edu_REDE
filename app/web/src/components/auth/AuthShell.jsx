@@ -32,7 +32,7 @@ export default function AuthShell({ title, description, children }) {
     <div className="min-h-screen grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 bg-background">
       <div className="relative hidden lg:block">
         <img src={bgImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-[#0c4a6e]/95 via-[#0c4a6e]/50 to-[#0c4a6e]/20" />
+        <div className="absolute inset-0 bg-linear-to-t from-escuro/95 via-escuro/50 to-escuro/20" />
         <div className="absolute bottom-12 left-12 right-12 text-white">
           <BrandLogo linkTo="/" variant="light" className="mb-6" />
           <h2 className="text-3xl font-bold mb-3">{settings.site_name}</h2>

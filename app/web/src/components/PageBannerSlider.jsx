@@ -74,7 +74,7 @@ export default function PageBannerSlider({
       // No telemóvel, espaço para a barra fina do cabeçalho (56px, com o logótipo) e para a
       // área segura do topo (ver .pt-below-thin-bar): sem isto o texto centrado subia para
       // debaixo do logótipo.
-      className={`pt-below-thin-bar relative isolate flex ${compactOnMobile ? 'min-h-[150px] sm:min-h-[240px]' : 'min-h-[240px]'} items-center overflow-hidden bg-[#0c4a6e] text-white md:min-h-[290px]`}
+      className={`pt-below-thin-bar relative isolate flex ${compactOnMobile ? 'min-h-[150px] sm:min-h-[240px]' : 'min-h-[240px]'} items-center overflow-hidden bg-escuro text-white md:min-h-[290px]`}
       {...(slides.length > 1 ? swipe : {})}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

@@ -12,26 +12,27 @@ export const MARCA = {
   get nome() { return nomeDoSite(); },
   get logoAzul() { return logoDoSite(); },
   get logoBranco() { return logoDoSite('claro'); },
-  // A paleta editorial do site (index.css, --color-editorial-*): o azul petróleo e o branco, com o ouro nos acentos.
-  petroleo: '#0a748f',
-  petroleoEscuro: '#075a70',
-  petroleoProfundo: '#05404f',
-  petroleoClaro: '#7fd3e6',
-  ouro: '#b8892f',
+  // Edu_REDE: as cores do logotipo da Educação Adventista (lib/brand.js, CORES_DO_LOGOTIPO), com o dourado nos acentos.
+  // Os nomes (petróleo, marinho…) ficaram os da Livraria, para os componentes do painel não mudarem.
+  petroleo: '#00447c',
+  petroleoEscuro: '#0c3265',
+  petroleoProfundo: '#082647',
+  petroleoClaro: '#9cc3e6',
+  ouro: '#fdbb30',
   ouroTexto: '#7a5716',
   tinta: '#1d2a3f',
   papel: '#fffdf8',
-  // ouro claro: texto pequeno sobre o petróleo (contraste acima de 4,5 na faixa escura)
-  ouroClaro: '#fcefc7',
+  // dourado claro: texto pequeno sobre o azul-marinho (contraste acima de 4,5 na faixa escura)
+  ouroClaro: '#fde9b5',
   // os nomes por papel que os componentes usam (faixa, fundos escuros, barras, linhas)
-  marinho: '#075a70',
-  marinhoProfundo: '#05404f',
-  azul: '#0a748f',
-  ciano: '#0a748f',
+  marinho: '#0c3265',
+  marinhoProfundo: '#082647',
+  azul: '#00447c',
+  ciano: '#00447c',
 };
 
 // Cada loja com a sua cor (a mesma na fita, nas últimas vendas e na lista), pela ordem em que o painel as dá.
-const CORES_LOJAS = ['#0a748f', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#f97316'];
+const CORES_LOJAS = ['#00447c', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#f97316'];
 export const COR_ONLINE = '#10b981';
 
 /** A cor de uma loja: o online é sempre verde; as outras pela posição na lista de lojas. */

@@ -151,7 +151,7 @@ export default function InicioDoColportor({
     <div className="space-y-4" data-inicio-do-colportor>
       {/* O cabeçalho: quem é, o código e o trabalho do dia. */}
       <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(150deg,hsl(216_55%_16%)_0%,hsl(216_55%_26%)_55%,hsl(191_87%_30%)_100%)] p-5 text-white shadow-lg shadow-primary/10">
-        <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#22d3ee]/20 blur-3xl" aria-hidden="true" />
+        <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-dourado/20 blur-3xl" aria-hidden="true" />
         <div className="relative flex items-center gap-3.5">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 text-lg font-bold ring-2 ring-white/25">
             {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : iniciais || <BadgeCheck className="h-6 w-6" aria-hidden="true" />}

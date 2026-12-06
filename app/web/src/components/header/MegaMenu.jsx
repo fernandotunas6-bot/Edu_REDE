@@ -206,7 +206,7 @@ export default function MegaMenu() {
                 {LOJA_DA_ESCOLA.map((c) => (
                   <li key={c.id}>
                     <Link to={categoryLink(c)} onClick={close} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted whitespace-nowrap">
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#0ea5c9' }} />
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#00447c' }} />
                       {c.title}
                     </Link>
                   </li>
@@ -358,7 +358,7 @@ export default function MegaMenu() {
       <nav className="flex items-center gap-1" aria-label="Navegação Principal">
         <Link
           to="/"
-          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/' ? 'text-[#22d3ee]' : 'text-white/80'}`}
+          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${location.pathname === '/' ? 'text-dourado' : 'text-white/80'}`}
           onMouseEnter={() => schedule(null, CLOSE_DELAY)}
         >
           Início
@@ -369,7 +369,7 @@ export default function MegaMenu() {
             <div key={m.id} className="flex items-center" onMouseEnter={() => schedule(m.id, open ? 0 : OPEN_DELAY)}>
               <Link
                 to={m.to}
-                className={`whitespace-nowrap pl-3 pr-1 py-2 text-sm font-semibold transition-colors hover:text-[#22d3ee] ${current || open === m.id ? 'text-[#22d3ee]' : 'text-white/80'}`}
+                className={`whitespace-nowrap pl-3 pr-1 py-2 text-sm font-semibold transition-colors hover:text-dourado ${current || open === m.id ? 'text-dourado' : 'text-white/80'}`}
                 onFocus={() => schedule(m.id, 0)}
               >
                 {m.label}
@@ -378,7 +378,7 @@ export default function MegaMenu() {
                   apanhou-o na ficha do livro, onde o cabeçalho está sempre à vista). */}
               <button
                 type="button"
-                className="inline-flex min-h-6 min-w-6 items-center justify-center pr-2 py-2 text-white/60 hover:text-[#22d3ee]"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center pr-2 py-2 text-white/60 hover:text-dourado"
                 aria-expanded={open === m.id}
                 aria-controls="mega-menu-panel"
                 aria-label={`${open === m.id ? 'Fechar' : 'Abrir'} menu ${m.label}`}
@@ -394,7 +394,7 @@ export default function MegaMenu() {
           <Link
             key={to}
             to={to}
-            className={`${so === '2xl' ? 'hidden 2xl:inline-block ' : ''}whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === to ? 'text-[#22d3ee]' : 'text-white/80'}`}
+            className={`${so === '2xl' ? 'hidden 2xl:inline-block ' : ''}whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${location.pathname === to ? 'text-dourado' : 'text-white/80'}`}
             onMouseEnter={() => schedule(null, CLOSE_DELAY)}
           >
             {label}
@@ -402,7 +402,7 @@ export default function MegaMenu() {
         ))}
         <Link
           to="/about"
-          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/about' ? 'text-[#22d3ee]' : 'text-white/80'}`}
+          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-dourado ${location.pathname === '/about' ? 'text-dourado' : 'text-white/80'}`}
           onMouseEnter={() => schedule(null, CLOSE_DELAY)}
         >
           Sobre

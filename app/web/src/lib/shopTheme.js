@@ -2,14 +2,15 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { playableVideoUrl } from '@/lib/videoUrl';
+import { CORES_DO_LOGOTIPO } from '@/lib/brand';
 export function hexToRgb(hex) {
-  const h = (hex || '#1b365d').replace('#', '');
+  const h = (hex || '#00447c').replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
 export function hexToHsl(hex) {
-  let hStr = (hex || '#1b365d').replace('#', '');
+  let hStr = (hex || '#00447c').replace('#', '');
   if (hStr.length === 3) {
     hStr = hStr.split('').map((c) => c + c).join('');
   }
@@ -77,7 +78,7 @@ const CONTRASTE_ALVO = 5.2;
 /**
  * A mesma cor, escurecida só o suficiente para se ler sobre branco.
  *
- * A cor da marca desta loja (`#0ea5c9`) dá uma razão de 2,9 sobre branco — abaixo dos 4,5
+ * A cor da marca da Livraria (`#0ea5c9`) dava uma razão de 2,9 sobre branco — abaixo dos 4,5
  * que a WCAG pede para texto normal. Era a cor dos **preços**, que numa loja é o que mais
  * precisa de se ler, e do texto branco dentro dos botões e etiquetas que a usam como fundo.
  *
@@ -103,8 +104,10 @@ export function ensureContrastOnWhite(hex, minimo = CONTRASTE_ALVO) {
 }
 
 export function applyShopTheme(settings = {}) {
-  const primary = settings.primary_color || '#1b365d';
-  const dark = settings.pwa_theme_color || '#0c4a6e';
+  // Edu_REDE: por omissão, as cores do logotipo da Educação Adventista — o azul, o azul-marinho e o dourado.
+  const primary = settings.primary_color || CORES_DO_LOGOTIPO.azul;
+  const dark = settings.pwa_theme_color || CORES_DO_LOGOTIPO.marinho;
+  const dourado = settings.highlight_color || CORES_DO_LOGOTIPO.dourado;
   const { r, g, b } = hexToRgb(primary);
   const root = document.documentElement;
   root.style.setProperty('--brand-primary', primary);
@@ -114,6 +117,9 @@ export function applyShopTheme(settings = {}) {
   // A cor de destaque é o fundo do hover dos botões, com texto branco: também tem de se ler.
   root.style.setProperty('--brand-accent-hsl', hexToHsl(ensureContrastOnWhite(settings.accent_color || primary)));
   root.style.setProperty('--brand-dark', dark);
+  root.style.setProperty('--brand-dark-hsl', hexToHsl(dark));
+  root.style.setProperty('--brand-gold', dourado);
+  root.style.setProperty('--brand-gold-hsl', hexToHsl(dourado));
 
   // `--brand-ink` é a variante legível, e é o `index.css` que decide onde ela entra: no tema
   // claro vai para `--primary`, no escuro fica a cor viva. Escrito aqui por `style`, ganhava

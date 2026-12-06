@@ -183,7 +183,7 @@ export default function CollectionsPage() {
                       {col.cover ? (
                         <img src={col.cover} alt={col.title} className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-base" />
                       ) : (
-                        <div className="w-full h-44 bg-linear-to-br from-primary/20 to-[#0c4a6e]/20 flex items-center justify-center">
+                        <div className="w-full h-44 bg-linear-to-br from-primary/20 to-escuro/20 flex items-center justify-center">
                           <BookOpen className="h-12 w-12 text-primary/50" />
                         </div>
                       )}

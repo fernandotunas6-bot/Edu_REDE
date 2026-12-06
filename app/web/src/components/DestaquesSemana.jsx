@@ -104,7 +104,7 @@ export default function DestaquesSemana({ onCartOpen }) {
     >
       {/* Decorative ambient blobs */}
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-marca/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-dourado/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="container-custom relative z-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
@@ -113,7 +113,7 @@ export default function DestaquesSemana({ onCartOpen }) {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
           >
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-marca/20 text-[#22d3ee] mb-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-marca/20 text-dourado mb-3">
               <Sparkles className="h-3.5 w-3.5" /> DESTAQUES DA SEMANA
             </span>
             <h2 className="text-3xl md:text-5xl font-black tracking-tight">Destaques do Catálogo</h2>
@@ -156,7 +156,7 @@ export default function DestaquesSemana({ onCartOpen }) {
                 <button
                   type="button"
                   onClick={() => setQuickView(currentBook)}
-                  className="group relative block aspect-3/4 w-64 md:w-full max-w-[280px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(14,165,201,0.25)] border border-slate-800 text-left"
+                  className="group relative block aspect-3/4 w-64 md:w-full max-w-[280px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,68,124,0.25)] border border-slate-800 text-left"
                 >
                   <img
                     src={currentBook.image || capaGerada(currentBook)}
@@ -173,13 +173,13 @@ export default function DestaquesSemana({ onCartOpen }) {
               <div className="md:col-span-7 lg:col-span-8 space-y-6">
                 <div>
                   {currentBook.book_code && (
-                    <code className="text-xs text-[#22d3ee] font-mono">{currentBook.book_code}</code>
+                    <code className="text-xs text-dourado font-mono">{currentBook.book_code}</code>
                   )}
                   <h3 className="text-2xl md:text-4xl/10 font-extrabold text-white leading-tight line-clamp-2 mt-1">
                     {currentBook.title}
                   </h3>
                   {currentBook.subtitle && (
-                    <p className="text-[#22d3ee] font-medium text-lg mt-1">{currentBook.subtitle}</p>
+                    <p className="text-dourado font-medium text-lg mt-1">{currentBook.subtitle}</p>
                   )}
                   {currentBook.type?.value && (
                     <span className="inline-block mt-2 text-xs px-2 py-0.5 rounded-full bg-white/10 border border-white/15">

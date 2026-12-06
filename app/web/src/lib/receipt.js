@@ -150,9 +150,9 @@ export function buildReceiptHtml(order, brand = {}) {
   <style>
     ${estiloBaseImpressao()}
     body { max-width: 640px; margin: 32px auto; padding: 24px; color: #1a1a1a; }
-    header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #0ea5c9; padding-bottom: 14px; margin-bottom: 18px; }
+    header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #00447c; padding-bottom: 14px; margin-bottom: 18px; }
     .logo { height: 52px; width: auto; }
-    h1 { color: #0ea5c9; font-size: 1.4rem; margin: 0; }
+    h1 { color: #00447c; font-size: 1.4rem; margin: 0; }
     .contact { color: #666; font-size: 0.8rem; margin: 2px 0 0; }
     .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #444; font-size: 0.9rem; margin-bottom: 16px; }
     .meta strong { color: #1a1a1a; }
@@ -162,11 +162,11 @@ export function buildReceiptHtml(order, brand = {}) {
     .old { display: block; font-size: 0.75rem; color: #999; text-decoration: line-through; }
     .code { font-family: ui-monospace, monospace; font-size: 0.75rem; color: #888; }
     .totals p { margin: 4px 0; text-align: right; }
-    .total { font-size: 1.25rem; font-weight: bold; color: #0ea5c9; }
+    .total { font-size: 1.25rem; font-weight: bold; color: #00447c; }
     .payment { margin-top: 16px; padding: 12px; border-radius: 8px; background: #f5fbfd; border: 1px solid #d6eef5; font-size: 0.9rem; }
-    .payment a { color: #0ea5c9; font-weight: 600; }
+    .payment a { color: #00447c; font-weight: 600; }
     .footer { margin-top: 32px; font-size: 0.8rem; color: #888; text-align: center; }
-    .print { display: inline-block; margin-top: 20px; padding: 10px 18px; border: 0; border-radius: 8px; background: #0ea5c9; color: #fff; font-size: 0.95rem; cursor: pointer; }
+    .print { display: inline-block; margin-top: 20px; padding: 10px 18px; border: 0; border-radius: 8px; background: #00447c; color: #fff; font-size: 0.95rem; cursor: pointer; }
     .signature-block { margin-top: 36px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center; }
     .signature-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #888; margin-bottom: 16px; }
     .signature-img { max-width: 280px; max-height: 120px; display: block; margin: 0 auto 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; padding: 8px; image-rendering: crisp-edges; filter: contrast(1.1); }

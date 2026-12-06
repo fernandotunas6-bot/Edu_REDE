@@ -4,13 +4,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { fetchSiteSettings } from '@/api/PlatformApi';
 import { DAY_MS, readCache, writeCache } from '@/lib/localCache';
-import { BRAND, definirLogoDoSite, definirNomeDoSite, nomeDoSite } from '@/lib/brand';
+import { BRAND, CORES_DO_LOGOTIPO, definirLogoDoSite, definirNomeDoSite, nomeDoSite } from '@/lib/brand';
 import { withCacheBust } from '@/lib/imageUrl';
 import { applyShopTheme } from '@/lib/shopTheme';
 
 const THEME_DEFAULTS = {
-  primary_color: '#0ea5c9',
-  pwa_theme_color: '#0c4a6e',
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   ui_glass_enabled: true,
   ui_glass_opacity: 0.72,
   shop_bg_mode: 'image',

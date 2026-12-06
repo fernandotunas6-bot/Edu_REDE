@@ -56,7 +56,7 @@ export default function FooterCompact() {
     // Com o aviso «Instalar App» à vista, soma-se a altura dele (PwaInstallBanner): no fim da
     // página tapava «Termos e condições».
     <footer
-      className="bg-foreground text-background md:hidden"
+      className="bg-escuro text-background md:hidden"
       style={{
         paddingBottom: 'calc(var(--barra-navegacao-total, 0px) + var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px))',
         marginBottom: 'calc(-1 * var(--barra-navegacao-total, 0px))',
@@ -67,40 +67,40 @@ export default function FooterCompact() {
       <div className="container-custom pb-24 pt-8">
         <ul className="mb-5 space-y-2 text-sm text-background/75">
           <li className="flex gap-2.5">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             <span>
               Entrega em todo o país
               {portesGratis > 0 && <> · portes grátis acima de {portesGratis.toLocaleString('pt-AO')} Kz</>}
             </span>
           </li>
           <li className="flex gap-2.5">
-            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             <span>Pagamento na entrega, transferência ou no balcão</span>
           </li>
         </ul>
 
         <nav aria-label="Apoio ao cliente" className="grid grid-cols-2 gap-2">
           <Link to="/track" className={atalho}>
-            <PackageSearch className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <PackageSearch className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Rastrear
           </Link>
           <Link to="/lojas" className={atalho}>
-            <MapPin className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <MapPin className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Lojas
           </Link>
           {whatsapp ? (
             <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={atalho}>
-              <MessageCircle className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+              <MessageCircle className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
               WhatsApp
             </a>
           ) : (
             <Link to="/contact" className={atalho}>
-              <MessageCircle className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+              <MessageCircle className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
               Contactos
             </Link>
           )}
           <Link to="/shipping-returns" className={atalho}>
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Devoluções
           </Link>
         </nav>

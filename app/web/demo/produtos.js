@@ -5,7 +5,7 @@
 // As imagens são desenhos simples (um símbolo sobre a cor da secção), feitos no build (vite.config.js).
 
 const SECCAO = {
-  escola: { cor: ['#013766', '#0b5aa6'], nome: 'Produto da escola' },
+  escola: { cor: ['#0c3265', '#00447c'], nome: 'Produto da escola' },
   uniforme: { cor: ['#0f3d75', '#1d6fc4'], nome: 'Uniforme' },
   papelaria: { cor: ['#0b7a55', '#10b981'], nome: 'Material escolar' },
   didatico: { cor: ['#5b21b6', '#8b5cf6'], nome: 'Material didáctico' },
