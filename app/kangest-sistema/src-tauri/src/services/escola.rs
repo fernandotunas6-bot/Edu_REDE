@@ -58,6 +58,7 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         "propinas" => Box::pin(propinas(st, p(params)?)).await,
         "devedores" => Box::pin(devedores(st, p(params)?)).await,
         m if super::escola_cobranca::METODOS.contains(&m) => Box::pin(super::escola_cobranca::despachar(st, m, params)).await,
+        m if super::escola_academica::METODOS.contains(&m) => super::escola_academica::despachar(st, m, params).await,
         m if super::escola_secretaria::METODOS.contains(&m) => Box::pin(super::escola_secretaria::despachar(st, m, params)).await,
         m if super::escola_pedagogica::METODOS.contains(&m) => Box::pin(super::escola_pedagogica::despachar(st, m, params)).await,
         m if super::escola_portal::METODOS.contains(&m) => Box::pin(super::escola_portal::despachar(st, m, params)).await,
@@ -478,10 +479,10 @@ pub async fn turmas(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
     let mut c = st.pool.acquire().await?;
     let Some(ano) = ano_ou_corrente(&mut c, f.ano_lectivo_id).await? else { return Ok(json!([])) };
     let rows = sqlx::query(
-        "SELECT t.*, fu.nome AS director,
+        "SELECT t.*, fu.nome AS director, cu.nome AS curso, cu.sigla AS curso_sigla,
                 (SELECT COUNT(*) FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'ACTIVA') AS alunos,
                 (SELECT COUNT(*) FROM turma_disciplinas d WHERE d.turma_id = t.id) AS disciplinas
-         FROM turmas t LEFT JOIN funcionarios fu ON fu.id = t.director_id
+         FROM turmas t LEFT JOIN funcionarios fu ON fu.id = t.director_id LEFT JOIN escola_cursos cu ON cu.id = t.curso_id
          WHERE t.ano_lectivo_id = ? ORDER BY t.ativo DESC, CAST(t.classe AS INTEGER), t.classe, t.turma",
     )
     .bind(ano)
@@ -521,6 +522,9 @@ pub struct TurmaIn {
     escala_max: Option<i64>,
     #[serde(default)]
     nota_minima: Option<f64>,
+    /// o curso (só nas turmas do II ciclo; escola_academica.rs)
+    #[serde(default)]
+    curso_id: Option<i64>,
 }
 
 pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
@@ -559,6 +563,21 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             return Err(AppError::msg("O director de turma tem de ser um funcionário (Recursos Humanos)."));
         }
     }
+    if let Some(cu) = t.curso_id {
+        if numero_da_classe(classe).is_none_or(|n| n < 10) {
+            return Err(AppError::msg("Só as turmas do II ciclo (da 10.ª classe em diante) têm curso."));
+        }
+        let activo: Option<i64> = sqlx::query_scalar("SELECT activo FROM escola_cursos WHERE id = ?").bind(cu).fetch_optional(&mut *tx).await?;
+        let antes: Option<i64> = match t.id {
+            Some(id) => sqlx::query_scalar("SELECT curso_id FROM turmas WHERE id = ?").bind(id).fetch_optional(&mut *tx).await?.flatten(),
+            None => None,
+        };
+        match activo {
+            None => return Err(AppError::msg("Curso inválido.")),
+            Some(0) if antes != Some(cu) => return Err(AppError::msg("Esse curso está desactivado.")),
+            _ => {}
+        }
+    }
     let repetida: Option<i64> = sqlx::query_scalar("SELECT id FROM turmas WHERE ano_lectivo_id = ? AND classe = ? AND turma = ? AND id <> ?")
         .bind(t.ano_lectivo_id)
         .bind(classe)
@@ -579,7 +598,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             }
             sqlx::query(
                 "UPDATE turmas SET ano_lectivo_id = ?, classe = ?, turma = ?, propina = ?, ativo = ?, turno = ?, sala = ?, capacidade = ?,
-                     director_id = ?, escala_max = ?, nota_minima = ? WHERE id = ?",
+                     director_id = ?, escala_max = ?, nota_minima = ?, curso_id = ? WHERE id = ?",
             )
             .bind(t.ano_lectivo_id)
             .bind(classe)
@@ -592,6 +611,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             .bind(t.director_id)
             .bind(escala)
             .bind(minima)
+            .bind(t.curso_id)
             .bind(id)
             .execute(&mut *tx)
             .await?;
@@ -612,8 +632,8 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             id
         }
         None => sqlx::query(
-            "INSERT INTO turmas (ano_lectivo_id, classe, turma, propina, ativo, turno, sala, capacidade, director_id, escala_max, nota_minima)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO turmas (ano_lectivo_id, classe, turma, propina, ativo, turno, sala, capacidade, director_id, escala_max, nota_minima, curso_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(t.ano_lectivo_id)
         .bind(classe)
@@ -626,6 +646,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
         .bind(t.director_id)
         .bind(escala)
         .bind(minima)
+        .bind(t.curso_id)
         .execute(&mut *tx)
         .await?
         .last_insert_rowid(),

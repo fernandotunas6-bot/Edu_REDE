@@ -105,14 +105,23 @@ async fn todos(pool: &SqlitePool) -> AppResult<Vec<(&'static str, i64, Value)>> 
                     "corrente": a["corrente"].as_i64() == Some(1) }),
         ));
     }
-    for t in linhas(pool, "SELECT id, ano_lectivo_id, classe, turma, turno, sala, capacidade FROM turmas ORDER BY ano_lectivo_id, id").await? {
+    for t in linhas(
+        pool,
+        "SELECT t.id, t.ano_lectivo_id, t.classe, t.turma, t.turno, t.sala, t.capacidade, c.nome AS curso
+           FROM turmas t LEFT JOIN escola_cursos c ON c.id = t.curso_id ORDER BY t.ano_lectivo_id, t.id",
+    )
+    .await?
+    {
         let id = t["id"].as_i64().unwrap_or(0);
-        out.push((
-            "turma",
-            id,
-            json!({ "ano_id": t["ano_lectivo_id"], "classe": texto(&t["classe"]), "turma": texto(&t["turma"]), "turno": texto(&t["turno"]),
-                    "sala": texto(&t["sala"]), "capacidade": t["capacidade"].as_i64().unwrap_or(0) }),
-        ));
+        let mut item = json!({ "ano_id": t["ano_lectivo_id"], "classe": texto(&t["classe"]), "turma": texto(&t["turma"]), "turno": texto(&t["turno"]),
+                               "sala": texto(&t["sala"]), "capacidade": t["capacidade"].as_i64().unwrap_or(0) });
+        // o curso (migração 0088): só nas turmas do II ciclo, ou nas que o têm (vazio tira-o no site; as outras turmas não
+        // mudam de versão)
+        let curso = texto(&t["curso"]);
+        if !curso.is_empty() || do_ii_ciclo(&texto(&t["classe"])) {
+            item["curso"] = json!(curso);
+        }
+        out.push(("turma", id, item));
     }
     let alunos = linhas(
         pool,
@@ -590,7 +599,7 @@ async fn aplicar_matricula(c: &mut sqlx::SqliteConnection, matricula: i64, turma
         sqlx::query("DELETE FROM avaliacoes WHERE matricula_id = ? AND disciplina_id = ? AND trimestre = ? AND do_site = 1").bind(matricula).bind(d).bind(t).execute(&mut *c).await?;
     }
 
-    // os exames (o recurso lança-se no KanGest, e fica)
+    // os exames (o recurso vem à parte, a seguir; um recurso lançado no KanGest fica)
     let mut exames = HashSet::new();
     for e in f["exames"].as_array().into_iter().flatten() {
         let (Some(d), Some(nota)) = (da(e), nota_do_site(&e["nota"])) else { continue };
@@ -609,6 +618,30 @@ async fn aplicar_matricula(c: &mut sqlx::SqliteConnection, matricula: i64, turma
     for d in antes.into_iter().filter(|d| !exames.contains(d)) {
         sqlx::query("DELETE FROM exames WHERE matricula_id = ? AND disciplina_id = ? AND do_site = 1 AND recurso IS NULL").bind(matricula).bind(d).execute(&mut *c).await?;
         sqlx::query("UPDATE exames SET nota = NULL, do_site = 0 WHERE matricula_id = ? AND disciplina_id = ? AND do_site = 1").bind(matricula).bind(d).execute(&mut *c).await?;
+    }
+
+    // os recursos do site (migração 0088): ficam no lugar dos daqui, e saem daqui quando saem de lá. Um site antigo não
+    // manda a lista: os recursos ficam como estão.
+    if let Some(lista) = f["recursos"].as_array() {
+        let mut recursos = HashSet::new();
+        for x in lista {
+            let (Some(d), Some(nota)) = (da(x), nota_do_site(&x["nota"])) else { continue };
+            sqlx::query(
+                "INSERT INTO exames (matricula_id, disciplina_id, recurso, recurso_do_site) VALUES (?, ?, ?, 1)
+                 ON CONFLICT(matricula_id, disciplina_id) DO UPDATE SET recurso = excluded.recurso, recurso_do_site = 1, alterado_em = datetime('now','localtime')",
+            )
+            .bind(matricula)
+            .bind(d)
+            .bind(nota)
+            .execute(&mut *c)
+            .await?;
+            recursos.insert(d);
+        }
+        let antes: Vec<i64> = sqlx::query_scalar("SELECT disciplina_id FROM exames WHERE matricula_id = ? AND recurso_do_site = 1").bind(matricula).fetch_all(&mut *c).await?;
+        for d in antes.into_iter().filter(|d| !recursos.contains(d)) {
+            sqlx::query("DELETE FROM exames WHERE matricula_id = ? AND disciplina_id = ? AND recurso_do_site = 1 AND nota IS NULL").bind(matricula).bind(d).execute(&mut *c).await?;
+            sqlx::query("UPDATE exames SET recurso = NULL, recurso_do_site = 0 WHERE matricula_id = ? AND disciplina_id = ? AND recurso_do_site = 1").bind(matricula).bind(d).execute(&mut *c).await?;
+        }
     }
 
     // as faltas, por disciplina e dia, com os tempos
@@ -664,6 +697,118 @@ pub async fn aplicar_pedagogico(pool: &SqlitePool, novidades: &Value) -> AppResu
     let cursor = &novidades["cursores"]["pedagogico"];
     if cursor.is_object() {
         sqlx::query("INSERT INTO sinc_cursores (nome, valor) VALUES ('pedagogico', ?) ON CONFLICT(nome) DO UPDATE SET valor = excluded.valor")
+            .bind(cursor.to_string())
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(r)
+}
+
+/// O que a fotografia académica do site mudou.
+#[derive(Debug, Default)]
+pub struct AcademicoAplicado {
+    pub cursos: usize,
+    pub classes: usize,
+}
+
+/// Uma classe do II ciclo (10.ª à 13.ª): a que tem curso.
+fn do_ii_ciclo(classe: &str) -> bool {
+    let digitos: String = classe.trim().chars().take_while(char::is_ascii_digit).collect();
+    digitos.parse::<i64>().is_ok_and(|n| n >= 10)
+}
+
+/// Um número do site (o jsonb manda os `numeric` como números), dentro dos limites; ou o de omissão.
+fn numero_entre(v: &Value, min: f64, max: f64, omissao: f64) -> f64 {
+    v.as_f64().filter(|n| n.is_finite() && (min..=max).contains(n)).unwrap_or(omissao)
+}
+
+/// Aplica a fotografia académica do site (`academico` nas novidades, só para o posto que manda na escola; migração
+/// 0088): os cursos do ensino médio e as regras de avaliação de cada classe. A fotografia é completa: os cursos do site
+/// que lá já não estão saem daqui (as turmas que os tinham ficam sem curso) e as regras passam a ser estas. Um curso do
+/// KanGest com o nome de um do site passa a ser o do site. Com a lista vazia (o site não mudou desde a versão do
+/// cursor), ou sem ela (um site antigo), não toca em nada. Tudo numa transacção, com o cursor.
+pub async fn aplicar_academico(pool: &SqlitePool, novidades: &Value) -> AppResult<AcademicoAplicado> {
+    let Some(f) = novidades["academico"].as_array().and_then(|l| l.last()) else { return Ok(AcademicoAplicado::default()) };
+    let mut tx = pool.begin().await?;
+    let mut r = AcademicoAplicado::default();
+    if let Some(cursos) = f["cursos"].as_array() {
+        let mut nomes = HashSet::new();
+        for (i, cu) in cursos.iter().enumerate() {
+            let nome = texto(&cu["nome"]);
+            if nome.is_empty() || nome.chars().count() > 120 || !nomes.insert(nome.to_lowercase()) {
+                continue;
+            }
+            let tipo = match texto(&cu["tipo"]).as_str() {
+                "tecnico" => "tecnico",
+                "magisterio" => "magisterio",
+                _ => "geral",
+            };
+            sqlx::query(
+                "INSERT INTO escola_cursos (nome, sigla, tipo, classe_final, coordenacao, vagas, activo, ordem, do_site) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+                 ON CONFLICT(nome) DO UPDATE SET nome = excluded.nome, sigla = excluded.sigla, tipo = excluded.tipo, classe_final = excluded.classe_final,
+                   coordenacao = excluded.coordenacao, vagas = excluded.vagas, activo = excluded.activo, ordem = excluded.ordem, do_site = 1,
+                   actualizado = datetime('now','localtime')",
+            )
+            .bind(&nome)
+            .bind(texto(&cu["sigla"]).chars().take(12).collect::<String>())
+            .bind(tipo)
+            .bind(if cu["classe_final"].as_i64() == Some(13) { 13 } else { 12 })
+            .bind(texto(&cu["coordenacao"]).chars().take(120).collect::<String>())
+            .bind(cu["vagas"].as_i64().filter(|v| *v >= 0))
+            .bind(cu["activo"].as_bool().unwrap_or(true))
+            .bind(cu["ordem"].as_i64().unwrap_or(i as i64))
+            .execute(&mut *tx)
+            .await?;
+            r.cursos += 1;
+        }
+        let do_site: Vec<(i64, String)> = sqlx::query_as("SELECT id, nome FROM escola_cursos WHERE do_site = 1").fetch_all(&mut *tx).await?;
+        for (id, nome) in do_site {
+            if !nomes.contains(&nome.to_lowercase()) {
+                sqlx::query("UPDATE turmas SET curso_id = NULL WHERE curso_id = ?").bind(id).execute(&mut *tx).await?;
+                sqlx::query("DELETE FROM escola_cursos WHERE id = ?").bind(id).execute(&mut *tx).await?;
+            }
+        }
+    }
+    if let Some(classes) = f["classes"].as_array() {
+        sqlx::query("DELETE FROM escola_regras_do_site").execute(&mut *tx).await?;
+        for c in classes {
+            let nome = texto(&c["nome"]);
+            if nome.is_empty() || nome.chars().count() > 40 {
+                continue;
+            }
+            let g = &c["regras"];
+            let escala = numero_entre(&g["escala"], 1.0, 100.0, 20.0);
+            sqlx::query(
+                "INSERT OR REPLACE INTO escola_regras_do_site (classe, ordem, ciclo, escala, positiva, peso_mac, peso_npp, peso_npt, casas_mt, mfd_inteira,
+                   peso_exame, max_negativas, nuclear_reprova, faltas_limite, recurso_max, recurso_cf)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(&nome)
+            .bind(c["ordem"].as_i64())
+            .bind(texto(&c["ciclo"]))
+            .bind(escala)
+            .bind(numero_entre(&g["positiva"], 0.0, escala, escala / 2.0))
+            .bind(numero_entre(&g["pesos"]["mac"], 0.0, 10.0, 1.0))
+            .bind(numero_entre(&g["pesos"]["npp"], 0.0, 10.0, 1.0))
+            .bind(numero_entre(&g["pesos"]["npt"], 0.0, 10.0, 1.0))
+            .bind(g["casas_mt"].as_i64().filter(|n| (0..=2).contains(n)).unwrap_or(2))
+            .bind(g["mfd_inteira"].as_bool().unwrap_or(true))
+            // no site, o peso do exame é uma fracção (0,4); aqui, uma percentagem
+            .bind((numero_entre(&g["peso_exame"], 0.0, 1.0, 0.4) * 1000.0).round() / 10.0)
+            .bind(g["max_negativas"].as_i64().filter(|n| (0..=20).contains(n)).unwrap_or(2))
+            .bind(g["nuclear_reprova"].as_bool().unwrap_or(true))
+            .bind(g["faltas_limite"].as_i64().filter(|n| (0..=200).contains(n)).unwrap_or(0))
+            .bind(g["recurso_max"].as_i64().filter(|n| (0..=10).contains(n)).unwrap_or(2))
+            .bind(texto(&g["recurso_modo"]) == "cf")
+            .execute(&mut *tx)
+            .await?;
+            r.classes += 1;
+        }
+    }
+    let cursor = &novidades["cursores"]["academico"];
+    if cursor.is_object() {
+        sqlx::query("INSERT INTO sinc_cursores (nome, valor) VALUES ('academico', ?) ON CONFLICT(nome) DO UPDATE SET valor = excluded.valor")
             .bind(cursor.to_string())
             .execute(&mut *tx)
             .await?;
@@ -1030,6 +1175,123 @@ mod testes {
         assert_eq!(exame, (None, Some(11.0), 0), "com recurso, o exame fica (sem a nota do site)");
         let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM faltas WHERE matricula_id = 1000").fetch_one(&pool).await.unwrap();
         assert_eq!(n, 0, "as faltas que saíram do site saem daqui");
+        pool.close().await;
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn os_cursos_as_regras_e_os_recursos_do_site() {
+        let (pool, d) = base("academico").await;
+        exec(&pool, "INSERT INTO anos_lectivos (id, designacao, inicio, fim, corrente) VALUES (1, '2026/2027', '2026-09-01', '2027-07-01', 1)").await;
+        exec(&pool, "INSERT INTO turmas (id, ano_lectivo_id, classe, turma) VALUES (10, 1, '10.ª classe', 'A'), (11, 1, '7.ª classe', 'A')").await;
+        // um curso feito aqui antes de ligar, e outro com o nome de um do site
+        exec(&pool, "INSERT INTO escola_cursos (id, nome, sigla) VALUES (1, 'Informática', 'INF'), (2, 'ciências físicas e biológicas', 'X')").await;
+
+        // sem a fotografia (um site antigo), ou com ela vazia (a mesma versão), nada muda
+        assert_eq!(aplicar_academico(&pool, &json!({ "pedagogico": [] })).await.unwrap().cursos, 0);
+        let r = aplicar_academico(&pool, &json!({ "academico": [], "cursores": { "academico": { "versao": "v0" } } })).await.unwrap();
+        assert_eq!((r.cursos, r.classes), (0, 0));
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sinc_cursores WHERE nome = 'academico'").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 0, "sem fotografia, o cursor não muda");
+
+        let regras = |faltas: i64, modo: &str| {
+            json!({ "escala": 20, "positiva": 10, "pesos": { "mac": 1, "npp": 1, "npt": 2 }, "casas_mt": 1, "mfd_inteira": false, "peso_exame": 0.5,
+                    "peso_exame_da_escola": false, "max_negativas": 2, "nuclear_reprova": false, "faltas_limite": faltas, "recurso_max": 1, "recurso_modo": modo })
+        };
+        let foto = json!({
+            "academico": [{ "versao": "v1",
+                "cursos": [
+                    { "nome": "Ciências Físicas e Biológicas", "sigla": "CFB", "tipo": "geral", "classe_final": 12, "coordenacao": "Paulo", "vagas": 80, "activo": true, "ordem": 1 },
+                    { "nome": "Ciências Económicas e Jurídicas", "sigla": "CEJ", "tipo": "geral", "classe_final": 12, "vagas": null, "activo": false, "ordem": 2 },
+                    { "nome": "Enfermagem", "sigla": "ENF", "tipo": "tecnico", "classe_final": 13, "activo": true, "ordem": 3 },
+                ],
+                "classes": [
+                    { "nome": "7.ª Classe", "ordem": 7, "ciclo": "i_ciclo", "regras": regras(6, "cf") },
+                    { "nome": "10.ª Classe", "ordem": 10, "ciclo": "ii_ciclo", "regras": regras(0, "exame") },
+                ] }],
+            "cursores": { "academico": { "versao": "v1" } },
+        });
+        let r = aplicar_academico(&pool, &foto).await.unwrap();
+        assert_eq!((r.cursos, r.classes), (3, 2));
+        type CursoDaBase = (i64, String, String, String, i64, Option<i64>, i64, i64);
+        let cursos: Vec<CursoDaBase> =
+            sqlx::query_as("SELECT id, nome, sigla, tipo, classe_final, vagas, activo, do_site FROM escola_cursos ORDER BY id").fetch_all(&pool).await.unwrap();
+        assert_eq!(cursos[0], (1, "Informática".into(), "INF".into(), "geral".into(), 12, None, 1, 0), "o daqui fica");
+        assert_eq!(cursos[1], (2, "Ciências Físicas e Biológicas".into(), "CFB".into(), "geral".into(), 12, Some(80), 1, 1), "o do mesmo nome passa a ser o do site");
+        assert_eq!((cursos[2].6, cursos[3].3.as_str(), cursos[3].4), (0, "tecnico", 13));
+        let r7: (f64, f64, f64, i64, i64, f64, i64, i64, i64, i64) = sqlx::query_as(
+            "SELECT peso_mac, peso_npt, positiva, casas_mt, mfd_inteira, peso_exame, nuclear_reprova, faltas_limite, recurso_max, recurso_cf FROM escola_regras_do_site WHERE classe = '7.ª classe'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(r7, (1.0, 2.0, 10.0, 1, 0, 50.0, 0, 6, 1, 1), "as regras da classe, com o exame em %");
+        let cursor: String = sqlx::query_scalar("SELECT valor FROM sinc_cursores WHERE nome = 'academico'").fetch_one(&pool).await.unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&cursor).unwrap()["versao"], "v1");
+
+        // o curso vai ao site com as turmas do II ciclo (vazio enquanto não o têm); as outras não o levam
+        let turma = |regs: &[(&'static str, i64, Value)], id: i64| regs.iter().find(|(t, i, _)| *t == "turma" && *i == id).unwrap().2.clone();
+        let regs = todos(&pool).await.unwrap();
+        assert_eq!(turma(&regs, 10)["curso"], "");
+        assert!(turma(&regs, 11).get("curso").is_none(), "{}", turma(&regs, 11));
+        let cej: i64 = sqlx::query_scalar("SELECT id FROM escola_cursos WHERE sigla = 'CEJ'").fetch_one(&pool).await.unwrap();
+        exec(&pool, &format!("UPDATE turmas SET curso_id = {cej} WHERE id = 10")).await;
+        assert_eq!(turma(&todos(&pool).await.unwrap(), 10)["curso"], "Ciências Económicas e Jurídicas");
+
+        // outra versão: o site apagou a CEJ e a regra da 10.ª; sai daqui, e a turma fica sem curso
+        let mut foto2 = foto.clone();
+        foto2["academico"][0]["cursos"].as_array_mut().unwrap().remove(1);
+        foto2["academico"][0]["classes"].as_array_mut().unwrap().remove(1);
+        aplicar_academico(&pool, &foto2).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_cursos").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 3);
+        let curso: Option<i64> = sqlx::query_scalar("SELECT curso_id FROM turmas WHERE id = 10").fetch_one(&pool).await.unwrap();
+        assert_eq!(curso, None);
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_regras_do_site").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1);
+
+        // os recursos do site: chegam com o resto do pedagógico, e saem quando saem de lá; o lançado aqui fica
+        exec(&pool, "INSERT INTO alunos (id, processo, nome) VALUES (100, '2026/0001', 'Beto Ngola')").await;
+        exec(&pool, "INSERT INTO entidades (id, nome) VALUES (50, 'Maria Ngola')").await;
+        exec(&pool, "INSERT INTO matriculas (id, entidade_id, aluno_id, turma_id, ano_lectivo_id, data, estado) VALUES (1000, 50, 100, 11, 1, '2026-08-20', 'ACTIVA')").await;
+        exec(&pool, "INSERT INTO disciplinas (id, nome, sigla) VALUES (1, 'Matemática', 'MAT'), (2, 'Física', 'FIS')").await;
+        exec(&pool, "INSERT INTO exames (matricula_id, disciplina_id, recurso) VALUES (1000, 2, 11)").await;
+        let disciplinas = json!([{ "nome": "Matemática", "sigla": "MAT", "com_exame": true, "nuclear": true }, { "nome": "Física", "sigla": "FIS" }]);
+        let pedagogico = |exames: Value, recursos: Option<Value>| {
+            let mut f = json!({ "matricula": 1000, "disciplinas": disciplinas, "notas": [], "exames": exames, "faltas": [] });
+            if let Some(r) = recursos {
+                f["recursos"] = r;
+            }
+            json!({ "pedagogico": [f] })
+        };
+        let exame = |pool: SqlitePool, d: i64| async move {
+            sqlx::query_as::<_, (Option<f64>, Option<f64>, i64, i64)>("SELECT nota, recurso, do_site, recurso_do_site FROM exames WHERE matricula_id = 1000 AND disciplina_id = ?")
+                .bind(d)
+                .fetch_optional(&pool)
+                .await
+                .unwrap()
+        };
+        aplicar_pedagogico(&pool, &pedagogico(json!([{ "disciplina": "Matemática", "nota": 8 }]), Some(json!([{ "disciplina": "Matemática", "nota": 12.5 }])))).await.unwrap();
+        assert_eq!(exame(pool.clone(), 1).await, Some((Some(8.0), Some(12.5), 1, 1)));
+        assert_eq!(exame(pool.clone(), 2).await, Some((None, Some(11.0), 0, 0)), "o recurso lançado aqui fica");
+        // um site antigo (sem a lista dos recursos) não os tira
+        aplicar_pedagogico(&pool, &pedagogico(json!([{ "disciplina": "Matemática", "nota": 8 }]), None)).await.unwrap();
+        assert_eq!(exame(pool.clone(), 1).await, Some((Some(8.0), Some(12.5), 1, 1)));
+        // o site tirou o recurso: fica o exame
+        aplicar_pedagogico(&pool, &pedagogico(json!([{ "disciplina": "Matemática", "nota": 8 }]), Some(json!([])))).await.unwrap();
+        assert_eq!(exame(pool.clone(), 1).await, Some((Some(8.0), None, 1, 0)));
+        // só o recurso, sem o exame (uma disciplina sem exame); depois sai tudo
+        aplicar_pedagogico(&pool, &pedagogico(json!([]), Some(json!([{ "disciplina": "Matemática", "nota": 14 }])))).await.unwrap();
+        assert_eq!(exame(pool.clone(), 1).await, Some((None, Some(14.0), 0, 1)));
+        aplicar_pedagogico(&pool, &pedagogico(json!([]), Some(json!([])))).await.unwrap();
+        assert_eq!(exame(pool.clone(), 1).await, None);
+        assert_eq!(exame(pool.clone(), 2).await, Some((None, Some(11.0), 0, 0)));
+
+        // desligar do site: as regras saem (as pautas voltam às daqui), os cursos ficam como do KanGest
+        crate::sinc::loja::apagar(&pool).await.unwrap();
+        let (regras, do_site): (i64, i64) =
+            sqlx::query_as("SELECT (SELECT COUNT(*) FROM escola_regras_do_site), (SELECT COUNT(*) FROM escola_cursos WHERE do_site = 1)").fetch_one(&pool).await.unwrap();
+        assert_eq!((regras, do_site), (0, 0));
         pool.close().await;
         let _ = std::fs::remove_dir_all(&d);
     }

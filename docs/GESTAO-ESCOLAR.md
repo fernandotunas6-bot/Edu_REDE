@@ -267,6 +267,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
 | Cursos do ensino médio, por inteiro (criar, mudar, apagar, no site e no KanGest): ver §17 | feito, com testes |
 | Motor de avaliação: as regras de cada classe, o exame de recurso, o limite de faltas e o simulador: ver §18 | feito, com testes |
+| Os cursos, as regras de avaliação e o recurso do site no KanGest: ver §19 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -387,7 +388,7 @@ testada por [`scripts/pglite/kangest-notas-e-faltas.mjs`](../scripts/pglite/kang
   sigla (criadas se faltarem) e no plano da turma, se lá não estavam; as notas, os exames e as faltas do site ficam
   marcadas (`do_site`). O que saiu do site sai do KanGest; o que a secretaria lançou no KanGest fica, a não ser que o
   site mande o mesmo (o mesmo trimestre, o mesmo exame, a mesma disciplina no mesmo dia): aí fica o do site. O recurso
-  lança-se no KanGest e fica, mesmo que o exame saia do site.
+  lançado no KanGest fica, mesmo que o exame saia do site; o lançado no site (§18) vem também e manda (§19).
 - **Só de leitura no KanGest.** Em Escola → Notas e Faltas, as do site aparecem «Do site», sem se poderem mudar (o
   recurso, sim). A base recusa na mesma: «veio do site (lançou-a o professor no painel); muda-se lá». As pautas e o
   resumo das faltas contam as faltas por tempos (as do KanGest são de um tempo).
@@ -833,3 +834,46 @@ há, as faltas a mais em cada disciplina, o motivo e as disciplinas a que o alun
 **Os testes**: `scripts/pglite/motor-de-avaliacao.mjs` (as contas com cada regra, o recurso e as permissões, o
 boletim, a pauta e o KanGest), `motorDeAvaliacao.test.js` (as mesmas contas no navegador), `AvaliacaoPanel.test.jsx` e
 `LancarRecursos.test.jsx`.
+
+## 19. Os cursos e as regras de avaliação no KanGest
+
+O KanGest que manda na escola do site (§8) recebe do site os cursos do ensino médio (§17) e as regras de avaliação de
+cada classe (§18), e faz as pautas, os boletins e os resultados com as mesmas contas do site. As turmas do II ciclo do
+KanGest dizem o seu curso, que vai ao site com a turma.
+
+**No site** (migração `20261212090000_kangest_cursos_e_regras`, testada por `scripts/pglite/kangest-cursos-e-regras.mjs`):
+
+- **A fotografia académica.** Nas novidades de cada volta vem o fluxo `academico`: os cursos (nome, sigla, tipo, classe
+  final, coordenação, vagas, activo e ordem) e as classes com as regras (`private.escola_regras_json`, com o peso do
+  exame da escola quando a classe não tem o seu). Vem com uma versão (o md5 da fotografia): o KanGest guarda-a no
+  cursor e, enquanto nada mudar, a lista vem vazia. Mudar uma regra, um curso ou o peso do exame da escola muda a
+  versão, e a fotografia vem outra vez inteira. Nunca pede mais (`mais.academico` é sempre falso).
+- **O curso das turmas.** Uma turma do KanGest pode trazer `curso` (o nome ou a sigla, sem olhar a maiúsculas; o nome
+  ganha, depois o curso activo). Vazio tira o curso à turma; sem a chave (um KanGest antigo), fica o que estava. Um
+  curso que o site não tem deixa a turma sem curso.
+
+**No KanGest** (migração `0088_cursos_e_regras_do_site.sql`, `sinc/escola.rs` `aplicar_academico`):
+
+- `escola_cursos`: os do site chegam marcados (`do_site`) e mudam-se lá; um curso do KanGest com o nome de um do site
+  passa a ser o do site; os do site que lá saíram saem daqui (as turmas que os tinham ficam sem curso). Os do KanGest
+  (antes de ligar, ou os que o site não tem) criam-se, desactivam-se e apagam-se em **Escola → Plano da turma ›
+  Cursos** (`services/escola_academica.rs`); um curso com turmas não se apaga, desactiva-se.
+- `escola_regras_do_site`: as regras de cada classe, substituídas a cada fotografia nova (o peso do exame em %).
+  Ver em **Plano da turma › Regras de avaliação**.
+- **O curso da turma** escolhe-se no formulário da turma, só da 10.ª classe em diante; a turma leva-o ao site (as das
+  outras classes não mudam de versão).
+- **As contas** (`escola_pedagogica.rs`, `Regras`): uma turma cuja classe está nas regras do site (pelo nome, sem olhar
+  a maiúsculas, ou pelo número: «7.ª classe» é a 7.ª) usa as do site: a escala e a positiva da classe, a MT só com
+  todas as componentes que têm peso e com as casas da classe, a MFD às unidades ou com uma casa, a CF com a MFD exacta,
+  o recurso no lugar do exame (ou como CF) e a melhor das duas CF, a nuclear que reprova ou não, as negativas e o
+  limite de faltas da classe. A pauta final diz também quem pode ir a recurso. Uma turma de uma classe que o site não
+  tem, ou um KanGest sem site, fica com a configuração da escola e as contas de sempre (§8).
+- **O recurso do site** chega com as notas (`recursos` no fluxo `pedagogico`), marcado (`exames.recurso_do_site`): não
+  se muda no KanGest («a nota do recurso veio do site») e sai quando sai do site. Os recursos lançados no KanGest
+  ficam. Uma classe sem recurso no site recusa um recurso novo lançado aqui.
+- **Desligar do site** apaga as regras (as pautas voltam às da configuração) e deixa os cursos como do KanGest.
+- Um erro nesta parte nunca impede a volta: fica a versão que havia e tenta na seguinte.
+
+**Os testes**: `scripts/pglite/kangest-cursos-e-regras.mjs` (a base), `kangestSinc.test.ts` (o servidor), `cargo test
+os_cursos_as_regras` (a sincronização), `cargo test as_regras_de_avaliacao` (as pautas, o recurso e os cursos de ponta
+a ponta) e `cargo test com_as_regras_do_site` (as contas).

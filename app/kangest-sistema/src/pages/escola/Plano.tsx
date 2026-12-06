@@ -11,6 +11,7 @@ import { call } from "@/lib/api";
 import { useSession } from "@/store/session";
 import { BlocoCarregando, Button, Field, Input, Modal, Segmentado, Select, Table, Td, Th } from "@/components/ui";
 import { rotuloTurma, type Disciplina, type LinhaPlano, type Professor, type Turma } from "./comum";
+import { Cursos, RegrasDoSite } from "./Cursos";
 
 interface LinhaEdicao {
   disciplina_id: number;
@@ -19,7 +20,7 @@ interface LinhaEdicao {
   exame: boolean;
   obrigatoria_positiva: boolean;
 }
-type Aba = "plano" | "disciplinas" | "professores";
+type Aba = "plano" | "disciplinas" | "professores" | "cursos" | "regras";
 
 export function PlanoEDisciplinas({ turmas, turma, onFechar, onFeito }: { turmas: Turma[]; turma: Turma | null; onFechar: () => void; onFeito: () => void }) {
   const [aba, setAba] = useState<Aba>("plano");
@@ -35,9 +36,21 @@ export function PlanoEDisciplinas({ turmas, turma, onFechar, onFeito }: { turmas
             { id: "plano", label: "Plano da turma" },
             { id: "disciplinas", label: "Disciplinas da escola" },
             { id: "professores", label: "Professores" },
+            { id: "cursos", label: "Cursos" },
+            { id: "regras", label: "Regras de avaliação" },
           ]}
         />
-        {aba === "plano" ? <PlanoDaTurma turma={turma} turmas={turmas} onFeito={onFeito} /> : aba === "disciplinas" ? <Disciplinas /> : <Professores />}
+        {aba === "plano" ? (
+          <PlanoDaTurma turma={turma} turmas={turmas} onFeito={onFeito} />
+        ) : aba === "disciplinas" ? (
+          <Disciplinas />
+        ) : aba === "professores" ? (
+          <Professores />
+        ) : aba === "cursos" ? (
+          <Cursos />
+        ) : (
+          <RegrasDoSite />
+        )}
       </div>
     </Modal>
   );

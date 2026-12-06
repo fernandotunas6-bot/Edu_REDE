@@ -139,10 +139,10 @@ pub async fn encomendas_novas(pool: &SqlitePool, novidades: &Value) -> AppResult
 }
 
 /// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}, …}` (vazios na primeira vez). O das
-/// pré-inscrições e o das notas e das faltas do site guarda-os sinc/escola.rs.
+/// pré-inscrições, o das notas e das faltas e o académico do site guarda-os sinc/escola.rs.
 pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
     let linhas: Vec<(String, String)> = sqlx::query_as("SELECT nome, valor FROM sinc_cursores").fetch_all(pool).await?;
-    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {}, "pedagogico": {} });
+    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {}, "pedagogico": {}, "academico": {} });
     for (nome, valor) in linhas {
         c[nome] = serde_json::from_str(&valor).unwrap_or(json!({}));
     }
@@ -156,6 +156,9 @@ pub async fn apagar(pool: &SqlitePool) -> AppResult<()> {
     for t in ["loja_encomendas", "loja_produtos", "loja_igrejas", "escola_pre_inscricoes_site", "sinc_cursores"] {
         sqlx::query(&format!("DELETE FROM {t}")).execute(&mut *tx).await?;
     }
+    // as regras de avaliação desse site também (as pautas voltam às da configuração daqui); os cursos ficam, como do KanGest
+    sqlx::query("DELETE FROM escola_regras_do_site").execute(&mut *tx).await?;
+    sqlx::query("UPDATE escola_cursos SET do_site = 0").execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(())
 }

@@ -29,6 +29,7 @@ import { Portal } from "@/pages/escola/Portal";
 import { Configuracao } from "@/pages/escola/Configuracao";
 import { PassagemDeAno } from "@/pages/escola/Passagem";
 import { PreInscricoes, type PreInscricaoSite } from "@/pages/escola/PreInscricoes";
+import { doIICiclo, regrasDaClasse, TIPOS_DE_CURSO, useCursos } from "@/pages/escola/Cursos";
 
 /**
  * A gestão escolar (services/escola*.rs): as propinas e os devedores, a cobrança e as multas, o processo dos alunos,
@@ -944,7 +945,9 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
                 <tr key={t.id} onClick={() => setEditTurma(t)} className={cn("cursor-pointer border-t border-line hover:bg-sunken/50", !t.ativo && "opacity-55")}>
                   <Td className="font-medium">
                     {rotuloTurma(t)} {!t.ativo && <Badge>inactiva</Badge>}
-                    <span className="block text-[12px] font-normal text-ink-3">notas de 0 a {t.escala_max}</span>
+                    <span className="block text-[12px] font-normal text-ink-3">
+                      {t.curso ? `${t.curso} · ` : ""}notas de 0 a {t.escala_max}
+                    </span>
                   </Td>
                   <Td>{[t.turno, t.sala].filter(Boolean).join(" · ") || <span className="text-ink-3">—</span>}</Td>
                   <Td>{t.director ?? <span className="text-ink-3">—</span>}</Td>
@@ -1054,9 +1057,15 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
     director_id: turma.director_id ? String(turma.director_id) : "",
     escala_max: turma.escala_max ? String(turma.escala_max) : "",
     nota_minima: turma.nota_minima !== undefined ? String(turma.nota_minima) : "",
+    curso_id: turma.curso_id ? String(turma.curso_id) : "",
   });
   const [busy, setBusy] = useState(false);
   const profs = useQuery({ queryKey: ["escola-professores"], queryFn: () => call<{ professores: Professor[] }>("escola.professores") });
+  const academico = useCursos();
+  const comCurso = doIICiclo(f.classe);
+  // os cursos que se podem escolher: os activos, e o que a turma já tem
+  const cursos = (academico.data?.cursos ?? []).filter((c) => c.activo || String(c.id) === f.curso_id);
+  const regrasDoSite = regrasDaClasse(academico.data?.regras, f.classe);
   const escala = f.escala_max || String(escalaDaClasse(f.classe));
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -1075,6 +1084,7 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
         director_id: f.director_id ? Number(f.director_id) : null,
         escala_max: Number(escala),
         nota_minima: f.nota_minima ? Number(f.nota_minima.replace(",", ".")) : null,
+        curso_id: comCurso && f.curso_id ? Number(f.curso_id) : null,
       });
       toast.success(r.matriculas_actualizadas ? `Turma guardada: a propina nova vale para os próximos meses de ${r.matriculas_actualizadas} alunos.` : "Turma guardada.");
       onFeito();
@@ -1124,6 +1134,24 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
               ))}
             </Select>
           </Field>
+          {comCurso && (
+            <Field label="Curso" className="col-span-2" hint={cursos.length ? "O curso do ensino médio desta turma (vai ao site com a turma)." : "Ainda não há cursos: crie-os em Plano da turma › Cursos (ou no painel do site)."}>
+              <Select value={f.curso_id} onChange={(e) => setF({ ...f, curso_id: e.target.value })}>
+                <option value="">—</option>
+                {cursos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                    {c.sigla ? ` (${c.sigla})` : ""} — {TIPOS_DE_CURSO[c.tipo] ?? c.tipo}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {regrasDoSite && (
+            <p className="col-span-2 rounded-lg bg-brand-50 px-3 py-2 text-[12.5px] text-brand-700">
+              As notas desta classe contam com as regras de avaliação do site: de 0 a {regrasDoSite.escala}, positiva a partir de {String(regrasDoSite.positiva).replace(".", ",")}. A escala daqui só vale se o site deixar de as mandar.
+            </p>
+          )}
           <Field label="Escala das notas" hint="Por omissão: 0 a 10 até à 6.ª classe">
             <Select value={escala} onChange={(e) => setF({ ...f, escala_max: e.target.value, nota_minima: "" })}>
               <option value="20">0 a 20</option>

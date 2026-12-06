@@ -529,12 +529,14 @@ describe("limparEscolaKanGest (os registos da escola do KanGest para o site)", (
     const l = limparEscolaKanGest([
       { tipo: "ano", id: 1, designacao: " 2026/2027\n", inicio: "2026-09-01", fim: "2027-07-01", corrente: true, extra: "x" },
       { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A", capacidade: "40", sala: 12 },
+      { tipo: "turma", id: 11, ano_id: 1, classe: "10.ª classe", turma: "B", curso: " Ciências Físicas e Biológicas " },
       { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: -3, ano_id: 1.5, desconto: 10, estado: "ACTIVA" },
       { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000, pendente: Infinity, anulada: "não" },
     ]);
     expect(l).toEqual([
       { tipo: "ano", id: 1, designacao: "2026/2027", inicio: "2026-09-01", fim: "2027-07-01", corrente: true },
       { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A" },
+      { tipo: "turma", id: 11, ano_id: 1, classe: "10.ª classe", turma: "B", curso: "Ciências Físicas e Biológicas" },
       { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: null, ano_id: null, desconto: 10, estado: "ACTIVA" },
       { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000 },
     ]);
@@ -629,6 +631,19 @@ describe("alunosDePreInscricoes e juntarNovidadesDaEscola (as pré-inscrições 
     // um site sem o fluxo pedagógico (migração por aplicar): só as pré-inscrições, e o cursor dele não se toca
     const r = juntarNovidadesDaEscola(loja, { pre_inscricoes: [], cursores: { pre_inscricoes: {} }, mais: {} }) as Record<string, any>;
     expect("pedagogico" in r || "pedagogico" in r.cursores).toBe(false);
+  });
+
+  it("a fotografia académica (os cursos e as regras) vem com a versão por cursor, e nunca pede mais", () => {
+    const loja = { encomendas: [], cursores: {}, mais: {} };
+    const foto = { versao: "abc", cursos: [{ nome: "Informática", sigla: "INF" }], classes: [] };
+    const escola = {
+      pre_inscricoes: [], pedagogico: [], academico: [foto],
+      cursores: { pre_inscricoes: {}, pedagogico: {}, academico: { versao: "abc" } }, mais: { pre_inscricoes: false, pedagogico: false, academico: false },
+    };
+    const r = juntarNovidadesDaEscola(loja, escola) as Record<string, any>;
+    expect(r.academico).toEqual([foto]);
+    expect(r.cursores.academico).toEqual({ versao: "abc" });
+    expect(r.mais.academico).toBe(false);
   });
 
   it("sem as da escola (não manda nela, ou erro), as novidades ficam como estavam", () => {

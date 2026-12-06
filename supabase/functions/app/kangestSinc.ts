@@ -853,7 +853,7 @@ export type ItemEscolaKanGest = { tipo: string; id: number } & Record<string, un
 type CampoEscola = number | "n" | "id" | "b";
 const CAMPOS_ESCOLA: Record<string, Record<string, CampoEscola>> = {
   ano: { designacao: 60, inicio: 10, fim: 10, corrente: "b" },
-  turma: { ano_id: "id", classe: 60, turma: 20, turno: 20, sala: 60, capacidade: "n" },
+  turma: { ano_id: "id", classe: 60, turma: 20, turno: 20, sala: 60, capacidade: "n", curso: 120 },
   aluno: {
     processo: 30, nome: 160, sexo: 1, data_nascimento: 10, naturalidade: 100, provincia: 60, documento: 30, morada: 300,
     telefone: 30, email: 160, necessidades: 500, observacoes: 2000, estado: 20, pre_inscricao: 20,
@@ -940,8 +940,11 @@ export function alunosDePreInscricoes(itens: ItemEscolaKanGest[] | null, resulta
     .map((i) => ({ id: i.id, pre_inscricao: i.pre_inscricao as string }));
 }
 
-/** Os fluxos da escola nas novidades (public.kangest_escola_novidades): as pré-inscrições e as notas e as faltas. */
-export const FLUXOS_DA_ESCOLA = ["pre_inscricoes", "pedagogico"] as const;
+/**
+ * Os fluxos da escola nas novidades (public.kangest_escola_novidades): as pré-inscrições, as notas e as faltas, e a
+ * fotografia académica (os cursos e as regras de avaliação, só quando muda; migração 20261212090000).
+ */
+export const FLUXOS_DA_ESCOLA = ["pre_inscricoes", "pedagogico", "academico"] as const;
 
 /**
  * Junta às novidades da loja as da escola (public.kangest_escola_novidades): cada fluxo (as pré-inscrições; as notas, os

@@ -15,6 +15,12 @@
 //! **O resultado** (transita ou não) sai sozinho: não transita quem tem mais negativas do que a configuração deixa, uma
 //! negativa numa disciplina que não a admite, ou faltas injustificadas acima do limite. Pode sempre decidir-se à mão.
 //!
+//! **As regras do site:** num KanGest que manda na escola do site, as regras de avaliação de cada classe vêm de lá
+//! (migração 0088, sinc/escola.rs `aplicar_academico`) e as contas passam a ser as do site (`Regras`, abaixo): a MT só
+//! com todas as componentes que têm peso, com as casas da classe; a CF com a MFD exacta; o recurso (o do site, ou o
+//! lançado aqui) dá a melhor das duas CF; a escala e a positiva são as da classe; e uma negativa numa disciplina nuclear
+//! só reprova se a classe o disser. Uma turma de uma classe que o site não tem fica com as da configuração.
+//!
 //! **Os professores** (só com «escola.pedagogica») lançam as notas e as faltas das disciplinas que dão; o director de
 //! turma vê a pauta da sua turma. Quem tem «escola» faz tudo.
 
@@ -134,8 +140,9 @@ pub(super) fn classificacao_final(mfd: Option<f64>, exame: Option<f64>, recurso:
     Some((mfd * (1.0 - p) + nota * p).round())
 }
 
-/// O resultado do ano pelas classificações finais: `None` enquanto faltar alguma.
-pub(super) fn resultado_automatico(finais: &[(Option<f64>, bool)], nota_minima: f64, max_negativas: i64, faltas_a_mais: bool) -> Option<&'static str> {
+/// O resultado do ano pelas classificações finais: `None` enquanto faltar alguma. `nuclear_reprova`: uma negativa numa
+/// disciplina que não a admite reprova (sempre, com as regras daqui; com as do site, se a classe o disser).
+pub(super) fn resultado_automatico(finais: &[(Option<f64>, bool)], nota_minima: f64, max_negativas: i64, faltas_a_mais: bool, nuclear_reprova: bool) -> Option<&'static str> {
     if finais.is_empty() || finais.iter().any(|(cf, _)| cf.is_none()) {
         return None;
     }
@@ -143,11 +150,148 @@ pub(super) fn resultado_automatico(finais: &[(Option<f64>, bool)], nota_minima: 
         return Some("NAO_TRANSITA");
     }
     let negativas: Vec<bool> = finais.iter().filter(|(cf, _)| cf.is_some_and(|v| v < nota_minima)).map(|(_, obrigatoria)| *obrigatoria).collect();
-    if negativas.iter().any(|o| *o) || negativas.len() as i64 > max_negativas {
+    if nuclear_reprova && negativas.iter().any(|o| *o) || negativas.len() as i64 > max_negativas {
         Some("NAO_TRANSITA")
     } else {
         Some("TRANSITA")
     }
+}
+
+// ------------------------------------------------------------------ as regras de avaliação (as daqui ou as do site)
+
+/// As regras de avaliação de uma turma: as da configuração da escola (as contas de sempre, acima), ou as da classe no
+/// site (`do_site`; migração 0088; docs/GESTAO-ESCOLAR.md §18 e §19).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Regras {
+    pub pesos: Pesos,
+    pub max_negativas: i64,
+    /// faltas injustificadas numa disciplina que reprovam (0: sem limite)
+    pub faltas_limite: i64,
+    pub do_site: Option<RegrasDoSite>,
+}
+
+/// O que só as regras do site têm.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct RegrasDoSite {
+    pub escala: f64,
+    pub positiva: f64,
+    pub casas_mt: i32,
+    pub mfd_inteira: bool,
+    pub nuclear_reprova: bool,
+    pub recurso_max: i64,
+    /// a nota do recurso é a CF (em vez de entrar no lugar do exame)
+    pub recurso_cf: bool,
+}
+
+impl Regras {
+    fn da_config(cfg: &escola::Config) -> Self {
+        Regras { pesos: pesos(cfg), max_negativas: cfg.max_negativas, faltas_limite: cfg.faltas_limite, do_site: None }
+    }
+
+    fn nuclear_reprova(&self) -> bool {
+        self.do_site.is_none_or(|s| s.nuclear_reprova)
+    }
+
+    /// Para o ecrã: de onde vêm as regras e quais são.
+    fn json(&self) -> Value {
+        let mut v = json!({
+            "do_site": self.do_site.is_some(), "peso_mac": self.pesos.mac, "peso_npp": self.pesos.npp, "peso_npt": self.pesos.npt,
+            "peso_exame": self.pesos.exame, "max_negativas": self.max_negativas, "faltas_limite": self.faltas_limite,
+        });
+        if let Some(s) = self.do_site {
+            v["casas_mt"] = json!(s.casas_mt);
+            v["mfd_inteira"] = json!(s.mfd_inteira);
+            v["nuclear_reprova"] = json!(s.nuclear_reprova);
+            v["recurso_max"] = json!(s.recurso_max);
+            v["recurso_cf"] = json!(s.recurso_cf);
+        }
+        v
+    }
+}
+
+/// As regras da turma: as da classe no site (pelo nome, sem olhar a maiúsculas; senão pelo número da classe), ou as da
+/// configuração da escola.
+pub(super) async fn regras_da_classe(c: &mut SqliteConnection, classe: &str, cfg: &escola::Config) -> AppResult<Regras> {
+    let mut g = sqlx::query("SELECT * FROM escola_regras_do_site WHERE classe = ? COLLATE NOCASE").bind(classe.trim()).fetch_optional(&mut *c).await?;
+    if g.is_none() {
+        if let Some(n) = escola::numero_da_classe(classe) {
+            g = sqlx::query("SELECT * FROM escola_regras_do_site WHERE ordem = ? ORDER BY classe LIMIT 1").bind(n).fetch_optional(&mut *c).await?;
+        }
+    }
+    let Some(g) = g else { return Ok(Regras::da_config(cfg)) };
+    Ok(Regras {
+        pesos: Pesos { mac: g.get("peso_mac"), npp: g.get("peso_npp"), npt: g.get("peso_npt"), exame: g.get("peso_exame") },
+        max_negativas: g.get("max_negativas"),
+        faltas_limite: g.get("faltas_limite"),
+        do_site: Some(RegrasDoSite {
+            escala: g.get("escala"),
+            positiva: g.get("positiva"),
+            casas_mt: g.get::<i64, _>("casas_mt").clamp(0, 2) as i32,
+            mfd_inteira: g.get::<i64, _>("mfd_inteira") != 0,
+            nuclear_reprova: g.get::<i64, _>("nuclear_reprova") != 0,
+            recurso_max: g.get("recurso_max"),
+            recurso_cf: g.get::<i64, _>("recurso_cf") != 0,
+        }),
+    })
+}
+
+/// Arredondar a `casas` decimais como o site (metade para longe do zero), sem os erros da vírgula flutuante (12,005 dá
+/// 12,01, como no Postgres).
+pub(super) fn arredondar(v: f64, casas: i32) -> f64 {
+    let f = 10f64.powi(casas);
+    let x = v * f;
+    (x + x.signum() * 1e-7).round() / f
+}
+
+/// A MT com as regras da turma: com as do site, só com todas as componentes que têm peso, às casas da classe; com as
+/// daqui, como sempre (`media_trimestral`).
+pub(super) fn mt(mac: Option<f64>, npp: Option<f64>, npt: Option<f64>, r: &Regras) -> Option<f64> {
+    let Some(s) = r.do_site else { return media_trimestral(mac, npp, npt, &r.pesos) };
+    let partes = [(mac, r.pesos.mac), (npp, r.pesos.npp), (npt, r.pesos.npt)];
+    if partes.iter().any(|(v, w)| *w > 0.0 && v.is_none()) {
+        return None;
+    }
+    let peso: f64 = partes.iter().filter(|(_, w)| *w > 0.0).map(|(_, w)| w).sum();
+    let total: f64 = partes.iter().filter(|(_, w)| *w > 0.0).map(|(v, w)| v.unwrap_or(0.0) * w).sum();
+    (peso > 0.0).then(|| arredondar(total / peso, s.casas_mt))
+}
+
+/// O fim do ano numa disciplina: a MFD, a CF antes do recurso e a CF.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Final {
+    pub mfd: Option<f64>,
+    pub cf_antes: Option<f64>,
+    pub cf: Option<f64>,
+}
+
+/// As contas do fim do ano com as regras da turma. Com as do site: a CF com a MFD exacta (a MFD mostra-se às unidades
+/// ou com uma casa); o recurso entra no lugar do exame (ou é a CF, numa disciplina sem exame ou se a classe o disser) e
+/// fica a melhor das duas CF. Com as daqui, como sempre (`media_final` e `classificacao_final`).
+pub(super) fn contas(mts: [Option<f64>; 3], exame: Option<f64>, recurso: Option<f64>, tem_exame: bool, r: &Regras) -> Final {
+    let Some(s) = r.do_site else {
+        let mfd = media_final(mts);
+        return Final {
+            mfd,
+            cf_antes: classificacao_final(mfd, exame, None, tem_exame, r.pesos.exame),
+            cf: classificacao_final(mfd, exame, recurso, tem_exame, r.pesos.exame),
+        };
+    };
+    let exacta = match mts {
+        [Some(a), Some(b), Some(c)] => Some((a + b + c) / 3.0),
+        _ => None,
+    };
+    let p = r.pesos.exame.clamp(0.0, 100.0) / 100.0;
+    let cf_antes = exacta.and_then(|m| if tem_exame { exame.map(|e| arredondar(m * (1.0 - p) + e * p, 0)) } else { Some(arredondar(m, 0)) });
+    let cf_recurso = match (exacta, recurso) {
+        (Some(m), Some(x)) if tem_exame && !s.recurso_cf => Some(arredondar(m * (1.0 - p) + x * p, 0)),
+        (Some(_), Some(x)) => Some(arredondar(x, 0)),
+        _ => None,
+    };
+    let cf = match (cf_antes, cf_recurso) {
+        (Some(a), Some(b)) => Some(a.max(b)),
+        (a, b) => a.or(b),
+    };
+    Final { mfd: exacta.map(|m| arredondar(m, if s.mfd_inteira { 0 } else { 1 })), cf_antes, cf }
 }
 
 // ------------------------------------------------------------------ quem pode o quê
@@ -624,15 +768,25 @@ struct TurmaNotas {
     ano: String,
     escala: f64,
     minima: f64,
+    regras: Regras,
 }
 
+/// A turma para as notas, com as regras de avaliação (com as do site, a escala e a positiva são as da classe lá).
 async fn turma_notas(c: &mut SqliteConnection, turma: i64) -> AppResult<TurmaNotas> {
-    let r = sqlx::query("SELECT t.classe || ' ' || t.turma AS rotulo, t.escala_max, t.nota_minima, y.designacao FROM turmas t JOIN anos_lectivos y ON y.id = t.ano_lectivo_id WHERE t.id = ?")
-        .bind(turma)
-        .fetch_optional(&mut *c)
-        .await?
-        .ok_or(AppError::NaoEncontrado)?;
-    Ok(TurmaNotas { rotulo: r.get("rotulo"), ano: r.get("designacao"), escala: r.get::<i64, _>("escala_max") as f64, minima: r.get("nota_minima") })
+    let r = sqlx::query(
+        "SELECT t.classe, t.classe || ' ' || t.turma AS rotulo, t.escala_max, t.nota_minima, y.designacao FROM turmas t JOIN anos_lectivos y ON y.id = t.ano_lectivo_id WHERE t.id = ?",
+    )
+    .bind(turma)
+    .fetch_optional(&mut *c)
+    .await?
+    .ok_or(AppError::NaoEncontrado)?;
+    let cfg = config(&mut *c).await?;
+    let regras = regras_da_classe(c, r.get("classe"), &cfg).await?;
+    let (escala, minima) = match regras.do_site {
+        Some(s) => (s.escala, s.positiva),
+        None => (r.get::<i64, _>("escala_max") as f64, r.get("nota_minima")),
+    };
+    Ok(TurmaNotas { rotulo: r.get("rotulo"), ano: r.get("designacao"), escala, minima, regras })
 }
 
 fn pesos(cfg: &escola::Config) -> Pesos {
@@ -652,11 +806,10 @@ pub async fn notas(st: &AppState, i: NotasIn) -> AppResult<Value> {
     if !(1..=3).contains(&i.trimestre) {
         return Err(AppError::msg("O trimestre é o 1.º, o 2.º ou o 3.º."));
     }
-    let cfg = config(&st.pool).await?;
-    let p = pesos(&cfg);
     let mut c = st.pool.acquire().await?;
     pode_lancar(&mut c, &s, i.turma_id, Some(i.disciplina_id)).await?;
     let t = turma_notas(&mut c, i.turma_id).await?;
+    let regras = t.regras;
     let disc = sqlx::query("SELECT d.nome, td.exame FROM turma_disciplinas td JOIN disciplinas d ON d.id = td.disciplina_id WHERE td.turma_id = ? AND td.disciplina_id = ?")
         .bind(i.turma_id)
         .bind(i.disciplina_id)
@@ -668,7 +821,7 @@ pub async fn notas(st: &AppState, i: NotasIn) -> AppResult<Value> {
         "SELECT m.id AS matricula_id, m.numero, a.nome, a.sexo,
                 (SELECT json_group_array(json_array(v.trimestre, v.mac, v.npp, v.npt)) FROM avaliacoes v WHERE v.matricula_id = m.id AND v.disciplina_id = ?2) AS notas,
                 (SELECT v.do_site FROM avaliacoes v WHERE v.matricula_id = m.id AND v.disciplina_id = ?2 AND v.trimestre = ?3) AS do_site,
-                e.nota AS exame, e.recurso, e.do_site AS exame_do_site
+                e.nota AS exame, e.recurso, e.do_site AS exame_do_site, e.recurso_do_site
          FROM matriculas m JOIN alunos a ON a.id = m.aluno_id LEFT JOIN exames e ON e.matricula_id = m.id AND e.disciplina_id = ?2
          WHERE m.turma_id = ?1 AND m.estado = 'ACTIVA' ORDER BY m.numero, a.nome",
     )
@@ -681,20 +834,21 @@ pub async fn notas(st: &AppState, i: NotasIn) -> AppResult<Value> {
         .iter()
         .map(|r| {
             let trimestres = trimestres_de(r.get::<Option<String>, _>("notas").as_deref());
-            let mts: [Option<f64>; 3] = std::array::from_fn(|k| trimestres[k].and_then(|(a, b, c)| media_trimestral(a, b, c, &p)));
+            let mts: [Option<f64>; 3] = std::array::from_fn(|k| trimestres[k].and_then(|(a, b, c)| mt(a, b, c, &regras)));
             let este = trimestres[(i.trimestre - 1) as usize];
-            let mfd = media_final(mts);
             let (exame, recurso): (Option<f64>, Option<f64>) = (r.get("exame"), r.get("recurso"));
+            let fim = contas(mts, exame, recurso, tem_exame, &regras);
             json!({
                 "matricula_id": r.get::<i64, _>("matricula_id"), "numero": r.get::<Option<i64>, _>("numero"), "nome": r.get::<String, _>("nome"),
                 "mac": este.and_then(|x| x.0), "npp": este.and_then(|x| x.1), "npt": este.and_then(|x| x.2), "mt": mts[(i.trimestre - 1) as usize],
-                "mts": mts, "mfd": mfd, "exame": exame, "recurso": recurso, "cf": classificacao_final(mfd, exame, recurso, tem_exame, p.exame),
+                "mts": mts, "mfd": fim.mfd, "exame": exame, "recurso": recurso, "cf_antes": fim.cf_antes, "cf": fim.cf,
                 "do_site": r.get::<Option<i64>, _>("do_site") == Some(1), "exame_do_site": r.get::<Option<i64>, _>("exame_do_site") == Some(1),
+                "recurso_do_site": r.get::<Option<i64>, _>("recurso_do_site") == Some(1),
             })
         })
         .collect();
     Ok(json!({ "turma": t.rotulo, "ano": t.ano, "disciplina": disc.get::<String, _>("nome"), "tem_exame": tem_exame, "trimestre": i.trimestre,
-               "escala_max": t.escala, "nota_minima": t.minima, "alunos": alunos }))
+               "escala_max": t.escala, "nota_minima": t.minima, "regras": regras.json(), "alunos": alunos }))
 }
 
 type Componentes = (Option<f64>, Option<f64>, Option<f64>);
@@ -838,26 +992,25 @@ pub async fn exames_guardar(st: &AppState, e: ExamesIn) -> AppResult<Value> {
     }
     for x in &e.notas {
         let nome = matricula_da_turma(&mut tx, x.matricula_id, e.turma_id).await?;
-        // o exame do site fica como está; o recurso, esse, lança-se aqui
-        let do_site: Option<Option<f64>> = sqlx::query_scalar("SELECT nota FROM exames WHERE matricula_id = ? AND disciplina_id = ? AND do_site = 1")
-            .bind(x.matricula_id)
-            .bind(e.disciplina_id)
-            .fetch_optional(&mut *tx)
-            .await?;
-        if let Some(nota_do_site) = do_site {
-            if !mesma_nota(x.nota, nota_do_site) {
-                return Err(veio_do_site(&nome, "a nota do exame"));
-            }
-            sqlx::query("UPDATE exames SET recurso = ?, utilizador_id = ?, alterado_em = datetime('now','localtime') WHERE matricula_id = ? AND disciplina_id = ?")
-                .bind(nota_valida(x.recurso, t.escala, &nome)?)
-                .bind(s.id)
+        // o exame e o recurso do site ficam como estão (mudam-se lá); o resto lança-se aqui
+        let antes: Option<(Option<f64>, Option<f64>, i64, i64)> =
+            sqlx::query_as("SELECT nota, recurso, do_site, recurso_do_site FROM exames WHERE matricula_id = ? AND disciplina_id = ?")
                 .bind(x.matricula_id)
                 .bind(e.disciplina_id)
-                .execute(&mut *tx)
+                .fetch_optional(&mut *tx)
                 .await?;
-            continue;
+        let (nota_antes, recurso_antes, exame_do_site, recurso_do_site) = antes.unwrap_or((None, None, 0, 0));
+        if exame_do_site == 1 && !mesma_nota(x.nota, nota_antes) {
+            return Err(veio_do_site(&nome, "a nota do exame"));
         }
-        let (nota, recurso) = (nota_valida(x.nota, t.escala, &nome)?, nota_valida(x.recurso, t.escala, &nome)?);
+        if recurso_do_site == 1 && !mesma_nota(x.recurso, recurso_antes) {
+            return Err(veio_do_site(&nome, "a nota do recurso"));
+        }
+        let nota = if exame_do_site == 1 { nota_antes } else { nota_valida(x.nota, t.escala, &nome)? };
+        let recurso = if recurso_do_site == 1 { recurso_antes } else { nota_valida(x.recurso, t.escala, &nome)? };
+        if recurso.is_some() && recurso_do_site == 0 && !mesma_nota(recurso, recurso_antes) && t.regras.do_site.is_some_and(|r| r.recurso_max == 0) {
+            return Err(AppError::msg(format!("{nome}: a classe não tem exame de recurso (regras de avaliação do site).")));
+        }
         if nota.is_none() && recurso.is_none() {
             sqlx::query("DELETE FROM exames WHERE matricula_id = ? AND disciplina_id = ?").bind(x.matricula_id).bind(e.disciplina_id).execute(&mut *tx).await?;
             continue;
@@ -900,11 +1053,9 @@ struct Pauta {
     /// (matrícula, disciplina; 0 = o dia inteiro) → (injustificadas, justificadas), em tempos (as do site podem ser de
     /// mais de um tempo no mesmo dia; as daqui são de um)
     faltas: HashMap<(i64, i64), (i64, i64)>,
-    cfg: escola::Config,
 }
 
 async fn carregar_pauta(st: &AppState, turma: i64, so_matricula: Option<i64>) -> AppResult<Pauta> {
-    let cfg = config(&st.pool).await?;
     let mut c = st.pool.acquire().await?;
     let t = turma_notas(&mut c, turma).await?;
     let disciplinas: Vec<Disciplina> = sqlx::query(
@@ -953,15 +1104,16 @@ async fn carregar_pauta(st: &AppState, turma: i64, so_matricula: Option<i64>) ->
     .iter()
     .map(|r| ((r.get("matricula_id"), r.get("disciplina_id")), (r.get::<Option<i64>, _>("i").unwrap_or(0), r.get::<Option<i64>, _>("j").unwrap_or(0))))
     .collect();
-    Ok(Pauta { turma: t, disciplinas, alunos, notas, exames, faltas, cfg })
+    Ok(Pauta { turma: t, disciplinas, alunos, notas, exames, faltas })
 }
 
-/// As contas de um aluno numa disciplina: as três MT, a MFD, o exame, o recurso e a CF.
+/// As contas de um aluno numa disciplina: as três MT, a MFD, o exame, o recurso e a CF (e a de antes do recurso).
 struct Celula {
     mts: [Option<f64>; 3],
     mfd: Option<f64>,
     exame: Option<f64>,
     recurso: Option<f64>,
+    cf_antes: Option<f64>,
     cf: Option<f64>,
     faltas_i: i64,
     faltas_j: i64,
@@ -969,21 +1121,37 @@ struct Celula {
 
 impl Pauta {
     fn celula(&self, matricula: i64, d: &Disciplina) -> Celula {
-        let p = pesos(&self.cfg);
-        let mts: [Option<f64>; 3] = std::array::from_fn(|k| self.notas.get(&(matricula, d.id, k as i64 + 1)).and_then(|(a, b, c)| media_trimestral(*a, *b, *c, &p)));
-        let mfd = media_final(mts);
+        let r = &self.turma.regras;
+        let mts: [Option<f64>; 3] = std::array::from_fn(|k| self.notas.get(&(matricula, d.id, k as i64 + 1)).and_then(|(a, b, c)| mt(*a, *b, *c, r)));
         let (exame, recurso) = self.exames.get(&(matricula, d.id)).copied().unwrap_or((None, None));
+        let fim = contas(mts, exame, recurso, d.exame, r);
         let (fi, fj) = self.faltas.get(&(matricula, d.id)).copied().unwrap_or((0, 0));
-        Celula { mts, mfd, exame, recurso, cf: classificacao_final(mfd, exame, recurso, d.exame, p.exame), faltas_i: fi, faltas_j: fj }
+        Celula { mts, mfd: fim.mfd, exame, recurso, cf_antes: fim.cf_antes, cf: fim.cf, faltas_i: fi, faltas_j: fj }
     }
 
     /// O resultado automático do aluno (pelas CF, as negativas e as faltas).
     fn resultado(&self, matricula: i64) -> Option<&'static str> {
         let celulas: Vec<(Celula, bool)> = self.disciplinas.iter().map(|d| (self.celula(matricula, d), d.obrigatoria)).collect();
-        let limite = self.cfg.faltas_limite;
-        let faltas_a_mais = limite > 0 && celulas.iter().any(|(c, _)| c.faltas_i >= limite);
+        let r = &self.turma.regras;
+        let faltas_a_mais = r.faltas_limite > 0 && celulas.iter().any(|(c, _)| c.faltas_i >= r.faltas_limite);
         let finais: Vec<(Option<f64>, bool)> = celulas.iter().map(|(c, o)| (c.cf, *o)).collect();
-        resultado_automatico(&finais, self.turma.minima, self.cfg.max_negativas, faltas_a_mais)
+        resultado_automatico(&finais, self.turma.minima, r.max_negativas, faltas_a_mais, r.nuclear_reprova())
+    }
+
+    /// As disciplinas a que o aluno pode ir a recurso (só com as regras do site, como lá: até `recurso_max` negativas
+    /// antes do recurso, todas as CF lançadas e sem faltas a mais); vazio se não pode.
+    fn pode_recurso(&self, matricula: i64) -> Vec<i64> {
+        let Some(s) = self.turma.regras.do_site else { return Vec::new() };
+        let celulas: Vec<(i64, Celula)> = self.disciplinas.iter().map(|d| (d.id, self.celula(matricula, d))).collect();
+        let limite = self.turma.regras.faltas_limite;
+        if s.recurso_max <= 0 || celulas.is_empty() || celulas.iter().any(|(_, c)| c.cf_antes.is_none() || (limite > 0 && c.faltas_i >= limite)) {
+            return Vec::new();
+        }
+        let negativas: Vec<i64> = celulas.iter().filter(|(_, c)| c.cf_antes.is_some_and(|v| v < self.turma.minima)).map(|(id, _)| *id).collect();
+        if negativas.len() as i64 > s.recurso_max {
+            return Vec::new();
+        }
+        negativas
     }
 }
 
@@ -1032,7 +1200,7 @@ pub async fn pauta(st: &AppState, i: PautaIn) -> AppResult<Value> {
                     d.id.to_string(),
                     match i.trimestre {
                         Some(t) => json!({ "mt": c.mts[(t - 1) as usize] }),
-                        None => json!({ "mts": c.mts, "mfd": c.mfd, "exame": c.exame, "recurso": c.recurso, "cf": c.cf }),
+                        None => json!({ "mts": c.mts, "mfd": c.mfd, "exame": c.exame, "recurso": c.recurso, "cf_antes": c.cf_antes, "cf": c.cf }),
                     },
                 );
             }
@@ -1046,12 +1214,13 @@ pub async fn pauta(st: &AppState, i: PautaIn) -> AppResult<Value> {
                 "media": (n > 0).then(|| uma_casa(soma / n as f64)), "negativas": negativas, "faltas_injustificadas": fi + di, "faltas_justificadas": fj + dj,
                 "resultado_automatico": automatico,
                 "resultado": if manual { a.get::<Option<String>, _>("resultado") } else { automatico.map(str::to_string) },
-                "resultado_manual": manual,
+                "resultado_manual": manual, "recurso": p.pode_recurso(m),
             })
         })
         .collect();
     Ok(json!({ "turma": p.turma.rotulo, "ano": p.turma.ano, "trimestre": i.trimestre, "escala_max": p.turma.escala, "nota_minima": p.turma.minima,
-               "max_negativas": p.cfg.max_negativas, "faltas_limite": p.cfg.faltas_limite, "disciplinas": disciplinas, "alunos": alunos }))
+               "max_negativas": p.turma.regras.max_negativas, "faltas_limite": p.turma.regras.faltas_limite, "regras": p.turma.regras.json(),
+               "disciplinas": disciplinas, "alunos": alunos }))
 }
 
 #[derive(Deserialize)]
@@ -1128,7 +1297,7 @@ pub(super) async fn boletim_de(st: &AppState, matricula: i64, turma: i64) -> App
         .map(|d| {
             let c = p.celula(matricula, d);
             json!({ "disciplina": d.nome, "sigla": d.sigla, "tem_exame": d.exame, "mt1": c.mts[0], "mt2": c.mts[1], "mt3": c.mts[2], "mfd": c.mfd,
-                    "exame": c.exame, "recurso": c.recurso, "cf": c.cf, "faltas_injustificadas": c.faltas_i, "faltas_justificadas": c.faltas_j })
+                    "exame": c.exame, "recurso": c.recurso, "cf_antes": c.cf_antes, "cf": c.cf, "faltas_injustificadas": c.faltas_i, "faltas_justificadas": c.faltas_j })
         })
         .collect();
     let (di, dj) = p.faltas.get(&(matricula, 0)).copied().unwrap_or((0, 0));
@@ -1137,7 +1306,7 @@ pub(super) async fn boletim_de(st: &AppState, matricula: i64, turma: i64) -> App
     Ok(json!({
         "matricula_id": matricula, "aluno": a.get::<String, _>("nome"), "processo": a.get::<String, _>("processo"), "numero": a.get::<Option<i64>, _>("numero"),
         "turma": p.turma.rotulo, "ano": p.turma.ano, "escala_max": p.turma.escala, "nota_minima": p.turma.minima, "disciplinas": linhas,
-        "faltas_dia_injustificadas": di, "faltas_dia_justificadas": dj,
+        "faltas_dia_injustificadas": di, "faltas_dia_justificadas": dj, "regras": p.turma.regras.json(),
         "resultado": if manual { a.get::<Option<String>, _>("resultado") } else { automatico.map(str::to_string) },
     }))
 }
@@ -1267,7 +1436,7 @@ pub async fn faltas_resumo(st: &AppState, i: TurmaIn) -> AppResult<Value> {
         pode_ver_turma(&mut c, &s, i.turma_id).await?;
     }
     let p = carregar_pauta(st, i.turma_id, None).await?;
-    let limite = p.cfg.faltas_limite;
+    let limite = p.turma.regras.faltas_limite;
     let alunos: Vec<Value> = p
         .alunos
         .iter()
@@ -1389,12 +1558,64 @@ mod testes {
     #[test]
     fn resultado_pelas_negativas_e_faltas() {
         let cf = |v: f64| (Some(v), false);
-        assert_eq!(resultado_automatico(&[cf(12.0), cf(9.0), cf(8.0)], 10.0, 2, false), Some("TRANSITA"));
-        assert_eq!(resultado_automatico(&[cf(9.0), cf(9.0), cf(8.0)], 10.0, 2, false), Some("NAO_TRANSITA"));
-        assert_eq!(resultado_automatico(&[cf(15.0), (Some(9.0), true)], 10.0, 2, false), Some("NAO_TRANSITA"), "negativa numa disciplina que não a admite");
-        assert_eq!(resultado_automatico(&[cf(15.0), cf(16.0)], 10.0, 2, true), Some("NAO_TRANSITA"), "faltas a mais");
-        assert_eq!(resultado_automatico(&[cf(15.0), (None, false)], 10.0, 2, false), None, "falta uma nota");
-        assert_eq!(resultado_automatico(&[cf(5.0)], 5.0, 0, false), Some("TRANSITA"), "0 a 10: a positiva é 5");
+        assert_eq!(resultado_automatico(&[cf(12.0), cf(9.0), cf(8.0)], 10.0, 2, false, true), Some("TRANSITA"));
+        assert_eq!(resultado_automatico(&[cf(9.0), cf(9.0), cf(8.0)], 10.0, 2, false, true), Some("NAO_TRANSITA"));
+        assert_eq!(resultado_automatico(&[cf(15.0), (Some(9.0), true)], 10.0, 2, false, true), Some("NAO_TRANSITA"), "negativa numa disciplina que não a admite");
+        assert_eq!(resultado_automatico(&[cf(15.0), (Some(9.0), true)], 10.0, 2, false, false), Some("TRANSITA"), "a não ser que a classe deixe");
+        assert_eq!(resultado_automatico(&[cf(15.0), cf(16.0)], 10.0, 2, true, true), Some("NAO_TRANSITA"), "faltas a mais");
+        assert_eq!(resultado_automatico(&[cf(15.0), (None, false)], 10.0, 2, false, true), None, "falta uma nota");
+        assert_eq!(resultado_automatico(&[cf(5.0)], 5.0, 0, false, true), Some("TRANSITA"), "0 a 10: a positiva é 5");
+    }
+
+    /// As regras do site com os valores de omissão (os de lá): as mesmas contas de app/web/src/lib/motorDeAvaliacao.test.js.
+    fn do_site() -> Regras {
+        Regras {
+            pesos: P,
+            max_negativas: 2,
+            faltas_limite: 0,
+            do_site: Some(RegrasDoSite { escala: 20.0, positiva: 10.0, casas_mt: 2, mfd_inteira: true, nuclear_reprova: true, recurso_max: 2, recurso_cf: false }),
+        }
+    }
+
+    #[test]
+    fn as_contas_com_as_regras_do_site() {
+        let r = do_site();
+        assert_eq!(arredondar(12.665, 2), 12.67);
+        assert_eq!(arredondar(1.005, 2), 1.01);
+        assert_eq!(arredondar(14.5, 0), 15.0);
+        assert_eq!(mt(Some(12.0), Some(13.0), Some(13.0), &r), Some(12.67), "duas casas");
+        assert_eq!(mt(Some(12.0), Some(13.0), None, &r), None, "só com todas as que têm peso");
+        let sem_npt = Regras { pesos: Pesos { npt: 0.0, ..P }, ..r };
+        assert_eq!(mt(Some(12.0), Some(13.0), None, &sem_npt), Some(12.5), "a de peso 0 não faz falta");
+        let uma = Regras { do_site: r.do_site.map(|s| RegrasDoSite { casas_mt: 1, mfd_inteira: false, ..s }), ..r };
+        assert_eq!(mt(Some(12.0), Some(13.0), Some(13.0), &uma), Some(12.7));
+        assert_eq!(mt(Some(12.0), Some(13.0), Some(13.0), &Regras { do_site: r.do_site.map(|s| RegrasDoSite { casas_mt: 0, ..s }), ..r }), Some(13.0));
+
+        // a Ana: LP sem exame (MFD 13), MAT com exame 16 (CF 15)
+        let lp = contas([Some(12.67); 3], None, None, false, &r);
+        assert_eq!((lp.mfd, lp.cf), (Some(13.0), Some(13.0)));
+        assert_eq!(contas([Some(14.0); 3], Some(16.0), None, true, &r).cf, Some(15.0));
+        assert_eq!(contas([Some(12.7); 3], None, None, false, &uma).mfd, Some(12.7), "MFD com uma casa");
+        assert_eq!(contas([Some(14.0); 3], None, None, true, &r).cf, None, "com exame, sem a nota do exame");
+        let sem_exame_na_cf = Regras { pesos: Pesos { exame: 0.0, ..P }, ..uma };
+        assert_eq!(contas([Some(14.0); 3], Some(16.0), None, true, &sem_exame_na_cf).cf, Some(14.0), "exame com peso 0");
+    }
+
+    #[test]
+    fn o_recurso_com_as_regras_do_site() {
+        let r = do_site();
+        // LP sem exame: o recurso é a CF, e fica a melhor
+        let lp = contas([Some(8.0); 3], None, Some(12.0), false, &r);
+        assert_eq!((lp.cf_antes, lp.cf), (Some(8.0), Some(12.0)));
+        assert_eq!(contas([Some(8.0); 3], None, Some(5.0), false, &r).cf, Some(8.0));
+        // MAT com exame 8: o recurso 12 no lugar do exame (9 × 0,6 + 12 × 0,4 = 10,2), ou como CF
+        assert_eq!(contas([Some(9.0); 3], Some(8.0), None, true, &r).cf, Some(9.0));
+        assert_eq!(contas([Some(9.0); 3], Some(8.0), Some(12.0), true, &r).cf, Some(10.0));
+        let como_cf = Regras { do_site: r.do_site.map(|s| RegrasDoSite { recurso_cf: true, ..s }), ..r };
+        assert_eq!(contas([Some(9.0); 3], Some(8.0), Some(12.0), true, &como_cf).cf, Some(12.0));
+        // as regras daqui: o recurso no lugar do exame, mesmo que dê menos
+        let daqui = Regras { do_site: None, ..r };
+        assert_eq!(contas([Some(8.0); 3], Some(5.0), Some(14.0), true, &daqui), Final { mfd: Some(8.0), cf_antes: Some(7.0), cf: Some(10.0) });
     }
 
     #[test]

@@ -662,6 +662,12 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                 Ok(_) => {}
                 Err(e) => eprintln!("Notas e faltas do site: ficam para a volta seguinte ({e})."),
             }
+            // os cursos e as regras de avaliação do site (escola.rs), para as turmas e as contas das pautas daqui
+            match escola::aplicar_academico(pool, &r["novidades"]).await {
+                Ok(a) if a.cursos + a.classes > 0 => crate::nativo::avisar_ecra("escola-academico"),
+                Ok(_) => {}
+                Err(e) => eprintln!("Cursos e regras do site: ficam para a volta seguinte ({e})."),
+            }
             // o que já seguiu há mais de 30 dias sai da fila
             sqlx::query("DELETE FROM sinc_saida WHERE estado = 'feito' AND feito_em < strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-30 days')")
                 .execute(pool)
