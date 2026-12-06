@@ -48,12 +48,16 @@ export async function ofertaPublica() {
   };
 }
 
-/** Os cursos de uma classe do II ciclo: os que têm plano nela; sem plano nenhum, todos (a escola ainda não o fez). */
+/**
+ * Os cursos de uma classe do II ciclo: os que chegam a ela (um curso geral acaba na 12.ª; a 13.ª é dos técnicos e da
+ * formação de professores) e, desses, os que têm plano nela; sem plano nenhum, todos os que chegam lá.
+ */
 export function cursosDaClasse(classe, cursos = []) {
   if (classe?.ciclo !== 'ii_ciclo') return [];
+  const chegam = cursos.filter((c) => !c.classe_final || Number(classe.ordem) <= Number(c.classe_final));
   const comPlano = new Set((classe.plano || []).map((p) => p.curso_id).filter(Boolean));
-  const deles = cursos.filter((c) => comPlano.has(c.id));
-  return deles.length ? deles : cursos;
+  const deles = chegam.filter((c) => comPlano.has(c.id));
+  return deles.length ? deles : chegam;
 }
 
 /** O formulário pede o curso: II ciclo e a escola tem cursos (a base de dados recusa sem ele). */
@@ -61,7 +65,7 @@ export const precisaDeCurso = (classe, cursos = []) => classe?.ciclo === 'ii_cic
 
 /**
  * A oferta arrumada para a página: um bloco por ciclo, pela ordem das classes. Cada classe traz as disciplinas comuns
- * (sem curso), as de cada curso e o preço do ano (se a escola os mostra).
+ * (sem curso), as de cada curso e o preço do ano (se a escola os mostra). O bloco do II ciclo traz também os cursos.
  */
 export function ofertaPorCiclo(oferta) {
   const cursos = oferta?.cursos || [];
@@ -81,7 +85,7 @@ export function ofertaPorCiclo(oferta) {
     porCiclo.get(c.ciclo).push(classe);
   }
   return ORDEM_DOS_CICLOS.filter((k) => porCiclo.has(k))
-    .map((k) => ({ ciclo: k, ...CICLOS[k], classes: porCiclo.get(k) }));
+    .map((k) => ({ ciclo: k, ...CICLOS[k], classes: porCiclo.get(k), cursos: k === 'ii_ciclo' ? cursos : [] }));
 }
 
 /** Carga semanal total de uma lista de disciplinas do plano. */

@@ -1,39 +1,46 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { DataTable, FormField, NativeSelect, Pill, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
-import { guardarClasse, guardarCurso, guardarDisciplina, guardarNoPlano, planoCurricular, tirarDoPlano } from '@/lib/escolaApi';
+import { guardarClasse, guardarDisciplina, guardarNoPlano, planoCurricular, tirarDoPlano } from '@/lib/escolaApi';
 import { Separadores, Vazio } from './escolaUi';
 
 const CICLOS = { pre_escolar: 'Pré-escolar', primario: 'Ensino primário', i_ciclo: 'I ciclo do secundário', ii_ciclo: 'II ciclo do secundário' };
 
-/** O plano curricular: as disciplinas de cada classe (e curso), as disciplinas e cursos da escola e a escala de cada classe. */
+/**
+ * O plano curricular: as disciplinas de cada classe (e curso), as disciplinas da escola e a escala de cada classe. Os
+ * cursos têm a sua vista («Cursos do ensino médio»), que abre aqui o plano de cada um (`?curso=<id>`).
+ */
 export default function PlanoPanel({ referencia, perms, correr, recarregar }) {
   const [aba, setAba] = useState('plano');
   const pode = perms.escolaPedagogico;
+  const [params] = useSearchParams();
+  const cursoPedido = referencia.cursos.some((c) => c.id === params.get('curso')) ? params.get('curso') : '';
   return (
     <div>
       <Separadores activo={aba} onChange={setAba} itens={[
         { id: 'plano', label: 'Disciplinas por classe' }, { id: 'disciplinas', label: 'Disciplinas' },
-        { id: 'cursos', label: 'Cursos' }, { id: 'classes', label: 'Classes e avaliação' },
+        { id: 'classes', label: 'Classes e avaliação' },
       ]} />
       {!pode && <p className="mb-3 text-xs text-muted-foreground">Só a área pedagógica muda o plano curricular.</p>}
-      {aba === 'plano' && <PlanoPorClasse referencia={referencia} pode={pode} correr={correr} />}
-      {aba === 'disciplinas' && <ListaSimples tipo="disciplina" itens={referencia.disciplinas} pode={pode} correr={correr} onMudou={recarregar} />}
-      {aba === 'cursos' && <ListaSimples tipo="curso" itens={referencia.cursos} pode={pode} correr={correr} onMudou={recarregar} />}
+      {aba === 'plano' && <PlanoPorClasse key={cursoPedido} referencia={referencia} pode={pode} correr={correr} cursoPedido={cursoPedido} />}
+      {aba === 'disciplinas' && <Disciplinas itens={referencia.disciplinas} pode={pode} correr={correr} onMudou={recarregar} />}
       {aba === 'classes' && <Classes referencia={referencia} pode={pode} correr={correr} onMudou={recarregar} />}
     </div>
   );
 }
 
-function PlanoPorClasse({ referencia, pode, correr }) {
+function PlanoPorClasse({ referencia, pode, correr, cursoPedido = '' }) {
   const [plano, setPlano] = useState(null);
-  const [classeId, setClasseId] = useState(referencia.classes[0]?.id || '');
-  const [cursoId, setCursoId] = useState('');
+  // O plano de um curso abre na 10.ª classe (a primeira do II ciclo).
+  const primeiraDoCurso = cursoPedido ? referencia.classes.find((c) => c.ciclo === 'ii_ciclo') : null;
+  const [classeId, setClasseId] = useState((primeiraDoCurso || referencia.classes[0])?.id || '');
+  const [cursoId, setCursoId] = useState(cursoPedido);
   const [novo, setNovo] = useState({ disciplina_id: '', carga_semanal: 4, com_exame: false, nuclear: false });
   const ler = useCallback(() => planoCurricular().then(setPlano).catch(() => setPlano([])), []);
   useEffect(() => { ler(); }, [ler]);
@@ -58,7 +65,8 @@ function PlanoPorClasse({ referencia, pode, correr }) {
         {classe?.ciclo === 'ii_ciclo' && (
           <NativeSelect value={cursoId} onChange={setCursoId} className="w-64" aria-label="Curso">
             <option value="">Comum a todos os cursos</option>
-            {referencia.cursos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            {referencia.cursos.filter((c) => c.id === cursoId || Number(c.classe_final ?? 13) >= Number(classe.ordem))
+              .map((c) => <option key={c.id} value={c.id}>{c.nome}{c.activo === false ? ' (desactivado)' : ''}</option>)}
           </NativeSelect>
         )}
         <span className="text-sm text-muted-foreground">
@@ -121,35 +129,34 @@ function LinhaDoPlano({ linha, nome, pode, onGravar, onTirar }) {
   );
 }
 
-function ListaSimples({ tipo, itens, pode, correr, onMudou }) {
+function Disciplinas({ itens, pode, correr, onMudou }) {
   const [editar, setEditar] = useState(null);
-  const guardar = tipo === 'curso' ? guardarCurso : guardarDisciplina;
-  const activo = (i) => (tipo === 'curso' ? i.activo : i.activa) !== false;
+  const activo = (i) => i.activa !== false;
   return (
     <div className="space-y-3">
-      <DataTable head={['Nome', 'Sigla', 'Estado', '']} count={itens.length} empty={tipo === 'curso' ? 'Ainda não há cursos (só o II ciclo os tem).' : 'Sem disciplinas.'}>
+      <DataTable head={['Nome', 'Sigla', 'Estado', '']} count={itens.length} empty="Sem disciplinas.">
         {itens.map((i) => (
           <tr key={i.id}>
             <td className="px-3 py-2 font-medium">{i.nome}</td>
             <td className="px-3 py-2">{i.sigla || '—'}</td>
             <td className="px-3 py-2"><Pill tone={activo(i) ? 'green' : 'muted'}>{activo(i) ? 'Activa' : 'Inactiva'}</Pill></td>
-            <td className="px-3 py-2 text-right">{pode && <Button variant="ghost" size="sm" onClick={() => setEditar({ ...i, activa: activo(i), activo: activo(i) })}>Editar</Button>}</td>
+            <td className="px-3 py-2 text-right">{pode && <Button variant="ghost" size="sm" onClick={() => setEditar({ ...i, activa: activo(i) })}>Editar</Button>}</td>
           </tr>
         ))}
       </DataTable>
-      {pode && !editar && <Button size="sm" variant="outline" onClick={() => setEditar({ nome: '', sigla: '', activa: true, activo: true })}><Plus className="mr-1.5 h-4 w-4" />{tipo === 'curso' ? 'Novo curso' : 'Nova disciplina'}</Button>}
+      {pode && !editar && <Button size="sm" variant="outline" onClick={() => setEditar({ nome: '', sigla: '', activa: true })}><Plus className="mr-1.5 h-4 w-4" />Nova disciplina</Button>}
       {editar && (
         <form
           className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await correr(() => guardar(editar), 'Gravado')) { setEditar(null); onMudou(); }
+            if (await correr(() => guardarDisciplina(editar), 'Gravado')) { setEditar(null); onMudou(); }
           }}
         >
           <FormField label="Nome *" className="min-w-[14rem] flex-1"><Input value={editar.nome} onChange={(e) => setEditar((x) => ({ ...x, nome: e.target.value }))} required minLength={2} /></FormField>
           <FormField label="Sigla"><Input value={editar.sigla} onChange={(e) => setEditar((x) => ({ ...x, sigla: e.target.value }))} maxLength={12} className="w-28" /></FormField>
           <label className="flex h-9 items-center gap-2 text-sm">
-            <Checkbox checked={editar.activa} onCheckedChange={(v) => setEditar((x) => ({ ...x, activa: !!v, activo: !!v }))} />Activa
+            <Checkbox checked={editar.activa} onCheckedChange={(v) => setEditar((x) => ({ ...x, activa: !!v }))} />Activa
           </label>
           <Button type="button" variant="outline" onClick={() => setEditar(null)}>Voltar</Button>
           <Button type="submit">Gravar</Button>

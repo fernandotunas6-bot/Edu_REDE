@@ -340,8 +340,14 @@ export class EscolaFalsa {
         },
       ],
       cursos: [
-        { id: IDS.cej, nome: 'Ciências Económicas e Jurídicas', sigla: 'CEJ' },
-        { id: IDS.cfb, nome: 'Ciências Físicas e Biológicas', sigla: 'CFB' },
+        {
+          id: IDS.cej, nome: 'Ciências Económicas e Jurídicas', sigla: 'CEJ', tipo: 'geral', classe_final: 12,
+          descricao: 'Economia, direito e gestão, com a matemática de base.', saidas: 'Economia, Direito, Gestão', vagas: 60,
+        },
+        {
+          id: IDS.cfb, nome: 'Ciências Físicas e Biológicas', sigla: 'CFB', tipo: 'geral', classe_final: 12,
+          descricao: 'Biologia, química e física, para quem quer estudar a vida e a saúde.', saidas: 'Medicina, Enfermagem, Engenharias', vagas: 80,
+        },
       ],
       campus: [CAMPUS],
       precos: this.configuracao.oferta_mostrar_precos ? [

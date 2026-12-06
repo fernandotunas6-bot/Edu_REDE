@@ -138,6 +138,7 @@ volta a calcular tudo.
   - Turmas e professores;
   - Tesouraria (receber, caixa do dia, devedores, preços e multas);
   - Notas e pautas;
+  - Cursos do ensino médio (ver §17);
   - Plano curricular;
   - Ano lectivo.
 - **Painel › Escola › Gestão escolar › Pré-inscrições**: os pedidos do site (ver §9).
@@ -259,6 +260,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | C. Portal da família (como o PowerSchool) em «A minha escola»: ver §16 | feito, com testes |
 | D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
+| Cursos do ensino médio, por inteiro (criar, mudar, apagar, no site e no KanGest): ver §17 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -744,3 +746,39 @@ testes unitários. A página tem os seus em `pages/EscolaPage.test.jsx`.
 - A encarregada vê o percurso, com o boletim do ano passado, e os professores.
 - A encarregada desliga os avisos.
 - A directora de turma aceita um pedido.
+
+## 17. Os cursos do ensino médio
+
+Os cursos do II ciclo do secundário (da 10.ª classe em diante) têm a sua vista no painel: **Gestão escolar › Cursos do
+ensino médio** (`components/admin/escola/CursosPanel.jsx`, migração `20261210090000_cursos_do_ensino_medio`).
+
+**Cada curso** tem:
+
+- o nome e a sigla (o nome fica sem espaços a mais e a sigla em maiúsculas);
+- o tipo: o ensino geral, até à 12.ª classe; o técnico-profissional e a formação de professores, até à 13.ª (escolher o
+  tipo acerta a classe final, que se pode mudar);
+- a coordenação, um professor activo;
+- as vagas da 10.ª classe em cada ano (vazio: sem número);
+- a ordem na oferta formativa;
+- para o site, a descrição e as saídas (os cursos superiores e as profissões a que leva);
+- se está activo.
+
+**No painel**, a lista mostra de cada curso o tipo, as classes, a coordenação, as turmas e os alunos do ano (com as
+vagas), as disciplinas no plano (que abrem o plano curricular já nesse curso: `?vista=plano&curso=<id>`) e as
+pré-inscrições por tratar (`escola_cursos_resumo`). Por cima, os cursos activos, as turmas e os alunos do ano e as
+pré-inscrições por tratar. A secretaria e a direcção vêem; só a área pedagógica cria, muda e apaga.
+
+**Apagar** (`escola_apagar_curso`) só se faz a um curso sem turmas (de nenhum ano) e sem pré-inscrições por tratar. O
+plano curricular do curso sai com ele. Um curso com turmas desactiva-se: as turmas e o percurso dos alunos ficam, mas o
+curso deixa de aparecer no site e nas turmas novas.
+
+**No plano curricular**, cada classe só oferece os cursos que chegam a ela: a 13.ª classe é dos cursos técnicos e da
+formação de professores.
+
+**No site** (`/oferta-formativa`), o II ciclo abre com «Os cursos»: um cartão por curso activo, pela ordem escolhida,
+com o tipo, as classes, a descrição, as saídas e as vagas. Na pré-inscrição, a 13.ª classe só oferece os cursos que
+chegam lá.
+
+**Os testes**: `scripts/pglite/cursos-do-ensino-medio.mjs` (o arrumar dos campos, as permissões, apagar e desactivar,
+o resumo, a oferta do site), `CursosPanel.test.jsx`, `escolaPublica.test.js` e a oferta formativa em
+`e2e/escola.spec.js`.

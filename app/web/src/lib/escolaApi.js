@@ -89,11 +89,24 @@ export async function guardarDisciplina(d) {
 export const planoCurricular = async () =>
   todas(() => supabase.from('plano_curricular').select('*').order('ordem'));
 
+/** Um curso do ensino médio (migração 20261210090000_cursos_do_ensino_medio): criar ou mudar. */
 export async function guardarCurso(c) {
-  const linha = { nome: c.nome, sigla: c.sigla || '', activo: c.activo !== false };
+  const vagas = String(c.vagas ?? '').trim();
+  const linha = {
+    nome: c.nome, sigla: c.sigla || '', activo: c.activo !== false,
+    tipo: c.tipo || 'geral', classe_final: Number(c.classe_final) === 13 ? 13 : 12,
+    descricao: c.descricao || '', saidas: c.saidas || '', vagas: vagas ? Number(vagas) : null,
+    coordenador_id: c.coordenador_id || null, ordem: Number(c.ordem || 0),
+  };
   if (c.id) return dados(await supabase.from('cursos').update(linha).eq('id', c.id).select().single());
   return dados(await supabase.from('cursos').insert(linha).select().single());
 }
+
+/** Apaga um curso sem turmas nem pré-inscrições por tratar (o plano dele sai com ele): { curso, disciplinas_do_plano }. */
+export const apagarCurso = (id) => rpc('escola_apagar_curso', { p_curso: id });
+
+/** De cada curso: as turmas e os alunos do ano, as turmas de sempre, as disciplinas no plano e as pré-inscrições por tratar. */
+export const resumoDosCursos = (anoId) => rpc('escola_cursos_resumo', { p_ano: anoId || null });
 
 /** A escala e as regras de transição de uma classe (pesos de MAC/NPP/NPT, nota mínima, negativas permitidas). */
 export async function guardarClasse(c) {

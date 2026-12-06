@@ -133,7 +133,7 @@ describe('navegação por contexto (vistas)', () => {
     const el = await mount(colp({ layout: 'sidebar' }));
     const sub = el.querySelector('ul[aria-label="Vistas de Gestão escolar"]');
     expect(sub).not.toBeNull();
-    expect(sub.querySelectorAll('button').length).toBe(8); // as vistas da Gestão escolar, dos Alunos aos Avisos
+    expect(sub.querySelectorAll('button').length).toBe(9); // as vistas da Gestão escolar, dos Alunos aos Avisos
     expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Tesouraria');
     // só a secção aberta se desdobra
     expect(el.querySelectorAll('[data-sidebar="menu-sub"]').length).toBe(1);

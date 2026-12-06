@@ -25,6 +25,12 @@ describe('ofertaPorCiclo', () => {
     expect(blocos[0].nome).toBe('Ensino primário');
   });
 
+  it('o bloco do II ciclo traz os cursos; os outros não', () => {
+    const blocos = ofertaPorCiclo(OFERTA);
+    expect(blocos.find((b) => b.ciclo === 'ii_ciclo').cursos.map((c) => c.id)).toEqual(['cfb', 'cej']);
+    expect(blocos.find((b) => b.ciclo === 'i_ciclo').cursos).toEqual([]);
+  });
+
   it('separa as disciplinas comuns das de cada curso, e só os cursos com plano', () => {
     const c10 = ofertaPorCiclo(OFERTA).find((b) => b.ciclo === 'ii_ciclo').classes[0];
     expect(c10.comuns.map((d) => d.sigla)).toEqual(['LP']);
@@ -48,6 +54,14 @@ describe('cursos', () => {
     expect(cursosDaClasse(C10, [CFB, CEJ]).map((c) => c.id)).toEqual(['cfb']);
     expect(cursosDaClasse({ ...C10, plano: [] }, [CFB, CEJ]).map((c) => c.id)).toEqual(['cfb', 'cej']);
     expect(cursosDaClasse(C7, [CFB])).toEqual([]);
+  });
+
+  it('a 13.ª classe só é dos cursos que chegam lá (os técnicos e o magistério)', () => {
+    const INF = { id: 'inf', nome: 'Informática', tipo: 'tecnico', classe_final: 13 };
+    const geral = { ...CFB, classe_final: 12 };
+    const C13 = { id: 'c13', nome: '13.ª Classe', ordem: 13, ciclo: 'ii_ciclo', plano: [] };
+    expect(cursosDaClasse(C13, [geral, INF]).map((c) => c.id)).toEqual(['inf']);
+    expect(cursosDaClasse({ ...C10, plano: [] }, [geral, INF]).map((c) => c.id)).toEqual(['cfb', 'inf']);
   });
 
   it('o curso só se pede no II ciclo, e só se a escola tem cursos', () => {

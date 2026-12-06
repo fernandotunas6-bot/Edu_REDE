@@ -15,7 +15,7 @@
 // avisos, nos emails e noutras páginas do site.
 
 import {
-  Activity, ArrowLeftRight, BookMarked, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
+  Activity, ArrowLeftRight, BookMarked, Layers, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, HandCoins, IdCard, Image, KeyRound, LayoutDashboard, LayoutTemplate, Mail,
   Map as MapIcon, Megaphone, UserRound,
   MessageCircle, MessageSquare, PackageCheck, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
@@ -266,7 +266,8 @@ export const ADMIN_SECTIONS = {
       { id: 'turmas', label: 'Turmas e professores', icon: School, keywords: 'classes salas turnos capacidade director horario atribuicoes', description: 'As turmas do ano, quem dá cada disciplina, o director de turma, o horário e os professores.', allowed: (p) => p.escolaSecretaria || p.escolaPedagogico || p.escolaDireccao },
       { id: 'tesouraria', label: 'Tesouraria', icon: Wallet, keywords: 'propinas pagamentos recibos dividas multas precos caixa', description: 'Receber propinas e emitir recibos, as dívidas de cada aluno, os recibos do dia, os preços e as multas.', allowed: (p) => p.escolaTesouraria || p.escolaDireccao },
       { id: 'notas', label: 'Notas e pautas', icon: NotebookPen, keywords: 'mac npp npt media trimestre exame pauta boletim', description: 'Lançar MAC, NPP e NPT por turma e disciplina, os exames, as pautas do trimestre e a pauta final.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao || p.escolaSecretaria },
-      { id: 'plano', label: 'Plano curricular', icon: BookMarked, keywords: 'disciplinas classes cursos exame nuclear carga horaria escala pesos', description: 'As disciplinas de cada classe e curso, as que têm exame e as nucleares.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao },
+      { id: 'cursos', label: 'Cursos do ensino médio', icon: Layers, keywords: 'cursos ii ciclo ensino medio secundario tecnico profissional magisterio areas 10 11 12 13 classe coordenador vagas', description: 'Os cursos do II ciclo: o tipo, as classes, a coordenação, as vagas e o que o site mostra; criar, mudar, desactivar e apagar.', allowed: (p) => p.escolaSecretaria || p.escolaPedagogico || p.escolaDireccao },
+      { id: 'plano', label: 'Plano curricular', icon: BookMarked, keywords: 'disciplinas classes exame nuclear carga horaria escala pesos', description: 'As disciplinas de cada classe e curso, as que têm exame e as nucleares, e a escala e os pesos de cada classe.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao },
       { id: 'direccao', label: 'Ano lectivo', icon: CalendarCheck, keywords: 'trimestres abrir fechar publicar fecho do ano configuracao multa vencimento', description: 'Os anos lectivos, abrir, fechar e publicar trimestres, o fecho do ano das turmas e as definições da escola (e dos avisos).', allowed: (p) => p.escolaDireccao || p.escolaPedagogico },
       { id: 'avisos', label: 'Avisos', icon: Bell, keywords: 'avisos encarregados sms email push propinas atraso notas publicadas faltas mensagens familias', description: 'Os avisos aos encarregados: propinas a vencer e em atraso, notas publicadas e faltas, e por onde saiu cada um.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
     ],

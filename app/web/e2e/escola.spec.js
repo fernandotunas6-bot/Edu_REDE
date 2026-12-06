@@ -47,6 +47,15 @@ test.describe('a oferta formativa', () => {
     await expect(primeira).toContainText(kz(25000));
     await expect(primeira).toContainText(kz(15000));
 
+    // Os cursos do II ciclo, com o tipo, as classes, as saídas e as vagas.
+    const cursos = page.getByRole('list', { name: 'Cursos do ensino médio' });
+    await expect(cursos.getByRole('listitem', { name: /^Ciências/ })).toHaveCount(2);
+    const cfb = cursos.getByRole('listitem', { name: 'Ciências Físicas e Biológicas' });
+    await expect(cfb).toContainText('Ensino geral');
+    await expect(cfb).toContainText('10.ª à 12.ª classe');
+    await expect(cfb).toContainText('Saídas:Medicina, Enfermagem, Engenharias');
+    await expect(cfb).toContainText('Vagas na 10.ª classe:80');
+
     // A 10.ª classe: as disciplinas comuns e as de cada curso, com o exame onde o há.
     const decima = classe('10.ª classe');
     await expect(decima).toContainText('8 tempos por semana');

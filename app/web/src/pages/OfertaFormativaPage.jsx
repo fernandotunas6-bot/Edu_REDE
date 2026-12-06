@@ -3,13 +3,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
-import { BookOpenCheck, CalendarDays, ClipboardList, GraduationCap, Loader2, MapPin } from 'lucide-react';
+import { BookOpenCheck, Briefcase, CalendarDays, ClipboardList, GraduationCap, Loader2, MapPin, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { nomeDoSite, pageTitle } from '@/lib/brand';
-import { kz } from '@/lib/escola';
+import { TIPOS_DE_CURSO, classesDoCurso, kz } from '@/lib/escola';
 import { cargaSemanal, ofertaPorCiclo, ofertaPublica } from '@/lib/escolaPublica';
 
 /**
@@ -80,6 +80,7 @@ export default function OfertaFormativaPage() {
                       <p className="text-muted-foreground">{b.resumo}</p>
                     </div>
                   </div>
+                  {b.cursos.length > 0 && <OsCursos cursos={b.cursos} />}
                   <div className="grid gap-4 md:grid-cols-2">
                     {b.classes.map((c) => <CartaoDaClasse key={c.id} classe={c} abertas={abertas} />)}
                   </div>
@@ -95,6 +96,42 @@ export default function OfertaFormativaPage() {
       </main>
       <Footer />
     </>
+  );
+}
+
+/** Os cursos do II ciclo, cada um com o tipo, as classes, a descrição, as saídas e as vagas da 10.ª classe. */
+function OsCursos({ cursos }) {
+  return (
+    <div className="mb-6">
+      <h3 className="mb-3 text-lg font-semibold">Os cursos</h3>
+      <ul aria-label="Cursos do ensino médio" className="grid gap-4 md:grid-cols-2">
+        {cursos.map((c) => {
+          const tipo = TIPOS_DE_CURSO[c.tipo] || TIPOS_DE_CURSO.geral;
+          return (
+            <li key={c.id} aria-label={c.nome} className="flex flex-col rounded-2xl border border-primary/30 bg-primary/5 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="flex items-center gap-1.5 font-bold">
+                  <BookOpenCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{c.nome}{c.sigla ? ` (${c.sigla})` : ''}
+                </p>
+                <span className="shrink-0 rounded-full bg-background px-2.5 py-0.5 text-xs font-medium">{tipo.label}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{classesDoCurso(c)}</p>
+              {c.descricao && <p className="mt-2 text-sm">{c.descricao}</p>}
+              {(c.saidas || c.vagas) && (
+                <dl className="mt-3 space-y-1 text-sm">
+                  {c.saidas && (
+                    <div className="flex gap-1.5"><dt className="flex items-center gap-1 font-medium"><Briefcase className="h-3.5 w-3.5" aria-hidden="true" />Saídas:</dt><dd>{c.saidas}</dd></div>
+                  )}
+                  {c.vagas && (
+                    <div className="flex gap-1.5"><dt className="flex items-center gap-1 font-medium"><Users className="h-3.5 w-3.5" aria-hidden="true" />Vagas na 10.ª classe:</dt><dd className="tabular-nums">{c.vagas}</dd></div>
+                  )}
+                </dl>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

@@ -78,6 +78,19 @@ export const SITUACOES = {
   sem_disciplinas: { label: 'Sem disciplinas', tone: 'muted' },
 };
 
+/**
+ * Os tipos de curso do ensino médio (o II ciclo do ensino secundário): o geral vai da 10.ª à 12.ª classe; o
+ * técnico-profissional e a formação de professores (magistério) vão até à 13.ª.
+ */
+export const TIPOS_DE_CURSO = {
+  geral: { label: 'Ensino geral', classeFinal: 12, tone: 'blue' },
+  tecnico: { label: 'Técnico-profissional', classeFinal: 13, tone: 'amber' },
+  magisterio: { label: 'Formação de professores', classeFinal: 13, tone: 'green' },
+};
+
+/** As classes de um curso, por extenso: «10.ª à 12.ª classe». */
+export const classesDoCurso = (curso) => `10.ª à ${Number(curso?.classe_final) === 13 ? '13' : '12'}.ª classe`;
+
 /** Kwanzas como na tesouraria: «15 000 Kz». */
 export function kz(valor) {
   return `${Number(valor || 0).toLocaleString('pt-AO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Kz`;
