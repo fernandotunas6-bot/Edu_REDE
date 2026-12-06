@@ -1,0 +1,346 @@
+// Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
+
+import { test as base, expect } from '@playwright/test';
+import { CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
+import { CONTA_DA_ENCARREGADA, CONTA_DA_PROFESSORA, IDS, diaEmAngola } from './escolaFalsa.js';
+
+// As páginas da escola de ponta a ponta, no build de produção: a oferta formativa e a pré-inscrição (sem conta), e
+// «A minha escola» da encarregada (notas, propinas, horário) e da professora (lançar notas, registar a aula, a pauta e
+// as faltas da turma). A escola do outro lado é a de escolaFalsa.js; as regras a sério estão provadas contra as
+// migrações em scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de
+// dados espera.
+
+const test = base.extend({
+  loja: async ({ context }, entregar) => {
+    const loja = new LojaFalsa();
+    await loja.ligar(context);
+    await entregar(loja);
+    expect(loja.rotasDesconhecidas, 'rotas da API e funções pedidas que a escola falsa não conhece').toEqual([]);
+    expect(loja.telemetria.filter((e) => e.kind === 'error'), 'erros de JavaScript durante o teste').toEqual([]);
+  },
+});
+
+/** Os kwanzas como o site os escreve (o separador dos milhares é um espaço fino). */
+const kz = (n) => new RegExp(`${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s')} Kz`);
+const chamadas = (loja, nome) => loja.escola.chamadas.filter((c) => c.nome === nome);
+/** Um aviso do canto do ecrã (sonner: a região «Notifications»). */
+const aviso = (page, titulo) => page.getByRole('region', { name: /^Notifications/ }).getByRole('listitem').filter({ hasText: titulo });
+
+// ---------------------------------------------------------------------------------------------------------------
+// A oferta formativa e a pré-inscrição
+// ---------------------------------------------------------------------------------------------------------------
+
+test.describe('a oferta formativa', () => {
+  test('as classes por ciclo, com as disciplinas, os cursos e os preços', async ({ page, loja }) => {
+    void loja;
+    await page.goto('/oferta-formativa');
+    await expect(page.getByRole('heading', { level: 1, name: 'O que se aprende connosco' })).toBeVisible();
+    await expect(page.getByText('Oferta formativa · 2027/2028')).toBeVisible();
+    const ciclos = page.getByRole('navigation', { name: 'Ciclos' });
+    await expect(ciclos.getByRole('link')).toHaveText(['Ensino primário', 'I ciclo do secundário', 'II ciclo do secundário']);
+
+    const classe = (nome) => page.locator('article').filter({ has: page.getByRole('heading', { level: 3, name: nome, exact: true }) });
+    const primeira = classe('1.ª classe');
+    await expect(primeira).toContainText('17 tempos por semana');
+    await expect(primeira.getByRole('listitem')).toHaveText(['Língua Portuguesa · 7t', 'Matemática · 7t', 'Estudo do Meio · 3t']);
+    await expect(primeira).toContainText(kz(25000));
+    await expect(primeira).toContainText(kz(15000));
+
+    // A 10.ª classe: as disciplinas comuns e as de cada curso, com o exame onde o há.
+    const decima = classe('10.ª classe');
+    await expect(decima).toContainText('8 tempos por semana');
+    await expect(decima).toContainText('Ciências Físicas e Biológicas (CFB)');
+    await expect(decima).toContainText('Ciências Económicas e Jurídicas (CEJ)');
+    await expect(decima.getByRole('listitem').filter({ hasText: 'Biologia' })).toContainText('exame');
+
+    await decima.getByRole('link', { name: 'Pré-inscrever na 10.ª classe' }).click();
+    await expect(page).toHaveURL(`/pre-inscricao?classe=${IDS.decima}`);
+    await expect(page.getByLabel('Classe pretendida')).toHaveValue(IDS.decima);
+    // II ciclo: o curso passa a ser pedido.
+    await expect(page.getByLabel('Curso *', { exact: true }).locator('option')).toHaveText(['— escolher —', 'Ciências Económicas e Jurídicas', 'Ciências Físicas e Biológicas']);
+  });
+
+  test('com as pré-inscrições fechadas, nem a oferta nem o formulário as aceitam', async ({ page, loja }) => {
+    Object.assign(loja.escola.configuracao, { pre_inscricoes_abertas: false, pre_inscricoes_texto: 'Abrem a 4 de Janeiro, para o ano lectivo 2027/2028.' });
+    await page.goto('/oferta-formativa');
+    await expect(page.getByRole('heading', { level: 3, name: '7.ª classe', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Fazer a pré-inscrição' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^Pré-inscrever na/ })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Falar com a secretaria' })).toHaveAttribute('href', '/contact');
+
+    await page.goto('/pre-inscricao');
+    await expect(page.getByRole('heading', { name: 'Pré-inscrições fechadas de momento' })).toBeVisible();
+    await expect(page.getByText('Abrem a 4 de Janeiro, para o ano lectivo 2027/2028.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar a pré-inscrição' })).toHaveCount(0);
+  });
+});
+
+/** Preenche o encarregado e o consentimento (o que se repete em todas as pré-inscrições). */
+async function preencherEncarregado(page, { nome = 'Rui Kapinga', telefone = '923 456 789', email = 'rui.kapinga@exemplo.invalid' } = {}) {
+  await page.getByLabel('Nome completo *', { exact: true }).fill(nome);
+  await page.getByLabel('Parentesco').selectOption('pai');
+  await page.getByLabel('Telefone (WhatsApp)').fill(telefone);
+  await page.getByLabel('Email (opcional)').fill(email);
+  await page.locator('form').getByRole('checkbox').click();
+}
+
+test.describe('a pré-inscrição', () => {
+  test('uma transferência para a 10.ª classe chega à secretaria com o curso, o campus e o telefone arrumado', async ({ page, loja }) => {
+    await page.goto(`/pre-inscricao?classe=${IDS.decima}`);
+    await expect(page.getByText('Pré-inscrição · ano lectivo 2027/2028')).toBeVisible();
+    await expect(page.getByText('Pré-inscrições abertas até 31 de Janeiro.')).toBeVisible();
+
+    await page.getByLabel('Nome completo do aluno').fill('Tiago Kapinga');
+    await page.getByLabel('Data de nascimento').fill('2011-04-20');
+    await page.getByLabel('Sexo').selectOption('M');
+    await page.getByLabel('Curso *', { exact: true }).selectOption(IDS.cfb);
+    await page.getByText('Transferência de outra escola').click();
+    await preencherEncarregado(page);
+
+    // Uma transferência sem a escola anterior não sai do navegador.
+    const enviar = page.getByRole('button', { name: 'Enviar a pré-inscrição' });
+    await enviar.click();
+    await expect(page.getByRole('alert')).toHaveText('Indique a escola e a classe anteriores.');
+    expect(loja.escola.pedidosDePreInscricao).toHaveLength(0);
+
+    await page.getByLabel('Escola e classe anteriores').fill('Escola Secundária do Huambo, 9.ª classe');
+    await enviar.click();
+    await expect(page.getByRole('heading', { name: 'Pré-inscrição recebida' })).toBeVisible();
+    await expect(page.getByText('Guarde o número PI-2027-00001')).toBeVisible();
+
+    expect(loja.escola.preInscricoes).toHaveLength(1);
+    expect(loja.escola.preInscricoes[0]).toMatchObject({
+      numero: 'PI-2027-00001', classe_id: IDS.decima, curso_id: IDS.cfb, escola_id: 'campus-sede', tipo: 'transferencia',
+      aluno_nome: 'Tiago Kapinga', data_nascimento: '2011-04-20', sexo: 'M',
+      escola_anterior: 'Escola Secundária do Huambo, 9.ª classe',
+      encarregado_nome: 'Rui Kapinga', parentesco: 'pai', encarregado_telefone: '+244 923 456 789',
+      encarregado_email: 'rui.kapinga@exemplo.invalid', consentimento: true,
+    });
+    // O isco para robôs vai vazio.
+    expect(loja.escola.pedidosDePreInscricao[0].website).toBe('');
+
+    // Outro educando: o encarregado fica, o aluno não.
+    await page.getByRole('button', { name: 'Pré-inscrever outro educando' }).click();
+    await expect(page.getByLabel('Nome completo do aluno')).toHaveValue('');
+    await expect(page.getByLabel('Nome completo *', { exact: true })).toHaveValue('Rui Kapinga');
+    await expect(page.getByLabel('Telefone (WhatsApp)')).toHaveValue('923 456 789');
+  });
+
+  test('sem o nome do aluno, nada segue para o servidor', async ({ page, loja }) => {
+    await page.goto('/pre-inscricao');
+    await page.getByRole('button', { name: 'Enviar a pré-inscrição' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Indique o nome completo do aluno.');
+    expect(loja.escola.pedidosDePreInscricao).toHaveLength(0);
+  });
+
+  test('o mesmo aluno outra vez: a recusa do servidor aparece e o formulário fica como estava', async ({ page, loja }) => {
+    loja.escola.preInscrever({
+      classe_id: IDS.setima, aluno_nome: 'Luísa Kapinga', data_nascimento: '2014-02-11', encarregado_nome: 'Rui Kapinga',
+      encarregado_telefone: '+244 923 456 789', consentimento: true,
+    });
+    await page.goto('/pre-inscricao');
+    await page.getByLabel('Nome completo do aluno').fill('Luísa Kapinga');
+    await page.getByLabel('Data de nascimento').fill('2014-02-11');
+    await page.getByLabel('Classe pretendida').selectOption(IDS.setima);
+    // A 7.ª classe não tem cursos: o campo não aparece.
+    await expect(page.getByLabel('Curso *', { exact: true })).toHaveCount(0);
+    await preencherEncarregado(page, { telefone: '+244923456789' });
+    await page.getByRole('button', { name: 'Enviar a pré-inscrição' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Já existe uma pré-inscrição deste aluno com este telefone. A secretaria vai contactá-lo.');
+    expect(loja.escola.preInscricoes).toHaveLength(1);
+    await expect(page.getByLabel('Nome completo do aluno')).toHaveValue('Luísa Kapinga');
+    await expect(page.getByRole('button', { name: 'Enviar a pré-inscrição' })).toBeEnabled();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// «A minha escola»: quem não está ligado à escola
+// ---------------------------------------------------------------------------------------------------------------
+
+test('sem sessão, «A minha escola» leva a entrar e volta para lá', async ({ page, loja }) => {
+  void loja;
+  await page.goto('/escola');
+  await expect(page.getByText('Alunos, encarregados de educação e professores: entre na sua conta')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL('/login?redirect=%2Fescola');
+});
+
+test('uma conta que a secretaria ainda não ligou vê o que fazer', async ({ page, loja }) => {
+  await loja.entrarComo(page, CONTA_DE_CLIENTE);
+  await page.goto('/escola');
+  await expect(page.getByRole('heading', { name: 'Esta conta ainda não está ligada à escola' })).toBeVisible();
+  await expect(page.getByText('Peça à secretaria da escola para ligar esta conta')).toBeVisible();
+  expect(chamadas(loja, 'escola_boletim')).toHaveLength(0);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// «A minha escola»: a encarregada de educação
+// ---------------------------------------------------------------------------------------------------------------
+
+test.describe('a encarregada de educação', () => {
+  test.beforeEach(async ({ page, loja }) => {
+    await loja.entrarComo(page, CONTA_DA_ENCARREGADA);
+  });
+
+  test('vê as notas publicadas, as propinas, os recibos e o horário de cada educando', async ({ page, loja }) => {
+    await page.goto('/escola');
+    await expect(page.getByRole('heading', { level: 1, name: 'A minha escola' })).toBeVisible();
+    await expect(page.getByText('Ano lectivo 2026/2027')).toBeVisible();
+    const quem = page.getByRole('tablist', { name: 'Quem' });
+    await expect(quem.getByRole('button')).toHaveText(['Ana', 'Pedro']);
+    await expect(page.getByText('Processo 2024-0012 · 7.ª classe A · 2026/2027 · Mãe')).toBeVisible();
+
+    // O boletim: só o 1.º trimestre está publicado. A negativa a Matemática fica a vermelho.
+    const matematica = page.getByRole('row', { name: /^Matemática/ });
+    await expect(matematica.getByRole('cell')).toHaveText(['Matemática', '9', '·', '·', '—', '—', '—']);
+    await expect(matematica.getByRole('cell').nth(1)).toHaveClass(/text-red-600/);
+    await expect(page.getByRole('row', { name: /^Língua Portuguesa/ }).getByRole('cell').nth(1)).toHaveText('13');
+    await expect(page.getByText('Notas por lançar')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Propinas' }).click();
+    await expect(page.getByText(kz(50000)).first()).toBeVisible();
+    await expect(page.getByText(/20\s000 Kz já venceram/)).toBeVisible();
+    const novembro = page.getByRole('row', { name: /Propina de Novembro/ });
+    await expect(novembro).toContainText('Paga em parte');
+    await expect(novembro.getByRole('cell').nth(3)).toHaveText(kz(20000));
+    await expect(page.getByRole('row', { name: /Propina de Dezembro/ })).toContainText('Por pagar');
+    // A de Outubro está paga: não aparece nas por pagar.
+    await expect(page.getByRole('cell', { name: 'Propina de Outubro' })).toHaveCount(0);
+    const recibo = page.getByRole('row', { name: /RE-2026-00031/ });
+    await expect(recibo).toContainText('Multicaixa Express');
+    await expect(recibo).toContainText(kz(30000));
+
+    await page.getByRole('tab', { name: 'Horário' }).click();
+    await expect(page.getByText('Segunda', { exact: true })).toBeVisible();
+    const primeiraAula = page.getByRole('listitem').filter({ hasText: '07:00–07:45' });
+    await expect(primeiraAula).toContainText('Matemática');
+    await expect(primeiraAula).toContainText('Marta Chissola · Sala 12');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Física' })).toContainText('Sala Lab. 2');
+
+    // O outro educando: ainda sem notas publicadas, e o separador volta às notas.
+    await quem.getByRole('button', { name: 'Pedro' }).click();
+    await expect(page.getByText('Processo 2025-0040 · 1.ª classe B · 2026/2027 · Mãe')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Notas e faltas' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('A escola ainda não publicou as notas do 1.º trimestre.')).toBeVisible();
+
+    // Só se pediram os boletins dos educandos dela.
+    expect(new Set(chamadas(loja, 'escola_boletim').map((c) => c.args.p_matricula))).toEqual(new Set([IDS.mAna, IDS.mPedro]));
+  });
+
+  test('o aviso das propinas abre o educando certo no separador certo', async ({ page, loja }) => {
+    void loja;
+    await page.goto(`/escola?aluno=${IDS.pedro}&aba=propinas`);
+    await expect(page.getByText('Pedro Kiala', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Propinas' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Nada vencido. Obrigado!')).toBeVisible();
+    await expect(page.getByText('Sem propinas por pagar.')).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// «A minha escola»: a professora (Matemática na 7.ª A, e directora de turma)
+// ---------------------------------------------------------------------------------------------------------------
+
+test.describe('a professora', () => {
+  test.beforeEach(async ({ page, loja }) => {
+    await loja.entrarComo(page, CONTA_DA_PROFESSORA);
+    await page.goto('/escola');
+    await expect(page.getByRole('button', { name: '7.ª classe A · Matemática · Manhã' })).toBeVisible();
+  });
+
+  test('lança as notas do trimestre aberto, e a pauta mostra-as', async ({ page, loja }) => {
+    await expect(page.getByRole('tab')).toHaveText(['Lançar notas', 'Registar aula', 'Pauta', 'Faltas da turma', 'Horário']);
+    // O 1.º trimestre está fechado: abre no 2.º, com o que já lá estava.
+    await expect(page.getByLabel('Período')).toHaveValue('2');
+    await expect(page.getByLabel('MAC de Ana Kiala')).toHaveValue('12');
+
+    // Uma nota fora da escala fica marcada e não se grava.
+    await page.getByLabel('MAC de Carla Domingos').fill('25');
+    await expect(page.getByLabel('MAC de Carla Domingos')).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: 'Gravar notas' }).click();
+    await expect(aviso(page, 'Há notas por corrigir')).toBeVisible();
+    expect(chamadas(loja, 'escola_lancar_notas')).toHaveLength(0);
+    await page.getByLabel('MAC de Carla Domingos').fill('');
+
+    await page.getByLabel('MAC de Bruno Mateus').fill('12');
+    await page.getByLabel('NPP de Bruno Mateus').fill('14');
+    await page.getByLabel('NPT de Bruno Mateus').fill('16');
+    const bruno = page.getByRole('row', { name: /Bruno Mateus/ });
+    await expect(bruno.getByRole('cell').nth(5)).toHaveText('14');
+    await expect(page.getByText('1 por gravar')).toBeVisible();
+    await page.getByRole('button', { name: 'Gravar notas' }).click();
+    await expect(aviso(page, '1 aluno gravado')).toBeVisible();
+    expect(chamadas(loja, 'escola_lancar_notas').map((c) => c.args)).toEqual([{
+      p_turma: IDS.turma7A, p_disciplina: IDS.mat, p_trimestre: 2,
+      p_notas: [{ matricula_id: IDS.mBruno, mac: 12, npp: 14, npt: 16, observacao: '' }],
+    }]);
+
+    // O trimestre fechado mostra as notas, mas não deixa mudá-las.
+    await page.getByLabel('Período').selectOption('1');
+    await expect(page.getByText('Este trimestre está fechado: as notas já não se mudam.')).toBeVisible();
+    await expect(page.getByLabel('MAC de Bruno Mateus')).toHaveValue('14');
+    await expect(page.getByLabel('MAC de Bruno Mateus')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Gravar notas' })).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Pauta' }).click();
+    await page.getByLabel('Pauta', { exact: true }).selectOption('2');
+    await expect(page.getByText('Pauta do 2.º trimestre — 7.ª classe A (2026/2027)')).toBeVisible();
+    await expect(page.locator('td[title="Matemática: MAC 12 · NPP 14 · NPT 16"]')).toHaveText('14');
+  });
+
+  test('regista a aula com as faltas e os atrasos, e ela aparece nas últimas aulas', async ({ page, loja }) => {
+    await page.getByRole('tab', { name: 'Registar aula' }).click();
+    await expect(page.getByLabel('Dia', { exact: true })).toHaveValue(diaEmAngola());
+    await expect(page.getByText('3 alunos · 0 faltas · 0 atrasos')).toBeVisible();
+
+    // Sem sumário, a aula não se regista.
+    await page.getByRole('button', { name: 'Registar aula' }).click();
+    await expect(aviso(page, 'Escreva o sumário da aula')).toBeVisible();
+    expect(chamadas(loja, 'escola_registar_aula')).toHaveLength(0);
+
+    await page.getByLabel('Sumário').fill('Equações do 1.º grau: exercícios');
+    await page.getByRole('group', { name: 'Presença de Bruno Mateus' }).getByRole('button', { name: 'A' }).click();
+    await page.getByRole('group', { name: 'Presença de Carla Domingos' }).getByRole('button', { name: 'F' }).click();
+    await expect(page.getByText('3 alunos · 1 faltas · 1 atrasos')).toBeVisible();
+    await page.getByRole('button', { name: 'Registar aula' }).click();
+    await expect(aviso(page, 'Aula registada')).toContainText('1 falta, 1 atraso.');
+
+    const [registo] = chamadas(loja, 'escola_registar_aula');
+    expect(registo.args).toMatchObject({ p_turma: IDS.turma7A, p_disciplina: IDS.mat, p_data: diaEmAngola(), p_tempo: 1, p_sumario: 'Equações do 1.º grau: exercícios' });
+    expect(registo.args.p_presencas).toEqual(expect.arrayContaining([
+      { matricula_id: IDS.mAna, estado: 'presente' },
+      { matricula_id: IDS.mBruno, estado: 'atraso' },
+      { matricula_id: IDS.mCarla, estado: 'falta' },
+    ]));
+
+    // O formulário fica pronto para o tempo seguinte, e a aula aparece em baixo.
+    await expect(page.getByLabel('Sumário')).toHaveValue('');
+    await expect(page.getByLabel('Tempo', { exact: true })).toHaveValue('2');
+    const ultima = page.getByRole('row', { name: /Equações do 1\.º grau/ });
+    await expect(ultima.getByRole('cell')).toHaveText([diaEmAngola(), '1.º', 'Equações do 1.º grau: exercícios', '1']);
+  });
+
+  test('como directora de turma, justifica a falta de uma aluna', async ({ page, loja }) => {
+    await page.getByRole('tab', { name: 'Faltas da turma' }).click();
+    const falta = page.getByRole('row', { name: /Carla Domingos/ });
+    await expect(falta).toContainText('Língua Portuguesa');
+    await expect(falta).toContainText(`${diaEmAngola(-1)} · 3.º`);
+    await falta.getByRole('button', { name: 'Justificar' }).click();
+
+    const dialogo = page.getByRole('dialog', { name: 'Justificar a falta de Carla Domingos' });
+    const confirmar = dialogo.getByRole('button', { name: 'Justificar' });
+    await expect(confirmar).toBeDisabled();
+    await dialogo.getByLabel('Justificação').fill('Consulta médica, com atestado');
+    await confirmar.click();
+    await expect(aviso(page, 'Falta justificada')).toBeVisible();
+    await expect(dialogo).toHaveCount(0);
+
+    expect(chamadas(loja, 'escola_justificar_falta').map((c) => c.args)).toEqual([
+      { p_aula: IDS.aulaDeOntem, p_matricula: IDS.mCarla, p_justificacao: 'Consulta médica, com atestado' },
+    ]);
+    await expect(falta).toContainText('Falta justificada');
+    await expect(falta).toContainText('Consulta médica, com atestado');
+    await expect(falta.getByRole('button', { name: 'Justificar' })).toHaveCount(0);
+  });
+});

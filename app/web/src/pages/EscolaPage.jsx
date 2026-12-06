@@ -275,8 +275,14 @@ function TurmaDoProfessor({ turmaId, disciplinaId, director }) {
   const [erro, setErro] = useState('');
   const [aba, setAba] = useState(disciplinaId ? 'notas' : 'pauta');
   useEffect(() => {
+    // A turma e os trimestres chegam juntos: a grelha escolhe o trimestre aberto quando aparece, e com a turma sozinha
+    // aparecia sem trimestres e ficava no 1.º (fechado a meio do ano).
     lerTurma(turmaId)
-      .then(async (t) => { setTurma(t); setTris(await lerTrimestres(t.ano_lectivo_id)); })
+      .then(async (t) => {
+        const ts = await lerTrimestres(t.ano_lectivo_id);
+        setTris(ts);
+        setTurma(t);
+      })
       .catch((e) => setErro(e.message));
   }, [turmaId]);
   if (erro) return <Erro>{erro}</Erro>;

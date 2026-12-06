@@ -13,6 +13,8 @@
 // reais em scripts/pglite/. Aqui o que se prova é o caminho de quem compra: que os ecrãs se
 // ligam uns aos outros e que o pedido que sai do navegador é o que o servidor espera.
 
+import { EscolaFalsa } from './escolaFalsa.js';
+
 export const SUPABASE_FALSO = 'https://supabase.e2e.invalid';
 
 const API = '/functions/v1/app';
@@ -102,18 +104,22 @@ const LOJAS = [
 
 const texto = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 
-/** Filtros do PostgREST que o site usa nas leituras públicas: `eq`, `in` e `is`. O resto passa. */
+/** O valor de um campo, também de uma tabela embutida (`matricula.turma_id`, como no filtro do PostgREST). */
+const valorDe = (linha, campo) => campo.split('.').reduce((v, k) => (v == null ? v : v[k]), linha);
+
+/** Filtros do PostgREST que o site usa nas leituras: `eq`, `neq`, `in` e `is`. O resto passa. */
 function filtrar(linhas, params) {
   let out = linhas;
   for (const [campo, valor] of params) {
     if (['select', 'order', 'limit', 'offset', 'or', 'and'].includes(campo)) continue;
     const [op, ...resto] = String(valor).split('.');
     const alvo = resto.join('.');
-    if (op === 'eq') out = out.filter((l) => String(l[campo]) === alvo);
+    if (op === 'eq') out = out.filter((l) => String(valorDe(l, campo)) === alvo);
+    else if (op === 'neq') out = out.filter((l) => String(valorDe(l, campo)) !== alvo);
     else if (op === 'in') {
       const ids = alvo.replace(/^\(|\)$/g, '').split(',').map((s) => s.replace(/^"|"$/g, ''));
-      out = out.filter((l) => ids.includes(String(l[campo])));
-    } else if (op === 'is') out = out.filter((l) => (alvo === 'null' ? l[campo] == null : String(l[campo]) === alvo));
+      out = out.filter((l) => ids.includes(String(valorDe(l, campo))));
+    } else if (op === 'is') out = out.filter((l) => (alvo === 'null' ? valorDe(l, campo) == null : String(valorDe(l, campo)) === alvo));
   }
   return out;
 }
@@ -152,6 +158,8 @@ export class LojaFalsa {
     this.appAndroid = null;
     /** Quantas ligações assinadas ao APK se deram (cada toque em «Descarregar» pede uma nova). */
     this.ligacoesDoApk = 0;
+    /** A parte escolar (escolaFalsa.js): a oferta, as pré-inscrições, a turma de teste e as funções escola_*. */
+    this.escola = new EscolaFalsa();
   }
 
   /**
@@ -250,7 +258,8 @@ export class LojaFalsa {
   }
 
   #rest(request, url, json) {
-    const tabela = url.pathname.replace('/rest/v1/', '').split('/')[0];
+    const [tabela, funcao] = url.pathname.replace('/rest/v1/', '').split('/');
+    if (tabela === 'rpc') return this.#rpc(request, funcao, json);
     if (request.method() !== 'GET') return json([], 200);
     const dados = {
       stock_books: this.livros,
@@ -258,6 +267,7 @@ export class LojaFalsa {
       payment_methods: this.pagamentos.map((p) => ({ ...p, enabled: true })),
       store_stock: this.disponibilidade,
       profiles: this.perfis,
+      ...this.escola.tabelas(),
     };
     const linhas = filtrar(dados[tabela] || [], url.searchParams);
     const cabecalhos = { 'content-range': linhas.length ? `0-${linhas.length - 1}/${linhas.length}` : '*/0' };
@@ -267,6 +277,21 @@ export class LojaFalsa {
         : json({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned', details: `The result contains ${linhas.length} rows` }, 406);
     }
     return json(linhas, 200, cabecalhos);
+  }
+
+  /**
+   * POST /rest/v1/rpc/<funcao>. As funções escola_* respondem pela escola falsa (escolaFalsa.js), e uma escola_* que
+   * ela não conheça fica registada. As outras (anúncios, lojas fechadas, leitor…) não fazem parte do que se testa:
+   * respondem vazio, como sempre responderam aqui.
+   */
+  #rpc(request, funcao, json) {
+    let args = {};
+    try { args = request.postDataJSON() || {}; } catch { /* sem argumentos */ }
+    const r = this.escola.rpc(funcao, args, this.#contaDoPedido(request));
+    if (r) return json(r.corpo, r.status);
+    if (!funcao.startsWith('escola_')) return json([], 200);
+    this.rotasDesconhecidas.push(`RPC ${funcao}`);
+    return json({ code: 'PGRST202', message: `Could not find the function public.${funcao} in the schema cache`, details: null, hint: null }, 404);
   }
 
   #api(rota, corpo, url, json, route) {
@@ -297,6 +322,13 @@ export class LojaFalsa {
           : json({ message: 'Encomenda não encontrada.' }, 404);
       }
       case 'POST /confirm-delivery': return this.#confirmarRecepcao(corpo, json);
+      // Depois de entrar, o site pede o email de boas-vindas e o aviso de novo acesso (lib/authSession.js).
+      case 'POST /account/welcome': return json({ email_sent: false });
+      case 'POST /account/session-notice': return json({ ok: true, notified: false });
+      case 'POST /escola/pre-inscricao': {
+        const r = this.escola.preInscrever(corpo);
+        return json(r.corpo, r.status);
+      }
       // Saúde do site (lib/telemetry.js): os erros e as medições que o site manda ficam aqui.
       case 'POST /telemetria':
         this.telemetria.push(...(Array.isArray(corpo.events) ? corpo.events : []));

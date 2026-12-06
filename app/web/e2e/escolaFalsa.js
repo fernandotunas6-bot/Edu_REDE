@@ -1,0 +1,354 @@
+// Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
+
+// A escola falsa: a parte escolar do Supabase dos testes de ponta a ponta (lojaFalsa.js liga-a).
+//
+// Uma escola em memória por teste: a oferta formativa (escola_oferta_publica), as pré-inscrições que chegam à Edge
+// Function, e uma turma do ano em curso (7.ª A) com três alunos, uma encarregada com dois educandos e uma professora
+// que dá Matemática e é directora de turma. As funções escola_* respondem com as formas que as migrações devolvem
+// (20261205100000_gestao_escolar, 20261206120000_escola_pre_inscricoes), e as que escrevem mudam o que as leituras
+// seguintes vêem: a nota lançada aparece na pauta, a aula registada nas últimas aulas, a falta justificada na lista.
+//
+// As regras a sério (permissões, RLS, médias, trimestres fechados) estão testadas contra as migrações reais em
+// scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de dados espera.
+
+import { limparPreInscricao } from '../../../supabase/functions/app/preInscricao.ts';
+
+/** Um uuid fixo e legível: os da pré-inscrição têm de o ser (a Edge Function tira o que não é uuid). */
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+/** A encarregada de educação da Ana e do Pedro (tabela encarregados, ligada à conta). */
+export const CONTA_DA_ENCARREGADA = { id: uuid(9001), name: 'Joana Kiala', email: 'encarregada@e2e.invalid', role: 'member' };
+/** A professora de Matemática da 7.ª A, directora de turma. */
+export const CONTA_DA_PROFESSORA = { id: uuid(9002), name: 'Marta Chissola', email: 'professora@e2e.invalid', role: 'member' };
+
+export const IDS = {
+  ano: uuid(1), anoSeguinte: uuid(2),
+  primeira: uuid(11), setima: uuid(17), decima: uuid(20),
+  cfb: uuid(31), cej: uuid(32),
+  lp: uuid(41), mat: uuid(42), fis: uuid(43), emc: uuid(44), bio: uuid(45), eco: uuid(46), em: uuid(47),
+  turma7A: uuid(51), turma1B: uuid(52),
+  marta: uuid(61), domingos: uuid(62),
+  ana: uuid(71), bruno: uuid(72), carla: uuid(73), pedro: uuid(74),
+  mAna: uuid(81), mBruno: uuid(82), mCarla: uuid(83), mPedro: uuid(84),
+  aulaDeOntem: uuid(91),
+};
+
+const NOMES = {
+  [IDS.lp]: 'Língua Portuguesa', [IDS.mat]: 'Matemática', [IDS.fis]: 'Física', [IDS.emc]: 'Educação Moral e Cívica',
+  [IDS.bio]: 'Biologia', [IDS.eco]: 'Economia', [IDS.em]: 'Estudo do Meio',
+};
+
+const CAMPUS = { id: 'campus-sede', nome: 'Campus Sede', provincia: 'Huambo' };
+
+/** A data de hoje em Angola (AAAA-MM-DD), mais `dias`: como lib/escola.js#hojeEmAngola. */
+export const diaEmAngola = (dias = 0) => new Date(Date.now() + 3600e3 + dias * 86400e3).toISOString().slice(0, 10);
+
+const texto = (v, max = 500) => String(v ?? '').trim().slice(0, max);
+const media = (a, b, c) => ([a, b, c].some((v) => v === null || v === undefined) ? null : Math.round(((a + b + c) / 3) * 100) / 100);
+const erro = (message, status = 400, code = 'P0001') => ({ status, corpo: { code, message, details: null, hint: null } });
+
+export class EscolaFalsa {
+  constructor() {
+    this.configuracao = { pre_inscricoes_abertas: true, pre_inscricoes_texto: 'Pré-inscrições abertas até 31 de Janeiro.', oferta_mostrar_precos: true };
+    /** As pré-inscrições gravadas (o que `escola_pre_inscrever` recebeu, com o número). */
+    this.preInscricoes = [];
+    /** Os pedidos POST /escola/pre-inscricao tal como o navegador os mandou. */
+    this.pedidosDePreInscricao = [];
+    /** As funções escola_* chamadas: { nome, args, conta } (conta: o id da sessão, ou null). */
+    this.chamadas = [];
+
+    const turma7A = {
+      id: IDS.turma7A, nome: 'A', classe_id: IDS.setima, curso_id: null, ano_lectivo_id: IDS.ano, turno: 'manha', director_id: IDS.marta,
+      classe: { id: IDS.setima, nome: '7.ª classe', ordem: 8, nota_maxima: 20, nota_minima: 10, peso_mac: 1, peso_npp: 1, peso_npt: 1 },
+      curso: null, director: { id: IDS.marta, nome: 'Marta Chissola' },
+    };
+    this.turmas = [turma7A];
+    this.trimestres = [1, 2, 3].map((numero) => ({
+      id: uuid(100 + numero), ano_lectivo_id: IDS.ano, numero, estado: numero === 1 ? 'fechado' : 'aberto', publicado: numero === 1,
+    }));
+    this.plano = [
+      { id: uuid(201), classe_id: IDS.setima, curso_id: null, disciplina_id: IDS.lp, ordem: 1, carga_semanal: 5, com_exame: true, nuclear: true },
+      { id: uuid(202), classe_id: IDS.setima, curso_id: null, disciplina_id: IDS.mat, ordem: 2, carga_semanal: 5, com_exame: true, nuclear: true },
+      { id: uuid(203), classe_id: IDS.setima, curso_id: null, disciplina_id: IDS.fis, ordem: 3, carga_semanal: 3, com_exame: false, nuclear: false },
+    ];
+    this.atribuicoes = [
+      { turma_id: IDS.turma7A, disciplina_id: IDS.mat, professor_id: IDS.marta, disciplina: { id: IDS.mat, nome: NOMES[IDS.mat] }, professor: { id: IDS.marta, nome: 'Marta Chissola' } },
+      { turma_id: IDS.turma7A, disciplina_id: IDS.lp, professor_id: IDS.domingos, disciplina: { id: IDS.lp, nome: NOMES[IDS.lp] }, professor: { id: IDS.domingos, nome: 'Domingos Sapalo' } },
+    ];
+    const aluno = (id, nome, numero_processo) => ({ id, nome, numero_processo });
+    this.alunos = [aluno(IDS.ana, 'Ana Kiala', '2024-0012'), aluno(IDS.bruno, 'Bruno Mateus', '2025-0101'), aluno(IDS.carla, 'Carla Domingos', '2026-0007'), aluno(IDS.pedro, 'Pedro Kiala', '2025-0040')];
+    const matricula = (id, alunoId, turma_id) => ({ id, turma_id, aluno_id: alunoId, ano_lectivo_id: IDS.ano, estado: 'activa', aluno: this.alunos.find((a) => a.id === alunoId) });
+    this.matriculas = [
+      matricula(IDS.mAna, IDS.ana, IDS.turma7A), matricula(IDS.mBruno, IDS.bruno, IDS.turma7A),
+      matricula(IDS.mCarla, IDS.carla, IDS.turma7A), matricula(IDS.mPedro, IDS.pedro, IDS.turma1B),
+    ];
+    const nota = (matricula_id, disciplina_id, trimestre, mac, npp, npt) => ({
+      matricula_id, disciplina_id, trimestre, mac, npp, npt, observacao: '', matricula: { turma_id: IDS.turma7A },
+    });
+    this.notas = [
+      nota(IDS.mAna, IDS.mat, 1, 8, 9, 10), nota(IDS.mBruno, IDS.mat, 1, 14, 13, 15), nota(IDS.mCarla, IDS.mat, 1, 11, 12, 10),
+      nota(IDS.mAna, IDS.lp, 1, 13, 13, 13), nota(IDS.mAna, IDS.mat, 2, 12, null, null),
+    ];
+    // Ontem, ao 3.º tempo de Língua Portuguesa, a Carla faltou: é a falta que a directora de turma justifica.
+    this.aulas = [{
+      id: IDS.aulaDeOntem, turma_id: IDS.turma7A, disciplina_id: IDS.lp, data: diaEmAngola(-1), tempo: 3, sumario: 'Leitura e interpretação de texto',
+      disciplina: { id: IDS.lp, nome: NOMES[IDS.lp] },
+      presencas: [
+        { matricula_id: IDS.mAna, estado: 'presente', justificacao: '' },
+        { matricula_id: IDS.mBruno, estado: 'presente', justificacao: '' },
+        { matricula_id: IDS.mCarla, estado: 'falta', justificacao: '' },
+      ],
+    }];
+    const cobranca = (id, aluno_id, descricao, valor, valor_pago, estado, vencimento) => ({
+      id: uuid(id), aluno_id, tipo: 'propina', descricao, valor, valor_pago, estado, vencimento, created: `${vencimento}T08:00:00Z`,
+    });
+    this.cobrancas = [
+      cobranca(301, IDS.ana, 'Propina de Outubro', 30000, 30000, 'paga', diaEmAngola(-50)),
+      cobranca(302, IDS.ana, 'Propina de Novembro', 30000, 10000, 'parcial', diaEmAngola(-20)),
+      cobranca(303, IDS.ana, 'Propina de Dezembro', 30000, 0, 'por_pagar', diaEmAngola(10)),
+    ];
+    this.pagamentos = [
+      { id: uuid(401), aluno_id: IDS.ana, recibo: 'RE-2026-00031', recebido_em: `${diaEmAngola(-48)}T10:00:00Z`, metodo: 'multicaixa', valor: 30000, anulado: false, linhas: [{ valor: 30000, cobranca: { descricao: 'Propina de Outubro' } }] },
+      { id: uuid(402), aluno_id: IDS.ana, recibo: 'RE-2026-00057', recebido_em: `${diaEmAngola(-15)}T10:00:00Z`, metodo: 'numerario', valor: 10000, anulado: false, linhas: [{ valor: 10000, cobranca: { descricao: 'Propina de Novembro' } }] },
+    ];
+    this.horarios = {
+      [IDS.turma7A]: [
+        { dia_semana: 1, inicio: '07:00', fim: '07:45', sala: '12', disciplina: 'Matemática', professor: 'Marta Chissola' },
+        { dia_semana: 1, inicio: '07:50', fim: '08:35', sala: '12', disciplina: 'Língua Portuguesa', professor: 'Domingos Sapalo' },
+        { dia_semana: 3, inicio: '09:00', fim: '09:45', sala: 'Lab. 2', disciplina: 'Física', professor: null },
+      ],
+    };
+  }
+
+  /** As tabelas que o site lê pelo PostgREST (GET /rest/v1/<tabela>), já com o que as leituras embutem. */
+  tabelas() {
+    return {
+      turmas: this.turmas,
+      trimestres: this.trimestres,
+      plano_curricular: this.plano,
+      atribuicoes: this.atribuicoes,
+      matriculas: this.matriculas,
+      notas: this.notas,
+      // Como o `order=data.desc,tempo.desc` das últimas aulas.
+      aulas: [...this.aulas].sort((a, b) => b.data.localeCompare(a.data) || b.tempo - a.tempo),
+      cobrancas: this.cobrancas,
+      pagamentos_escolares: this.pagamentos,
+    };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // A oferta e a pré-inscrição (sem conta)
+  // -------------------------------------------------------------------------------------------------------------
+
+  oferta() {
+    const linha = (curso_id, disciplina_id, carga_semanal, com_exame = false) => ({
+      curso_id, disciplina: NOMES[disciplina_id], sigla: '', carga_semanal, com_exame,
+    });
+    return {
+      escola: 'Colégio Adventista do Huambo',
+      pre_inscricoes: {
+        abertas: this.configuracao.pre_inscricoes_abertas, texto: this.configuracao.pre_inscricoes_texto,
+        ano: { id: IDS.anoSeguinte, nome: '2027/2028', inicio: '2027-09-01', fim: '2028-07-31' },
+      },
+      classes: [
+        { id: IDS.primeira, nome: '1.ª classe', ordem: 2, ciclo: 'primario', nota_maxima: 10, plano: [linha(null, IDS.lp, 7), linha(null, IDS.mat, 7), linha(null, IDS.em, 3)] },
+        { id: IDS.setima, nome: '7.ª classe', ordem: 8, ciclo: 'i_ciclo', nota_maxima: 20, plano: [linha(null, IDS.lp, 5, true), linha(null, IDS.mat, 5, true), linha(null, IDS.fis, 3)] },
+        {
+          id: IDS.decima, nome: '10.ª classe', ordem: 11, ciclo: 'ii_ciclo', nota_maxima: 20,
+          plano: [linha(null, IDS.lp, 4), linha(null, IDS.mat, 4), linha(IDS.cfb, IDS.bio, 4, true), linha(IDS.cej, IDS.eco, 4, true)],
+        },
+      ],
+      cursos: [
+        { id: IDS.cej, nome: 'Ciências Económicas e Jurídicas', sigla: 'CEJ' },
+        { id: IDS.cfb, nome: 'Ciências Físicas e Biológicas', sigla: 'CFB' },
+      ],
+      campus: [CAMPUS],
+      precos: this.configuracao.oferta_mostrar_precos ? [
+        { classe_id: IDS.primeira, propina: 25000, taxa_matricula: 15000, taxa_confirmacao: 10000 },
+        { classe_id: IDS.setima, propina: 30000, taxa_matricula: 15000, taxa_confirmacao: 10000 },
+        { classe_id: IDS.decima, propina: 35000, taxa_matricula: 20000, taxa_confirmacao: 12000 },
+      ] : [],
+    };
+  }
+
+  /**
+   * POST /escola/pre-inscricao: a limpeza da Edge Function (a verdadeira, preInscricao.ts) e as regras de
+   * `escola_pre_inscrever` que o formulário pode pisar. Devolve { status, corpo }.
+   */
+  preInscrever(corpo) {
+    this.pedidosDePreInscricao.push(corpo);
+    const recusa = (message) => ({ status: 400, corpo: { message, status: 400 } });
+    if (texto(corpo.website)) return { status: 200, corpo: { message: 'Pré-inscrição recebida.' } };
+    const p = limparPreInscricao(corpo);
+    if (!this.configuracao.pre_inscricoes_abertas) return recusa('As pré-inscrições estão fechadas de momento.');
+    if (p.aluno_nome.length < 3) return recusa('Indique o nome completo do aluno.');
+    if (p.encarregado_nome.length < 3) return recusa('Indique o nome do encarregado de educação.');
+    if (!/^\+244 9\d{2} \d{3} \d{3}$/.test(p.encarregado_telefone)) return recusa('Telefone do encarregado inválido: 9 algarismos, a começar por 9.');
+    if (!p.data_nascimento) return recusa('Indique a data de nascimento do aluno.');
+    if (p.tipo === 'transferencia' && p.escola_anterior.length < 3) return recusa('Indique a escola e a classe anteriores.');
+    const classe = this.oferta().classes.find((c) => c.id === p.classe_id);
+    if (!classe) return recusa('Escolha a classe pretendida.');
+    if (classe.ciclo === 'ii_ciclo' && !this.oferta().cursos.some((c) => c.id === p.curso_id)) return recusa('Escolha o curso pretendido.');
+    if (!p.consentimento) return recusa('É preciso aceitar o tratamento dos dados.');
+    const repetida = this.preInscricoes.some((x) => x.aluno_nome.toLowerCase() === p.aluno_nome.toLowerCase()
+      && x.data_nascimento === p.data_nascimento && x.encarregado_telefone === p.encarregado_telefone);
+    if (repetida) return recusa('Já existe uma pré-inscrição deste aluno com este telefone. A secretaria vai contactá-lo.');
+    const numero = `PI-2027-${String(this.preInscricoes.length + 1).padStart(5, '0')}`;
+    this.preInscricoes.push({ ...p, numero, estado: 'pendente' });
+    return {
+      status: 200,
+      corpo: { message: `Pré-inscrição recebida (n.º ${numero}). A secretaria da escola vai contactá-lo pelo telefone indicado.`, numero },
+    };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // As funções escola_* (POST /rest/v1/rpc/<nome>)
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** A resposta de uma função escola_*: { status, corpo }, ou null se a escola falsa não a conhece. */
+  rpc(nome, args, conta) {
+    this.chamadas.push({ nome, args, conta: conta?.id || null });
+    switch (nome) {
+      case 'escola_oferta_publica': return { status: 200, corpo: this.oferta() };
+      case 'escola_minha_area': return { status: 200, corpo: this.#minhaArea(conta) };
+      case 'escola_boletim': return this.#boletim(args.p_matricula, conta);
+      case 'escola_horario': return { status: 200, corpo: this.horarios[args.p_turma] || [] };
+      case 'escola_pauta': return this.#pauta(args.p_turma, args.p_trimestre, conta);
+      case 'escola_lancar_notas': return this.#lancarNotas(args, conta);
+      case 'escola_registar_aula': return this.#registarAula(args, conta);
+      case 'escola_justificar_falta': return this.#justificarFalta(args, conta);
+      default: return null;
+    }
+  }
+
+  #matriculaActual(alunoId) {
+    const m = this.matriculas.find((x) => x.aluno_id === alunoId);
+    if (!m) return null;
+    const turma = m.turma_id === IDS.turma7A ? { nome: 'A', classe: '7.ª classe' } : { nome: 'B', classe: '1.ª classe' };
+    return { id: m.id, turma_id: m.turma_id, turma: turma.nome, classe: turma.classe, ano: '2026/2027' };
+  }
+
+  #minhaArea(conta) {
+    const area = {
+      ano_lectivo: { id: IDS.ano, nome: '2026/2027', inicio: '2026-09-01', fim: '2027-07-31' },
+      equipa: { secretaria: false, tesouraria: false, pedagogico: false, direccao: false },
+      professor: null, aluno: null, educandos: [],
+    };
+    if (conta?.id === CONTA_DA_PROFESSORA.id) {
+      area.professor = {
+        id: IDS.marta, nome: 'Marta Chissola',
+        aulas: [{ turma_id: IDS.turma7A, turma: 'A', classe: '7.ª classe', turno: 'manha', disciplina_id: IDS.mat, disciplina: 'Matemática' }],
+        direccao_de_turma: [{ turma_id: IDS.turma7A, turma: 'A', classe: '7.ª classe' }],
+      };
+    }
+    if (conta?.id === CONTA_DA_ENCARREGADA.id) {
+      area.educandos = [IDS.ana, IDS.pedro].map((id) => {
+        const a = this.alunos.find((x) => x.id === id);
+        return { ...a, parentesco: 'mae', matricula: this.#matriculaActual(id) };
+      });
+    }
+    return area;
+  }
+
+  /** Só a encarregada vê os boletins dos educandos (escola_boletim recusa os outros). */
+  #boletim(matriculaId, conta) {
+    const m = this.matriculas.find((x) => x.id === matriculaId);
+    if (!m || conta?.id !== CONTA_DA_ENCARREGADA.id || ![IDS.ana, IDS.pedro].includes(m.aluno_id)) {
+      return erro('Sem acesso a este boletim.', 403, '42501');
+    }
+    const aluno = this.alunos.find((a) => a.id === m.aluno_id);
+    if (m.turma_id !== IDS.turma7A) {
+      return {
+        status: 200,
+        corpo: {
+          matricula_id: m.id, aluno, turma: { id: m.turma_id, nome: 'B', turno: 'tarde', classe: '1.ª classe', curso: null },
+          ano_lectivo: '2026/2027', estado: 'activa', escala: { maxima: 10, minima: 5 }, trimestres_publicados: [],
+          disciplinas: [], faltas: { injustificadas: 0, justificadas: 0, atrasos: 0 }, resultado: { situacao: 'incompleto', media: null },
+        },
+      };
+    }
+    // Só o 1.º trimestre está publicado: o 2.º, mesmo com notas lançadas, não sai para a família.
+    const mt = (disc, t) => {
+      const n = this.notas.find((x) => x.matricula_id === m.id && x.disciplina_id === disc && x.trimestre === t);
+      return t === 1 && n ? media(n.mac, n.npp, n.npt) : null;
+    };
+    const faltas = this.aulas.flatMap((a) => a.presencas).filter((p) => p.matricula_id === m.id);
+    return {
+      status: 200,
+      corpo: {
+        matricula_id: m.id, aluno, turma: { id: IDS.turma7A, nome: 'A', turno: 'manha', classe: '7.ª classe', curso: null },
+        ano_lectivo: '2026/2027', estado: 'activa', escala: { maxima: 20, minima: 10 }, trimestres_publicados: [1],
+        disciplinas: this.plano.map((p) => ({
+          disciplina_id: p.disciplina_id, disciplina: NOMES[p.disciplina_id], com_exame: p.com_exame,
+          mt1: mt(p.disciplina_id, 1), mt2: null, mt3: null, mfd: null, exame: null, cf: null, aprovado: null,
+        })),
+        faltas: {
+          injustificadas: faltas.filter((p) => p.estado === 'falta').length,
+          justificadas: faltas.filter((p) => p.estado === 'falta_justificada').length,
+          atrasos: faltas.filter((p) => p.estado === 'atraso').length,
+        },
+        resultado: { situacao: 'incompleto', media: null },
+      },
+    };
+  }
+
+  #daProfessora(turmaId, conta) {
+    return conta?.id === CONTA_DA_PROFESSORA.id && turmaId === IDS.turma7A;
+  }
+
+  #pauta(turmaId, trimestre, conta) {
+    if (!this.#daProfessora(turmaId, conta)) return erro('Sem acesso à pauta desta turma.', 403, '42501');
+    const daTurma = this.matriculas.filter((m) => m.turma_id === turmaId)
+      .sort((a, b) => a.aluno.nome.localeCompare(b.aluno.nome, 'pt'));
+    return {
+      status: 200,
+      corpo: {
+        turma: { id: turmaId, nome: 'A', turno: 'manha', classe: '7.ª classe', ano_lectivo: '2026/2027' },
+        trimestre: trimestre ?? null,
+        escala: { maxima: 20, minima: 10 },
+        disciplinas: this.plano.map((p) => ({ id: p.disciplina_id, nome: NOMES[p.disciplina_id], com_exame: p.com_exame })),
+        alunos: daTurma.map((m, i) => ({
+          numero: i + 1, matricula_id: m.id, aluno_id: m.aluno_id, nome: m.aluno.nome, numero_processo: m.aluno.numero_processo,
+          notas: Object.fromEntries(this.plano.map((p) => {
+            if (!trimestre) return [p.disciplina_id, { mfd: null, exame: null, cf: null, aprovado: null }];
+            const n = this.notas.find((x) => x.matricula_id === m.id && x.disciplina_id === p.disciplina_id && x.trimestre === trimestre) || {};
+            return [p.disciplina_id, { mac: n.mac ?? null, npp: n.npp ?? null, npt: n.npt ?? null, mt: media(n.mac, n.npp, n.npt) }];
+          })),
+          resultado: trimestre ? null : { situacao: 'incompleto', media: null },
+        })),
+      },
+    };
+  }
+
+  #lancarNotas({ p_turma, p_disciplina, p_trimestre, p_notas }, conta) {
+    if (!this.#daProfessora(p_turma, conta) || p_disciplina !== IDS.mat) return erro('Só o professor da disciplina lança as notas desta turma.', 403, '42501');
+    if (this.trimestres.find((t) => t.numero === p_trimestre)?.estado !== 'aberto') return erro('O trimestre está fechado: as notas já não se mudam.');
+    for (const n of p_notas || []) {
+      const linha = this.notas.find((x) => x.matricula_id === n.matricula_id && x.disciplina_id === p_disciplina && x.trimestre === p_trimestre);
+      const novo = { mac: n.mac, npp: n.npp, npt: n.npt, observacao: n.observacao || '' };
+      if (linha) Object.assign(linha, novo);
+      else this.notas.push({ matricula_id: n.matricula_id, disciplina_id: p_disciplina, trimestre: p_trimestre, ...novo, matricula: { turma_id: p_turma } });
+    }
+    return { status: 200, corpo: (p_notas || []).length };
+  }
+
+  #registarAula({ p_turma, p_disciplina, p_data, p_tempo, p_sumario, p_presencas }, conta) {
+    if (!this.#daProfessora(p_turma, conta) || p_disciplina !== IDS.mat) return erro('Só o professor da disciplina regista as aulas desta turma.', 403, '42501');
+    if (texto(p_sumario).length < 3) return erro('Escreva o sumário da aula.');
+    const id = uuid(500 + this.aulas.length);
+    this.aulas.push({
+      id, turma_id: p_turma, disciplina_id: p_disciplina, data: p_data, tempo: p_tempo, sumario: p_sumario,
+      disciplina: { id: p_disciplina, nome: NOMES[p_disciplina] },
+      presencas: (p_presencas || []).map((p) => ({ matricula_id: p.matricula_id, estado: p.estado, justificacao: '' })),
+    });
+    return { status: 200, corpo: id };
+  }
+
+  #justificarFalta({ p_aula, p_matricula, p_justificacao }, conta) {
+    if (conta?.id !== CONTA_DA_PROFESSORA.id) return erro('Só o director de turma justifica faltas.', 403, '42501');
+    const p = this.aulas.find((a) => a.id === p_aula)?.presencas.find((x) => x.matricula_id === p_matricula);
+    if (!p || p.estado !== 'falta') return erro('Esta falta não existe ou já foi justificada.');
+    Object.assign(p, { estado: 'falta_justificada', justificacao: texto(p_justificacao, 300) });
+    return { status: 200, corpo: null };
+  }
+}

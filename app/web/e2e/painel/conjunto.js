@@ -8,8 +8,9 @@ import { mountConsolidado } from '@/painel-vendas/consolidado-ui.js';
 import cssPainel from '@/painel-vendas/painel.css?inline';
 import cssConjunto from '@/painel-vendas/consolidado.css?inline';
 import markup from '@/painel-vendas/consolidado.html?raw';
-import logoUrl from '@/painel-vendas/logo-livraria-adventista.png';
-import logoClaroUrl from '@/painel-vendas/logo-livraria-adventista-claro.png';
+// Os logótipos de omissão do site (os da Educação Adventista, lib/brand.js), que o separador usa sem logotipo no painel.
+import logoUrl from '@/../public/logo-educacao-adventista.png';
+import logoClaroUrl from '@/../public/logo-educacao-adventista-claro.png';
 
 const vazio = () => Array(12).fill('');
 const ano = (a, meses, extra = {}) => ({ ano: a, meses, observacoes: vazio(), mes_em_curso: null, meta_anual: null, criterio: 'media', fonte: 'Teste', origem: 'importacao', actualizado: `2026-11-01T10:00:00.${a}00+00:00`, ...extra });

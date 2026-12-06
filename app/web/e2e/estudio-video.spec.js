@@ -7,7 +7,14 @@ import { test, expect } from '@playwright/test';
 // e2e/painel/ (ver painel-vendas.spec.js): abrir, pré-visualizar, a banda sonora medida na página
 // som.html e uma gravação a sério, com a narração num microfone falso do Chromium (um tom), que o
 // navegador autoriza sem perguntar.
-test.use({ permissions: ['microphone'], launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+test.use({
+  permissions: ['microphone'],
+  launchOptions: {
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    // As opções daqui substituem as do playwright.config.js: o Chromium instalado (CHROMIUM_PATH) tem de vir outra vez.
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+  },
+});
 
 const PAINEL = 'http://localhost:4174/';
 const CONJUNTO = 'http://localhost:4174/conjunto.html';
@@ -101,7 +108,7 @@ test.describe('gravar com a voz', () => {
       for (let i = 0; i < d.length; i++) s += d[i] * d[i];
       return { nome: f.filename, duracao: ab.duration, rms: Math.sqrt(s / d.length) };
     });
-    expect(ficheiro.nome).toMatch(/^relatorio-livrarias-2026-vs-2025-video-curto\.(webm|mp4)$/);
+    expect(ficheiro.nome).toMatch(/^relatorio-campus-2026-vs-2025-video-curto\.(webm|mp4)$/);
     expect(ficheiro.duracao).toBeGreaterThan(20);
     expect(ficheiro.rms).toBeGreaterThan(0.02);
     expect(erros, 'erros de JavaScript na página').toEqual([]);

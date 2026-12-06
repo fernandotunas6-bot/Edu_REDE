@@ -67,7 +67,7 @@ test.describe('dentro do app Android, sem sessão', () => {
   test('a porta cobre o site e leva a entrar; a entrada abre por baixo dela', async ({ page, loja }) => {
     void loja;
     await page.goto('/product/livro-caminho');
-    const boasVindas = page.getByRole('dialog', { name: 'A app dos colportores e da equipa da livraria' });
+    const boasVindas = page.getByRole('dialog', { name: 'A app da escola' });
     await expect(boasVindas).toBeVisible();
     await expect(boasVindas.getByRole('link', { name: 'Quero ser colportor' })).toHaveAttribute('href', '/colportor/candidatura');
     const entrar = boasVindas.getByRole('link', { name: 'Entrar' });
@@ -83,7 +83,7 @@ test.describe('dentro do app Android, sem sessão', () => {
   test('um cliente que entra na app vê porque não pode usá-la', async ({ page, loja }) => {
     await loja.entrarComo(page, CONTA_DE_CLIENTE);
     await page.goto('/product/livro-caminho');
-    await expect(page.getByRole('dialog', { name: 'Esta app é para os colportores e para a equipa' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Esta conta ainda não está na escola' })).toBeVisible();
     await expect(page.locator('[data-porta-razao="nao_e_colportor"]')).toBeVisible();
   });
 });

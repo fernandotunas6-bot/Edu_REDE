@@ -34,6 +34,8 @@ export default defineConfig({
     timezoneId: 'Africa/Luanda',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // Numa máquina com um Chromium já instalado e de outra versão (CHROMIUM_PATH=/caminho/do/chromium), usa-se esse.
+    ...(process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : {}),
   },
   projects: [
     { name: 'computador', use: { ...devices['Desktop Chrome'] } },

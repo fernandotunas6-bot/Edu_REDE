@@ -395,7 +395,7 @@ test('entrega: o checkout diz de que loja é a compra, pela província escolhida
   await expect(c.getByText(/923 428 459/)).toBeVisible();
 
   await escolher(page, 'Província *', 'Cabinda');
-  await expect(c.getByText('Ainda não há loja a servir Cabinda: a encomenda é preparada pela equipa central da Livraria.')).toBeVisible();
+  await expect(c.getByText('Ainda não há loja a servir Cabinda: a encomenda é preparada pela equipa central da escola.')).toBeVisible();
   await expect(c.getByText(/^Compra na /)).toHaveCount(0);
 });
 
