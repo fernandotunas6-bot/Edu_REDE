@@ -153,6 +153,8 @@ export class LojaFalsa {
      */
     this.antesDoCheckout = null;
     this.sequencia = 0;
+    /** O que vai entre o prefixo e o número de cada encomenda (a demonstração, demo/ligar.js, usa o ano). */
+    this.serieDasEncomendas = 'E2E';
     /** Os perfis (tabela profiles) das contas com que os testes entram (`entrarComo`). */
     this.perfis = [];
     /** A versão da app Android no balde (`{ version, build }`), ou null enquanto não houver nenhuma. */
@@ -401,7 +403,7 @@ export class LojaFalsa {
     const referencia = pagaAntes ? texto(corpo.paymentReference, 80) : '';
     const e = {
       id: `enc-${this.sequencia}`,
-      order_number: `${this.definicoes.order_number_prefix}E2E${String(this.sequencia).padStart(4, '0')}`,
+      order_number: `${this.definicoes.order_number_prefix}${this.serieDasEncomendas}${String(this.sequencia).padStart(4, '0')}`,
       idempotency_key: chave,
       status: 'pending', delivery_status: 'received',
       payment_status: referencia ? 'awaiting_confirmation' : 'pending',

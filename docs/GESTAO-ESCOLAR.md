@@ -534,3 +534,27 @@ Os testes: `scripts/pglite/loja-da-escola.mjs` (tipos, códigos, editora), `chec
 (o lanche: da página do produto ao levantamento).
 
 Para pôr no ar: aplicar a migração `20261206233000_loja_da_escola.sql` e publicar de novo a Edge Function `app`.
+
+## 12. A demonstração (sem Supabase)
+
+Para ver o site antes de haver o projecto Supabase da escola há uma **demonstração**: o build verdadeiro do site, com
+a loja falsa dos testes de ponta a ponta (`app/web/e2e/lojaFalsa.js` e `escolaFalsa.js`) a responder no próprio
+navegador, em vez do Supabase (`app/web/demo/`). Tem produtos de exemplo de todas as secções da loja da escola
+(`demo/produtos.js`), a oferta formativa, as pré-inscrições e «A minha escola». Uma barra no canto deixa ver o site como
+visitante, como encarregada de educação (Joana Kiala, com dois educandos) ou como professora (Marta Chissola, 7.ª A).
+Os dados são inventados e ficam no navegador: as encomendas duram enquanto o separador estiver aberto, e nada chega a
+nenhum servidor. A demonstração não aparece nas pesquisas (`noindex`).
+
+Publicada em **https://edu-rede-demonstracao.valentinocanguele.workers.dev**, um Worker da conta Cloudflare
+(`demo/worker.mjs`). Também se pode publicar no Pages. Para a refazer:
+
+```bash
+cd app/web
+VITE_SUPABASE_URL=https://supabase.e2e.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demonstracao \
+  npx vite build --config demo/vite.config.js          # → dist/demo
+# No Pages (com o wrangler autenticado): npx wrangler@4 pages deploy ../../dist/demo --project-name=edu-rede --branch=demonstracao
+# Num Worker: node demo/worker.mjs ../../dist/demo <saída> <lista de ficheiros>, e o PUT do worker.js (ver o ficheiro).
+```
+
+O build da demonstração recusa outro Supabase que não o falso (`demo/vite.config.js`), e vai para `dist/demo`, à
+parte do `dist/app/web` que o deploy do site publica.
