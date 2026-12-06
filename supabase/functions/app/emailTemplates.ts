@@ -54,8 +54,8 @@ const isPickup = (order: Row) => String(order.shipping_method || "") === "pickup
 /** Encomenda só de edições digitais (migração edicoes_digitais): sem envio, abre na biblioteca. */
 const isDigitalOrder = (order: Row) => String(order.shipping_method || "") === "digital";
 
-/** Link de rastreio da encomenda. `/track` pede o número e o email, por isso é seguro. */
-const trackUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/track` : "");
+/** A página da encomenda no site («A sua encomenda», /encomenda): pede o número e o email, por isso é seguro. */
+const trackUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/encomenda` : "");
 const ordersUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/profile?tab=orders` : "");
 
 /** Valores dos marcadores comuns a todas as mensagens de conta. */
@@ -380,7 +380,7 @@ export function accountClosedLetter(brand: Brand, name: string): Letter {
 /**
  * Confirmação de encomenda. `payLater`: o método é pago antes do envio (transferência, Multicaixa),
  * e o cliente paga depois de encomendar, com o número da encomenda, indicando a referência em
- * Rastrear encomenda. Sem a informação, conta como tal quando há link de pagamento (como antes).
+ * «A sua encomenda». Sem a informação, conta como tal quando há link de pagamento (como antes).
  * Pagamento na entrega ou no balcão: a loja prepara primeiro, por isso não se pede pagamento.
  */
 export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", opts: { payLater?: boolean } = {}): Letter {
@@ -389,13 +389,13 @@ export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", o
   const pickup = order.shipping_method === "pickup";
   const digital = isDigitalOrder(order);
   const track = trackUrl(brand.siteUrl);
-  // O endereço de rastreio já vai num botão; aqui basta dizer o que é preciso para o usar.
+  // O endereço da encomenda já vai num botão; aqui basta dizer o que é preciso para o usar.
   const notes = ["Pode acompanhar a encomenda a qualquer momento com o número acima e o email desta compra."];
   if (payLater) {
     const reference = String(order.payment_reference || "").trim();
     notes.unshift(reference
       ? `Recebemos a referência ${reference}. Confirmamos o pagamento e avisamo-lo.`
-      : `Pague com o número ${orderRef(order)} no descritivo e indique a referência do pagamento em Rastrear encomenda. ${digital
+      : `Pague com o número ${orderRef(order)} no descritivo e indique a referência do pagamento em «A sua encomenda», no site. ${digital
         ? "A edição digital abre na sua biblioteca quando o pagamento for confirmado."
         : "Preparamos a encomenda quando o pagamento for confirmado."}`);
   }

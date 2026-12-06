@@ -45,7 +45,7 @@ const PAGE_NAMES = {
   '/shop': 'Loja',
   '/product/:id': 'Ficha de produto',
   '/colecoes': 'Colecções',
-  '/track': 'Rastrear encomenda',
+  '/encomenda': 'A sua encomenda',
   '/success': 'Compra concluída',
   '/profile': 'Conta',
   '/comunidade': 'Comunidade',

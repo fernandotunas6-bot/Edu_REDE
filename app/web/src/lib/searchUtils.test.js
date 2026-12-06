@@ -150,10 +150,15 @@ describe('buildSearchSuggestions', () => {
 
 describe('a pesquisa de tudo do site (27/11)', () => {
   it('encontra as páginas pelas palavras com que se procuram', () => {
-    expect(searchSitePages('rastrear').map((p) => p.rota)).toContain('/track');
+    expect(searchSitePages('rastrear').map((p) => p.rota)).toContain('/encomenda');
     expect(searchSitePages('huambo').map((p) => p.rota)).toEqual(['/lojas']);
     expect(searchSitePages('autenticador').map((p) => p.rota)).toEqual(['/profile']);
     expect(searchSitePages('x')).toEqual([]);
+  });
+
+  it('só páginas da escola: nada da livraria que saiu (Fase A)', () => {
+    expect(searchSitePages('matricula').map((p) => p.rota)).toContain('/pre-inscricao');
+    for (const termo of ['colportor', 'comunidade', 'colecções', 'devolução']) expect(searchSitePages(termo), termo).toEqual([]);
   });
 
   it('sugere o género e guarda lugar às páginas no fim', () => {

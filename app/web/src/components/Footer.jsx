@@ -2,8 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, PackageSearch, Truck, CreditCard, Store, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, GraduationCap, Truck, CreditCard, Store, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -46,11 +46,9 @@ const DEFAULT_FOOTER_COLUMNS = [
     title: 'Loja escolar',
     links: [
       { label: 'Toda a loja', url: '/shop', internal: true },
-      { label: 'Coleções', url: '/colecoes', internal: true },
-      { label: 'Rastrear encomenda', url: '/track', internal: true },
-      { label: 'Envios e devoluções', url: '/shipping-returns', internal: true },
+      { label: 'Uniformes', url: '/shop?tipo=uniforme', internal: true },
+      { label: 'Material escolar', url: '/shop?tipo=papelaria', internal: true },
       { label: 'Levantamento na escola', url: '/lojas', internal: true },
-      { label: 'Ser colportor', url: '/colportor/candidatura', internal: true },
     ],
   },
   {
@@ -125,12 +123,9 @@ function StoreMap({ store, embedKey, open, onOpen }) {
 }
 
 const Footer = () => {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [stores, setStores] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [trackNumber, setTrackNumber] = useState('');
-  const [trackEmail, setTrackEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   // Qual dos mapas das lojas está aberto. Um de cada vez (ver StoreMap).
@@ -162,14 +157,6 @@ const Footer = () => {
     if (!afterLoad) return;
     getPaymentMethods().then((d) => setPayments(d?.methods || [])).catch(() => {});
   }, [afterLoad]);
-
-  // Rastreio rápido: a página /track recebe o número e o email já preenchidos.
-  const handleTrackSubmit = (e) => {
-    e.preventDefault();
-    const num = trackNumber.trim();
-    if (!num) return;
-    navigate('/track', { state: { orderNumber: num, email: trackEmail.trim() } });
-  };
 
   const freeFrom = Number(settings.shipping_free_threshold) || 0;
   const hasPickup = stores.some((s) => s.pickup_enabled !== false);
@@ -346,36 +333,24 @@ const Footer = () => {
         <div className="grid gap-8 lg:grid-cols-12 mb-12 border-t border-background/20 pt-10">
           <div className="lg:col-span-5">
             <h4 className="text-lg font-semibold mb-2 text-background flex items-center gap-2">
-              <PackageSearch className="h-4 w-4 text-dourado" aria-hidden="true" />
-              Rastrear a sua encomenda
+              <GraduationCap className="h-4 w-4 text-dourado" aria-hidden="true" />
+              Matrículas e pré-inscrições
             </h4>
             <p className="text-sm text-background/60 mb-4">
-              Indique o número da encomenda e o email usado na compra.
+              Conheça as classes e os cursos e inscreva um novo aluno. A secretaria responde por email ou telefone.
             </p>
-            <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-2">
-              <Input
-                value={trackNumber}
-                onChange={(e) => setTrackNumber(e.target.value)}
-                placeholder="Nº da encomenda"
-                aria-label="Número da encomenda"
-                className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
-              />
-              <Input
-                type="email"
-                value={trackEmail}
-                onChange={(e) => setTrackEmail(e.target.value)}
-                placeholder="Email da compra"
-                aria-label="Email usado na compra"
-                className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
-              />
-              <Button type="submit" className="btn-primary shrink-0" disabled={!trackNumber.trim()}>
-                Seguir
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button asChild className="btn-primary shrink-0">
+                <Link to="/pre-inscricao">Fazer a pré-inscrição</Link>
               </Button>
-            </form>
+              <Button asChild variant="outline" className="shrink-0 border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background">
+                <Link to="/oferta-formativa">Ver a oferta formativa</Link>
+              </Button>
+            </div>
           </div>
 
           <div className="lg:col-span-4">
-            <h4 className="text-lg font-semibold mb-4 text-background">Como compra e recebe</h4>
+            <h4 className="text-lg font-semibold mb-4 text-background">Na loja da escola</h4>
             <ul className="space-y-3 text-sm text-background/70">
               <li className="flex gap-3">
                 <Truck className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
@@ -387,7 +362,7 @@ const Footer = () => {
               {hasPickup && (
                 <li className="flex gap-3">
                   <Store className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
-                  <span>Levantamento nas lojas, sem portes</span>
+                  <span>Levantamento na escola, sem portes</span>
                 </li>
               )}
               <li className="flex gap-3">
@@ -434,7 +409,7 @@ const Footer = () => {
           <div className="mb-12 border-t border-background/20 pt-10">
             <h4 className="font-semibold text-lg mb-6 text-background flex items-center gap-2">
               <MapPin className="h-5 w-5 text-dourado" />
-              As Nossas Lojas
+              Os nossos campus
               <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-dourado hover:underline">Ver todas com mapa</Link>
             </h4>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -514,7 +489,7 @@ const Footer = () => {
 
 /**
  * Rodapé de todas as páginas: no telemóvel a versão curta (o essencial que a barra de baixo
- * não tem: rastrear, lojas, contactos, devoluções, privacidade), no computador o completo.
+ * não tem: pré-inscrição, campus, contactos, ajuda, privacidade), no computador o completo.
  *
  * Antes só a página inicial, a loja, as categorias e as colecções trocavam de rodapé; nas
  * outras dezasseis o telemóvel recebia o completo — newsletter, três colunas, lojas com mapas

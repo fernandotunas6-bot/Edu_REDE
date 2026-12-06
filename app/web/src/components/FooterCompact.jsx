@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Facebook, Instagram, MapPin, MessageCircle, PackageSearch, ShieldCheck, Truck, Youtube } from 'lucide-react';
+import { CreditCard, Facebook, Instagram, GraduationCap, MapPin, MessageCircle, ShieldCheck, Truck, Youtube } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { ligacaoKanguele } from '@/lib/kanguele';
 import { BRAND } from '@/lib/brand';
@@ -26,7 +26,7 @@ const NO_APP = eAppNativa();
  * - os **métodos de pagamento** aceites e o **limiar dos portes grátis**, que são argumentos
  *   de compra e não detalhes administrativos;
  * - as **lojas físicas** e o levantamento sem portes;
- * - **rastrear uma encomenda** e **falar com a livraria**.
+ * - **a pré-inscrição** e **falar com a escola**.
  *
  * Então em vez de nada, o essencial, numa altura que não compete com a lista de livros: as
  * garantias em duas linhas, os links que faltam e os direitos. O rodapé completo (newsletter,
@@ -80,13 +80,13 @@ export default function FooterCompact() {
         </ul>
 
         <nav aria-label="Apoio ao cliente" className="grid grid-cols-2 gap-2">
-          <Link to="/track" className={atalho}>
-            <PackageSearch className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
-            Rastrear
+          <Link to="/pre-inscricao" className={atalho}>
+            <GraduationCap className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Pré-inscrição
           </Link>
           <Link to="/lojas" className={atalho}>
             <MapPin className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
-            Lojas
+            Campus
           </Link>
           {whatsapp ? (
             <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={atalho}>
@@ -99,9 +99,9 @@ export default function FooterCompact() {
               Contactos
             </Link>
           )}
-          <Link to="/shipping-returns" className={atalho}>
+          <Link to="/faq" className={atalho}>
             <ShieldCheck className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
-            Devoluções
+            Ajuda
           </Link>
         </nav>
 

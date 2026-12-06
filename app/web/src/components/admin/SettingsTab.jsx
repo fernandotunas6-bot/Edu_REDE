@@ -108,7 +108,7 @@ const empty = {
   maintenance_mode: false,
   google_oauth_enabled: false,
   header_welcome_logged: 'Bem-vindo de volta, {nome}',
-  header_welcome_guest: 'Envio em todo o país · Compre sem conta',
+  header_welcome_guest: 'Matrículas e pré-inscrições',
   header_cta_text: 'Explorar novidades',
   header_cta_link: '/shop',
   footer_tagline: '',
@@ -866,9 +866,9 @@ export default function SettingsTab() {
               <div>
                 <h3 className="text-lg font-semibold">Apps para descarregar</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  A app <b>Android</b> é só para os colportores e para a equipa: descarrega-se com a conta na página{' '}
+                  A app <b>Android</b> é dos alunos, dos encarregados, dos professores e da equipa: descarrega-se com a conta na página{' '}
                   <a href="/app" target="_blank" rel="noreferrer" className="font-medium text-primary underline">/app</a>, a partir do balde privado
-                  do Supabase (workflow «App Android»). Para o iPhone, a ligação abaixo. Quem não é colportor instala a app web, como até aqui.
+                  do Supabase (workflow «App Android»). Para o iPhone, a ligação abaixo. Quem não está na escola instala a app web.
                 </p>
               </div>
               {[

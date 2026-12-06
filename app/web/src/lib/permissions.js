@@ -9,7 +9,7 @@
 // abre não se escreve aqui: calcula-se do registo das secções (`sectionsOpenedBy`), para não
 // divergir.
 export const PERMISSIONS = {
-  manage_catalog: { area: 'catalogo', label: 'Gerir Catálogo', description: 'Produtos, coleções, slider, materiais em PDF e a moderação da comunidade' },
+  manage_catalog: { area: 'catalogo', label: 'Gerir Catálogo', description: 'Produtos, slider, publicidade e materiais em PDF' },
   manage_store_stock: { area: 'catalogo', label: 'Stock da loja', description: 'Marcar «temos» ou «não temos» nos produtos da sua loja (a da ficha de funcionário), sem mexer em preços nem textos' },
   manage_production: { area: 'producao', label: 'Produção da Editora', description: 'Ordens de produção, etapas e responsáveis, custos e fornecedores; concluir põe a tiragem no stock' },
   manage_orders: { area: 'vendas', label: 'Gerir Encomendas', description: 'Ver e actualizar encomendas, acompanhá-las e falar com os clientes' },
@@ -22,21 +22,28 @@ export const PERMISSIONS = {
   manage_marketing: { area: 'clientes', label: 'Marketing', description: 'Contactos, campanhas por email e WhatsApp e a faixa de aviso' },
   manage_staff: { area: 'funcionarios', label: 'Funcionários', description: 'As fichas de quem trabalha na escola, com ou sem conta no painel (sem salários)' },
   manage_finance: { area: 'relatorios', label: 'Finanças (saídas)', description: 'Pagamentos a fornecedores, salários, e as entradas e saídas de dinheiro' },
-  manage_church_registry: { area: 'igreja', label: 'Registo da Igreja', description: 'Campos, distritos, igrejas e pastores' },
-  manage_colporteurs: { area: 'igreja', label: 'Colportagem', description: 'Colportores, relatórios, stock entregue, percentagens e acertos' },
-  colportagem_missao: { area: 'igreja', label: 'Colportagem da missão', description: 'Para a missão (director de publicações): ver os colportores e os relatórios da sua missão, confirmar ou devolver os relatórios, e imprimir os relatórios geral e individual. A missão de cada pessoa escolhe-se em Colportagem → Missões. Sem contas, guias nem percentagens' },
   // A Gestão Escolar (migração 20261205100000_gestao_escolar, docs/GESTAO-ESCOLAR.md). Professores, alunos e
   // encarregados não usam permissões: entram na «A minha escola» pela ficha ligada à conta.
   escola_secretaria: { area: 'escola', label: 'Secretaria', description: 'Alunos e encarregados, matrículas, confirmações e anulações, turmas e as contas do site de cada um' },
   escola_tesouraria: { area: 'escola', label: 'Tesouraria', description: 'Preços por classe, propinas e outras cobranças, receber e emitir recibos, anular recibos e aplicar as multas' },
   escola_pedagogico: { area: 'escola', label: 'Área pedagógica', description: 'Classes, cursos, disciplinas e plano curricular, professores e horários, as notas de todas as turmas e as pautas' },
   escola_direccao: { area: 'escola', label: 'Direcção', description: 'Vê tudo da escola; anos lectivos, abrir, fechar e publicar trimestres, isenções, o fecho do ano e as definições da escola' },
+  // A Preceptoria (migração 20261207100000_escola_preceptoria): os alunos por igreja, com o registo das igrejas lá dentro.
+  escola_preceptoria: { area: 'escola', label: 'Preceptoria', description: 'Os alunos por igreja: escolher a igreja de cada aluno e ver quantos há em cada igreja, distrito e campo; e o registo das igrejas (campos, distritos, igrejas e pastores)' },
+  manage_church_registry: { area: 'escola', label: 'Registo das igrejas', description: 'Só o registo das igrejas, na Preceptoria: campos, distritos, igrejas e pastores (sem os alunos)' },
   manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, portes, contactos, aparência, lojas físicas e a faixa de aviso' },
   // As do KanGest Escola: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
   // site (migração kangest_entrada_com_a_conta). O perfil Administrador do KanGest nunca vem daqui.
   kangest_caixa: { area: 'sistema', label: 'KanGest: caixa', description: 'Entrar no KanGest Escola com esta conta, no ponto de venda (o perfil Caixa)', foraDoPainel: 'No KanGest Escola: o perfil Caixa' },
   kangest_gestor: { area: 'sistema', label: 'KanGest: gestor', description: 'Entrar no KanGest Escola com esta conta, com o perfil Gestor (vendas, compras, stock e relatórios; sem a administração do programa)', foraDoPainel: 'No KanGest Escola: o perfil Gestor' },
 };
+
+/**
+ * Chaves que o servidor ainda conhece mas que o painel já não dá nem mostra: a colportagem saiu do site (Fase A,
+ * docs/GESTAO-ESCOLAR.md). Ficam na base de dados e na Edge Function enquanto as funções dela lá estiverem; gravar as
+ * permissões de alguém no painel tira-as.
+ */
+export const CHAVES_RETIRADAS = ['manage_colporteurs', 'colportagem_missao'];
 
 export const ROLES = {
   member: { label: 'Cliente', description: 'Compra na loja e acompanha as suas encomendas. Sem acesso ao painel.' },
@@ -60,14 +67,13 @@ export const DEFAULT_PERMISSIONS = {
   edit_reports: false,
   manage_marketing: false,
   manage_church_registry: false,
-  manage_colporteurs: false,
-  colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
   escola_secretaria: false,
   escola_tesouraria: false,
   escola_pedagogico: false,
   escola_direccao: false,
+  escola_preceptoria: false,
 };
 
 export const MANAGER_PERMISSIONS = {
@@ -86,14 +92,13 @@ export const MANAGER_PERMISSIONS = {
   edit_reports: false,
   manage_marketing: true,
   manage_church_registry: false,
-  manage_colporteurs: false,
-  colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
   escola_secretaria: false,
   escola_tesouraria: false,
   escola_pedagogico: false,
   escola_direccao: false,
+  escola_preceptoria: false,
 };
 
 /** Só os gestores usam permissões granulares; clientes não têm nenhuma e administradores têm todas. */

@@ -19,10 +19,10 @@ const { AdminViewNav, useSectionView } = await import('./AdminViewNav');
 
 /** Uma secção com vistas, como as verdadeiras: a linha das vistas e a vista aberta. */
 function SecaoComVistas() {
-  const sv = useSectionView('colportagem');
+  const sv = useSectionView('escola');
   return (
     <div>
-      <AdminViewNav state={sv} badges={{ candidaturas: { count: 2, tone: 'warning' } }} />
+      <AdminViewNav state={sv} badges={{ 'pre-inscricoes': { count: 2, tone: 'warning' } }} />
       <p data-vista={sv.view}>Vista {sv.view}</p>
     </div>
   );
@@ -80,8 +80,9 @@ describe('AdminShell', () => {
     const side = el.querySelector('nav[aria-label="Secções do painel"]');
     expect(side).not.toBeNull();
     // 27 + Disponibilidade nas lojas (lojas_donas_dos_dados) + Todas as livrarias + Imagens dos vídeos + Painel de Gestão
-    // + Ligação ao KanGest + Gestão escolar (Edu_REDE).
-    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(36);
+    // + Ligação ao KanGest + Gestão escolar (Edu_REDE) − Coleções, Comunidade, Colportagem e Registo da Igreja (Fase A)
+    // + Preceptoria.
+    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(33);
     expect(side.querySelector('[aria-current="page"]').textContent).toContain('Produtos');
     expect(side.textContent).toContain('4');
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
@@ -126,43 +127,43 @@ describe('AdminTabsNav', () => {
 });
 
 describe('navegação por contexto (vistas)', () => {
-  const colp = (props = {}) => shell({ active: 'colportagem', view: 'contas', viewExplicit: true, children: <SecaoComVistas />, ...props });
+  const colp = (props = {}) => shell({ active: 'escola', view: 'tesouraria', viewExplicit: true, children: <SecaoComVistas />, ...props });
 
   it('barra lateral: a secção aberta desdobra-se com as suas vistas, e a aberta fica marcada', async () => {
     const el = await mount(colp({ layout: 'sidebar' }));
-    const sub = el.querySelector('ul[aria-label="Vistas de Colportagem"]');
+    const sub = el.querySelector('ul[aria-label="Vistas de Gestão escolar"]');
     expect(sub).not.toBeNull();
-    expect(sub.querySelectorAll('button').length).toBe(16); // as vistas da Colportagem, com «Interessados», «Campanhas e grupos», «Conversas» e «Missões»
-    expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Contas');
+    expect(sub.querySelectorAll('button').length).toBe(8); // as vistas da Gestão escolar, dos Alunos aos Avisos
+    expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Tesouraria');
     // só a secção aberta se desdobra
     expect(el.querySelectorAll('[data-sidebar="menu-sub"]').length).toBe(1);
     // a secção diz que está aberta; a página actual é a vista
-    const secao = [...el.querySelectorAll('button[data-sidebar="menu-button"]')].find((b) => b.textContent.includes('Colportagem'));
+    const secao = [...el.querySelectorAll('button[data-sidebar="menu-button"]')].find((b) => b.textContent.includes('Gestão escolar'));
     expect(secao.getAttribute('aria-expanded')).toBe('true');
     // com a barra aberta, a linha das vistas não se repete no conteúdo
-    expect(el.querySelector('#conteudo-painel nav[aria-label="Vistas de Colportagem"]')).toBeNull();
+    expect(el.querySelector('#conteudo-painel nav[aria-label="Vistas de Gestão escolar"]')).toBeNull();
   });
 
   it('a secção mostra a vista do endereço, e o cabeçalho e o caminho dizem onde se está', async () => {
     const el = await mount(colp());
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('contas');
-    expect(el.querySelector('h1').textContent).toBe('Contas');
-    expect(el.textContent).toContain('Igreja › Colportagem');
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('tesouraria');
+    expect(el.querySelector('h1').textContent).toBe('Tesouraria');
+    expect(el.textContent).toContain('Escola › Gestão escolar');
     const caminho = el.querySelector('nav[aria-label="Localização"]');
-    expect(caminho.textContent).toContain('Colportagem');
-    expect(caminho.querySelector('[aria-current="page"]').textContent).toBe('Contas');
+    expect(caminho.textContent).toContain('Gestão escolar');
+    expect(caminho.querySelector('[aria-current="page"]').textContent).toBe('Tesouraria');
   });
 
   it('separadores no topo: a linha das vistas aparece no conteúdo, com os números', async () => {
     const onNavigate = vi.fn();
     const el = await mount(colp({ onNavigate }));
-    const linha = el.querySelector('#conteudo-painel nav[aria-label="Vistas de Colportagem"]');
+    const linha = el.querySelector('#conteudo-painel nav[aria-label="Vistas de Gestão escolar"]');
     expect(linha).not.toBeNull();
-    const cand = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Candidaturas'));
-    expect(cand.textContent).toContain('2');
-    act(() => cand.click());
+    const pre = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Pré-inscrições'));
+    expect(pre.textContent).toContain('2');
+    act(() => pre.click());
     // mudar na linha não rouba o foco
-    expect(onNavigate).toHaveBeenLastCalledWith('colportagem', { focus: false, view: 'candidaturas' });
+    expect(onNavigate).toHaveBeenLastCalledWith('escola', { focus: false, view: 'pre-inscricoes' });
   });
 
   it('carregar na secção do caminho volta à vista de omissão', async () => {
@@ -170,23 +171,23 @@ describe('navegação por contexto (vistas)', () => {
     const el = await mount(colp({ onNavigate }));
     const btn = el.querySelector('nav[aria-label="Localização"] button');
     act(() => btn.click());
-    expect(onNavigate).toHaveBeenLastCalledWith('colportagem', { view: 'resumo' });
+    expect(onNavigate).toHaveBeenLastCalledWith('escola', { view: 'alunos' });
   });
 
-  it('uma vista sem acesso não aparece (Importar no registo da Igreja, só leitura)', async () => {
-    const leitor = buildAdminNav(adminPermissions({ hasPermission: (k) => k === 'manage_colporteurs' }));
-    const el = await mount(shell({ nav: leitor, layout: 'sidebar', active: 'igreja', view: 'resumo' }));
-    const sub = el.querySelector('ul[aria-label="Vistas de Registo da Igreja"]');
+  it('uma vista sem acesso não aparece (Importar na Preceptoria, para a direcção)', async () => {
+    const leitor = buildAdminNav(adminPermissions({ hasPermission: (k) => k === 'escola_direccao' }));
+    const el = await mount(shell({ nav: leitor, layout: 'sidebar', active: 'preceptoria', view: 'resumo' }));
+    const sub = el.querySelector('ul[aria-label="Vistas de Preceptoria"]');
     expect(sub.textContent).toContain('Pastores');
     expect(sub.textContent).not.toContain('Importar');
   });
 
   it('fora do painel a secção guarda a vista sozinha, com a linha das vistas', async () => {
     const el = await mount(<SecaoComVistas />);
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('resumo');
-    const contas = [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes('Contas'));
-    act(() => contas.click());
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('contas');
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('alunos');
+    const tesouraria = [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes('Tesouraria'));
+    act(() => tesouraria.click());
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('tesouraria');
   });
 });
 

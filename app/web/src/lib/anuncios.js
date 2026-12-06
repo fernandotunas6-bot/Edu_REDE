@@ -16,7 +16,7 @@ export const MODELOS = {
   },
   rosto: {
     nome: 'Rosto',
-    descricao: 'Uma pessoa real (um colportor que autorizou, ou uma fotografia carregada) com uma frase.',
+    descricao: 'Uma pessoa real (uma fotografia carregada, de quem autorizou) com uma frase.',
     campos: ['etiqueta', 'titulo', 'texto', 'legenda', 'botao', 'link'],
   },
   campanha: {
@@ -41,9 +41,9 @@ export const CAMPOS = {
   etiqueta: { nome: 'Etiqueta', max: 32, exemplo: 'Novidade' },
   titulo: { nome: 'Título', max: 90, exemplo: 'O livro que muda famílias' },
   texto: { nome: 'Texto', max: 220, exemplo: 'Uma frase curta que convida a carregar.' },
-  legenda: { nome: 'Legenda da pessoa', max: 80, exemplo: 'Ana, colportora no Huambo' },
+  legenda: { nome: 'Legenda da pessoa', max: 80, exemplo: 'Ana, professora da 7.ª classe' },
   botao: { nome: 'Botão', max: 28, exemplo: 'Ver o livro' },
-  link: { nome: 'Ligação do botão', max: 300, exemplo: '/colportor/candidatura' },
+  link: { nome: 'Ligação do botão', max: 300, exemplo: '/pre-inscricao' },
 };
 
 /**
@@ -114,7 +114,6 @@ export function destinoDoAnuncio(anuncio) {
   if (proprio) return proprio;
   if (anuncio?.modelo === 'livro' && c.livro?.id) return `/product/${encodeURIComponent(c.livro.id)}`;
   if (anuncio?.modelo === 'app') return '/app';
-  if (anuncio?.modelo === 'rosto' && c.colportor_id) return '/colportor/candidatura';
   return '';
 }
 
@@ -220,7 +219,7 @@ export function validarAnuncio(a) {
   if (!ESTILOS[a?.estilo]) erros.estilo = 'Escolha um estilo.';
   const c = a?.conteudo || {};
   if (a?.modelo === 'livro' && !c.produto_id) erros.produto_id = 'Escolha o livro.';
-  if (a?.modelo === 'rosto' && !c.colportor_id && !c.imagem) erros.imagem = 'Escolha um colportor ou carregue uma fotografia.';
+  if (a?.modelo === 'rosto' && !c.colportor_id && !c.imagem) erros.imagem = 'Carregue uma fotografia.';
   if (['campanha', 'faixa', 'rosto'].includes(a?.modelo) && !String(c.titulo || '').trim()) erros.titulo = 'Escreva o título.';
   if (c.link && !linkSeguro(c.link)) erros.link = 'Use um caminho do site (/loja) ou um endereço https.';
   for (const [k, def] of Object.entries(CAMPOS)) {
@@ -236,43 +235,43 @@ export function validarAnuncio(a) {
  */
 export const MODELOS_PRONTOS = [
   {
-    id: 'livro-do-mes', nome: 'Livro do mês', modelo: 'livro', estilo: 'noite', posicoes: ['inicio-meio', 'lateral'],
-    conteudo: { etiqueta: 'Livro do mês', titulo: '', texto: 'Uma leitura para toda a família, escolhida pela escola.', botao: 'Ver o livro' },
-  },
-  {
-    id: 'promocao', nome: 'Promoção de um livro', modelo: 'livro', estilo: 'coral', posicoes: ['loja-topo', 'flutuante'],
-    conteudo: { etiqueta: 'Promoção', titulo: '', texto: 'Só por pouco tempo, nas lojas e no site.', botao: 'Aproveitar' },
-  },
-  {
-    id: 'seja-colportor', nome: 'Seja colportor', modelo: 'rosto', estilo: 'ouro', posicoes: ['inicio-fim', 'lateral'],
+    id: 'matriculas', nome: 'Matrículas abertas', modelo: 'rosto', estilo: 'ouro', posicoes: ['inicio-fim', 'lateral'],
     conteudo: {
-      etiqueta: 'Colportagem', titulo: 'Leve a esperança de casa em casa',
-      texto: 'Junte-se aos colportores da escola: formação, livros à consignação e a sua percentagem.',
-      botao: 'Quero ser colportor', link: '/colportor/candidatura', tratamento: 'natural',
+      etiqueta: 'Matrículas', titulo: 'Educar para a vida e para a eternidade',
+      texto: 'Faça a pré-inscrição no site: a secretaria liga-lhe para marcar a entrevista.',
+      botao: 'Fazer a pré-inscrição', link: '/pre-inscricao', tratamento: 'natural',
     },
   },
   {
-    id: 'conheca-o-colportor', nome: 'O colportor da sua igreja', modelo: 'rosto', estilo: 'oceano', posicoes: ['produto', 'lateral'],
+    id: 'os-professores', nome: 'Os nossos professores', modelo: 'rosto', estilo: 'oceano', posicoes: ['inicio-meio', 'lateral'],
     conteudo: {
-      etiqueta: 'Perto de si', titulo: 'Os livros chegam pelas mãos de quem conhece',
-      texto: 'Os colportores entregam as encomendas na sua zona.', botao: 'Saber mais', link: '/colportor/candidatura',
+      etiqueta: 'A nossa escola', titulo: 'Professores que conhecem cada aluno',
+      texto: 'Turmas acompanhadas de perto, com a família.', botao: 'Conhecer a escola', link: '/about',
       tratamento: 'duotom',
     },
   },
   {
-    id: 'campanha', nome: 'Campanha do mês', modelo: 'campanha', estilo: 'esmeralda', posicoes: ['inicio-topo'],
-    conteudo: { etiqueta: 'Este mês', titulo: 'Leia mais, viva melhor', texto: 'Livros para crescer na fé, na família e na saúde.', botao: 'Ver a loja', link: '/shop' },
+    id: 'produto-do-mes', nome: 'Produto em destaque', modelo: 'livro', estilo: 'noite', posicoes: ['inicio-meio', 'lateral'],
+    conteudo: { etiqueta: 'Na loja da escola', titulo: '', texto: 'Escolhido pela escola para as famílias.', botao: 'Ver o produto' },
   },
   {
-    id: 'evento', nome: 'Evento na loja', modelo: 'campanha', estilo: 'vinho', posicoes: ['inicio-meio', 'flutuante'],
-    conteudo: { etiqueta: 'Sábado à tarde', titulo: 'Feira do livro na loja do Huambo', texto: 'Autores, descontos e livros para as crianças.', botao: 'Ver as lojas', link: '/lojas' },
+    id: 'promocao', nome: 'Promoção de um produto', modelo: 'livro', estilo: 'coral', posicoes: ['loja-topo', 'flutuante'],
+    conteudo: { etiqueta: 'Promoção', titulo: '', texto: 'Só por pouco tempo, na loja da escola.', botao: 'Aproveitar' },
+  },
+  {
+    id: 'campanha', nome: 'Campanha do mês', modelo: 'campanha', estilo: 'esmeralda', posicoes: ['inicio-topo'],
+    conteudo: { etiqueta: 'Este mês', titulo: 'Tudo para o novo ano lectivo', texto: 'Uniformes, material e lanches na loja da escola.', botao: 'Ver a loja', link: '/shop' },
+  },
+  {
+    id: 'evento', nome: 'Evento na escola', modelo: 'campanha', estilo: 'vinho', posicoes: ['inicio-meio', 'flutuante'],
+    conteudo: { etiqueta: 'Sábado à tarde', titulo: 'Dia aberto da escola', texto: 'Conheça as salas, os professores e as actividades.', botao: 'Ver a oferta formativa', link: '/oferta-formativa' },
   },
   {
     id: 'app', nome: 'A aplicação', modelo: 'app', estilo: 'marca', posicoes: ['inicio-fim', 'lateral'],
-    conteudo: { etiqueta: 'Grátis', titulo: 'A escola no seu telemóvel', texto: 'Encomende em segundos e acompanhe as entregas.', botao: 'Instalar a aplicação' },
+    conteudo: { etiqueta: 'Grátis', titulo: 'A escola no seu telemóvel', texto: 'As notas, as faltas, as propinas e os avisos, sempre à mão.', botao: 'Instalar a aplicação' },
   },
   {
     id: 'aviso', nome: 'Aviso rápido', modelo: 'faixa', estilo: 'noite', posicoes: ['inicio-topo', 'loja-topo'],
-    conteudo: { etiqueta: 'Novidade', titulo: 'Entregas ao domicílio pelos colportores', botao: 'Saber mais', link: '/faq' },
+    conteudo: { etiqueta: 'Novidade', titulo: 'Pré-inscrições abertas para o próximo ano lectivo', botao: 'Saber mais', link: '/pre-inscricao' },
   },
 ];

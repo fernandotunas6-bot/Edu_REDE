@@ -85,7 +85,7 @@ describe('o painel', () => {
   it('diz o que falta antes de gravar', () => {
     const e = validarAnuncio({ nome: '', modelo: 'livro', estilo: 'noite', conteudo: { link: 'ftp://x', titulo: 'x'.repeat(91) } });
     expect(Object.keys(e).sort()).toEqual(['link', 'nome', 'produto_id', 'titulo']);
-    expect(validarAnuncio({ nome: 'Rosto', modelo: 'rosto', estilo: 'ouro', conteudo: { titulo: 'Olá' } }).imagem).toMatch(/colportor/);
+    expect(validarAnuncio({ nome: 'Rosto', modelo: 'rosto', estilo: 'ouro', conteudo: { titulo: 'Olá' } }).imagem).toMatch(/fotografia/);
     expect(validarAnuncio({ nome: 'Ok', modelo: 'faixa', estilo: 'marca', conteudo: { titulo: 'Aviso' }, inicio: '2026-12-10', fim: '2026-12-01' }).fim).toBeTruthy();
     expect(validarAnuncio({ nome: 'Ok', modelo: 'faixa', estilo: 'marca', conteudo: { titulo: 'Aviso' } })).toEqual({});
   });

@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church, GraduationCap,
+  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, GraduationCap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,45 +19,15 @@ import {
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
-import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { useMinhaEscola } from '@/hooks/useMinhaEscola';
 import { temAreaNaEscola } from '@/lib/escola';
 import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
-import { useReaderStatus } from '@/hooks/useReader';
-import ReaderBadge from '@/components/community/ReaderBadge';
+import { accountHref, staffShortcuts } from '@/lib/siteAreas';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
 import { cn } from '@/lib/utils';
 import { ROLES } from '@/lib/permissions';
 
 const groupLabel = 'rotulo px-2 pt-1.5 pb-1 text-muted-foreground';
-
-/** O nível de leitor, por baixo do nome (pergunta quando o menu abre; depois fica guardado). */
-function ReaderLevelLine() {
-  const status = useReaderStatus();
-  if (!status || status.level === 'novo') return null;
-  return <ReaderBadge level={status.level} className="mt-1" />;
-}
-
-/** «A minha igreja», só para quem cuida de alguma (o espaço da igreja). Pergunta quando o menu abre. */
-function IgrejaItems({ userId }) {
-  const igrejas = useMinhasIgrejas(userId);
-  if (!igrejas?.length) return null;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className={groupLabel}>Igreja</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link to="/igreja" className="cursor-pointer">
-            <Church className="mr-2" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </>
-  );
-}
 
 /** «A minha escola», só para alunos, encarregados e professores com a conta ligada. Pergunta quando o menu abre. */
 function EscolaItems({ userId }) {
@@ -78,29 +48,9 @@ function EscolaItems({ userId }) {
   );
 }
 
-/** "Área do colportor", só para quem tem a ficha ligada à conta. Pergunta quando o menu abre. */
-function ColporteurItems({ userId }) {
-  const me = useColporteurMe(userId);
-  if (!me) return null;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className={groupLabel}>Colportagem</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link to={colporteurHref()} className="cursor-pointer">
-            <BadgeCheck className="mr-2" /> Área do colportor
-            {me.code && <span className="ml-auto font-mono text-[11px] text-muted-foreground">{me.code}</span>}
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </>
-  );
-}
-
 /**
- * Menu da conta, arrumado pelos contextos da pessoa: a sua conta; a colportagem, se é colportor;
- * e a equipa, se tem acesso ao painel — com os atalhos das secções que pode abrir.
+ * Menu da conta, arrumado pelos contextos da pessoa: a sua conta; a escola, se é aluno, encarregado
+ * ou professor; e a equipa, se tem acesso ao painel — com os atalhos das secções que pode abrir.
  */
 export function UserMenu({ compact = false, className }) {
   const { user, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
@@ -144,7 +94,6 @@ export function UserMenu({ compact = false, className }) {
             <div className="flex-1 min-w-0">
               <p className="font-semibold truncate">{getUserDisplayName(user)}</p>
               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-              <ReaderLevelLine />
               {/* Quem é da equipa vê-o (o gestor também, não só o administrador), com o código FUN-. */}
               {(isAdmin || user?.role === 'manager') && (
                 <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium text-primary">
@@ -182,9 +131,7 @@ export function UserMenu({ compact = false, className }) {
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
-        <ColporteurItems userId={user?.id} />
         <EscolaItems userId={user?.id} />
-        <IgrejaItems userId={user?.id} />
 
         {canAccessAdmin && (
           <>

@@ -50,15 +50,12 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           ))}
-          <Link to="/colecoes" className={linha}>
-            Coleções <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </Link>
           <div className="mt-3 border-t pt-3">
             <p className="rotulo px-3 pb-1 text-muted-foreground">Mais no site</p>
             <div className="grid grid-cols-2 gap-1">
               {[
                 ['/oferta-formativa', 'Oferta formativa'], ['/pre-inscricao', 'Pré-inscrição'],
-                ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],
+                ['/escola', 'A minha escola'], ['/materiais', 'Materiais para descarregar'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>
               ))}
@@ -66,7 +63,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 pt-3 text-muted-foreground">Ajuda e informações</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/track', 'Seguir encomenda'], ['/lojas', 'Campus'], ['/shipping-returns', 'Envios e devoluções'],
+                ['/profile', 'As minhas encomendas'], ['/lojas', 'Campus'],
                 ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre a escola'],
                 ['/privacidade', 'Privacidade'], ['/termos', 'Termos e condições'],
               ].map(([to, label]) => (

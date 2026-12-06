@@ -26,8 +26,8 @@ describe('termsSections', () => {
     expect(text).toMatch(/\[Falar connosco\]\(\/contact\)/);
   });
 
-  it('diz que quem comprou sem conta também cancela sozinho, em Rastrear encomenda', () => {
-    expect(section('encomendas')).toMatch(/sem conta, em \[Rastrear encomenda\]\(\/track\)/);
+  it('diz que quem comprou sem conta também cancela sozinho, em «A sua encomenda»', () => {
+    expect(section('encomendas')).toMatch(/sem conta, em \[A sua encomenda\]\(\/encomenda\)/);
     expect(section('encomendas')).not.toMatch(/comprou sem conta, tratamos/);
   });
 
@@ -45,8 +45,10 @@ describe('termsSections', () => {
     expect(section('pagamentos')).toMatch(/não confirma o pagamento/);
   });
 
-  it('diz que o colportor não cobra a encomenda que entrega (docs/COLPORTAGEM.md)', () => {
-    expect(section('entrega')).toMatch(/colportor que lhe leva uma encomenda não cobra/);
+  it('não fala da comunidade de leitores nem da colportagem (saíram do site da escola)', () => {
+    expect(termsSections().map((s) => s.id)).not.toContain('colportagem');
+    expect(flat(termsSections())).not.toMatch(/colportor|comunidade|\/shipping-returns/i);
+    expect(section('avaliacoes')).toMatch(/avaliações dos produtos são públicas/);
   });
 
   it('as edições digitais têm regras próprias e o prazo de 30 dias fica nos impressos', () => {

@@ -13,7 +13,7 @@
 import { privacyContacts } from '@/lib/privacyPolicy';
 import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
-export const TERMS_UPDATED = '17 de Novembro de 2026';
+export const TERMS_UPDATED = '6 de Dezembro de 2026';
 export const TERMS_PATH = '/termos';
 
 export function termsSections(settings = {}) {
@@ -29,7 +29,7 @@ export function termsSections(settings = {}) {
       id: 'ambito',
       title: 'A que se aplicam estes termos',
       blocks: [
-        { p: `Estes termos regem o uso do site da escola (${c.name}): a loja online, a conta, a comunidade de leitores e o atendimento. Ao comprar, criar conta ou publicar, aceita a versão em vigor nesse momento.` },
+        { p: `Estes termos regem o uso do site da escola (${c.name}): a loja da escola, a conta, a área da escola e o atendimento. Ao comprar, criar conta ou avaliar um produto, aceita a versão em vigor nesse momento.` },
         { p: 'Se não concordar com algum ponto, não use o site para esse fim e fale connosco. O tratamento dos seus dados pessoais está explicado na [política de privacidade](/privacidade).' },
       ],
     },
@@ -64,9 +64,9 @@ export function termsSections(settings = {}) {
       id: 'encomendas',
       title: 'Encomendas e cancelamentos',
       blocks: [
-        { p: 'Ao confirmar a compra, recebe o número da encomenda, com o qual a pode acompanhar em [Rastrear encomenda](/track).' },
+        { p: 'Ao confirmar a compra, recebe o número da encomenda, com o qual a pode acompanhar em [A sua encomenda](/encomenda).' },
         { list: [
-          '**Cancelar sozinho.** Pode cancelar em [Perfil → Encomendas](/profile?tab=orders) ou, sem conta, em [Rastrear encomenda](/track), enquanto a encomenda não tiver nenhum pagamento registado ou indicado e não estiver em preparação.',
+          '**Cancelar sozinho.** Pode cancelar em [Perfil → Encomendas](/profile?tab=orders) ou, sem conta, em [A sua encomenda](/encomenda), enquanto a encomenda não tiver nenhum pagamento registado ou indicado e não estiver em preparação.',
           '**Nos outros casos, fale connosco.** Se já pagou ou indicou um pagamento, ou se a encomenda já está a ser preparada ou a caminho, tratamos consigo do cancelamento e, se for o caso, do reembolso.',
           '**Falta de pagamento.** A loja pode definir um prazo para pagar. Passado esse prazo, uma encomenda por pagar, sem referência de pagamento e ainda não preparada pode ser cancelada, e avisamo-lo disso.',
         ] },
@@ -90,12 +90,10 @@ export function termsSections(settings = {}) {
       title: 'Entrega e levantamento',
       blocks: [
         { list: [
-          'Os custos, as formas de entrega e os prazos estão em [Envios e devoluções](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
+          'Os custos, as formas de entrega e os prazos estão no carrinho e nas [perguntas frequentes](/faq), e os custos aparecem sempre antes de confirmar.',
           'Os prazos são estimativas e contam depois de a encomenda ser confirmada. Se houver atraso, procuramos avisá-lo.',
-          'Uma encomenda paga para entrega ao domicílio pode ser entregue pela nossa equipa, por uma transportadora ou por um colportor perto de si. [Saiba que dados vê o colportor](/privacidade#colportagem).',
-          '**O colportor que lhe leva uma encomenda não cobra por ela:** essa encomenda já está paga. Se lhe pedirem dinheiro nessa entrega, não pague e fale connosco.',
           'Na entrega, registamos o nome e a assinatura de quem recebe e, se for indicado, o número do documento. Serve de prova de entrega. Verifique a embalagem e diga-nos logo se vier danificada.',
-          'Para levantar na loja, indique o número da encomenda. Se a encomenda ficar muito tempo por levantar, contactamo-lo antes de a cancelar e reembolsar.',
+          'Para levantar na escola, indique o número da encomenda. Se a encomenda ficar muito tempo por levantar, contactamo-lo antes de a cancelar e reembolsar.',
         ] },
       ],
     },
@@ -124,27 +122,18 @@ export function termsSections(settings = {}) {
       ],
     },
     {
-      id: 'comunidade',
-      title: 'Comunidade, avaliações e outros conteúdos seus',
+      id: 'avaliacoes',
+      title: 'Avaliações e outros conteúdos seus',
       blocks: [
-        { p: 'A [comunidade](/comunidade) e as avaliações de livros são públicas. Criar publicações é para os membros da Comunidade de Leitores. O que escreve continua a ser seu, mas é responsável por isso e autoriza-nos a mostrá-lo no site enquanto não o apagar.' },
-        { p: 'Quando publica, responde ou avalia, compromete-se a:' },
+        { p: 'As avaliações dos produtos são públicas. O que escreve continua a ser seu, mas é responsável por isso e autoriza-nos a mostrá-lo no site enquanto não o apagar.' },
+        { p: 'Quando avalia, compromete-se a:' },
         { list: [
           'falar com respeito, sem linguagem ofensiva, discriminatória ou ilegal;',
           'não fazer publicidade nem publicar links enganadores ou maliciosos;',
           'não publicar dados pessoais seus ou de outras pessoas, como telefones, moradas ou documentos;',
-          'não publicar conteúdo de outros sem autorização;',
-          'ser fiel à sua experiência quando avalia um livro ou o serviço.',
+          'ser fiel à sua experiência com o produto ou o serviço.',
         ] },
-        { p: 'Não há tolerância para conteúdo ofensivo, abusivo ou ilegal, nem para quem incomoda outras pessoas: o que não cumprir estas regras é ocultado, e a conta de quem insiste pode ser suspensa.' },
-        { p: 'Publica-se sem revisão prévia. Qualquer pessoa pode denunciar uma publicação; a equipa revê as denúncias, e uma publicação com várias denúncias fica oculta até a equipa decidir. Pode também bloquear quem não quer ver, no menu "⋯" das publicações dessa pessoa. Pode apagar o que publicou na comunidade a qualquer momento. [O que fica visível e o que não fica](/privacidade#comunidade).' },
-      ],
-    },
-    {
-      id: 'colportagem',
-      title: 'Colportagem',
-      blocks: [
-        { p: 'Candidatar-se em [Ser colportor](/colportor/candidatura) não garante a aprovação. As regras da colaboração, como os livros entregues e as percentagens, são tratadas com cada colportor aprovado. Um colportor não pode alterar estes termos nem assumir compromissos em nome da loja que aqui não estejam previstos.' },
+        { p: 'O que não cumprir estas regras é ocultado ou apagado.' },
       ],
     },
     {

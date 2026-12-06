@@ -20,11 +20,12 @@ afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 
 describe('permissões por área', () => {
   it('arrumadas pela ordem das áreas do painel', () => {
-    expect(permissionsByArea().map((g) => g.label)).toEqual(['Catálogo', 'Editora', 'Vendas', 'Relatórios', 'Clientes', 'Pessoal', 'Escola', 'Igreja', 'Sistema']);
+    expect(permissionsByArea().map((g) => g.label)).toEqual(['Catálogo', 'Editora', 'Vendas', 'Relatórios', 'Clientes', 'Pessoal', 'Escola', 'Sistema']);
   });
 
   it('cada permissão diz o que abre, calculado do registo das secções', () => {
-    expect(opensText('manage_colporteurs')).toBe('Colportagem, Registo da Igreja (só leitura)');
+    expect(opensText('escola_preceptoria')).toBe('Preceptoria');
+    expect(opensText('escola_secretaria')).toBe('Gestão escolar, Preceptoria');
     expect(opensText('manage_settings')).not.toContain('Integrações');
     // as do KanGest não abrem nada no painel
     expect(opensText('kangest_caixa')).toBe('');
@@ -33,11 +34,11 @@ describe('permissões por área', () => {
   it('os interruptores mudam só a permissão tocada', async () => {
     const onChange = vi.fn();
     const el = await mount(<PermissionSwitches value={{ manage_orders: true }} onChange={onChange} />);
-    expect([...el.querySelectorAll('legend')].map((l) => l.textContent)).toContain('Igreja');
-    const label = [...el.querySelectorAll('label')].find((l) => l.textContent.startsWith('Colportagem'));
-    expect(label.textContent).toContain('Abre: Colportagem');
+    expect([...el.querySelectorAll('legend')].map((l) => l.textContent)).toContain('Escola');
+    const label = [...el.querySelectorAll('label')].find((l) => l.textContent.startsWith('Preceptoria'));
+    expect(label.textContent).toContain('Abre: Preceptoria');
     act(() => label.querySelector('button[role="switch"]').click());
-    expect(onChange).toHaveBeenCalledWith({ manage_orders: true, manage_colporteurs: true });
+    expect(onChange).toHaveBeenCalledWith({ manage_orders: true, escola_preceptoria: true });
   });
 
   it('a pré-visualização mostra o menu que a pessoa vai ter', async () => {

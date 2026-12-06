@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, Globe, Loader2, LogIn, LogOut, RefreshCw, Truck, UserPlus, Wallet, WifiOff } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, Globe, Loader2, LogIn, LogOut, RefreshCw, Wallet, WifiOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { pluginBrowser } from '@/lib/nativeApp';
@@ -10,13 +10,12 @@ import {
   RAZOES_DA_PORTA, abreSemSessao, esquecerPorta, lembrarPorta, portaLembrada, veredictoDaPorta,
 } from '@/lib/portaDaApp';
 import { useMarca } from '@/hooks/useMarca';
-import { temAreaNaEscola } from '@/lib/escola';
 
 const O_QUE_TRAZ = [
   [BookOpen, 'Notas e faltas', 'Do aluno, por disciplina e por trimestre.'],
   [CalendarDays, 'O horário', 'As aulas da turma, dia a dia.'],
   [Wallet, 'As propinas', 'O que está pago e o que falta pagar.'],
-  [Truck, 'Colportores e equipa', 'O trabalho do dia, as entregas e o painel.'],
+  [Bell, 'Os avisos', 'Notas novas, faltas e recados da escola, na hora.'],
 ];
 
 async function abrirOSite() {
@@ -54,8 +53,7 @@ const botaoClaro = 'control-press flex h-12 w-full items-center justify-center g
 const botaoVidro = 'control-press flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-xs transition-colors hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70';
 
 /**
- * A porta da app (só dentro da app Android ou iOS, App.jsx): a app é da escola, dos colportores e da equipa
- * (lib/portaDaApp.js).
+ * A porta da app (só dentro da app Android ou iOS, App.jsx): a app é da escola e da equipa (lib/portaDaApp.js).
  * Quem entrou e já foi confirmado neste aparelho passa logo, mesmo sem rede; a confirmação refaz-se em cada arranque.
  */
 export default function PortaDaApp() {
@@ -71,18 +69,20 @@ export default function PortaDaApp() {
     if (!id) return undefined;
     let vivo = true;
     (async () => {
-      // A equipa não precisa da ficha de colportor.
+      // A equipa passa sem perguntar à escola.
       if (veredictoDaPorta({ role }).ok) {
         lembrarPorta(id);
         if (vivo) setEstado({ id, v: 'ok', codigo: '' });
         return;
       }
       try {
-        // na escola (aluno, encarregado, professor)? Sem a migração ou sem resposta, não; a ficha de colportor decide
-        const escola = await import('@/lib/escolaApi').then(({ minhaArea }) => minhaArea()).catch(() => null);
-        const { colporteurMe } = await import('@/lib/colporteurApi');
-        const ficha = temAreaNaEscola(escola) ? null : await colporteurMe();
-        const r = veredictoDaPorta({ role, ficha, escola });
+        // Na escola (aluno, encarregado, professor)? Sem a migração, não; sem rede, a pergunta falha e tenta-se outra vez.
+        const { minhaArea } = await import('@/lib/escolaApi');
+        const escola = await minhaArea().catch((e) => {
+          if (/ainda não está na base de dados/.test(e?.message || '')) return null;
+          throw e;
+        });
+        const r = veredictoDaPorta({ role, escola });
         if (r.ok) lembrarPorta(id);
         else esquecerPorta();
         if (vivo) setEstado({ id, v: r.ok ? 'ok' : 'fechada', codigo: r.codigo || '' });
@@ -99,7 +99,7 @@ export default function PortaDaApp() {
   if (!id) {
     return (
       <Ecra titulo="A app da escola">
-        <p className="mt-3 text-base leading-relaxed text-white/80">Entre com a conta que a secretaria ligou ao aluno, ao encarregado ou ao professor, ou com a sua conta de colportor ou da equipa.</p>
+        <p className="mt-3 text-base leading-relaxed text-white/80">Entre com a conta que a secretaria ligou ao aluno, ao encarregado ou ao professor, ou com a sua conta da equipa.</p>
         <ul className="mt-8 grid grid-cols-2 gap-3">
           {O_QUE_TRAZ.map(([Icone, titulo, texto]) => (
             <li key={titulo} className="rounded-2xl border border-white/15 bg-white/[0.07] p-3.5">
@@ -111,9 +111,8 @@ export default function PortaDaApp() {
         </ul>
         <div className="mt-auto space-y-3 pt-10">
           <Link to="/login?redirect=%2F" className={botaoClaro} data-porta-entrar><LogIn className="h-5 w-5" aria-hidden="true" />Entrar</Link>
-          <Link to="/colportor/candidatura" className={botaoVidro}><UserPlus className="h-4 w-4" aria-hidden="true" />Quero ser colportor</Link>
           <button type="button" onClick={abrirOSite} className="w-full py-2 text-center text-sm text-white/75 underline-offset-4 hover:underline">
-            A loja escolar? Abra o site
+            A loja da escola ou a pré-inscrição? Abra o site
           </button>
         </div>
       </Ecra>
@@ -129,7 +128,7 @@ export default function PortaDaApp() {
   };
 
   if (fechada) {
-    const razao = RAZOES_DA_PORTA[estado.codigo] || RAZOES_DA_PORTA.nao_e_colportor;
+    const razao = RAZOES_DA_PORTA[estado.codigo] || RAZOES_DA_PORTA.fora_da_escola;
     return (
       <Ecra titulo={razao.titulo}>
         <p className="mt-3 text-base leading-relaxed text-white/80" data-porta-razao={estado.codigo}>{razao.texto}</p>
@@ -138,9 +137,6 @@ export default function PortaDaApp() {
         </p>
         <div className="mt-auto space-y-3 pt-10">
           <button type="button" onClick={abrirOSite} className={botaoClaro}><Globe className="h-5 w-5" aria-hidden="true" />Abrir o site no navegador</button>
-          {estado.codigo === 'nao_e_colportor' && (
-            <Link to="/colportor/candidatura" className={botaoVidro}><UserPlus className="h-4 w-4" aria-hidden="true" />Quero ser colportor</Link>
-          )}
           <button type="button" onClick={sair} className={botaoVidro}><LogOut className="h-4 w-4" aria-hidden="true" />Entrar com outra conta</button>
         </div>
       </Ecra>

@@ -62,7 +62,7 @@ describe("texto", () => {
     expect(clipSms(longo)).toMatch(/palavra\.\.\.$/);
   });
   it("num aviso, a ligação nunca fica cortada", () => {
-    const link = "https://livrariaadventista.com/track";
+    const link = "https://escola.exemplo.ao/encomenda";
     const texto = smsNotice({ title: "Encomenda expedida — LA-1", detail: "detalhe muito comprido ".repeat(20), link });
     expect(texto.endsWith(`\n${link}`)).toBe(true);
     expect(smsParts(texto)).toBe(1);

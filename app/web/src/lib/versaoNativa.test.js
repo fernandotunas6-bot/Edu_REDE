@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { abrirNoColportor, adiado, adiar, definirAbrirNoColportor, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
+import { adiado, adiar, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
 
 const armazem = () => {
   const m = new Map();
@@ -35,14 +35,5 @@ describe('a versão nativa da aplicação', () => {
     expect(adiado({ build: 45 }, t + 2 * 86400000, a)).toBe(true);
     expect(adiado({ build: 45 }, t + 4 * 86400000, a)).toBe(false);
     expect(adiado({ build: 46 }, t + 3600000, a)).toBe(false);
-  });
-
-  it('abrir na área do colportor: sim por omissão, e pode-se desligar', () => {
-    const a = armazem();
-    expect(abrirNoColportor(a)).toBe(true);
-    definirAbrirNoColportor(false, a);
-    expect(abrirNoColportor(a)).toBe(false);
-    definirAbrirNoColportor(true, a);
-    expect(abrirNoColportor(a)).toBe(true);
   });
 });

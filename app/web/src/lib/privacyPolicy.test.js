@@ -7,14 +7,11 @@ import { inlineParts, privacyContacts, privacySections } from '@/lib/privacyPoli
 const flat = (sections) => sections.flatMap((s) => s.blocks.flatMap((b) => b.list || [b.p])).join('\n');
 
 describe('privacySections', () => {
-  it('tem uma secção da comunidade com o que é público e o que nunca é', () => {
-    const community = privacySections().find((s) => s.id === 'comunidade');
-    const text = community.blocks.flatMap((b) => b.list || [b.p]).join('\n');
-    expect(text).toMatch(/nome do seu perfil/);
-    expect(text).toMatch(/perfil de leitor/);
-    expect(text).toMatch(/Nunca é mostrado:\*\* o email, o telefone, a fotografia/);
-    expect(text).toMatch(/\/profile\?tab=notifications/);
-    expect(text).toMatch(/publicações, respostas e gostos são apagados com ela/);
+  // Edu_REDE: a Comunidade de leitores e a colportagem da Livraria saíram do site, e saem da política.
+  it('não fala da comunidade de leitores nem da colportagem', () => {
+    expect(privacySections().map((s) => s.id)).not.toContain('comunidade');
+    expect(privacySections().map((s) => s.id)).not.toContain('colportagem');
+    expect(flat(privacySections())).not.toMatch(/colportor|comunidade de leitores|\/comunidade/i);
   });
 
   it('usa os contactos das Configurações', () => {
@@ -28,14 +25,6 @@ describe('privacySections', () => {
     const text = flat(privacySections({}));
     expect(text).not.toMatch(/pelo email \S+@/);
     expect(text).toMatch(/\[Falar connosco\]\(\/contact\)/);
-  });
-
-  it('a colportagem diz o que o colportor nunca vê e para que serve a candidatura', () => {
-    const colp = privacySections().find((s) => s.id === 'colportagem');
-    const text = colp.blocks.flatMap((b) => b.list || [b.p]).join('\n');
-    expect(text).toMatch(/nunca o seu nome, email, telefone ou morada/);
-    expect(text).toMatch(/pastor do distrito para confirmar a recomendação/);
-    expect(text).toMatch(/\/colportor\/candidatura/);
   });
 
   it('a escola diz quem vê a pré-inscrição e as notas', () => {

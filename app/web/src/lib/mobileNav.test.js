@@ -15,14 +15,12 @@ describe('evento de pesquisa', () => {
 
 describe('bottomNavVisible', () => {
   it('aparece nas páginas de descoberta e de conta', () => {
-    for (const p of ['/', '/shop', '/shop/biblias', '/colecoes', '/colecoes/x', '/profile', '/track', '/about', '/contact', '/faq', '/lojas', '/success'])
+    for (const p of ['/', '/shop', '/shop/biblias', '/escola', '/profile', '/encomenda', '/about', '/contact', '/faq', '/lojas', '/success'])
       expect(bottomNavVisible(p), p).toBe(true);
   });
   it('não aparece na ficha do livro (tem a barra de compra) nem nos ecrãs de tarefa', () => {
-    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe', '/colportor', '/colportor/'])
+    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe'])
       expect(bottomNavVisible(p), p).toBe(false);
-    // A área do colportor tem a barra dela; a candidatura e a verificação do cartão ficam com a da loja.
-    for (const p of ['/colportor/candidatura', '/colportor/verificar/CPT-0007']) expect(bottomNavVisible(p), p).toBe(true);
   });
 });
 
@@ -30,11 +28,10 @@ describe('activeTab', () => {
   it('marca o separador da página', () => {
     expect(activeTab('/')).toBe('inicio');
     expect(activeTab('/shop')).toBe('categorias');
-    expect(activeTab('/colecoes/biblias')).toBe('categorias');
+    expect(activeTab('/shop/uniforme')).toBe('categorias');
     expect(activeTab('/profile')).toBe('conta');
-    expect(activeTab('/comunidade')).toBe('comunidade');
-    expect(activeTab('/comunidade/p/abc123')).toBe('comunidade');
-    expect(activeTab('/comunidades')).toBeNull();
+    expect(activeTab('/escola')).toBe('escola');
+    expect(activeTab('/escolas')).toBeNull();
     expect(activeTab('/about')).toBeNull();
   });
 });

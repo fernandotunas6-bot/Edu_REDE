@@ -112,7 +112,7 @@ export function proximoPasso(o, { assumida = false, temKanGest = null, lojaNome 
   if (entrega === 'preparing') {
     return o.shipping_method === 'pickup'
       ? { tom: 'primary', titulo: 'Avisar que está pronta', texto: 'Quando estiver separada, marque «Enviada» para o cliente saber que pode levantar.', accao: 'andamento' }
-      : { tom: 'primary', titulo: 'Enviar', texto: 'Escolha quem entrega (a equipa ou um colportor) e marque «Enviada».', accao: 'andamento' };
+      : { tom: 'primary', titulo: 'Enviar', texto: 'Escolha quem entrega e marque «Enviada».', accao: 'andamento' };
   }
   return { tom: 'primary', titulo: 'A caminho', texto: 'Acompanhe a entrega até o cliente confirmar.', accao: null };
 }

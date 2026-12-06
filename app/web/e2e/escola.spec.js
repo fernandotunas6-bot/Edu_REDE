@@ -64,7 +64,8 @@ test.describe('a oferta formativa', () => {
     Object.assign(loja.escola.configuracao, { pre_inscricoes_abertas: false, pre_inscricoes_texto: 'Abrem a 4 de Janeiro, para o ano lectivo 2027/2028.' });
     await page.goto('/oferta-formativa');
     await expect(page.getByRole('heading', { level: 3, name: '7.ª classe', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Fazer a pré-inscrição' })).toHaveCount(0);
+    // O rodapé leva sempre à página da pré-inscrição (que diz quando abrem); a oferta não a oferece.
+    await expect(page.getByRole('main').getByRole('link', { name: 'Fazer a pré-inscrição' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Pré-inscrever na/ })).toHaveCount(0);
     await expect(page.getByRole('main').getByRole('link', { name: 'Falar com a secretaria' })).toHaveAttribute('href', '/contact');
 

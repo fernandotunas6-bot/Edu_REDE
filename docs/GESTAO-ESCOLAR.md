@@ -19,13 +19,17 @@ fazer para pôr a escola no ar.
 | Encomendas | Matrículas e confirmações | `matriculas` (via `escola_matricular`) |
 | Pagamentos das encomendas | Propinas, taxas, multas e outras cobranças | `cobrancas`, `pagamentos_escolares` (recibos REC-ANO-000001) |
 | Colportores | Professores | `professores`, `atribuicoes`, `horarios` |
+| Registo das igrejas (painel › Igreja) | Preceptoria: os alunos por igreja e o registo das igrejas | `alunos.igreja_id`, `alunos.igreja_outra`; ver §13 |
 | Catálogo de livros | Plano curricular | `classes`, `cursos`, `disciplinas`, `plano_curricular` |
 | KanGest (caixa da loja) | Tesouraria da escola | fase 3, ver §7 |
 | Loja online | Loja da escola: produtos da escola, uniformes, material, comestíveis e livros | as vendas continuam no circuito das encomendas; ver §11 |
-| Comunidade, Igreja, app móvel | Ficam como estão | — |
+| Rastrear encomenda (`/track`) | «A sua encomenda» (`/encomenda`) | ver §14 |
+| Colecções, colportagem, envios e devoluções, comunidade de leitores, espaço da igreja | Saíram do site (Fase A) | ver §14 |
+| App móvel | A app da escola: alunos, encarregados, professores e equipa | `appAndroid.ts`, `PortaDaApp` |
 
-Os módulos da Livraria (encomendas, stock, colportagem, produção…) **continuam lá**. A escola junta-se a eles e não os
-substitui. A loja da escola (§11) é a loja da Livraria, com dois tipos de produto a mais e a regra dos comestíveis.
+A escola junta-se aos módulos da Livraria que servem a uma escola (encomendas, stock, loja, KanGest). A loja da escola
+(§11) é a loja da Livraria, com dois tipos de produto a mais e a regra dos comestíveis. O que era só da Livraria saiu do
+site na Fase A (§14).
 
 ## 2. A base de dados
 
@@ -84,7 +88,7 @@ Tudo o que mexe em dinheiro, notas e contas fica na auditoria, através de `priv
 
 ## 3. Quem pode o quê
 
-Há quatro permissões novas, que se dão no painel em *Utilizadores*. Estão em [`lib/permissions.js`](../app/web/src/lib/permissions.js),
+Há cinco permissões novas, que se dão no painel em *Utilizadores*. Estão em [`lib/permissions.js`](../app/web/src/lib/permissions.js),
 em `private.permission_keys()` e em [`functions/app/permissions.ts`](../supabase/functions/app/permissions.ts). O teste
 `permissions.test.js` confere que as três listas são iguais.
 
@@ -94,6 +98,12 @@ em `private.permission_keys()` e em [`functions/app/permissions.ts`](../supabase
 | `escola_tesouraria` | Tesouraria | Alunos (só leitura), tesouraria |
 | `escola_pedagogico` | Área pedagógica | Turmas, professores, plano curricular, notas (lança), trimestres |
 | `escola_direccao` | Direcção | Tudo para ver; anos lectivos, isenções, fecho do ano, definições |
+| `escola_preceptoria` | Preceptoria | Os alunos por igreja (muda a igreja de cada um) e o registo das igrejas (escreve); ver §13 |
+
+A secretaria e a direcção também vêem a Preceptoria e mudam a igreja dos alunos, mas só lêem o registo das igrejas.
+`manage_church_registry` («Registo das igrejas») escreve no registo sem ver os alunos. As chaves da colportagem
+(`manage_colporteurs`, `colportagem_missao`) continuam na base e no servidor, mas o painel já não as oferece
+(`CHAVES_RETIRADAS`, em `lib/permissions.js`).
 
 O administrador tem tudo. Sem conta na equipa, a pessoa só vê «A minha escola»:
 
@@ -246,6 +256,12 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 3. KanGest como administração e tesouraria da escola: ver §8 | feito, com testes: modo escolar por omissão, a escola do KanGest no site e as notas e as faltas do site nas pautas do KanGest |
 | 4. Site público da escola: textos, oferta formativa e pré-inscrições (também no KanGest): ver §9 | feito, com testes |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem: ver §10 | feito, com testes |
+| A. Apagar do site o que era só da Livraria: ver §14 | feito, com testes |
+| Preceptoria: os alunos por igreja: ver §13 | feito, com testes |
+| B. Site de colégio: página inicial, menu, notícias e calendário | por fazer |
+| C. Portal da família (como o PowerSchool) em «A minha escola» | por fazer |
+| D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
+| E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
 
 ## 8. O KanGest na escola
 
@@ -581,3 +597,58 @@ VITE_SUPABASE_URL=https://supabase.e2e.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_
 
 O build da demonstração recusa outro Supabase que não o falso (`demo/vite.config.js`), e vai para `dist/demo`, à
 parte do `dist/app/web` que o deploy do site publica.
+
+## 13. A Preceptoria: os alunos por igreja
+
+O registo das igrejas da Livraria (campos, distritos, igrejas e pastores) ficou, dentro de um módulo novo do painel:
+**Escola › Preceptoria** (`/admin?tab=preceptoria`). Serve para saber de que igreja é cada aluno.
+
+- **Resumo**: os alunos activos com igreja do registo, com outra igreja e sem igreja; por campo, por distrito e por
+  igreja (com raparigas e rapazes); as outras igrejas (fora do registo); e o que falta completar no registo, por província.
+  Cada número leva à lista dos alunos.
+- **Alunos**: a turma do ano activo e a igreja de cada um, com filtros (igreja, sem igreja, outra igreja, turma,
+  estado) e exportação para Excel. A igreja muda-se um a um («Mudar») ou de vários de uma vez (escolhem-se e
+  «Igreja dos N escolhidos»): uma igreja do registo, o nome de outra que lá não está, ou nenhuma.
+- **Igrejas, Distritos, Pastores, Campos, Importar**: o registo, como era na Livraria. Na lista das igrejas, a
+  coluna «Alunos» diz quantos alunos activos tem cada uma.
+
+Para dar acesso: em *Utilizadores*, a permissão **Preceptoria** (`escola_preceptoria`).
+
+Na base (migração `20261207100000_escola_preceptoria.sql`):
+
+- `alunos.igreja_id` (uma igreja do registo; apagar a igreja deixa o aluno sem igreja) e `alunos.igreja_outra` (o nome de
+  outra, até 120 letras). Nunca as duas ao mesmo tempo (`alunos_uma_igreja`). O KanGest não as manda, por isso mudam-se
+  no site mesmo nos alunos que vêm do KanGest;
+- `escola_preceptoria_alunos()`: a lista dos alunos com a turma do ano activo e a igreja, sem a ficha toda (nem saúde nem
+  contactos);
+- `escola_aluno_igreja(aluno, igreja, outra)`: muda a igreja de um aluno;
+- as duas pedem a Preceptoria, a secretaria ou a direcção. O registo escreve-se com `escola_preceptoria` ou
+  `manage_church_registry` (`private.can_edit_church_registry()`) e lê-se também pela secretaria e pela direcção.
+
+Testes: `scripts/pglite/escola-preceptoria.mjs` (a base), `lib/preceptoria.test.js` e `PreceptoriaTab.test.jsx` (o painel).
+
+Por fazer: mostrar a igreja na ficha do aluno e no KanGest, e perguntá-la na pré-inscrição.
+
+## 14. Fase A: o que saiu do site
+
+Saiu de vez o que era só da Livraria: as **colecções**, a **colportagem** (candidatura, área do colportor, «Ser
+colportor», entregas por colportores), o **rastreio** com o mapa da entrega, **envios e devoluções**, a **comunidade de
+leitores** e o **espaço da igreja** dos pastores (`/igreja`, com os convites, que servia as candidaturas a colportor).
+Os endereços antigos levam a páginas da escola (`App.jsx`), e o mapa do site e o SEO só têm as
+páginas da escola (`scripts/seo-paginas.mjs`).
+
+- **«A sua encomenda»** (`/encomenda`): o estado de uma compra da loja da escola, o pagamento (a referência da
+  transferência), a confirmação da recepção e o cancelamento. `/track`, `/rastreio` e `/rastrear` levam para lá, e os
+  emails e SMS do servidor já apontam para `/encomenda`. A rota do servidor continua a ser `POST /track`.
+- **A app** (`/app` e `PortaDaApp`): é dos alunos, dos encarregados, dos professores e da equipa. O servidor recusa as
+  outras contas com o código `fora_da_escola` (`appAndroid.ts`); a página e a porta da app convidam à pré-inscrição.
+- **A publicidade**: os modelos prontos são da escola (matrículas, professores, produto em destaque, campanha, dia
+  aberto, app, aviso), e o rosto é uma fotografia carregada.
+- **A pesquisa do site** só sugere páginas da escola.
+- A mensagem de boas-vindas do cabeçalho passa a «Matrículas e pré-inscrições» onde ainda tinha o texto da Livraria
+  (migração `20261207110000_boas_vindas_da_escola.sql`).
+
+**Ainda na base e no servidor** (só o administrador lá chega, e nada do site os chama): as tabelas e as rotas da
+colportagem (`colporteurs`, relatórios, consignações, entregas), as permissões `manage_colporteurs` e
+`colportagem_missao`, o canal de SMS «colporteurs» (desligado e escondido) e os plugins nativos do Trajeto em
+`app/mobile`. Uma migração de limpeza pode apagá-los mais tarde, com os testes PGlite da colportagem.

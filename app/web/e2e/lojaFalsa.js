@@ -23,7 +23,7 @@ export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/s
 // A chave em que o supabase-js guarda a sessão: «sb-» + a primeira parte do nome do servidor.
 const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_FALSO).hostname.split('.')[0]}-auth-token`;
 
-/** Uma conta da equipa (gestor): a app Android só abre aos colportores e à equipa (lib/portaDaApp.js). */
+/** Uma conta da equipa (gestor): a app Android só abre à escola e à equipa (lib/portaDaApp.js). */
 export const CONTA_DA_EQUIPA = { id: '00000000-0000-4000-8000-0000000e2e01', name: 'Equipa de Teste', email: 'equipa@e2e.invalid', role: 'manager' };
 /** Uma conta de cliente: entra no site, mas não descarrega a app. */
 export const CONTA_DE_CLIENTE = { id: '00000000-0000-4000-8000-0000000e2e02', name: 'Cliente de Teste', email: 'cliente@e2e.invalid', role: 'member' };
@@ -201,12 +201,12 @@ export class LojaFalsa {
     }
   }
 
-  /** GET /aplicacao/android, com a regra da Edge Function: só a equipa (aqui não há fichas de colportor). */
+  /** GET /aplicacao/android, com a regra da Edge Function: só a equipa (aqui nenhuma conta está ligada a um aluno). */
   #appAndroidPedida(request, json) {
     const conta = this.#contaDoPedido(request);
-    if (!conta) return json({ message: 'Entre com a sua conta de colportor ou da equipa para descarregar a app.' }, 401);
+    if (!conta) return json({ message: 'Entre com a sua conta da escola ou da equipa para descarregar a app.' }, 401);
     if (conta.role !== 'admin' && conta.role !== 'manager') {
-      return json({ message: 'A app Android é só para os colportores e para a equipa da livraria.', codigo: 'nao_e_colportor' }, 403);
+      return json({ message: 'A app é dos alunos, dos encarregados e dos professores da escola, e da equipa. Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor.', codigo: 'fora_da_escola' }, 403);
     }
     if (!this.appAndroid) return json({ message: 'A app Android ainda não foi publicada.', codigo: 'sem_versao' }, 404);
     this.ligacoesDoApk += 1;

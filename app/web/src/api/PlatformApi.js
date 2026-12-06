@@ -35,7 +35,7 @@ const DEFAULT_SETTINGS = {
   maintenance_mode: false,
   google_oauth_enabled: false,
   header_welcome_logged: 'Bem-vindo de volta, {nome}',
-  header_welcome_guest: 'Envio em todo o país · Compre sem conta',
+  header_welcome_guest: 'Matrículas e pré-inscrições',
   header_cta_text: 'Explorar novidades',
   header_cta_link: '/shop',
   footer_tagline: '',

@@ -19,9 +19,7 @@ import {
 import { acknowledgeOrder } from '@/lib/opsApi';
 import { extrasDaEncomenda, lojasEEquipas, motivoSemMudarLoja, pedidosDeAjuda, proximoPasso } from '@/lib/encomendaPagina';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
-import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
 import OrderTransfers from '@/components/admin/OrderTransfers';
-import CourierShare from '@/components/delivery/CourierShare';
 import HistoricoEncomenda from '@/components/admin/encomenda/HistoricoEncomenda';
 import PassarEncomenda from '@/components/admin/encomenda/PassarEncomenda';
 
@@ -99,7 +97,6 @@ export default function PaginaEncomenda({
   const cancelada = o.status === 'cancelled' || o.delivery_status === 'cancelled';
   const digital = o.shipping_method === 'digital';
   const levantamento = o.shipping_method === 'pickup';
-  const entrega = ['delivery', 'express'].includes(o.shipping_method);
   const semMudarLoja = motivoSemMudarLoja(o);
   const itens = Array.isArray(o.items) ? o.items : [];
   const subtotal = itens.reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
@@ -265,14 +262,6 @@ export default function PaginaEncomenda({
                 )}
               </div>
             </div>
-            {entrega && !cancelada && (
-              <div className="mt-4 space-y-4 border-t pt-4">
-                <OrderColporteurDelivery order={o} onChanged={() => { onMudou?.(); setVersao((v) => v + 1); }} />
-                {o.delivery_status !== 'delivered' && o.delivery_route !== 'colportor' && (
-                  <CourierShare orderId={o.id} deliveryStatus={o.delivery_status} />
-                )}
-              </div>
-            )}
           </Cartao>
 
           <section id="enc-pagamento" className="scroll-mt-20">

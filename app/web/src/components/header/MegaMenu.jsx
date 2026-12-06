@@ -6,11 +6,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import {
-  ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
-  RotateCcw, MessageCircle, MapPin, ArrowRight, ClipboardList, GraduationCap,
+  ChevronDown, BookOpen, Star, PackageCheck, Package, Info, Mail, HelpCircle,
+  MessageCircle, MapPin, ArrowRight, ClipboardList, GraduationCap,
 } from 'lucide-react';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
-import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
+import { getPhysicalStores } from '@/api/PlatformApi';
 import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
 import { LOJA_DA_ESCOLA, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
@@ -29,7 +29,7 @@ function categoryLink(cat) {
 
 /** Dados das imagens dos painéis, carregados uma vez quando o menu abre pela primeira vez. */
 function useMegaData(enabled) {
-  const [data, setData] = useState({ books: [], collections: [], stores: [], loaded: false });
+  const [data, setData] = useState({ books: [], stores: [], loaded: false });
   useEffect(() => {
     if (!enabled || data.loaded) return;
     let alive = true;
@@ -42,10 +42,9 @@ function useMegaData(enabled) {
         const extra = products.filter((p) => p.image && !featured.some((f) => f.id === p.id) && p.purchasable !== false);
         return [...featured, ...extra].slice(0, 4);
       }).catch(() => []),
-      getCollections().catch(() => []),
       getPhysicalStores().catch(() => []),
-    ]).then(([books, collections, stores]) => {
-      if (alive) setData({ books, collections, stores, loaded: true });
+    ]).then(([books, stores]) => {
+      if (alive) setData({ books, stores, loaded: true });
     });
     return () => { alive = false; };
   }, [enabled, data.loaded]);
@@ -183,8 +182,7 @@ export default function MegaMenu() {
               items={[
                 { to: '/shop?featuredOnly=true', label: 'Em destaque', description: 'O que a escola recomenda', icon: Star },
                 { to: '/shop?inStockOnly=true', label: 'Disponíveis agora', description: 'Com stock para envio', icon: PackageCheck },
-                { to: '/colecoes', label: 'Coleções', description: 'Séries e temas organizados', icon: Layers },
-                { to: '/track', label: 'Rastrear encomenda', description: 'Estado e entrega', icon: Truck },
+                { to: '/profile', label: 'As minhas encomendas', description: 'Estado, pagamento e levantamento', icon: Package },
               ]}
             />
           )}
@@ -218,39 +216,6 @@ export default function MegaMenu() {
       ),
     },
     {
-      id: 'colecoes',
-      label: 'Coleções',
-      to: '/colecoes',
-      panel: (
-        <PanelLayout
-          heading="Coleções"
-          lead="Agrupados por classe, tema e autor"
-          footerLink={<SeeAll to="/colecoes" label="Todas as coleções" onNavigate={close} />}
-          aside={(
-            <ShortcutList
-              title="Explorar"
-              onNavigate={close}
-              items={[
-                { to: '/shop', label: 'Pesquisa avançada', description: 'Autor, ISBN, editora e preço', icon: Search },
-                { to: '/shop?featuredOnly=true', label: 'Destaques', description: 'Seleção da equipa', icon: Star },
-                { to: '/shop?category=Colportagem', label: 'Colportagem', description: 'Livros para evangelismo', icon: BookOpen },
-              ]}
-            />
-          )}
-        >
-          <div className="grid grid-cols-4 gap-4">
-            {(data.collections.length ? data.collections : Array.from({ length: 4 }, () => null)).slice(0, 4).map((c, i) => (
-              c ? (
-                <ImageCard key={c.id} to={`/colecoes/${c.slug || c.id}`} image={c.cover} title={c.title} subtitle={c.marketing_tagline} onNavigate={close} />
-              ) : (
-                <div key={i} className="aspect-4/3 rounded-xl bg-muted animate-pulse" />
-              )
-            ))}
-          </div>
-        </PanelLayout>
-      ),
-    },
-    {
       id: 'ajuda',
       label: 'Ajuda',
       to: '/faq',
@@ -270,7 +235,6 @@ export default function MegaMenu() {
                 { to: '/about', label: 'Sobre a escola', icon: Info },
                 { to: '/materiais', label: 'Materiais', description: 'Revistas, lições e folhetos', icon: BookOpen },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
-                { to: '/shipping-returns', label: 'Envios e devoluções', icon: RotateCcw },
                 { to: '/contact', label: 'Contacto', icon: Mail },
                 ...(whatsapp ? [{ href: `https://wa.me/${whatsapp}`, label: 'WhatsApp', description: settings.whatsapp || settings.contact_phone, icon: MessageCircle }] : []),
               ]}
@@ -284,14 +248,14 @@ export default function MegaMenu() {
               ))}
               {data.stores.length < 3 && (
                 <Link
-                  to="/track"
+                  to="/pre-inscricao"
                   onClick={close}
                   className="rounded-xl border border-border bg-linear-to-br from-marca/15 to-transparent p-5 flex flex-col justify-between hover:border-marca/50 hover:shadow-md transition-all"
                 >
-                  <span className="h-10 w-10 rounded-lg bg-primary text-white flex items-center justify-center"><Truck className="h-5 w-5" /></span>
+                  <span className="h-10 w-10 rounded-lg bg-primary text-white flex items-center justify-center"><ClipboardList className="h-5 w-5" /></span>
                   <span>
-                    <span className="block text-sm font-semibold text-foreground">Rastrear encomenda</span>
-                    <span className="block text-xs text-muted-foreground mt-0.5">Número da encomenda e email da compra</span>
+                    <span className="block text-sm font-semibold text-foreground">Pré-inscrição</span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">Inscrever um novo aluno</span>
                   </span>
                 </Link>
               )}
@@ -389,8 +353,8 @@ export default function MegaMenu() {
             </div>
           );
         })}
-        {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/escola', label: 'A minha escola' }, { to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais', so: '2xl' }].map(({ to, label, so }) => (
+        {/* Links simples, como o "Início": A minha escola, Materiais e Sobre não precisam de painel. */}
+        {[{ to: '/escola', label: 'A minha escola' }, { to: '/oferta-formativa', label: 'Oferta formativa' }, { to: '/materiais', label: 'Materiais', so: '2xl' }].map(({ to, label, so }) => (
           <Link
             key={to}
             to={to}

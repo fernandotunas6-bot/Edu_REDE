@@ -230,16 +230,16 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.title).toBe("Recebemos a sua encomenda");
     expect(l.doc.cta?.url).toBe("https://pagamento.exemplo.ao/abc");
     // O segundo botão leva ao rastreio, para quem já pagou por outro meio.
-    expect(l.doc.secondaryCta?.url).toContain("/track");
+    expect(l.doc.secondaryCta?.url).toContain("/encomenda");
   });
 
   it("transferência sem link: pede o pagamento com o número e leva a indicar a referência", () => {
     const l = orderCreatedLetter(brandLoja, ORDER, "", { payLater: true });
     expect(l.doc.subtitle).toBe("Falta só o pagamento para a prepararmos.");
     expect(l.doc.cta?.label).toBe("Indicar o pagamento");
-    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.cta?.url).toContain("/encomenda");
     expect(l.doc.notes?.[0]).toContain("LA-2026-0042");
-    expect(l.doc.notes?.[0]).toContain("Rastrear encomenda");
+    expect(l.doc.notes?.[0]).toContain("«A sua encomenda»");
   });
 
   it("transferência com a referência já indicada: diz que a recebeu", () => {
@@ -263,7 +263,7 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.title).toBe("Encomenda confirmada!");
     expect(l.doc.tone).toBe("success");
     // Já pago: não aparece botão de pagamento.
-    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.cta?.url).toContain("/encomenda");
   });
 
   it("mostra os totais com o envio e o total a destacado", () => {

@@ -19,7 +19,7 @@ import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import { 
   ShoppingCart as ShoppingCartIcon, Loader2, ChevronLeft, ChevronRight, CheckCircle, 
-  XCircle, Minus, Plus, BookOpen, User, Layers, Eye, MessageCircle, Heart, Star, Sparkles, Trash2, ThumbsUp, MessagesSquare,
+  XCircle, Minus, Plus, BookOpen, User, Layers, Eye, MessageCircle, Heart, Star, Sparkles, Trash2, ThumbsUp,
   Truck, Wallet, Youtube, Share2, School,
 } from 'lucide-react';
 import { useWishlist } from '@/hooks/useWishlist';
@@ -45,7 +45,6 @@ import { addRecentlyViewed } from '@/lib/recentlyViewed';
 import { MOTION } from '@/lib/motion';
 import { hasReadingSample, isBookType, productType, soLevantaNaEscola, variantNames } from '@/lib/productTypes';
 import { breadcrumbJsonLd, jsonLdString, productJsonLd } from '@/lib/structuredData';
-import CommunityFeed from '@/components/community/CommunityFeed';
 import ProductDownloads from '@/components/downloads/ProductDownloads';
 import StoreAvailability from '@/components/StoreAvailability';
 import { DIGITAL_FORA_DA_APP, variantIndexOf } from '@/lib/digitalEditions';
@@ -103,10 +102,11 @@ function ProductDetailPage() {
   const [proporcaoDaFoto, setProporcaoDaFoto] = useState({ url: null, valor: null });
   // Separadores controlados: as estrelas do topo e o "Ler a descrição completa" abrem o
   // separador certo e levam o ecrã até lá.
-  // O separador fica no endereço (`?tab=discussion`, ou `?tab=discussao`): a discussão de um
-  // livro, ou as avaliações, partilham-se com um link que já abre lá.
+  // O separador fica no endereço (`?tab=reviews`, ou `?tab=avaliacoes`): as avaliações partilham-se
+  // com um link que já abre lá. A discussão (a Comunidade de leitores da Livraria) saiu; os links
+  // antigos (`?tab=discussion`) abrem os detalhes.
   const [searchParams, setSearchParams] = useSearchParams();
-  const TAB_ALIASES = { discussao: 'discussion', avaliacoes: 'reviews', detalhes: 'details' };
+  const TAB_ALIASES = { avaliacoes: 'reviews', detalhes: 'details', discussion: 'details', discussao: 'details' };
   const rawTab = searchParams.get('tab') || 'details';
   const tab = TAB_ALIASES[rawTab] || rawTab;
   const setTab = (value) => {
@@ -799,7 +799,6 @@ function ProductDetailPage() {
                 <TabsTrigger value="versions"><Layers className="h-4 w-4 mr-1.5" />{variantNames(product.product_type, product.versions).many}</TabsTrigger>
               )}
               <TabsTrigger value="reviews"><MessageCircle className="h-4 w-4 mr-1.5" />Avaliações ({stats.total})</TabsTrigger>
-              <TabsTrigger value="discussion"><MessagesSquare className="h-4 w-4 mr-1.5" />Discussão</TabsTrigger>
             </TabsList>
 
             <TabsContent value="details">
@@ -900,12 +899,6 @@ function ProductDetailPage() {
                 </div>
               </TabsContent>
             )}
-
-            {/* Conversa aberta sobre o livro, com respostas, citações e links (a comunidade, filtrada
-                por este livro). As avaliações ficam no separador ao lado. */}
-            <TabsContent value="discussion" className="mt-6 max-w-2xl">
-              <CommunityFeed book={{ id: product.id, title: product.title }} />
-            </TabsContent>
 
             <TabsContent value="reviews" className="space-y-8 mt-6">
               <div className="grid md:grid-cols-12 gap-8">

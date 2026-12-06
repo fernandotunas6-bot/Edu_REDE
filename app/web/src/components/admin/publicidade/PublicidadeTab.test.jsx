@@ -19,7 +19,6 @@ vi.mock('@/lib/anunciosApi', () => ({
   gravarAnuncio,
   apagarAnuncio,
   carregarImagemAnuncio: vi.fn(),
-  colportoresParaPublicidade: async () => [],
   procurarLivros: async () => [{ id: 'l1', title: 'Caminho a Cristo', author: 'Ellen G. White', price: 3000 }],
   registarClique: vi.fn(),
 }));
@@ -67,8 +66,8 @@ describe('PublicidadeTab', () => {
   it('sem anúncios, a galeria dos modelos prontos', async () => {
     await render();
     expect(document.querySelector('[data-galeria-modelos]')).not.toBeNull();
-    expect(document.body.textContent).toContain('Seja colportor');
-    expect(document.body.textContent).toContain('Livro do mês');
+    expect(document.body.textContent).toContain('Matrículas abertas');
+    expect(document.body.textContent).toContain('Produto em destaque');
   });
 
   it('um modelo pronto abre o editor já preenchido; sem título não grava; com ele, grava', async () => {
@@ -77,7 +76,7 @@ describe('PublicidadeTab', () => {
     await act(async () => modelo.click());
     await espera();
     const titulo = document.getElementById('anuncio-titulo');
-    expect(titulo.value).toBe('Leia mais, viva melhor');
+    expect(titulo.value).toBe('Tudo para o novo ano lectivo');
     await escrever(titulo, '');
     await act(async () => botao('Criar o anúncio').click());
     expect(gravarAnuncio).not.toHaveBeenCalled();

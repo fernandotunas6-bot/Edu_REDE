@@ -15,7 +15,7 @@ import { withCacheBust } from '@/lib/imageUrl';
  * Eram feitas cada uma à sua maneira e não pareciam o mesmo processo: a entrada com a fotografia ao lado, as da
  * palavra-passe num cartão solto, e o link falhado sem logótipo nem título. Agora as três têm a mesma moldura. No
  * computador, a fotografia da livraria fica à esquerda e o cartão à direita. No telemóvel, o logótipo fica por cima
- * do cartão. Por baixo, os mesmos atalhos (rastrear a encomenda, ir à loja).
+ * do cartão. Por baixo, os mesmos atalhos (a página inicial e a loja da escola).
  *
  * @param {object} p
  * @param {React.ReactNode} p.title  o título do cartão (o h1 da página)
@@ -57,8 +57,8 @@ export default function AuthShell({ title, description, children }) {
           </div>
 
           <div className="flex flex-wrap justify-center gap-4 mt-6 text-xs text-muted-foreground">
-            <Link to="/track" className="block py-2 hover:text-primary">Rastrear encomenda</Link>
-            <Link to="/shop" className="block py-2 hover:text-primary">Ir à loja</Link>
+            <Link to="/" className="block py-2 hover:text-primary">Página inicial</Link>
+            <Link to="/shop" className="block py-2 hover:text-primary">Loja da escola</Link>
           </div>
         </motion.div>
       </div>

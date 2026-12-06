@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// A página /app: o painel de download dos apps. O Android é só para os colportores e para a equipa, com a conta;
+// A página /app: o painel de download dos apps. O Android é da escola e da equipa, com a conta;
 // o iPhone vai para a ligação das Configurações do painel.
 
 vi.mock('@/components/Header.jsx', () => ({ default: () => null }));
@@ -20,14 +20,14 @@ vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings }
 // Este telemóvel instala a app web agora? (Não, se já está instalada ou o navegador não deixa.)
 let instalavel = true;
 vi.mock('@/hooks/useInstalarApp', () => ({ useInstalarApp: () => ({ visivel: instalavel }) }));
-// A app Android é só para os colportores e para a equipa: a conta e a resposta da Edge Function (lib/appAndroid.js).
+// A app Android é da escola e da equipa: a conta e a resposta da Edge Function (lib/appAndroid.js).
 let auth = { ready: true, user: null };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
 const ASSINADA = 'https://x.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=t';
 let resposta = { estado: 'pronta', version: '1.0.0', build: 57, url: ASSINADA };
 let pedidos = 0;
 vi.mock('@/lib/appAndroid', () => ({ pedirAppAndroid: async () => { pedidos += 1; return resposta; } }));
-const COLPORTOR = { ready: true, user: { id: 'u1', role: 'customer' } };
+const DA_ESCOLA = { ready: true, user: { id: 'u1', role: 'customer' } };
 
 const { default: AppDownloadPage, CodigoQr, ENDERECO_DA_PAGINA, PainelDeDownload } = await import('@/pages/AppDownloadPage');
 
@@ -58,8 +58,8 @@ afterEach(() => {
 });
 
 describe('PainelDeDownload', () => {
-  it('o colportor (ou a equipa) descarrega o Android com a conta; o iPhone vai para onde o painel disse', async () => {
-    auth = COLPORTOR;
+  it('quem está na escola (ou a equipa) descarrega o Android com a conta; o iPhone vai para onde o painel disse', async () => {
+    auth = DA_ESCOLA;
     const el = await render(<PainelDeDownload settings={{ app_android_url: APK, app_ios_url: APP_STORE }} aparelho="android" />);
     const android = el.querySelector('[data-descarregar="android"]');
     // Um botão, e não uma ligação: a ligação assinada pede-se na hora do toque (vale 15 minutos).
@@ -81,23 +81,23 @@ describe('PainelDeDownload', () => {
     expect(el.querySelector('[data-app="android"]').dataset.estado).toBe('sem-sessao');
     expect(el.querySelector('[data-entrar-para-descarregar]').getAttribute('href')).toBe('/login?redirect=%2Fapp');
     expect(el.querySelector('[data-descarregar="android"]')).toBeNull();
-    expect(el.querySelector('[data-app="android"]').textContent).toContain('só para os colportores');
+    expect(el.querySelector('[data-app="android"]').textContent).toContain('dos encarregados');
     expect(pedidos).toBe(0);
   });
 
-  it('o cliente vê porquê, a candidatura e a app web no telemóvel dele', async () => {
-    auth = COLPORTOR;
-    resposta = { estado: 'recusada', codigo: 'nao_e_colportor', mensagem: 'A app Android é só para os colportores e para a equipa da livraria.' };
+  it('quem não está na escola vê porquê, a pré-inscrição e a app web no telemóvel', async () => {
+    auth = DA_ESCOLA;
+    resposta = { estado: 'recusada', codigo: 'fora_da_escola', mensagem: 'A app é dos alunos, dos encarregados e dos professores da escola, e da equipa.' };
     const el = await render(<PainelDeDownload settings={{}} aparelho="android" />);
     const cartao = el.querySelector('[data-app="android"]');
-    expect(cartao.querySelector('[data-recusada="nao_e_colportor"]').textContent).toContain('só para os colportores');
-    expect(cartao.querySelector('a[href="/colportor/candidatura"]')).not.toBeNull();
+    expect(cartao.querySelector('[data-recusada="fora_da_escola"]').textContent).toContain('dos encarregados');
+    expect(cartao.querySelector('a[href="/pre-inscricao"]')).not.toBeNull();
     expect(cartao.querySelector('[data-app-web-clientes] [data-instalar-web="sem-app"]')).not.toBeNull();
     expect(el.querySelector('[data-descarregar="android"]')).toBeNull();
   });
 
   it('sem APK publicado, diz que está a ser preparada; um erro deixa tentar outra vez', async () => {
-    auth = COLPORTOR;
+    auth = DA_ESCOLA;
     resposta = { estado: 'sem-versao', mensagem: 'A app Android ainda está a ser preparada.' };
     let el = await render(<PainelDeDownload settings={{}} aparelho="android" />);
     expect(el.querySelector('[data-app="android"]').textContent).toContain('a ser preparada');

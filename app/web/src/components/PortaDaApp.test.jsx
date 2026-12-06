@@ -6,23 +6,20 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// A porta da app: a escola (alunos, encarregados, professores), os colportores activos e a equipa usam a app
-// (lib/portaDaApp.js).
+// A porta da app: a escola (alunos, encarregados, professores) e a equipa usam a app (lib/portaDaApp.js).
 
 let auth = { ready: true, user: null };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
-let ficha = null;
 let semRede = false;
 let perguntas = 0;
-vi.mock('@/lib/colporteurApi', () => ({
-  colporteurMe: async () => {
+let area = null;
+vi.mock('@/lib/escolaApi', () => ({
+  minhaArea: async () => {
     perguntas += 1;
     if (semRede) throw new TypeError('Failed to fetch');
-    return ficha;
+    return area;
   },
 }));
-let area = null;
-vi.mock('@/lib/escolaApi', () => ({ minhaArea: async () => { if (semRede) throw new TypeError('Failed to fetch'); return area; } }));
 vi.mock('@/lib/nativeApp', () => ({ pluginBrowser: async () => null }));
 
 const { default: PortaDaApp } = await import('@/components/PortaDaApp');
@@ -37,7 +34,7 @@ async function render(caminho = '/') {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => { root.render(<MemoryRouter initialEntries={[caminho]}><PortaDaApp /></MemoryRouter>); });
-  // A ficha chega por um import dinâmico e uma promessa: deixa-se acabar.
+  // A resposta da escola chega por um import dinâmico e uma promessa: deixa-se acabar.
   for (let i = 0; i < 3; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   return host;
 }
@@ -47,7 +44,6 @@ afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
   auth = { ready: true, user: null };
-  ficha = null;
   area = null;
   semRede = false;
   perguntas = 0;
@@ -60,7 +56,7 @@ describe('PortaDaApp', () => {
     let el = await render('/shop');
     expect(porta(el).textContent).toContain('A app da escola');
     expect(el.querySelector('[data-porta-entrar]').getAttribute('href')).toBe('/login?redirect=%2F');
-    expect(el.querySelector('a[href="/colportor/candidatura"]')).not.toBeNull();
+    expect(porta(el).textContent).not.toContain('colportor');
     act(() => root.unmount());
     host.remove();
     el = await render('/login');
@@ -73,71 +69,57 @@ describe('PortaDaApp', () => {
     expect(porta(el)).toBeNull();
   });
 
-  it('o colportor activo passa, e fica lembrado neste aparelho', async () => {
-    auth = { ready: true, user: { id: 'u1', role: 'customer' } };
-    ficha = { status: 'activo' };
-    const el = await render('/');
-    expect(porta(el)).toBeNull();
-    expect(portaLembrada('u1')).toBe(true);
-  });
-
-  it('o encarregado (e o aluno, e o professor) passa sem ficha de colportor', async () => {
+  it('o encarregado (e o aluno, e o professor) passa, e fica lembrado neste aparelho', async () => {
     auth = { ready: true, user: { id: 'u7', role: 'customer' } };
     area = { aluno: null, professor: null, educandos: [{ id: 'a1', nome: 'Pedro' }] };
     const el = await render('/escola');
     expect(porta(el)).toBeNull();
-    expect(perguntas).toBe(0);
     expect(portaLembrada('u7')).toBe(true);
   });
 
-  it('a equipa passa sem perguntar pela ficha', async () => {
+  it('a equipa passa sem perguntar à escola', async () => {
     auth = { ready: true, user: { id: 'u2', role: 'manager' } };
     const el = await render('/admin');
     expect(porta(el)).toBeNull();
     expect(perguntas).toBe(0);
   });
 
-  it('o cliente e o candidato ficam à porta, cada um com a sua razão', async () => {
+  it('quem não está na escola fica à porta, com a razão', async () => {
     auth = { ready: true, user: { id: 'u3', role: 'customer', email: 'cliente@exemplo.ao' } };
-    let el = await render('/');
-    expect(el.querySelector('[data-porta-razao]').dataset.portaRazao).toBe('nao_e_colportor');
+    const el = await render('/');
+    expect(el.querySelector('[data-porta-razao]').dataset.portaRazao).toBe('fora_da_escola');
     expect(porta(el).textContent).toContain('cliente@exemplo.ao');
     expect(porta(el).textContent).toContain('Abrir o site no navegador');
-    act(() => root.unmount());
-    host.remove();
-    ficha = { status: 'em_analise' };
-    el = await render('/');
-    expect(el.querySelector('[data-porta-razao]').dataset.portaRazao).toBe('candidatura');
-    expect(porta(el).textContent).toContain('em análise');
+    expect(porta(el).textContent).toContain('Peça à secretaria');
   });
 
   it('sem rede: quem já foi confirmado continua; os outros tentam outra vez', async () => {
     auth = { ready: true, user: { id: 'u4', role: 'customer' } };
     semRede = true;
-    let el = await render('/colportor');
+    let el = await render('/escola');
     expect(porta(el).textContent).toContain('Ligue a Internet uma vez');
     const tentar = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Tentar outra vez'));
     semRede = false;
-    ficha = { status: 'activo' };
+    area = { aluno: { id: 'a1' } };
     await act(async () => { tentar.click(); });
     for (let i = 0; i < 3; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(porta(el)).toBeNull();
     act(() => root.unmount());
     host.remove();
-    // Confirmado antes: sem rede, a app abre na mesma (o colportor trabalha sem Internet).
+    // Confirmado antes: sem rede, a app abre na mesma.
     lembrarPorta('u5');
     auth = { ready: true, user: { id: 'u5', role: 'customer' } };
     semRede = true;
-    el = await render('/colportor');
+    el = await render('/escola');
     expect(porta(el)).toBeNull();
   });
 
-  it('a ficha que parou fecha a porta, mesmo lembrada', async () => {
+  it('quem saiu da escola fica à porta, mesmo lembrado', async () => {
     lembrarPorta('u6');
     auth = { ready: true, user: { id: 'u6', role: 'customer' } };
-    ficha = { status: 'suspenso' };
-    const el = await render('/colportor');
-    expect(el.querySelector('[data-porta-razao]').dataset.portaRazao).toBe('ficha_parada');
+    area = { aluno: null, professor: null, educandos: [] };
+    const el = await render('/escola');
+    expect(el.querySelector('[data-porta-razao]').dataset.portaRazao).toBe('fora_da_escola');
     expect(portaLembrada('u6')).toBe(false);
   });
 });

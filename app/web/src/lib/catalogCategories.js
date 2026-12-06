@@ -33,14 +33,6 @@ export const SHOWCASE_CATEGORIES = [
     filter: (p) => (p.type?.value || '') === 'Catálogo Geral',
   },
   {
-    id: 'colportagem',
-    title: 'Colportagem',
-    description: 'Títulos para evangelização e saúde',
-    accent: '#8b5cf6',
-    minBooks: 1,
-    filter: (p) => (p.type?.value || '') === 'Colportagem',
-  },
-  {
     id: 'ellen',
     title: 'Ellen G. White',
     description: 'Obras da autora adventista e biografia',

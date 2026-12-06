@@ -96,7 +96,7 @@ export const pluginAppleSignIn = () => pluginDoApp('AppleSignIn');
 export const pluginWebAuth = () => pluginDoApp('WebAuth');
 
 /**
- * Para onde vai uma ligação que abriu o app: o caminho do site (`/track?x=1`) para uma ligação
+ * Para onde vai uma ligação que abriu o app: o caminho do site (`/encomenda?x=1`) para uma ligação
  * universal do site, ou null para tudo o resto (o regresso do login trata-se à parte).
  */
 export function caminhoDaLigacao(url) {

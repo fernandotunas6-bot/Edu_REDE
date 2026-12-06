@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <LegalDocument
       title="Termos e condições"
-      description="As regras da loja online: conta, encomendas, pagamentos, entregas, devoluções, edições digitais, comunidade e as responsabilidades de cada parte."
+      description="As regras do site da escola e da loja: conta, encomendas, pagamentos, entregas, devoluções, edições digitais e as responsabilidades de cada parte."
       updated={TERMS_UPDATED}
       sections={sections}
     />

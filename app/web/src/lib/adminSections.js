@@ -3,7 +3,7 @@
 
 // As secções do painel, num só sítio: a que grupo pertencem, como se chamam na navegação e no
 // título da página, o que fazem, que ícone têm, quem as pode ver e — nas que se dividem em
-// partes — as suas vistas (as sub-secções: Colportagem › Contas, Configurações › Envio…).
+// partes — as suas vistas (as sub-secções: Escola › Tesouraria, Configurações › Envio…).
 //
 // As duas disposições do painel (separadores no topo e barra lateral), a gaveta do telemóvel, o
 // caminho no topo, a procura (Ctrl+K), o menu do cabeçalho do site e o ecrã das permissões leem
@@ -15,12 +15,12 @@
 // avisos, nos emails e noutras páginas do site.
 
 import {
-  Activity, ArrowLeftRight, Award, BookMarked, CalendarCheck, GraduationCap, NotebookPen, School, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
-  Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
-  LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
-  MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
-  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Truck, UserCheck,
-  UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
+  Activity, ArrowLeftRight, BookMarked, CalendarCheck, GraduationCap, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
+  Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, HandCoins, IdCard, Image, KeyRound, LayoutDashboard, LayoutTemplate, Mail,
+  Map as MapIcon, Megaphone, UserRound,
+  MessageCircle, MessageSquare, PackageCheck, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
+  Rocket, Settings, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Store, TrendingUp, Truck, UserCheck,
+  UserCog, UserPlus, Users, UsersRound, Wallet,
 } from 'lucide-react';
 
 export const DEFAULT_SECTION = 'inicio';
@@ -28,14 +28,13 @@ export const DEFAULT_SECTION = 'inicio';
 /** Grupos, pela ordem em que aparecem. O Início fica sozinho, antes dos grupos. */
 export const ADMIN_GROUPS = [
   { id: 'inicio', label: '', sections: ['inicio'] },
-  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'collections', 'slides', 'publicidade', 'downloads'] },
+  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'slides', 'publicidade', 'downloads'] },
   { id: 'producao', label: 'Editora', sections: ['producao'] },
   { id: 'vendas', label: 'Vendas', sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
   { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
-  { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
+  { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'fichas-kangest'] },
   { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
-  { id: 'escola', label: 'Escola', sections: ['escola'] },
-  { id: 'igreja', label: 'Igreja', sections: ['colportagem', 'igreja'] },
+  { id: 'escola', label: 'Escola', sections: ['escola', 'preceptoria'] },
   { id: 'sistema', label: 'Sistema', sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
 ];
 
@@ -71,12 +70,6 @@ export const ADMIN_SECTIONS = {
     keywords: 'stock loja lojas temos nao temos existencias prateleira lubango catumbela huambo levantamento',
     description: 'Cada loja marca os produtos que tem. O site mostra em que lojas está cada produto.',
     allowed: (p) => p.catalog || p.storeStock,
-  },
-  collections: {
-    label: 'Coleções', title: 'Coleções', icon: Layers,
-    keywords: 'coleccoes colecoes series temas',
-    description: 'Agrupe livros em coleções temáticas. A ordem aqui é a ordem na página Coleções.',
-    allowed: (p) => p.catalog,
   },
   slides: {
     label: 'Slider', title: 'Slider da página inicial e da loja', icon: Image,
@@ -249,20 +242,6 @@ export const ADMIN_SECTIONS = {
     description: 'Conversas com os clientes e pedidos de ajuda.',
     allowed: (p) => p.orders,
   },
-  community: {
-    label: 'Comunidade', title: 'Comunidade', icon: MessagesSquare,
-    keywords: 'moderacao denuncias publicacoes leitores',
-    description: 'Moderar, destacar e organizar a comunidade de leitores.',
-    allowed: (p) => p.catalog,
-    views: [
-      { id: 'denuncias', label: 'Denúncias', icon: Flag, keywords: 'moderacao ocultas reportadas', description: 'Publicações denunciadas ou ocultas: voltar a mostrar, deixar oculta ou apagar.' },
-      { id: 'publicacoes', label: 'Publicações', icon: Newspaper, keywords: 'posts fixar ocultar procurar', description: 'Todas as publicações: procurar, fixar no topo e ocultar.' },
-      { id: 'temas', label: 'Temas', icon: Hash, keywords: 'categorias assuntos', description: 'Os temas da comunidade: nome, endereço, descrição, ordem e se estão visíveis.' },
-      { id: 'clube', label: 'Clube do livro', icon: BookOpen, keywords: 'leitura livro do mes', description: 'Um livro por mês, em destaque no topo da comunidade, com a discussão desse livro.' },
-      { id: 'sites', label: 'Sites bloqueados', icon: Ban, keywords: 'ligacoes dominios spam encurtadores', description: 'Os sites que não podem aparecer nas ligações da comunidade.' },
-      { id: 'niveis', label: 'Níveis dos leitores', icon: Award, keywords: 'leitor assiduo honra distintivos fidelizacao comunidade de leitores', description: 'Conta nova → Leitor (1.º livro, ou participação) → Leitor assíduo → Leitor de honra: as regras e quantos há em cada nível.' },
-    ],
-  },
   funcionarios: {
     label: 'Funcionários', title: 'Funcionários', icon: IdCard,
     keywords: 'rh recursos humanos fichas pessoal vendedores estafetas salarios ordenados',
@@ -292,40 +271,18 @@ export const ADMIN_SECTIONS = {
       { id: 'avisos', label: 'Avisos', icon: Bell, keywords: 'avisos encarregados sms email push propinas atraso notas publicadas faltas mensagens familias', description: 'Os avisos aos encarregados: propinas a vencer e em atraso, notas publicadas e faltas, e por onde saiu cada um.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
     ],
   },
-  colportagem: {
-    label: 'Colportagem', title: 'Colportagem', icon: BookHeart,
-    keywords: 'colportores candidaturas comissoes relatorios',
-    description: 'Colportores, candidaturas, relatórios de vendas e comissões.',
-    allowed: (p) => p.colporteurs || p.colporteursMission,
-    views: [
-      { id: 'resumo', label: 'Resumo', icon: BarChart3, keywords: 'totais horas vendas', description: 'Quanto se trabalhou, vendeu e ganhou, por colportor, igreja, distrito, província ou campo.' },
-      { id: 'candidaturas', label: 'Candidaturas', icon: Inbox, keywords: 'pedidos novos aprovar recusar', description: 'Quem se candidatou: aprovar, recusar ou pedir mais dados.', allowed: (p) => p.colporteurs },
-      { id: 'colportores', label: 'Colportores', icon: Users, keywords: 'fichas codigo cpt', description: 'As fichas dos colportores: código, categoria, igreja, zona e estado.' },
-      { id: 'relatorios', label: 'Relatórios', icon: ClipboardList, keywords: 'semanais validar devolver', description: 'Relatórios semanais: validar ou devolver, ver quem falta e lançar por um colportor.' },
-      { id: 'interessados', label: 'Interessados', icon: UsersRound, keywords: 'pastores contactos estudos biblicos visita oracao encaminhar whatsapp distrito', description: 'As pessoas interessadas que os colportores escrevem nos relatórios, por distrito, para enviar ao pastor por WhatsApp ou em papel.' },
-      { id: 'campanhas', label: 'Campanhas e grupos', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A escola e a missão criam; o líder gere os membros na aplicação.' },
-      { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
-      { id: 'entregas', label: 'Entregas', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
-      { id: 'guias', label: 'Guias e stock', icon: Truck, keywords: 'consignacao entrega devolucao compra', description: 'Guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
-      { id: 'contas', label: 'Contas', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
-      { id: 'reclassificacao', label: 'Reclassificação', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
-      { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
-      { id: 'percentagens', label: 'Percentagens', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
-      { id: 'links', label: 'Links', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
-      { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a escola validar.', allowed: (p) => p.colporteurs },
-      { id: 'definicoes', label: 'Definições', icon: Settings2, keywords: 'candidaturas abertas nota formulario entregas percentagem base requisitos categoria', description: 'Candidaturas abertas ou fechadas, a nota do formulário, as entregas por colportor, a percentagem base e os requisitos de cada categoria.', allowed: (p) => p.colporteurs },
-    ],
-  },
-  igreja: {
-    label: 'Registo da Igreja', title: 'Registo da Igreja', icon: Church,
-    keywords: 'pastores igrejas distritos campos',
-    description: 'Campos, distritos, igrejas e pastores, por província e município.',
+  // A Preceptoria (migração 20261207100000_escola_preceptoria): os alunos por igreja, com o registo das igrejas lá dentro.
+  // O preceptor e o registo das igrejas escrevem no registo; a secretaria e a direcção lêem-no e mudam a igreja dos alunos.
+  preceptoria: {
+    label: 'Preceptoria', title: 'Preceptoria', icon: Church,
+    keywords: 'igrejas alunos por igreja pastores distritos campos registo da igreja preceptor preceptora internato',
+    description: 'Os alunos por igreja e o registo das igrejas: campos, distritos, igrejas e pastores.',
     allowed: (p) => p.churchRegistry,
-    readOnly: (p) => !p.churchRegistryEdit,
     views: [
-      { id: 'resumo', label: 'Resumo', icon: LayoutDashboard, keywords: 'provincias totais completar', description: 'Totais por província e o que falta completar no registo.' },
+      { id: 'resumo', label: 'Resumo', icon: LayoutDashboard, keywords: 'totais alunos por igreja distrito campo provincias completar', description: 'Quantos alunos há em cada igreja, distrito e campo, os que ainda não têm igreja, e o que falta completar no registo.' },
+      { id: 'alunos', label: 'Alunos', icon: Users, keywords: 'igreja do aluno escolher membros turma', description: 'A igreja de cada aluno: escolher do registo, ou escrever o nome de outra.', allowed: (p) => p.preceptoria },
+      { id: 'igrejas', label: 'Igrejas', icon: Church, keywords: 'templos congregacoes municipio', description: 'As igrejas, com o distrito, a província, o município e quantos alunos têm.' },
       { id: 'distritos', label: 'Distritos', icon: MapIcon, keywords: 'titular transferir', description: 'Os distritos de cada campo, com o pastor titular e as igrejas.' },
-      { id: 'igrejas', label: 'Igrejas', icon: Church, keywords: 'templos congregacoes municipio', description: 'As igrejas, com o distrito, a província e o município.' },
       { id: 'pastores', label: 'Pastores', icon: UserRound, keywords: 'contactos telefone distrital', description: 'Os pastores, o distrito ou o local de serviço de cada um e os contactos.' },
       { id: 'campos', label: 'Campos', icon: Building2, keywords: 'uniao associacao missao', description: 'Os campos (associações e missões) a que pertencem os distritos.' },
       { id: 'importar', label: 'Importar', icon: FileUp, keywords: 'json carregar ficheiro', description: 'Carregar igrejas e pastores de um ficheiro, vendo antes o que muda.', allowed: (p) => p.churchRegistryEdit },
@@ -416,12 +373,6 @@ export function adminPermissions({ isAdmin = false, hasPermission = () => false 
     // O Painel de Gestão só da sua loja (o gerente de uma livraria).
     storeDashboard: has('view_store_dashboard'),
     marketing: has('manage_marketing'),
-    // Quem gere colportores também vê as igrejas e os pastores (só leitura).
-    churchRegistry: has('manage_church_registry') || has('manage_colporteurs'),
-    churchRegistryEdit: has('manage_church_registry'),
-    colporteurs: has('manage_colporteurs'),
-    // A equipa de uma missão: os seus colportores e os relatórios deles (Resumo, Colportores, Relatórios, Interessados).
-    colporteursMission: has('colportagem_missao'),
     production: has('manage_production'),
     staff: has('manage_staff'),
     finance: has('manage_finance'),
@@ -430,6 +381,11 @@ export function adminPermissions({ isAdmin = false, hasPermission = () => false 
     escolaTesouraria: has('escola_tesouraria'),
     escolaPedagogico: has('escola_pedagogico'),
     escolaDireccao: has('escola_direccao'),
+    // A Preceptoria: os alunos por igreja (o preceptor, a secretaria e a direcção) e o registo das igrejas (lê quem vê
+    // a Preceptoria; escreve o preceptor e quem gere o registo).
+    preceptoria: has('escola_preceptoria') || has('escola_secretaria') || has('escola_direccao'),
+    churchRegistry: has('manage_church_registry') || has('escola_preceptoria') || has('escola_secretaria') || has('escola_direccao'),
+    churchRegistryEdit: has('manage_church_registry') || has('escola_preceptoria'),
   };
 }
 
@@ -520,10 +476,14 @@ export function findSection(nav, id) {
   return null;
 }
 
+/** Endereços antigos de secções que mudaram de sítio (há ligações em avisos e emails já enviados). */
+export const SECTION_ALIASES = { igreja: 'preceptoria' };
+
 /** A secção a abrir: a pedida, se a pessoa a pode ver; senão o Início (ou a primeira que tiver). */
 export function resolveSection(nav, requested, fallback = DEFAULT_SECTION) {
   const items = flattenNav(nav);
-  if (requested && items.some((i) => i.id === requested)) return requested;
+  const id = SECTION_ALIASES[requested] || requested;
+  if (id && items.some((i) => i.id === id)) return id;
   if (items.some((i) => i.id === fallback)) return fallback;
   return items[0]?.id || fallback;
 }

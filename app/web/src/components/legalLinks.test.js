@@ -17,7 +17,6 @@ describe('ligações legais', () => {
     // O painel do carrinho mudou de ficheiro: o ShoppingCart.jsx passou a ser a casca que o
     // carrega em lazy, e o aviso vive no painel.
     'ShoppingCartPanel.jsx',
-    '../pages/ShippingReturnsPage.jsx',
   ])('%s liga aos termos', (file) => {
     // MobileCategoriesSheet tem as ligações numa lista: ['/termos', 'Termos e condições'].
     expect(source(file)).toMatch(/(to|href)="\/termos"|\['\/termos',/);

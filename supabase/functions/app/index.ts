@@ -1204,7 +1204,7 @@ async function notifyOrderStep(order: Row, step: string, event?: Row, opts: { ke
       event?.description ? String(event.description) : "",
       reason ? `Motivo: ${reason}` : "",
       digital?.titles.length && site ? `\nOs seus livros digitais: ${site}/profile?tab=biblioteca` : "",
-      site ? `\nAcompanhe: ${site}/track` : "",
+      site ? `\nAcompanhe: ${site}/encomenda` : "",
       `\n${settings?.site_name || DEFAULT_SITE_NAME}`,
     ].filter(Boolean).join("\n"));
   } catch (err) {
@@ -1215,7 +1215,7 @@ async function notifyOrderStep(order: Row, step: string, event?: Row, opts: { ke
     try {
       const sms = await getSmsConfig();
       if (sms?.orders && !await alreadySent(`wa:order:${order.id}:${key}`)) {
-        const res = await sendSms(order.phone, smsNotice({ title: `${title} ${ref}`, link: site ? `${site}/track` : "" }), sms, {
+        const res = await sendSms(order.phone, smsNotice({ title: `${title} ${ref}`, link: site ? `${site}/encomenda` : "" }), sms, {
           context: "order_status", customer_name: order.customer_name || "", order_number: order.order_number || "",
           dedupe: `sms:order:${order.id}:${key}`, subject: title,
         });
@@ -2950,7 +2950,7 @@ route("POST", "/whatsapp/receipt", publica("só com o número e o email da encom
   const { data: method } = await db.from("payment_methods").select("type").eq("code", order.payment_method_code || "").maybeSingle();
   const site = emailBrand(settings).siteUrl.replace(/\/$/, "");
   const payLaterUrl = isPaidUpfront(method?.type) && !["paid", "refunded"].includes(order.payment_status) && order.status !== "cancelled" && site
-    ? `${site}/track` : "";
+    ? `${site}/encomenda` : "";
   const text = buildReceiptText(order, settings?.site_name || DEFAULT_SITE_NAME, await orderPaymentLink(order), payLaterUrl);
   const result = await sendWhatsAppMessage(phone, text, config, undefined, { context: "receipt", customer_name: order.customer_name, order_number: order.order_number });
   return json({
@@ -4765,15 +4765,13 @@ async function contaNaEscola(id: string): Promise<boolean> {
 }
 
 /**
- * A app Android, só para a equipa, para quem está na escola e para os colportores activos (appAndroid.ts). Devolve a versão publicada e uma
+ * A app Android, só para a equipa e para quem está na escola (appAndroid.ts). Devolve a versão publicada e uma
  * ligação assinada para o APK do balde privado «apps», que vale 15 minutos. A página /app e o aviso «Actualizar»
  * da própria app pedem-na aqui, sempre com a sessão.
  */
-route("GET", "/aplicacao/android", sessao("Entre com a sua conta da escola, de colportor ou da equipa para descarregar a app."), async ({ auth, ip }) => {
+route("GET", "/aplicacao/android", sessao("Entre com a sua conta da escola ou da equipa para descarregar a app."), async ({ auth, ip }) => {
   if (!await checkRateLimit("app-android", ip, 20)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
-  const { data: ficha, error: erroDaFicha } = await db.from("colporteurs").select("status").eq("profile_id", auth.id).maybeSingle();
-  if (erroDaFicha) throw new HttpError(503, "Não foi possível confirmar a sua conta. Tente daqui a pouco.");
-  const recusa = recusaDaApp(auth.role, ficha?.status ?? null, await contaNaEscola(auth.id));
+  const recusa = recusaDaApp(auth.role, await contaNaEscola(auth.id));
   if (recusa) return json({ message: recusa.mensagem, codigo: recusa.codigo }, 403);
   const balde = db.storage.from(BALDE_DA_APP);
   const { data: ficheiro } = await balde.download(CAMINHO_DA_VERSAO);

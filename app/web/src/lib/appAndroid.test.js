@@ -32,9 +32,9 @@ describe('pedirAppAndroid', () => {
   it('cada resposta do servidor tem o seu estado', async () => {
     const falha = (status, message, data = {}) => async () => { throw new DataError(message, status, data); };
     expect(await pedirAppAndroid(falha(401, 'Entre'))).toEqual({ estado: 'sem-sessao' });
-    expect(await pedirAppAndroid(falha(403, 'Só colportores', { codigo: 'candidatura' })))
-      .toEqual({ estado: 'recusada', codigo: 'candidatura', mensagem: 'Só colportores' });
-    expect((await pedirAppAndroid(falha(403, 'Só colportores'))).codigo).toBe('nao_e_colportor');
+    expect(await pedirAppAndroid(falha(403, 'Só a escola', { codigo: 'outro_codigo' })))
+      .toEqual({ estado: 'recusada', codigo: 'outro_codigo', mensagem: 'Só a escola' });
+    expect((await pedirAppAndroid(falha(403, 'Só a escola'))).codigo).toBe('fora_da_escola');
     expect(await pedirAppAndroid(falha(404, 'A preparar'))).toEqual({ estado: 'sem-versao', mensagem: 'A preparar' });
     expect(await pedirAppAndroid(falha(503, 'Tente daqui a pouco'))).toEqual({ estado: 'erro', mensagem: 'Tente daqui a pouco' });
     // Sem rede, o fetch falha sem estado.

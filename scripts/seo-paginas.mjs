@@ -115,22 +115,19 @@ export const FIXED_PAGES = [
   { path: '/shop', title: 'Loja escolar', description: 'Os manuais, os livros de leitura, os uniformes e o material escolar, com pagamento seguro e entrega ou levantamento na escola.' },
   { path: '/oferta-formativa', title: 'Oferta formativa', get description() { return `${SITE_NAME}: as classes, os cursos e as disciplinas, do primário ao secundário.`; } },
   { path: '/pre-inscricao', title: 'Pré-inscrição', get description() { return `${SITE_NAME}: pré-inscreva o seu educando online, e a secretaria contacta-o.`; } },
-  { path: '/colecoes', title: 'Coleções', get description() { return `Os livros da loja escolar, organizados em colecções.`; } },
   { path: '/lojas', title: 'Campus', get description() { return `${SITE_NAME}: moradas, horários, contactos e mapa dos campus.`; } },
   { path: '/about', title: 'Sobre a escola', get description() { return `${SITE_NAME}: uma educação com valores cristãos, que edifica e transforma.`; } },
   { path: '/contact', title: 'Contacto', get description() { return `${SITE_NAME}: fale com a secretaria sobre matrículas, propinas, horários e tudo o resto.`; } },
   { path: '/faq', title: 'Perguntas frequentes', description: 'Perguntas frequentes sobre matrículas, propinas, «A minha escola» e a loja escolar.' },
   { path: '/materiais', title: 'Materiais para descarregar', description: 'Revistas, lições e folhetos em PDF para descarregar.' },
   { path: '/app', title: 'Descarregar a app', get description() { return `${SITE_NAME}: a app para Android e para iPhone, com os avisos das encomendas, a sua conta e a loja no telemóvel.`; } },
-  { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },
-  { path: '/shipping-returns', title: 'Envios e Devoluções', description: 'Prazos de entrega, custos de envio em Angola e como devolver um livro.' },
-  { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na loja, na comunidade de leitores e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },
+  { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na escola, na loja e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },
   // A mesma descrição da TermsPage.jsx, como na privacidade: a página estática (a que o Google
   // e as aplicações de mensagens lêem) e a do site dizem o mesmo.
-  { path: '/termos', title: 'Termos e condições', description: 'As regras da loja online: conta, encomendas, pagamentos, entregas, devoluções, edições digitais, comunidade e as responsabilidades de cada parte.' },
+  { path: '/termos', title: 'Termos e condições', description: 'As regras do site da escola e da loja: conta, encomendas, pagamentos, entregas, devoluções, edições digitais e as responsabilidades de cada parte.' },
 ];
 
-/** Nome do ficheiro de uma página fixa no build: `/shipping-returns` → `shipping-returns.html`. */
+/** Nome do ficheiro de uma página fixa no build: `/oferta-formativa` → `oferta-formativa.html`. */
 export function fixedPageFile(pagePath) {
   const name = String(pagePath || '').replace(/^\/+|\/+$/g, '');
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`página fixa com caminho inválido: ${pagePath}`);

@@ -119,17 +119,6 @@ export async function procurarLivros(texto) {
   return data || [];
 }
 
-/**
- * Os colportores activos que autorizaram a fotografia na publicidade (a equipa marca-o na ficha), para o modelo
- * «Rosto». Só para quem também gere a colportagem; os outros carregam uma fotografia.
- */
-export async function colportoresParaPublicidade() {
-  const { data, error } = await supabase.from('colporteurs').select('id, full_name, photo, province_id')
-    .eq('status', 'activo').eq('photo_ads', true).neq('photo', '').order('full_name');
-  if (error) return [];
-  return data || [];
-}
-
 export function erroDosAnuncios(error) {
   const msg = String(error?.message || error || '');
   if (/anuncios|anuncio_/.test(msg) && (error?.code === 'PGRST202' || error?.code === 'PGRST205' || /could not find/i.test(msg))) {

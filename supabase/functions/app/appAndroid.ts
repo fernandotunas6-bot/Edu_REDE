@@ -15,31 +15,19 @@ export const CAMINHO_DA_VERSAO = "android/app-da-escola.json";
 /** 15 minutos: chega para descarregar num telemóvel lento, e a ligação não serve para partilhar. */
 export const VALIDADE_DA_LIGACAO = 15 * 60;
 
-const PARA_QUEM = "A app é dos alunos, dos encarregados e dos professores da escola, dos colportores e da equipa.";
+const PARA_QUEM = "A app é dos alunos, dos encarregados e dos professores da escola, e da equipa.";
 
 /**
  * Porque é que esta conta não recebe a app, ou `null` se recebe.
- * Recebe: admin e gestor (a equipa), quem está na escola (`naEscola`: a conta ligada a um aluno, a um encarregado ou a
- * um professor activo, Edu_REDE) e o colportor com a ficha activa.
+ * Recebe: admin e gestor (a equipa) e quem está na escola (`naEscola`: a conta ligada a um aluno, a um encarregado ou
+ * a um professor activo).
  */
-export function recusaDaApp(
-  role: string | null | undefined,
-  estadoDoColportor: string | null | undefined,
-  naEscola = false,
-): { codigo: string; mensagem: string } | null {
+export function recusaDaApp(role: string | null | undefined, naEscola = false): { codigo: string; mensagem: string } | null {
   if (role === "admin" || role === "manager" || naEscola) return null;
-  switch (estadoDoColportor) {
-    case "activo":
-      return null;
-    case "candidatura":
-    case "em_analise":
-      return { codigo: "candidatura", mensagem: `A sua candidatura a colportor ainda está em análise. ${PARA_QUEM} Fica disponível quando a escola a aprovar.` };
-    case "suspenso":
-    case "inactivo":
-      return { codigo: "ficha_parada", mensagem: `A sua ficha de colportor não está activa. ${PARA_QUEM} Fale com a escola para a reactivar.` };
-    default:
-      return { codigo: "nao_e_colportor", mensagem: `${PARA_QUEM} Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor. Para a loja escolar, use o site, que também se instala no telemóvel.` };
-  }
+  return {
+    codigo: "fora_da_escola",
+    mensagem: `${PARA_QUEM} Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor. Para a loja da escola, use o site, que também se instala no telemóvel.`,
+  };
 }
 
 /** O que o workflow escreve em app-da-escola.json, já conferido; `null` se não serve. */

@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church, GraduationCap } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, FileText, GraduationCap } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -13,12 +13,10 @@ import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
-import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { useMinhaEscola } from '@/hooks/useMinhaEscola';
 import { temAreaNaEscola } from '@/lib/escola';
 import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { accountHref, staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
@@ -41,8 +39,6 @@ const NAV_LINKS = [
   { to: '/oferta-formativa', label: 'Oferta formativa' },
   { to: '/pre-inscricao', label: 'Pré-inscrição' },
   { to: '/shop', label: 'Loja escolar' },
-  { to: '/colecoes', label: 'Coleções' },
-  { to: '/comunidade', label: 'Comunidade' },
   { to: '/materiais', label: 'Materiais' },
   { to: '/lojas', label: 'Campus' },
   { to: '/about', label: 'A escola' },
@@ -67,11 +63,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  // "Área do colportor" no menu do telemóvel: pergunta-se quando o menu abre.
-  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
-  // «A minha igreja» (o espaço da igreja), também só quando o menu abre
-  const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
-  // «A minha escola» (alunos, encarregados e professores), também só quando o menu abre
+  // «A minha escola» (alunos, encarregados e professores): pergunta-se quando o menu abre
   const areaNaEscola = useMinhaEscola(user?.id, { enabled: isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
@@ -336,10 +328,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </span>
         ) : (
           <span>
-            {settings.header_welcome_guest || 'Envio em todo o país · Compre sem conta'}
+            {settings.header_welcome_guest || 'Matrículas e pré-inscrições'}
             {' · '}
-            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e email. */}
-            <Link to="/track" className="underline underline-offset-2 hover:text-white">Rastrear encomenda</Link>
+            <Link to="/pre-inscricao" className="underline underline-offset-2 hover:text-white">Saber mais</Link>
           </span>
         )}
       </div>
@@ -604,16 +595,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <Library className="h-4 w-4 text-dourado" /> A minha biblioteca
                 </Link>
-                {colporteur && (
-                  <Link
-                    to={colporteurHref()}
-                    onClick={closeMobile}
-                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                    tabIndex={mobileOpen ? 0 : -1}
-                  >
-                    <BadgeCheck className="h-4 w-4 text-dourado" /> Área do colportor
-                  </Link>
-                )}
                 {temAreaNaEscola(areaNaEscola) && (
                   <Link
                     to="/escola"
@@ -622,16 +603,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     tabIndex={mobileOpen ? 0 : -1}
                   >
                     <GraduationCap className="h-4 w-4 text-dourado" /> A minha escola
-                  </Link>
-                )}
-                {igrejas?.length > 0 && (
-                  <Link
-                    to="/igreja"
-                    onClick={closeMobile}
-                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                    tabIndex={mobileOpen ? 0 : -1}
-                  >
-                    <Church className="h-4 w-4 text-dourado" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
                   </Link>
                 )}
                 {canAccessAdmin && (
@@ -673,14 +644,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
               className="flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
               tabIndex={mobileOpen ? 0 : -1}
             />
-            <Link
-              to="/track"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-dourado"
-              tabIndex={mobileOpen ? 0 : -1}
-            >
-              Rastrear Encomenda
-            </Link>
             <Link
               to="/privacidade"
               onClick={closeMobile}

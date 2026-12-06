@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 
-// Peças comuns aos separadores do registo da Igreja. Os selects são nativos: as listas têm
+// Peças comuns aos separadores do registo das igrejas (Preceptoria). Os selects são nativos: as listas têm
 // dezenas de distritos e pastores, e no telemóvel o select do sistema é o mais fácil de usar.
 
 export function NativeSelect({ value, onChange, children, className, ...props }) {
@@ -62,7 +62,7 @@ export function DataTable({ head, children, empty = 'Nada para mostrar.', count 
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+          <tr>{head.map((h, i) => <th key={typeof h === 'string' && h ? h : `coluna-${i}`} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.length ? rows : (

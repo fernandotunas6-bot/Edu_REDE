@@ -144,7 +144,7 @@ describe('páginas fixas do sitemap', () => {
 
   it('o nome do ficheiro sai do caminho, e um caminho estranho recusa-se', () => {
     expect(fixedPageFile('/shop')).toBe('shop.html');
-    expect(fixedPageFile('/shipping-returns')).toBe('shipping-returns.html');
+    expect(fixedPageFile('/oferta-formativa')).toBe('oferta-formativa.html');
     expect(() => fixedPageFile('/../etc')).toThrow('inválido');
     expect(() => fixedPageFile('/a/b')).toThrow('inválido');
     expect(() => fixedPageFile('/')).toThrow('inválido');
