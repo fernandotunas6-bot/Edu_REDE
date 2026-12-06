@@ -4,8 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, Lock, LockOpen, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DataTable, FormField, Pill, Spinner } from '@/components/admin/igreja/registryUi';
-import { nomeDaTurma, ordenarAnos } from '@/lib/escola';
+import { Textarea } from '@/components/ui/textarea';
+import { DataTable, FormField, NativeSelect, Pill, Spinner } from '@/components/admin/igreja/registryUi';
+import { hojeEmAngola, nomeDaTurma, ordenarAnos } from '@/lib/escola';
 import {
   activarAnoLectivo, datasDoTrimestre, definirTrimestre, fecharTurma, guardarAnoLectivo, guardarConfiguracao,
   trimestres as lerTrimestres, turmasDoAno,
@@ -31,7 +32,7 @@ export default function DireccaoPanel({ referencia, ano, perms, correr, recarreg
       {aba === 'trimestres' && ano && <Trimestres ano={ano} correr={correr} />}
       {aba === 'anos' && <Anos anos={referencia.anos} pode={dir} correr={correr} onMudou={recarregar} />}
       {aba === 'fecho' && ano && <Fecho ano={ano} pode={dir} correr={correr} />}
-      {aba === 'definicoes' && <Definicoes cfg={referencia.configuracao || {}} pode={dir} correr={correr} onMudou={recarregar} />}
+      {aba === 'definicoes' && <Definicoes cfg={referencia.configuracao || {}} anos={referencia.anos} pode={dir} correr={correr} onMudou={recarregar} />}
     </div>
   );
 }
@@ -161,11 +162,16 @@ function Fecho({ ano, pode, correr }) {
   );
 }
 
-function Definicoes({ cfg, pode, correr, onMudou }) {
+function Definicoes({ cfg, anos, pode, correr, onMudou }) {
   const [f, setF] = useState({
     nome_da_escola: cfg.nome_da_escola || nomeDoSite(), dia_de_vencimento: cfg.dia_de_vencimento ?? 10, multa_percentagem: cfg.multa_percentagem ?? 10,
     multa_tolerancia_dias: cfg.multa_tolerancia_dias ?? 0, peso_exame: cfg.peso_exame ?? 0.4,
+    pre_inscricoes_abertas: !!cfg.pre_inscricoes_abertas, pre_inscricoes_ano_id: cfg.pre_inscricoes_ano_id || '',
+    pre_inscricoes_texto: cfg.pre_inscricoes_texto || '', oferta_mostrar_precos: !!cfg.oferta_mostrar_precos,
   });
+  // sem a migração 20261206120000 as colunas do site não existem: a secção não aparece nem se grava
+  const comSite = 'pre_inscricoes_abertas' in cfg;
+  const anosFuturos = ordenarAnos(anos).filter((a) => a.activo || a.fim >= hojeEmAngola());
   const mudar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   return (
     <form
@@ -175,6 +181,10 @@ function Definicoes({ cfg, pode, correr, onMudou }) {
         const linha = {
           nome_da_escola: f.nome_da_escola.trim(), dia_de_vencimento: Number(f.dia_de_vencimento), multa_percentagem: Number(f.multa_percentagem),
           multa_tolerancia_dias: Number(f.multa_tolerancia_dias), peso_exame: Number(f.peso_exame),
+          ...(comSite ? {
+            pre_inscricoes_abertas: f.pre_inscricoes_abertas, pre_inscricoes_ano_id: f.pre_inscricoes_ano_id || null,
+            pre_inscricoes_texto: f.pre_inscricoes_texto.trim(), oferta_mostrar_precos: f.oferta_mostrar_precos,
+          } : {}),
         };
         if (await correr(() => guardarConfiguracao(linha), 'Definições gravadas')) onMudou();
       }}
@@ -186,6 +196,29 @@ function Definicoes({ cfg, pode, correr, onMudou }) {
         <FormField label="Multa por atraso (%)" hint="Da propina em atraso. 0 = sem multa."><Input type="number" min="0" max="100" step="0.5" value={f.multa_percentagem} onChange={mudar('multa_percentagem')} /></FormField>
         <FormField label="Tolerância (dias)" hint="Dias depois do vencimento antes da multa."><Input type="number" min="0" max="60" value={f.multa_tolerancia_dias} onChange={mudar('multa_tolerancia_dias')} /></FormField>
       </fieldset>
+      {comSite && (
+        <fieldset disabled={!pode} className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">No site: oferta formativa e pré-inscrições</legend>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-0.5" checked={f.pre_inscricoes_abertas} onChange={(e) => setF((x) => ({ ...x, pre_inscricoes_abertas: e.target.checked }))} />
+            <span><strong>Pré-inscrições abertas.</strong> O formulário em <a href="/pre-inscricao" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">/pre-inscricao</a> aceita pedidos, e a secretaria é avisada de cada um.</span>
+          </label>
+          <FormField label="Ano lectivo das pré-inscrições" hint="Vazio: o ano activo.">
+            <NativeSelect value={f.pre_inscricoes_ano_id} onChange={(v) => setF((x) => ({ ...x, pre_inscricoes_ano_id: v }))}>
+              <option value="">O ano activo</option>
+              {anosFuturos.map((a) => <option key={a.id} value={a.id}>{a.nome}{a.activo ? ' (activo)' : ''}</option>)}
+            </NativeSelect>
+          </FormField>
+          <label className="flex items-start gap-2 self-end pb-2 text-sm">
+            <input type="checkbox" className="mt-0.5" checked={f.oferta_mostrar_precos} onChange={(e) => setF((x) => ({ ...x, oferta_mostrar_precos: e.target.checked }))} />
+            <span>Mostrar a propina e a taxa de matrícula desse ano na <a href="/oferta-formativa" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">oferta formativa</a>.</span>
+          </label>
+          <FormField label="Nota no formulário" className="sm:col-span-2" hint="Datas, documentos a trazer, reuniões. Com as pré-inscrições fechadas, é o que o site mostra.">
+            <Textarea value={f.pre_inscricoes_texto} onChange={(e) => setF((x) => ({ ...x, pre_inscricoes_texto: e.target.value }))} rows={3} maxLength={2000} />
+          </FormField>
+          <p className="text-xs text-muted-foreground sm:col-span-2">As classes que a escola tem escolhem-se em «Plano curricular › Classes e avaliação»; as disciplinas de cada uma, no plano.</p>
+        </fieldset>
+      )}
       {pode ? <div className="flex justify-end"><Button type="submit">Gravar definições</Button></div> : <p className="text-xs text-muted-foreground">Só a direcção muda as definições.</p>}
     </form>
   );

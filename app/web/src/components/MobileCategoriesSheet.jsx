@@ -57,6 +57,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 text-muted-foreground">Mais no site</p>
             <div className="grid grid-cols-2 gap-1">
               {[
+                ['/oferta-formativa', 'Oferta formativa'], ['/pre-inscricao', 'Pré-inscrição'],
                 ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>
@@ -65,8 +66,8 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 pt-3 text-muted-foreground">Ajuda e informações</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/track', 'Seguir encomenda'], ['/lojas', 'Lojas'], ['/shipping-returns', 'Envios e devoluções'],
-                ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre nós'],
+                ['/track', 'Seguir encomenda'], ['/lojas', 'Campus'], ['/shipping-returns', 'Envios e devoluções'],
+                ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre a escola'],
                 ['/privacidade', 'Privacidade'], ['/termos', 'Termos e condições'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{label}</Link>

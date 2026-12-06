@@ -234,7 +234,8 @@ export function GuestAuthButton({ className, fullWidth = false }) {
       </Button>
       <Button
         size="sm"
-        className={cn('btn-primary rounded-md hidden sm:inline-flex', fullWidth && 'w-full sm:flex')}
+        // No computador a barra do menu enche o cabeçalho: «Entrar» leva também a criar conta; o botão volta nos ecrãs largos.
+        className={cn('btn-primary rounded-md hidden sm:inline-flex', fullWidth ? 'w-full sm:flex' : 'lg:hidden 2xl:inline-flex')}
         onClick={() => openAuth({ mode: 'signup' })}
       >
         Criar conta

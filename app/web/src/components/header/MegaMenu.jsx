@@ -7,7 +7,7 @@ import { displayPrice } from '@/lib/productSort';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import {
   ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
-  RotateCcw, MessageCircle, MapPin, ArrowRight,
+  RotateCcw, MessageCircle, MapPin, ArrowRight, ClipboardList, GraduationCap,
 } from 'lucide-react';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
@@ -263,8 +263,11 @@ export default function MegaMenu() {
               title="Informação"
               onNavigate={close}
               items={[
+                { to: '/pre-inscricao', label: 'Pré-inscrição', description: 'Inscrever um novo aluno', icon: ClipboardList },
+                { to: '/oferta-formativa', label: 'Oferta formativa', description: 'Classes, cursos e disciplinas', icon: GraduationCap },
                 { to: '/lojas', label: 'Campus', description: 'Moradas, horários e mapa', icon: MapPin },
                 { to: '/about', label: 'Sobre a escola', icon: Info },
+                { to: '/materiais', label: 'Materiais', description: 'Revistas, lições e folhetos', icon: BookOpen },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
                 { to: '/shipping-returns', label: 'Envios e devoluções', icon: RotateCcw },
                 { to: '/contact', label: 'Contacto', icon: Mail },
@@ -354,7 +357,7 @@ export default function MegaMenu() {
       <nav className="flex items-center gap-1" aria-label="Navegação Principal">
         <Link
           to="/"
-          className={`px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/' ? 'text-[#22d3ee]' : 'text-white/80'}`}
+          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/' ? 'text-[#22d3ee]' : 'text-white/80'}`}
           onMouseEnter={() => schedule(null, CLOSE_DELAY)}
         >
           Início
@@ -365,7 +368,7 @@ export default function MegaMenu() {
             <div key={m.id} className="flex items-center" onMouseEnter={() => schedule(m.id, open ? 0 : OPEN_DELAY)}>
               <Link
                 to={m.to}
-                className={`pl-3 pr-1 py-2 text-sm font-semibold transition-colors hover:text-[#22d3ee] ${current || open === m.id ? 'text-[#22d3ee]' : 'text-white/80'}`}
+                className={`whitespace-nowrap pl-3 pr-1 py-2 text-sm font-semibold transition-colors hover:text-[#22d3ee] ${current || open === m.id ? 'text-[#22d3ee]' : 'text-white/80'}`}
                 onFocus={() => schedule(m.id, 0)}
               >
                 {m.label}
@@ -386,11 +389,11 @@ export default function MegaMenu() {
           );
         })}
         {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/escola', label: 'A minha escola' }, { to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
+        {[{ to: '/escola', label: 'A minha escola' }, { to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais', so: '2xl' }].map(({ to, label, so }) => (
           <Link
             key={to}
             to={to}
-            className={`px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === to ? 'text-[#22d3ee]' : 'text-white/80'}`}
+            className={`${so === '2xl' ? 'hidden 2xl:inline-block ' : ''}whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === to ? 'text-[#22d3ee]' : 'text-white/80'}`}
             onMouseEnter={() => schedule(null, CLOSE_DELAY)}
           >
             {label}
@@ -398,7 +401,7 @@ export default function MegaMenu() {
         ))}
         <Link
           to="/about"
-          className={`px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/about' ? 'text-[#22d3ee]' : 'text-white/80'}`}
+          className={`whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/about' ? 'text-[#22d3ee]' : 'text-white/80'}`}
           onMouseEnter={() => schedule(null, CLOSE_DELAY)}
         >
           Sobre

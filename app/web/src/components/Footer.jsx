@@ -33,6 +33,8 @@ const DEFAULT_FOOTER_COLUMNS = [
     title: 'A escola',
     links: [
       { label: 'A minha escola', url: '/escola', internal: true },
+      { label: 'Oferta formativa', url: '/oferta-formativa', internal: true },
+      { label: 'Pré-inscrição', url: '/pre-inscricao', internal: true },
       { label: 'Sobre a escola', url: '/about', internal: true },
       { label: 'Campus e horários', url: '/lojas', internal: true },
       { label: 'Perguntas frequentes', url: '/faq', internal: true },

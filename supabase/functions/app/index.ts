@@ -121,6 +121,7 @@ import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
+import { ERRO_DA_PRE_INSCRICAO, limparPreInscricao } from "./preInscricao.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const db: SupabaseClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -4991,6 +4992,29 @@ route("POST", "/colportores/candidatura", publica("formulário de candidatura; l
   return json({ message: "Candidatura recebida. A equipa da escola vai contactá-lo pelo telefone indicado.", id: (data as Row)?.id || null });
 });
 
+// Pré-inscrição na escola (/pre-inscricao no site; migração 20261206120000_escola_pre_inscricoes). Sem conta, como a
+// candidatura acima: aqui ficam o limite por IP, o isco para robôs, o Turnstile e os tamanhos (preInscricao.ts); as
+// regras e o aviso à secretaria estão em `escola_pre_inscrever` (só service role).
+route("POST", "/escola/pre-inscricao", publica("formulário de pré-inscrição; limite de pedidos"), async ({ body, ip }) => {
+  if (!await checkRateLimit("pre-inscricao", ip, 4)) throw tooMany("Demasiadas pré-inscrições seguidas. Aguarde um minuto.");
+  if (String(body.website || "").trim()) return json({ message: "Pré-inscrição recebida." });
+  const payload = limparPreInscricao(body);
+  if (payload.encarregado_email && !isDeliverableEmail(payload.encarregado_email)) throw bad("Email do encarregado inválido.");
+  await requireHuman(body, ip);
+  const { data, error } = await db.rpc("escola_pre_inscrever", { p: payload });
+  if (error) {
+    const known = ERRO_DA_PRE_INSCRICAO.test(error.message || "");
+    if (!known) console.error("escola_pre_inscrever", error.code, error.message);
+    throw bad(known ? error.message : "Não foi possível registar a pré-inscrição. Tente mais tarde.");
+  }
+  runAfterResponse("Avisos à equipa (pré-inscrição)", () => dispatchStaffNotifications());
+  const numero = String((data as Row)?.numero || "");
+  return json({
+    message: `Pré-inscrição recebida${numero ? ` (n.º ${numero})` : ""}. A secretaria da escola vai contactá-lo pelo telefone indicado.`,
+    numero,
+  });
+});
+
 route("POST", "/contacts/sync-batch", permissao("manage_users", "manage_marketing"), async ({ auth, body }) => {
   const staff = auth;
   const items: Row[] = body.contacts || [];
@@ -5602,6 +5626,7 @@ async function dispatchStaffNotifications(limit = 100) {
     const path = n.thread_id ? "/admin?tab=support"
       : n.order_id ? "/admin?tab=acompanhamento"
       : n.kind === "security" ? "/admin?tab=seguranca"
+      : n.kind === "escola_pre_inscricao" ? "/admin?tab=escola&vista=pre-inscricoes"
       : "/admin";
     const result: Row = {};
     for (const channel of plan.channels) {

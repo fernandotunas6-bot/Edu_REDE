@@ -112,12 +112,14 @@ export function bookShareDescription(book) {
  * de cada uma tem de estar no `public/sitemap.xml` — há um teste para isso.
  */
 export const FIXED_PAGES = [
-  { path: '/shop', title: 'Loja', description: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.' },
+  { path: '/shop', title: 'Loja escolar', description: 'Os manuais, os livros de leitura, os uniformes e o material escolar, com pagamento seguro e entrega ou levantamento na escola.' },
+  { path: '/oferta-formativa', title: 'Oferta formativa', get description() { return `${SITE_NAME}: as classes, os cursos e as disciplinas, do primário ao secundário.`; } },
+  { path: '/pre-inscricao', title: 'Pré-inscrição', get description() { return `${SITE_NAME}: pré-inscreva o seu educando online, e a secretaria contacta-o.`; } },
   { path: '/colecoes', title: 'Coleções', get description() { return `Os livros da ${SITE_NAME} organizados em colecções.`; } },
-  { path: '/lojas', title: 'Lojas físicas', get description() { return `Moradas, horários, contactos e mapa das lojas da ${SITE_NAME} em Angola.`; } },
-  { path: '/about', title: 'Sobre Nós', get description() { return `Conheça a ${SITE_NAME} — a nossa missão de difundir literatura cristã e educacional.`; } },
-  { path: '/contact', title: 'Contacto', get description() { return `Entre em contacto com a ${SITE_NAME}. Estamos aqui para ajudar.`; } },
-  { path: '/faq', title: 'FAQ', description: 'Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.' },
+  { path: '/lojas', title: 'Campus', get description() { return `${SITE_NAME}: moradas, horários, contactos e mapa dos campus.`; } },
+  { path: '/about', title: 'Sobre a escola', get description() { return `${SITE_NAME}: uma educação com valores cristãos, que edifica e transforma.`; } },
+  { path: '/contact', title: 'Contacto', get description() { return `${SITE_NAME}: fale com a secretaria sobre matrículas, propinas, horários e tudo o resto.`; } },
+  { path: '/faq', title: 'Perguntas frequentes', description: 'Perguntas frequentes sobre matrículas, propinas, «A minha escola» e a loja escolar.' },
   { path: '/materiais', title: 'Materiais para descarregar', description: 'Revistas, lições e folhetos em PDF para descarregar.' },
   { path: '/app', title: 'Descarregar a app', get description() { return `A app da ${SITE_NAME} para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel.`; } },
   { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },

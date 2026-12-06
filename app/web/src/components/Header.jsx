@@ -38,6 +38,8 @@ import { useSiteNotice } from '@/hooks/useSiteNotice';
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
   { to: '/escola', label: 'A minha escola' },
+  { to: '/oferta-formativa', label: 'Oferta formativa' },
+  { to: '/pre-inscricao', label: 'Pré-inscrição' },
   { to: '/shop', label: 'Loja escolar' },
   { to: '/colecoes', label: 'Coleções' },
   { to: '/comunidade', label: 'Comunidade' },

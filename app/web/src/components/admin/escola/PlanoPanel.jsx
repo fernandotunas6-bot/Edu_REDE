@@ -164,7 +164,7 @@ function Classes({ referencia, pode, correr, onMudou }) {
   if (!referencia.classes.length) return <Vazio>Sem classes.</Vazio>;
   return (
     <div className="space-y-3">
-      <DataTable head={['Classe', 'Ciclo', 'Escala', 'Positiva', 'Pesos MAC/NPP/NPT', 'Negativas que transitam', '']}>
+      <DataTable head={['Classe', 'Ciclo', 'Escala', 'Positiva', 'Pesos MAC/NPP/NPT', 'Negativas que transitam', 'No site', '']}>
         {referencia.classes.map((c) => (
           <tr key={c.id}>
             <td className="px-3 py-2 font-medium">{c.nome}</td>
@@ -173,6 +173,7 @@ function Classes({ referencia, pode, correr, onMudou }) {
             <td className="px-3 py-2 tabular-nums">≥ {Number(c.nota_minima)}</td>
             <td className="px-3 py-2 tabular-nums">{Number(c.peso_mac)} / {Number(c.peso_npp)} / {Number(c.peso_npt)}</td>
             <td className="px-3 py-2 tabular-nums">{c.max_negativas}</td>
+            <td className="px-3 py-2">{'na_oferta' in c ? (c.na_oferta ? 'Na oferta' : <span className="text-muted-foreground">Não temos</span>) : '—'}</td>
             <td className="px-3 py-2 text-right">{pode && <Button variant="ghost" size="sm" onClick={() => setEditar({ ...c })}>Editar</Button>}</td>
           </tr>
         ))}
@@ -194,6 +195,12 @@ function Classes({ referencia, pode, correr, onMudou }) {
           <FormField label="Positiva a partir de"><Input type="number" step="0.5" min="0.5" value={editar.nota_minima} onChange={(e) => setEditar((x) => ({ ...x, nota_minima: e.target.value }))} /></FormField>
           <FormField label="Negativas que ainda transitam"><Input type="number" min="0" max="20" value={editar.max_negativas} onChange={(e) => setEditar((x) => ({ ...x, max_negativas: e.target.value }))} /></FormField>
           <div />
+          {'na_oferta' in editar && (
+            <label className="flex items-start gap-2 text-sm sm:col-span-4">
+              <input type="checkbox" className="mt-0.5" checked={editar.na_oferta !== false} onChange={(e) => setEditar((x) => ({ ...x, na_oferta: e.target.checked }))} />
+              <span>A escola tem esta classe: aparece na oferta formativa do site e no formulário de pré-inscrição.</span>
+            </label>
+          )}
           {['peso_mac', 'peso_npp', 'peso_npt'].map((k) => (
             <FormField key={k} label={`Peso ${k.slice(5).toUpperCase()}`}><Input type="number" step="0.5" min="0" value={editar[k]} onChange={(e) => setEditar((x) => ({ ...x, [k]: e.target.value }))} /></FormField>
           ))}

@@ -100,6 +100,8 @@ export async function guardarClasse(c) {
   const linha = {
     nota_maxima: Number(c.nota_maxima), nota_minima: Number(c.nota_minima), max_negativas: Number(c.max_negativas),
     peso_mac: Number(c.peso_mac), peso_npp: Number(c.peso_npp), peso_npt: Number(c.peso_npt),
+    // sem a migração 20261206120000 a coluna não existe: só se manda quando a classe a trouxe
+    ...('na_oferta' in c ? { na_oferta: c.na_oferta !== false } : {}),
   };
   return dados(await supabase.from('classes').update(linha).eq('id', c.id).select().single());
 }
@@ -364,3 +366,27 @@ export async function aulasDaTurma(turmaId, { limite = 60 } = {}) {
 export const minhaArea = () => rpc('escola_minha_area');
 
 export { temAreaNaEscola } from '@/lib/escola';
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pré-inscrições do site (migração 20261206120000_escola_pre_inscricoes)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** As pré-inscrições, das mais recentes para as mais antigas (a secretaria e a direcção lêem). */
+export const preInscricoes = async () =>
+  todas(() => supabase.from('escola_pre_inscricoes').select('*').order('created', { ascending: false }));
+
+/** Muda o estado (pendente, contactada, aceite, recusada, desistiu) e, se vier, a nota interna. */
+export const tratarPreInscricao = (id, estado, nota = null) =>
+  rpc('escola_pre_inscricao_tratar', { p_id: id, p_estado: estado, p_nota: nota });
+
+/** Passa a pré-inscrição a aluno, com o encarregado. Devolve o id do aluno. */
+export const converterPreInscricao = (id) => rpc('escola_pre_inscricao_converter', { p_id: id });
+
+/** A direcção apaga uma pré-inscrição recusada ou desistida (dados de menores: não se guardam sem razão). */
+export async function apagarPreInscricao(id) {
+  const apagadas = dados(await supabase.from('escola_pre_inscricoes').delete().eq('id', id).select('id'));
+  if (!apagadas?.length) throw new Error('Só a direcção apaga, e só as pré-inscrições recusadas ou desistidas.');
+}
+
+/** Um aluno pelo id (para abrir a ficha logo a seguir a converter uma pré-inscrição). */
+export const alunoPorId = async (id) => dados(await supabase.from('alunos').select('*').eq('id', id).single());

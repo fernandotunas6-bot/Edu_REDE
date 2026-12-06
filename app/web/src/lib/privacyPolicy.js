@@ -15,7 +15,7 @@ import { nomeDoSite } from '@/lib/brand';
  * (app/mobile/ios/App/App/PrivacyInfo.xcprivacy) e com a ficha das lojas.
  */
 
-export const PRIVACY_UPDATED = '3 de Dezembro de 2026';
+export const PRIVACY_UPDATED = '6 de Dezembro de 2026';
 export const PRIVACY_PATH = '/privacidade';
 
 /** Contactos para pedidos sobre dados: o email e o telefone das Configurações, se existirem. */
@@ -94,6 +94,14 @@ export function privacySections(settings = {}) {
       ],
     },
     {
+      id: 'escola',
+      title: 'A escola: pré-inscrições, alunos e encarregados',
+      blocks: [
+        { p: '**Pré-inscrição.** Quem pré-inscreve um educando em [Pré-inscrição](/pre-inscricao) dá-nos o nome, a data de nascimento e o sexo do aluno, a classe (e o curso) pretendida, a escola anterior, as necessidades especiais que quiser indicar, e o nome, o parentesco, o telefone e o email (opcional) do encarregado de educação. Usamo-los só para tratar a pré-inscrição e contactar a família. Vêem-nos a secretaria e a direcção da escola. Se a pré-inscrição seguir, os dados passam para a ficha do aluno; se não seguir, a direcção pode apagá-la, e pode pedir-nos que o façamos.' },
+        { p: '**Alunos e encarregados.** A ficha do aluno (número de processo, identificação, morada, contactos e necessidades especiais), as matrículas, as notas, as faltas, as propinas e os recibos servem a vida escolar e a tesouraria. Vê-os a equipa da escola, cada área só o que precisa (a secretaria, a tesouraria, a área pedagógica e a direcção); os professores vêem os alunos das suas turmas; em [A minha escola](/escola), o aluno e os seus encarregados vêem as notas (só depois de a direcção as publicar), as faltas, o horário, as propinas e os recibos. Os encarregados recebem os avisos da escola pelo telefone e pelo email que indicaram.' },
+      ],
+    },
+    {
       id: 'colportagem',
       title: 'Colportagem',
       blocks: [
@@ -138,6 +146,7 @@ export function privacySections(settings = {}) {
           'Encomendas e comprovativos de entrega: durante o tempo que a lei fiscal e comercial exige.',
           'Publicações da comunidade: até as apagar ou a sua conta ser apagada.',
           'Conversas do assistente sem conta e sem pedido de ajuda: 90 dias.',
+          'Pré-inscrições: até passarem a ficha de aluno ou, se não seguirem, até a escola as apagar ou nos pedir que o façamos. Fichas, matrículas, notas, faltas e recibos dos alunos: durante o percurso escolar e, depois, durante o tempo que a lei da educação e a lei fiscal exigem (o processo do aluno e os recibos).',
           'Candidaturas a colportor: enquanto estiverem em análise, ou até pedir que as apaguemos; fichas, relatórios, horas de trabalho, fotografias das folhas e contas dos colportores: enquanto colaborar connosco e, depois, durante o tempo que a lei fiscal e comercial exige.',
           'Conversas da colportagem: enquanto o colportor colaborar connosco. As conversas com a equipa e com colegas apagam-se com a ficha do colportor; numa conversa de grupo, as mensagens ficam no grupo com o nome de quem as escreveu.',
           'Newsletter e campanhas: até deixar de as querer receber.',

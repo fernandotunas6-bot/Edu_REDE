@@ -163,6 +163,7 @@ describe("o registo das rotas no index.ts", () => {
       "POST /colportores/candidatura",
       "POST /confirm-delivery",
       "POST /contact-message",
+      "POST /escola/pre-inscricao",
       "POST /newsletter",
       "POST /newsletter/confirm",
       "POST /order-feedback",

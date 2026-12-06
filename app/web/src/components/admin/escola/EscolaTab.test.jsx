@@ -19,6 +19,12 @@ const api = {
   registarPagamento: vi.fn(),
   cobrancasDoAluno: vi.fn(),
   recibosDoAluno: vi.fn(),
+  preInscricoes: vi.fn(),
+  tratarPreInscricao: vi.fn(),
+  converterPreInscricao: vi.fn(),
+  alunoPorId: vi.fn(),
+  encarregadosDoAluno: vi.fn(),
+  matriculasDoAluno: vi.fn(),
 };
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, hasPermission: (k) => chaves.has(k), user: { id: 'u' } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
@@ -52,6 +58,13 @@ const REF = {
   configuracao: { nome_da_escola: 'Colégio Adventista', multa_percentagem: 10, multa_tolerancia_dias: 0 },
 };
 
+const PRE = {
+  id: 'p1', numero: 'PI-2026-00001', estado: 'pendente', created: '2026-12-06T10:00:00Z', ano_lectivo_id: 'y1', classe_id: 'c7',
+  curso_id: null, escola_id: 'loja-1', tipo: 'novo', aluno_nome: 'Ana Ngola', data_nascimento: '2014-03-02', sexo: 'F',
+  escola_anterior: '', necessidades_especiais: '', encarregado_nome: 'Maria Ngola', encarregado_telefone: '+244 923 456 789',
+  encarregado_email: '', parentesco: 'mae', observacoes: 'Tem um irmão na escola.', nota_interna: '',
+};
+
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   toast.mockReset();
@@ -63,6 +76,10 @@ beforeEach(() => {
   ]);
   api.matriculasDoAno.mockResolvedValue({ a1: { id: 'm1', turma_id: 't1', estado: 'activa' } });
   api.turmasDoAno.mockResolvedValue([{ id: 't1', nome: 'A', turno: 'manha', classe_id: 'c7', classe: REF.classes[0], alunos: 1, capacidade: 40 }]);
+  api.preInscricoes.mockResolvedValue([PRE, { ...PRE, id: 'p2', numero: 'PI-2026-00002', aluno_nome: 'Velho Pedido', estado: 'recusada' }]);
+  api.tratarPreInscricao.mockResolvedValue(null);
+  api.encarregadosDoAluno.mockResolvedValue([]);
+  api.matriculasDoAluno.mockResolvedValue([]);
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -135,5 +152,46 @@ describe('Gestão escolar no painel', () => {
     expect(botao('Isentar')).toBeFalsy();
     expect(botao('Lançar cobrança')).toBeFalsy();
     expect(botao('Receber pagamento').disabled).toBe(true);
+  });
+
+  it('a secretaria vê as pré-inscrições em aberto, marca a contactada e passa a aluno', async () => {
+    chaves = new Set(['escola_secretaria']);
+    api.converterPreInscricao.mockResolvedValue('a9');
+    api.alunoPorId.mockResolvedValue({ id: 'a9', nome: 'Ana Ngola', numero_processo: '2026/00009', estado: 'activo' });
+    await mount();
+    await clicar(botao('Pré-inscrições'));
+    expect(api.preInscricoes).toHaveBeenCalled();
+    expect(texto()).toContain('Ana Ngola');
+    expect(texto()).toContain('+244 923 456 789');
+    // em aberto por omissão: a recusada não aparece
+    expect(texto()).not.toContain('Velho Pedido');
+    await clicar(botao('Ana Ngola'));
+    expect(texto()).toContain('Tem um irmão na escola.');
+    expect(document.querySelector('a[href="https://wa.me/244923456789"]')).toBeTruthy();
+    await clicar(botao('Contactada'));
+    expect(api.tratarPreInscricao).toHaveBeenCalledWith('p1', 'contactada', '');
+    await clicar(botao('Ana Ngola'));
+    await clicar(botao('Passar a aluno'));
+    expect(api.converterPreInscricao).toHaveBeenCalledWith('p1');
+    expect(api.alunoPorId).toHaveBeenCalledWith('a9');
+    expect(api.turmasDoAno).toHaveBeenCalledWith('y1');
+  });
+
+  it('com o KanGest a mandar na escola, não se passa a aluno no site', async () => {
+    chaves = new Set(['escola_secretaria']);
+    api.carregarReferencia.mockResolvedValue({ ...REF, kangest: true });
+    await mount();
+    await clicar(botao('Pré-inscrições'));
+    expect(texto()).toContain('Registe o aluno no KanGest');
+    await clicar(botao('Ana Ngola'));
+    expect(botao('Aceitar')).toBeTruthy();
+    expect(botao('Passar a aluno')).toBeFalsy();
+  });
+
+  it('a tesouraria não vê as pré-inscrições', async () => {
+    chaves = new Set(['escola_tesouraria']);
+    await mount();
+    expect(botao('Pré-inscrições')).toBeFalsy();
+    expect(api.preInscricoes).not.toHaveBeenCalled();
   });
 });

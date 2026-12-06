@@ -130,6 +130,8 @@ volta a calcular tudo.
   - Notas e pautas;
   - Plano curricular;
   - Ano lectivo.
+- **Painel › Escola › Gestão escolar › Pré-inscrições**: os pedidos do site (ver §9).
+- **/oferta-formativa** e **/pre-inscricao**: o site público da escola (ver §9).
 - **/escola**, «A minha escola» ([`pages/EscolaPage.jsx`](../app/web/src/pages/EscolaPage.jsx)), aparece no menu da conta só a quem tem lá alguma coisa.
 - Partes comuns ([`components/escola/`](../app/web/src/components/escola)):
   - a grelha de notas;
@@ -210,7 +212,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
 | 2. Painel da escola e «A minha escola» | feito, com testes |
 | 3. KanGest como administração e tesouraria da escola: ver §8 | feito: modo escolar por omissão e a escola do KanGest no site; as notas e as faltas de volta ao KanGest por fazer |
-| 4. Site público da escola: textos, oferta formativa (classes, cursos e disciplinas, que o `anon` já lê), pré-inscrições | por fazer |
+| 4. Site público da escola: textos, oferta formativa e pré-inscrições: ver §9 | feito, com testes; as pré-inscrições no KanGest por fazer |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem | por fazer |
 
 ## 8. O KanGest na escola
@@ -298,3 +300,76 @@ site). Ligado outra vez, o KanGest volta a mandar e escreve por cima.
 
 Testes: `scripts/pglite/kangest-escola.mjs` (a base), `kangestSinc.test.ts` e `KanGestPostos.test.jsx` (o site) e
 `cargo test sinc::escola` (o KanGest).
+
+## 9. O site da escola: oferta formativa e pré-inscrições
+
+Migração [`20261206120000_escola_pre_inscricoes.sql`](../supabase/migrations/20261206120000_escola_pre_inscricoes.sql),
+testada por [`scripts/pglite/escola-pre-inscricoes.mjs`](../scripts/pglite/escola-pre-inscricoes.mjs).
+
+### A oferta formativa (/oferta-formativa)
+
+- Mostra as classes por ciclo, com as disciplinas e a carga semanal de cada uma: as comuns e, no II ciclo, as de cada curso.
+  As disciplinas com exame vão marcadas.
+- Vem toda de `escola_oferta_publica()`, que qualquer visitante pode chamar. O `anon` continua sem ler o plano e os
+  preços directamente.
+- **As classes que a escola tem** marcam-se em *Plano curricular › Classes e avaliação*, no campo «No site»
+  (`classes.na_oferta`). As outras não aparecem na oferta nem no formulário.
+- **Os preços** (propina mensal e taxa de matrícula) só aparecem se a direcção os ligar. São os do ano das pré-inscrições.
+
+### As pré-inscrições (/pre-inscricao)
+
+- O encarregado preenche, sem conta:
+  - o aluno: nome, data de nascimento, sexo;
+  - a classe e, no II ciclo, o curso;
+  - o campus, se houver mais do que um;
+  - se é a primeira vez ou uma transferência (na transferência, a escola anterior é obrigatória);
+  - as necessidades especiais;
+  - o encarregado: nome, parentesco, telefone e email.
+- O pedido segue pela Edge Function (`POST /escola/pre-inscricao`), que trata do limite por IP (4 por minuto), do isco
+  para robôs, do Turnstile e dos tamanhos ([`preInscricao.ts`](../supabase/functions/app/preInscricao.ts)).
+- A seguir vai a `escola_pre_inscrever` (só service role), que confere tudo outra vez:
+  - as pré-inscrições estão abertas;
+  - o telefone é de Angola;
+  - a idade fica entre 2 e 100 anos;
+  - a classe está na oferta;
+  - o curso é obrigatório no II ciclo.
+- Recusa o mesmo aluno, com o mesmo telefone e no mesmo ano, se já houver um pedido em aberto. Irmãos podem ser
+  pré-inscritos, até 6 pedidos em aberto por telefone.
+- Cada pedido recebe um número `PI-ANO-00001`.
+- A secretaria, a direcção e o administrador recebem um aviso (`escola_pre_inscricao`), por push e email, dentro do
+  horário de funcionamento. O aviso abre a lista.
+
+### Tratar no painel (Gestão escolar › Pré-inscrições)
+
+- A secretaria liga ou manda WhatsApp à família, escreve a nota interna e muda o estado: contactada, aceite, recusada ou
+  desistiu (`escola_pre_inscricao_tratar`).
+- **«Passar a aluno»** (`escola_pre_inscricao_converter`, só a secretaria):
+  - cria a ficha do aluno, com o número de processo;
+  - liga-a ao encarregado. O mesmo telefone é o mesmo encarregado, por isso os irmãos ficam com o mesmo; sem um com esse
+    telefone, cria-se um novo;
+  - abre a ficha do aluno para a matrícula, que se faz como sempre.
+
+  A conversão fica na auditoria.
+- **Com o KanGest a mandar na escola**, o site não converte. A secretaria regista o aluno no KanGest, com os dados da
+  pré-inscrição, e marca-a aqui como aceite. O aluno chega ao site na sincronização.
+- Só a secretaria e a direcção (e o administrador) lêem as pré-inscrições, porque são dados de menores. A direcção pode
+  apagar as recusadas e as desistidas.
+
+### As definições (Ano lectivo › Definições da escola › No site)
+
+- Pré-inscrições abertas ou fechadas.
+- O ano lectivo das pré-inscrições. Vazio quer dizer o ano activo.
+- A nota no topo do formulário: as datas e os documentos a trazer. Com as pré-inscrições fechadas, é o que o site mostra.
+- Mostrar ou não os preços na oferta formativa.
+
+### Onde aparece no site
+
+- No diapositivo «Matrículas» da página inicial, que leva à pré-inscrição.
+- No rodapé, na coluna «A escola».
+- No menu «Ajuda» e no menu do telemóvel.
+- No sitemap.
+- Na política de privacidade, na secção «A escola».
+
+### O que falta
+
+- As pré-inscrições no KanGest: hoje a secretaria que trabalha no KanGest vê-as no painel do site.

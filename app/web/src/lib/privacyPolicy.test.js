@@ -38,6 +38,14 @@ describe('privacySections', () => {
     expect(text).toMatch(/\/colportor\/candidatura/);
   });
 
+  it('a escola diz quem vê a pré-inscrição e as notas', () => {
+    const escola = privacySections().find((s) => s.id === 'escola');
+    const text = escola.blocks.flatMap((b) => b.list || [b.p]).join('\n');
+    expect(text).toMatch(/\/pre-inscricao/);
+    expect(text).toMatch(/secretaria e a direcção/);
+    expect(text).toMatch(/só depois de a direcção as publicar/);
+  });
+
   it('ids únicos para os links da página', () => {
     const ids = privacySections().map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);

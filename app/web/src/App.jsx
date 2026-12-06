@@ -69,6 +69,8 @@ const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
 // «A minha escola»: alunos, encarregados e professores (migração gestao_escolar)
 const EscolaPage = lazy(() => import('@/pages/EscolaPage.jsx'));
+const OfertaFormativaPage = lazy(() => import('@/pages/OfertaFormativaPage.jsx'));
+const PreInscricaoPage = lazy(() => import('@/pages/PreInscricaoPage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
@@ -369,6 +371,13 @@ function App() {
               <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
               <Route path="/igreja" element={<ChurchSpacePage />} />
               <Route path="/escola" element={<EscolaPage />} />
+              <Route path="/oferta-formativa" element={<OfertaFormativaPage />} />
+              <Route path="/oferta" element={<Navigate to="/oferta-formativa" replace />} />
+              <Route path="/cursos" element={<Navigate to="/oferta-formativa" replace />} />
+              <Route path="/pre-inscricao" element={<PreInscricaoPage />} />
+              <Route path="/pre-inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/inscricao" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
               {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
               <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
               <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
