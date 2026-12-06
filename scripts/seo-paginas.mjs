@@ -94,8 +94,8 @@ export function bookShareDescription(book) {
   if (summary) return summary;
   const author = String(book?.author || '').trim();
   return author
-    ? `${book.title}, de ${author}. À venda na ${SITE_NAME}, com entrega em Angola e levantamento nas lojas.`
-    : `${book?.title || 'Livro'}. À venda na ${SITE_NAME}, com entrega em Angola e levantamento nas lojas.`;
+    ? `${book.title}, de ${author}. À venda na loja escolar (${SITE_NAME}), com entrega em Angola e levantamento na escola.`
+    : `${book?.title || 'Livro'}. À venda na loja escolar (${SITE_NAME}), com entrega em Angola e levantamento na escola.`;
 }
 
 /**
@@ -115,13 +115,13 @@ export const FIXED_PAGES = [
   { path: '/shop', title: 'Loja escolar', description: 'Os manuais, os livros de leitura, os uniformes e o material escolar, com pagamento seguro e entrega ou levantamento na escola.' },
   { path: '/oferta-formativa', title: 'Oferta formativa', get description() { return `${SITE_NAME}: as classes, os cursos e as disciplinas, do primário ao secundário.`; } },
   { path: '/pre-inscricao', title: 'Pré-inscrição', get description() { return `${SITE_NAME}: pré-inscreva o seu educando online, e a secretaria contacta-o.`; } },
-  { path: '/colecoes', title: 'Coleções', get description() { return `Os livros da ${SITE_NAME} organizados em colecções.`; } },
+  { path: '/colecoes', title: 'Coleções', get description() { return `Os livros da loja escolar, organizados em colecções.`; } },
   { path: '/lojas', title: 'Campus', get description() { return `${SITE_NAME}: moradas, horários, contactos e mapa dos campus.`; } },
   { path: '/about', title: 'Sobre a escola', get description() { return `${SITE_NAME}: uma educação com valores cristãos, que edifica e transforma.`; } },
   { path: '/contact', title: 'Contacto', get description() { return `${SITE_NAME}: fale com a secretaria sobre matrículas, propinas, horários e tudo o resto.`; } },
   { path: '/faq', title: 'Perguntas frequentes', description: 'Perguntas frequentes sobre matrículas, propinas, «A minha escola» e a loja escolar.' },
   { path: '/materiais', title: 'Materiais para descarregar', description: 'Revistas, lições e folhetos em PDF para descarregar.' },
-  { path: '/app', title: 'Descarregar a app', get description() { return `A app da ${SITE_NAME} para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel.`; } },
+  { path: '/app', title: 'Descarregar a app', get description() { return `${SITE_NAME}: a app para Android e para iPhone, com os avisos das encomendas, a sua conta e a loja no telemóvel.`; } },
   { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },
   { path: '/shipping-returns', title: 'Envios e Devoluções', description: 'Prazos de entrega, custos de envio em Angola e como devolver um livro.' },
   { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na loja, na comunidade de leitores e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },

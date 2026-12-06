@@ -365,7 +365,7 @@ export default function AppDownloadPage() {
     <>
       <Helmet>
         <title>{pageTitle('Descarregar a app')}</title>
-        <meta name="description" content={`A app dos colportores e da equipa da ${nomeDoSite()}: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador.`} />
+        <meta name="description" content={`A app dos colportores e da equipa (${nomeDoSite()}): o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

@@ -21,7 +21,7 @@ describe('sem o ponto do cliente no mapa', () => {
   });
 
   it('o pedido do ponto ao cliente, pelo WhatsApp, com a ligação pública de «Seguir encomenda»', () => {
-    expect(pedidoDoPonto('LA-7')).toBe('Olá! Sou da Colégio Adventista e vou entregar a sua encomenda LA-7. Para chegar até si, '
+    expect(pedidoDoPonto('LA-7')).toBe('Olá! Vou entregar a sua encomenda LA-7 (Colégio Adventista). Para chegar até si, '
       + 'marque no mapa o ponto da entrega (a sua porta), nesta página: https://colegio.exemplo.ao/track?encomenda=LA-7');
     expect(pedidoDoPontoLink('923 000 000', 'LA-7')).toMatch(/^https:\/\/wa\.me\/244923000000\?text=Ol%C3%A1!/);
     expect(pedidoDoPontoLink('', 'LA-7')).toBe('');

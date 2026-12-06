@@ -75,7 +75,7 @@ export default function NovidadesPage() {
     <>
       <Helmet>
         <title>{pageTitle('Novidades da app')}</title>
-        <meta name="description" content={`O que mudou em cada versão da app da ${nomeDoSite()}.`} />
+        <meta name="description" content={`${nomeDoSite()}: o que mudou em cada versão da app.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

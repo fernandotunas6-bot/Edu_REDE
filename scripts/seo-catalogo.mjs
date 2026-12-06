@@ -188,7 +188,7 @@ try {
     })]),
     ...collectionList.map((c) => [`colecoes/${c.slug || c.id}.html`, renderSharePage(indexHtml, {
       title: c.title,
-      description: plainSummary(c.description) || `Colecção «${c.title}» na ${SITE_NAME}.`,
+      description: plainSummary(c.description) || `Colecção «${c.title}» · ${SITE_NAME}.`,
       image: absolute(c.cover),
       url: `${site}/colecoes/${c.slug || c.id}`,
     })]),

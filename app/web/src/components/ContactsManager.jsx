@@ -41,7 +41,7 @@ import { nomeDoSite } from '@/lib/brand';
 // Edu_REDE: o nome e o endereço são os do painel (Configurações), lidos na hora de escrever.
 const defaultNotifyBody = () => `Olá! 👋
 
-Temos novidades na ${nomeDoSite()} que podem interessar-lhe.
+${nomeDoSite()}: temos novidades que podem interessar-lhe.
 
 Visite a nossa loja online:
 ${typeof window !== 'undefined' ? window.location.origin : ''}/shop

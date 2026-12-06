@@ -180,7 +180,7 @@ export function accessLinkLetter(brand: Brand, name: string, kind: "invite" | "r
   return {
     key: kind,
     vars: accountVars(brand, name),
-    subject: invite ? `A sua conta na ${brand.siteName}` : "Recuperar o acesso à sua conta",
+    subject: invite ? `A sua conta no site ${brand.siteName}` : "Recuperar o acesso à sua conta",
     doc: {
       symbol: invite ? "✉" : "↻",
       tone: invite ? "brand" : "warning",
@@ -355,7 +355,7 @@ export function accountClosedLetter(brand: Brand, name: string): Letter {
   return {
     key: "account_closed",
     vars: accountVars(brand, name),
-    subject: `A sua conta na ${brand.siteName} foi encerrada`,
+    subject: `A sua conta no site ${brand.siteName} foi encerrada`,
     doc: {
       symbol: "✕",
       tone: "neutral",
@@ -419,7 +419,7 @@ export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", o
             ? "Vamos prepará-la. Paga no levantamento, na loja."
             : "Vamos prepará-la. Paga na entrega.",
       lead: [
-        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Obrigado pela sua compra na ${brand.siteName}.`,
+        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Obrigado pela sua compra na loja escolar (${brand.siteName}).`,
       ],
       detailsTitle: "Detalhes da compra",
       details: deliveryDetails(order),
@@ -684,7 +684,7 @@ export function thankYouLetter(brand: Brand, order: Row): Letter {
       title: name ? `Obrigado, ${name}!` : "Obrigado pela sua compra!",
       subtitle: `A encomenda ${orderRef(order)} foi ${pickup ? "levantada" : "entregue"}. Foi uma alegria servi-lo.`,
       lead: [
-        `Em nome de toda a equipa da ${brand.siteName}, obrigado pela confiança.`,
+        `Em nome de toda a equipa, obrigado pela confiança.`,
         "Cada compra ajuda a levar mais literatura e materiais a famílias, igrejas e escolas.",
         links ? "Recebeu tudo como esperava? Diga-nos com um clique." : "",
       ].filter(Boolean),
@@ -967,7 +967,7 @@ export function newsletterConfirmLetter(brand: Brand, link: string): Letter {
       title: "Confirme o seu email",
       subtitle: "Falta um passo para receber as novidades.",
       lead: [
-        `Pediram para receber as novidades da ${brand.siteName} neste endereço.`,
+        `Pediram para receber neste endereço as novidades do site ${brand.siteName}.`,
         "Se foi você, confirme no botão. Se não foi, ignore esta mensagem: sem confirmação não lhe enviamos mais nada.",
       ],
       cta: { label: "Confirmar a subscrição", url: link },

@@ -115,7 +115,7 @@ export default function StoresPage() {
     <>
       <Helmet>
         <title>{pageTitle('Lojas físicas')}</title>
-        <meta name="description" content={`Moradas, horários, contactos e mapa das lojas da ${nomeDoSite()} em Angola.`} />
+        <meta name="description" content={`${nomeDoSite()}: moradas, horários, contactos e mapa dos campus.`} />
         {dadosEstruturados && <script type="application/ld+json">{dadosEstruturados}</script>}
       </Helmet>
       <Header onCartOpen={() => setIsCartOpen(true)} />

@@ -109,7 +109,7 @@ export function addressNavigationLinks(address) {
  */
 export function pedidoDoPonto(orderNumber) {
   const n = String(orderNumber || '').trim();
-  return `Olá! Sou da ${nomeDoSite()} e vou entregar a sua encomenda ${n}. Para chegar até si, marque no mapa `
+  return `Olá! Vou entregar a sua encomenda ${n} (${nomeDoSite()}). Para chegar até si, marque no mapa `
     + `o ponto da entrega (a sua porta), nesta página: ${CANONICAL_ORIGIN}/track?encomenda=${encodeURIComponent(n)}`;
 }
 

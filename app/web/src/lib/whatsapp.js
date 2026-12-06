@@ -19,7 +19,7 @@ export function buildBookShareMessage(product, siteUrl = typeof window !== 'unde
     product.marketing_hook || '',
     price ? `💰 ${price}` : '',
     '',
-    `Ver na ${nomeDoSite()}:`,
+    `Ver no site (${nomeDoSite()}):`,
     `${siteUrl}/product/${product.id}`,
   ].filter(Boolean).join('\n');
 }

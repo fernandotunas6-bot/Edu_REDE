@@ -29,7 +29,7 @@ export function termsSections(settings = {}) {
       id: 'ambito',
       title: 'A que se aplicam estes termos',
       blocks: [
-        { p: `Estes termos regem o uso do site da ${c.name}: a loja online, a conta, a comunidade de leitores e o atendimento. Ao comprar, criar conta ou publicar, aceita a versão em vigor nesse momento.` },
+        { p: `Estes termos regem o uso do site da escola (${c.name}): a loja online, a conta, a comunidade de leitores e o atendimento. Ao comprar, criar conta ou publicar, aceita a versão em vigor nesse momento.` },
         { p: 'Se não concordar com algum ponto, não use o site para esse fim e fale connosco. O tratamento dos seus dados pessoais está explicado na [política de privacidade](/privacidade).' },
       ],
     },

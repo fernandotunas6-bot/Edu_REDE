@@ -64,7 +64,7 @@ const CategoryPage = () => {
     <>
       <Helmet>
         <title>{pageTitle(categoryName)}</title>
-        <meta name="description" content={`Livros de ${categoryName} na ${nomeDoSite()}: preços em kwanzas, entrega em Angola.`} />
+        <meta name="description" content={`${nomeDoSite()}: ${categoryName}, com preços em kwanzas e entrega em Angola.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />

@@ -39,7 +39,7 @@ export function privacySections(settings = {}) {
       id: 'quem-somos',
       title: 'Quem somos',
       blocks: [
-        { p: `Esta política explica que dados pessoais a ${c.name} trata na loja online, na comunidade de leitores e no atendimento, para que servem, com quem são partilhados e como pode exercer os seus direitos, nos termos da Lei n.º 22/11, de 17 de Junho (Lei da Protecção de Dados Pessoais).` },
+        { p: `Esta política explica que dados pessoais a escola (${c.name}) trata na loja online, na comunidade de leitores e no atendimento, para que servem, com quem são partilhados e como pode exercer os seus direitos, nos termos da Lei n.º 22/11, de 17 de Junho (Lei da Protecção de Dados Pessoais).` },
         { p: `Somos o responsável pelo tratamento. Para qualquer pedido sobre os seus dados, contacte-nos ${contactLine}.${c.address ? ` Morada: ${c.address}.` : ''}` },
       ],
     },

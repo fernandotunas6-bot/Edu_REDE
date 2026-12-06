@@ -76,7 +76,7 @@ describe('textos', () => {
 
   it('sem sinopse, a descrição diz o autor', () => {
     expect(bookShareDescription({ title: 'Caminho a Cristo', author: 'Ellen G. White', description: '' }))
-      .toBe('Caminho a Cristo, de Ellen G. White. À venda na Colégio Adventista, com entrega em Angola e levantamento nas lojas.');
+      .toBe('Caminho a Cristo, de Ellen G. White. À venda na loja escolar (Colégio Adventista), com entrega em Angola e levantamento na escola.');
     expect(bookShareDescription({ title: 'Hinário', author: '' })).toMatch(/^Hinário\. À venda/);
     expect(bookShareDescription({ title: 'X', description: '<p>Sinopse.</p>' })).toBe('Sinopse.');
   });

@@ -108,7 +108,7 @@ export default function ColporteurApplyPage() {
     <>
       <Helmet>
         <title>{pageTitle('Ser colportor')}</title>
-        <meta name="description" content={`Candidate-se a colportor da ${nomeDoSite()}: leve livros que transformam vidas às famílias da sua zona.`} />
+        <meta name="description" content={`${nomeDoSite()}: candidate-se a colportor e leve livros que transformam vidas às famílias da sua zona.`} />
       </Helmet>
       <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
@@ -246,7 +246,7 @@ export default function ColporteurApplyPage() {
 
               <label className="flex items-start gap-3 text-sm">
                 <Checkbox checked={form.consent} onCheckedChange={(v) => set({ consent: v === true })} className="mt-0.5" />
-                <span>Aceito que a {nomeDoSite()} use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
+                <span>Aceito que a escola ({nomeDoSite()}) use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
               </label>
 
               <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="candidatura" />

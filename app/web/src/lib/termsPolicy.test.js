@@ -17,7 +17,7 @@ describe('termsSections', () => {
     const text = flat(termsSections({ contact_email: 'geral@exemplo.ao', contact_phone: '+244 900 000 000', site_name: 'Livraria X' }));
     expect(text).toMatch(/pelo email geral@exemplo\.ao/);
     expect(text).toMatch(/pelo telefone \+244 900 000 000/);
-    expect(text).toMatch(/site da Livraria X/);
+    expect(text).toMatch(/site da escola \(Livraria X\)/);
   });
 
   it('sem contactos configurados, aponta para a página de contacto', () => {
