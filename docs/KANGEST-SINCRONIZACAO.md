@@ -197,6 +197,12 @@ Pré-inscrições do site e matricula a partir delas; o aluno volta ao site com 
 é aluno». Uma pré-inscrição nova, mudada ou apagada acorda esse posto em tempo real (§9). Um erro nesta parte nunca
 impede a volta: o KanGest fica com o cursor que tinha.
 
+**As notas, os exames e as faltas da escola** (Edu_REDE, migração `20261206200000`; [GESTAO-ESCOLAR.md §8](GESTAO-ESCOLAR.md)):
+ao mesmo posto, as novidades trazem também o fluxo `pedagogico` (com o cursor e o `mais` dele): por matrícula vinda
+desse KanGest, a fotografia completa das notas, dos exames e das faltas do site, sempre que alguma mudou. O KanGest
+põe-nas nas pautas, só de leitura. Sem sinal em tempo real (chegam na volta seguinte); um erro nesta parte também nunca
+impede a volta.
+
 ## 8. As pessoas no KanGest com a conta do site
 
 Para alterar encomendas a partir do KanGest (Livraria → Loja online), cada pessoa entra lá com a **sua** conta do site:

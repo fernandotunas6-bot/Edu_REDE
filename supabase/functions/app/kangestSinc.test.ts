@@ -601,6 +601,21 @@ describe("alunosDePreInscricoes e juntarNovidadesDaEscola (as pré-inscrições 
     });
   });
 
+  it("as notas e as faltas (o fluxo pedagógico) vêm da mesma maneira", () => {
+    const loja = { encomendas: [], cursores: {}, mais: {} };
+    const escola = {
+      pre_inscricoes: [], pedagogico: [{ matricula: 1000, notas: [] }],
+      cursores: { pre_inscricoes: {}, pedagogico: { em: "c", id: "m1" } }, mais: { pre_inscricoes: false, pedagogico: true },
+    };
+    expect(juntarNovidadesDaEscola(loja, escola)).toEqual({
+      encomendas: [], pre_inscricoes: [], pedagogico: [{ matricula: 1000, notas: [] }],
+      cursores: { pre_inscricoes: {}, pedagogico: { em: "c", id: "m1" } }, mais: { pre_inscricoes: false, pedagogico: true },
+    });
+    // um site sem o fluxo pedagógico (migração por aplicar): só as pré-inscrições, e o cursor dele não se toca
+    const r = juntarNovidadesDaEscola(loja, { pre_inscricoes: [], cursores: { pre_inscricoes: {} }, mais: {} }) as Record<string, any>;
+    expect("pedagogico" in r || "pedagogico" in r.cursores).toBe(false);
+  });
+
   it("sem as da escola (não manda nela, ou erro), as novidades ficam como estavam", () => {
     const loja = { encomendas: [], cursores: {}, mais: {} };
     expect(juntarNovidadesDaEscola(loja, null)).toBe(loja);

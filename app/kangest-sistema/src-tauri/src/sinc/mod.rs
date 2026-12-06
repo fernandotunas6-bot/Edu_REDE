@@ -656,11 +656,17 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                 }
                 Err(e) => eprintln!("Pré-inscrições do site: ficam para a volta seguinte ({e})."),
             }
+            // as notas, os exames e as faltas do site (escola.rs), para as pautas daqui; também nunca impedem a volta
+            match escola::aplicar_pedagogico(pool, &r["novidades"]).await {
+                Ok(p) if p.matriculas > 0 => crate::nativo::avisar_ecra("escola-notas"),
+                Ok(_) => {}
+                Err(e) => eprintln!("Notas e faltas do site: ficam para a volta seguinte ({e})."),
+            }
             // o que já seguiu há mais de 30 dias sai da fila
             sqlx::query("DELETE FROM sinc_saida WHERE estado = 'feito' AND feito_em < strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-30 days')")
                 .execute(pool)
                 .await?;
-            let mais = ["encomendas", "produtos", "igrejas", "pre_inscricoes"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
+            let mais = ["encomendas", "produtos", "igrejas", "pre_inscricoes", "pedagogico"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
             Ok(Volta::Feita {
                 enviados: ids.len(),
                 catalogo: cat_pendentes.len(),

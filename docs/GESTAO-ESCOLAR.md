@@ -213,7 +213,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 0. Separar da infraestrutura da Livraria | feito |
 | 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
 | 2. Painel da escola e «A minha escola» | feito, com testes |
-| 3. KanGest como administração e tesouraria da escola: ver §8 | feito: modo escolar por omissão e a escola do KanGest no site; as notas e as faltas de volta ao KanGest por fazer |
+| 3. KanGest como administração e tesouraria da escola: ver §8 | feito, com testes: modo escolar por omissão, a escola do KanGest no site e as notas e as faltas do site nas pautas do KanGest |
 | 4. Site público da escola: textos, oferta formativa e pré-inscrições (também no KanGest): ver §9 | feito, com testes |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem: ver §10 | feito, com testes |
 
@@ -286,8 +286,9 @@ docs/KANGEST-SINCRONIZACAO.md), no campo `escola` da volta:
 aluno, os encarregados, as matrículas, as turmas, os anos e as facturas): muda-se no KanGest e chega na volta seguinte.
 Um aluno do KanGest não se matricula no site, as facturas dele não se recebem, não se isentam e não se lançam no site,
 e as multas do site não pegam nelas (o KanGest tem as suas). Ficam no site: ligar as contas do site do aluno e dos
-encarregados, as notas, as faltas, as pautas e o fecho do ano (a matrícula pode passar a concluída). Os ecrãs da
-secretaria e da tesouraria dizem-no e escondem o que não se pode fazer; a base recusa na mesma.
+encarregados, as notas, as faltas, as pautas e o fecho do ano (a matrícula pode passar a concluída). As notas, os
+exames e as faltas seguem também para o KanGest, para as pautas impressas lá (abaixo). Os ecrãs da secretaria e da
+tesouraria dizem-no e escondem o que não se pode fazer; a base recusa na mesma.
 
 Se a escola desligar «Manda na escola», o site volta a mandar no que já chegou (passa a mudar-se e a cobrar-se no
 site). Ligado outra vez, o KanGest volta a mandar e escreve por cima.
@@ -296,12 +297,39 @@ site). Ligado outra vez, o KanGest volta a mandar e escreve por cima.
 
 - Os recibos do KanGest não passam um a um: o site mostra cada factura com o que falta pagar, que chega na volta
   seguinte ao pagamento.
-- As notas e as faltas, do site para o KanGest, se a escola as quiser nas pautas impressas lá.
 - Uma turma de uma classe que o site não tem é recusada com o caminho (Escola → Plano → Classes): crie a classe no
   site e o KanGest manda-a outra vez no dia seguinte (ou já, com «Enviar sozinho» desligado e ligado).
 
 Testes: `scripts/pglite/kangest-escola.mjs` (a base), `kangestSinc.test.ts` e `KanGestPostos.test.jsx` (o site) e
 `cargo test sinc::escola` (o KanGest).
+
+### As notas e as faltas do site nas pautas do KanGest
+
+Os professores lançam no site, como sempre: as notas (MAC, NPP e NPT), os exames e as faltas do livro de ponto. Para a
+secretaria imprimir no KanGest as pautas, os boletins e o mapa de aproveitamento, o site manda-os ao posto que manda na
+escola. Migração [`20261206200000_kangest_notas_e_faltas.sql`](../supabase/migrations/20261206200000_kangest_notas_e_faltas.sql),
+testada por [`scripts/pglite/kangest-notas-e-faltas.mjs`](../scripts/pglite/kangest-notas-e-faltas.mjs).
+
+- **Por matrícula, a fotografia completa.** Os gatilhos das notas, dos exames, das presenças (só quando entra, sai ou
+  muda uma falta), das aulas (a data ou a disciplina) e das matrículas (quando passam a ser do KanGest) marcam a
+  matrícula em `private.escola_pedagogico_mudou`. Nas novidades de cada volta (`public.kangest_escola_novidades`, fluxo
+  `pedagogico`, com o cursor e o `mais`), seguem as matrículas marcadas desse posto, cada uma com tudo: as disciplinas do
+  plano da classe (com o exame e a «nuclear»), as notas de cada trimestre, os exames e as faltas por disciplina e dia,
+  com os tempos lectivos, o tipo (injustificada se alguma o for) e as justificações. Leva também o que se apagou, e
+  mandá-la duas vezes não estraga nada. Só as matrículas que vieram do KanGest (as outras não têm para onde ir).
+- **Sem sinal em tempo real**: uma pauta gravada seriam dezenas. Chegam na volta seguinte (2 minutos).
+- **No KanGest** (migração `0087_notas_e_faltas_do_site.sql`, `sinc/escola.rs`): as disciplinas pelo nome, depois pela
+  sigla (criadas se faltarem) e no plano da turma, se lá não estavam; as notas, os exames e as faltas do site ficam
+  marcadas (`do_site`). O que saiu do site sai do KanGest; o que a secretaria lançou no KanGest fica, a não ser que o
+  site mande o mesmo (o mesmo trimestre, o mesmo exame, a mesma disciplina no mesmo dia): aí fica o do site. O recurso
+  lança-se no KanGest e fica, mesmo que o exame saia do site.
+- **Só de leitura no KanGest.** Em Escola → Notas e Faltas, as do site aparecem «Do site», sem se poderem mudar (o
+  recurso, sim). A base recusa na mesma: «veio do site (lançou-a o professor no painel); muda-se lá». As pautas e o
+  resumo das faltas contam as faltas por tempos (as do KanGest são de um tempo).
+- Um erro nesta parte nunca impede a volta: o KanGest fica com o cursor que tinha e tenta na seguinte.
+
+Testes: `scripts/pglite/kangest-notas-e-faltas.mjs` (a base), `kangestSinc.test.ts` (o servidor), `cargo test
+notas_e_as_faltas` (o KanGest).
 
 ## 9. O site da escola: oferta formativa e pré-inscrições
 

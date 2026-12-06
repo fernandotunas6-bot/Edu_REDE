@@ -94,6 +94,21 @@ fn uma_casa(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
+/// O aviso de uma nota, um exame ou uma falta que veio do site (sinc/escola.rs; migração 0087): lançou-a o professor no
+/// painel do site, e é lá que se muda (a volta seguinte da sincronização traria a do site outra vez).
+fn veio_do_site(nome: &str, o_que: &str) -> AppError {
+    AppError::msg(format!("{nome}: {o_que} veio do site (lançou-a o professor no painel); muda-se lá. Recarregue a lista."))
+}
+
+/// Duas notas iguais para quem as lança (o site guarda duas casas, o KanGest uma): nenhuma, ou a mesma até à décima.
+fn mesma_nota(a: Option<f64>, b: Option<f64>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => (a - b).abs() < 0.051,
+        _ => false,
+    }
+}
+
 /// A média trimestral: a média pesada das componentes que houver (uma casa decimal), ou nada sem nenhuma.
 pub(super) fn media_trimestral(mac: Option<f64>, npp: Option<f64>, npt: Option<f64>, p: &Pesos) -> Option<f64> {
     let partes: Vec<(f64, f64)> = [(mac, p.mac), (npp, p.npp), (npt, p.npt)].into_iter().filter_map(|(v, w)| v.map(|v| (v, w))).filter(|(_, w)| *w > 0.0).collect();
@@ -652,12 +667,14 @@ pub async fn notas(st: &AppState, i: NotasIn) -> AppResult<Value> {
     let rows = sqlx::query(
         "SELECT m.id AS matricula_id, m.numero, a.nome, a.sexo,
                 (SELECT json_group_array(json_array(v.trimestre, v.mac, v.npp, v.npt)) FROM avaliacoes v WHERE v.matricula_id = m.id AND v.disciplina_id = ?2) AS notas,
-                e.nota AS exame, e.recurso
+                (SELECT v.do_site FROM avaliacoes v WHERE v.matricula_id = m.id AND v.disciplina_id = ?2 AND v.trimestre = ?3) AS do_site,
+                e.nota AS exame, e.recurso, e.do_site AS exame_do_site
          FROM matriculas m JOIN alunos a ON a.id = m.aluno_id LEFT JOIN exames e ON e.matricula_id = m.id AND e.disciplina_id = ?2
          WHERE m.turma_id = ?1 AND m.estado = 'ACTIVA' ORDER BY m.numero, a.nome",
     )
     .bind(i.turma_id)
     .bind(i.disciplina_id)
+    .bind(i.trimestre)
     .fetch_all(&mut *c)
     .await?;
     let alunos: Vec<Value> = rows
@@ -672,6 +689,7 @@ pub async fn notas(st: &AppState, i: NotasIn) -> AppResult<Value> {
                 "matricula_id": r.get::<i64, _>("matricula_id"), "numero": r.get::<Option<i64>, _>("numero"), "nome": r.get::<String, _>("nome"),
                 "mac": este.and_then(|x| x.0), "npp": este.and_then(|x| x.1), "npt": este.and_then(|x| x.2), "mt": mts[(i.trimestre - 1) as usize],
                 "mts": mts, "mfd": mfd, "exame": exame, "recurso": recurso, "cf": classificacao_final(mfd, exame, recurso, tem_exame, p.exame),
+                "do_site": r.get::<Option<i64>, _>("do_site") == Some(1), "exame_do_site": r.get::<Option<i64>, _>("exame_do_site") == Some(1),
             })
         })
         .collect();
@@ -748,6 +766,20 @@ pub async fn notas_guardar(st: &AppState, n: NotasGuardarIn) -> AppResult<Value>
     let mut gravadas = 0;
     for x in &n.notas {
         let nome = matricula_da_turma(&mut tx, x.matricula_id, n.turma_id).await?;
+        // a do site fica como está: sem mudanças segue (a lista volta inteira), com mudanças não se grava nada
+        let do_site: Option<(Option<f64>, Option<f64>, Option<f64>)> =
+            sqlx::query_as("SELECT mac, npp, npt FROM avaliacoes WHERE matricula_id = ? AND disciplina_id = ? AND trimestre = ? AND do_site = 1")
+                .bind(x.matricula_id)
+                .bind(n.disciplina_id)
+                .bind(n.trimestre)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if let Some((a, b, c)) = do_site {
+            if mesma_nota(x.mac, a) && mesma_nota(x.npp, b) && mesma_nota(x.npt, c) {
+                continue;
+            }
+            return Err(veio_do_site(&nome, &format!("a nota do {}.º trimestre", n.trimestre)));
+        }
         let (mac, npp, npt) = (nota_valida(x.mac, t.escala, &nome)?, nota_valida(x.npp, t.escala, &nome)?, nota_valida(x.npt, t.escala, &nome)?);
         if mac.is_none() && npp.is_none() && npt.is_none() {
             sqlx::query("DELETE FROM avaliacoes WHERE matricula_id = ? AND disciplina_id = ? AND trimestre = ?").bind(x.matricula_id).bind(n.disciplina_id).bind(n.trimestre).execute(&mut *tx).await?;
@@ -806,6 +838,25 @@ pub async fn exames_guardar(st: &AppState, e: ExamesIn) -> AppResult<Value> {
     }
     for x in &e.notas {
         let nome = matricula_da_turma(&mut tx, x.matricula_id, e.turma_id).await?;
+        // o exame do site fica como está; o recurso, esse, lança-se aqui
+        let do_site: Option<Option<f64>> = sqlx::query_scalar("SELECT nota FROM exames WHERE matricula_id = ? AND disciplina_id = ? AND do_site = 1")
+            .bind(x.matricula_id)
+            .bind(e.disciplina_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        if let Some(nota_do_site) = do_site {
+            if !mesma_nota(x.nota, nota_do_site) {
+                return Err(veio_do_site(&nome, "a nota do exame"));
+            }
+            sqlx::query("UPDATE exames SET recurso = ?, utilizador_id = ?, alterado_em = datetime('now','localtime') WHERE matricula_id = ? AND disciplina_id = ?")
+                .bind(nota_valida(x.recurso, t.escala, &nome)?)
+                .bind(s.id)
+                .bind(x.matricula_id)
+                .bind(e.disciplina_id)
+                .execute(&mut *tx)
+                .await?;
+            continue;
+        }
         let (nota, recurso) = (nota_valida(x.nota, t.escala, &nome)?, nota_valida(x.recurso, t.escala, &nome)?);
         if nota.is_none() && recurso.is_none() {
             sqlx::query("DELETE FROM exames WHERE matricula_id = ? AND disciplina_id = ?").bind(x.matricula_id).bind(e.disciplina_id).execute(&mut *tx).await?;
@@ -846,7 +897,8 @@ struct Pauta {
     alunos: Vec<sqlx::sqlite::SqliteRow>,
     notas: HashMap<(i64, i64, i64), Componentes>,
     exames: HashMap<(i64, i64), (Option<f64>, Option<f64>)>,
-    /// (matrícula, disciplina; 0 = o dia inteiro) → (injustificadas, justificadas)
+    /// (matrícula, disciplina; 0 = o dia inteiro) → (injustificadas, justificadas), em tempos (as do site podem ser de
+    /// mais de um tempo no mesmo dia; as daqui são de um)
     faltas: HashMap<(i64, i64), (i64, i64)>,
     cfg: escola::Config,
 }
@@ -890,7 +942,8 @@ async fn carregar_pauta(st: &AppState, turma: i64, so_matricula: Option<i64>) ->
         .map(|r| ((r.get("matricula_id"), r.get("disciplina_id")), (r.get("nota"), r.get("recurso"))))
         .collect();
     let faltas: HashMap<(i64, i64), (i64, i64)> = sqlx::query(&format!(
-        "SELECT matricula_id, COALESCE(disciplina_id, 0) AS disciplina_id, SUM(tipo = 'INJUSTIFICADA') AS i, SUM(tipo = 'JUSTIFICADA') AS j
+        "SELECT matricula_id, COALESCE(disciplina_id, 0) AS disciplina_id,
+                SUM(CASE WHEN tipo = 'INJUSTIFICADA' THEN tempos ELSE 0 END) AS i, SUM(CASE WHEN tipo = 'JUSTIFICADA' THEN tempos ELSE 0 END) AS j
          FROM faltas WHERE matricula_id IN {das_matriculas} GROUP BY matricula_id, COALESCE(disciplina_id, 0)"
     ))
     .bind(turma)
@@ -1114,7 +1167,7 @@ pub async fn faltas(st: &AppState, i: FaltasIn) -> AppResult<Value> {
     let mut c = st.pool.acquire().await?;
     pode_lancar(&mut c, &s, i.turma_id, i.disciplina_id).await?;
     let rows = sqlx::query(
-        "SELECT m.id AS matricula_id, m.numero, a.nome, f.tipo, f.motivo
+        "SELECT m.id AS matricula_id, m.numero, a.nome, f.tipo, f.motivo, f.tempos, COALESCE(f.do_site, 0) AS do_site
          FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
          LEFT JOIN faltas f ON f.matricula_id = m.id AND f.data = ?2 AND COALESCE(f.disciplina_id, 0) = COALESCE(?3, 0)
          WHERE m.turma_id = ?1 AND m.estado = 'ACTIVA' ORDER BY m.numero, a.nome",
@@ -1162,7 +1215,22 @@ pub async fn faltas_guardar(st: &AppState, f: FaltasGuardarIn) -> AppResult<Valu
     }
     let (mut marcadas, mut tiradas) = (0, 0);
     for x in &f.faltas {
-        matricula_da_turma(&mut tx, x.matricula_id, f.turma_id).await?;
+        let nome = matricula_da_turma(&mut tx, x.matricula_id, f.turma_id).await?;
+        // a falta do site fica como está: a mesma segue, outra não se grava
+        let do_site: Option<(String, Option<String>)> =
+            sqlx::query_as("SELECT tipo, motivo FROM faltas WHERE matricula_id = ? AND data = ? AND COALESCE(disciplina_id, 0) = COALESCE(?, 0) AND do_site = 1")
+                .bind(x.matricula_id)
+                .bind(&data)
+                .bind(f.disciplina_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if let Some((tipo, motivo)) = do_site {
+            let tipo_igual = limpo(&x.tipo).map(str::to_uppercase).as_deref() == Some(tipo.as_str());
+            if tipo_igual && limpo(&x.motivo).unwrap_or_default() == motivo.as_deref().map(str::trim).unwrap_or_default() {
+                continue;
+            }
+            return Err(veio_do_site(&nome, "a falta deste dia"));
+        }
         // a falta deste dia e desta disciplina (ou do dia inteiro), se já havia
         sqlx::query("DELETE FROM faltas WHERE matricula_id = ? AND data = ? AND COALESCE(disciplina_id, 0) = COALESCE(?, 0)")
             .bind(x.matricula_id)

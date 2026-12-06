@@ -266,7 +266,7 @@ export default function KanGestPostos({ lojas = [] }) {
                     </label>
                     <label className="inline-flex items-center gap-1.5">
                       <input type="checkbox" checked={!!p.manda_escola} onChange={(e) => configurar(p, 'manda_escola', e.target.checked)} />
-                      Manda na escola (alunos, matrículas e propinas)
+                      Manda na escola (alunos, matrículas e propinas; recebe as pré-inscrições, as notas e as faltas)
                     </label>
                     {!p.store_id && !p.stock_online && <span className="text-muted-foreground">Sem loja e sem contar para o site: o stock dele não é usado.</span>}
                   </div>

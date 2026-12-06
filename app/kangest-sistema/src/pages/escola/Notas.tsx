@@ -5,9 +5,10 @@
 // NPT e, no 3.º, o exame), a pauta trimestral e a final, o resultado de cada aluno e o boletim.
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import { BookOpenCheck, Printer, Save } from "lucide-react";
-import { call } from "@/lib/api";
+import { call, NA_APP } from "@/lib/api";
 import { data, hojeISO } from "@/lib/format";
 import { imprimir } from "@/lib/print";
 import { useSession } from "@/store/session";
@@ -28,6 +29,9 @@ interface AlunoNotas {
   exame: number | null;
   recurso: number | null;
   cf: number | null;
+  /** as notas deste trimestre (ou o exame) vieram do site: lançou-as o professor no painel, e mudam-se lá (sinc/escola.rs) */
+  do_site: boolean;
+  exame_do_site: boolean;
 }
 interface NotasDisciplina {
   turma: string;
@@ -151,6 +155,20 @@ function Lancar({ turma }: { turma: Turma }) {
     enabled: !!disciplina,
   });
   useEffect(() => setEditadas({}), [disciplina, trimestre, turma.id]);
+  // as notas do site chegam com a sincronização, que avisa (sinc/mod.rs)
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void listen("escola-notas", () => qc.invalidateQueries({ predicate: (x) => String(x.queryKey[0]).startsWith("escola-notas") || String(x.queryKey[0]).startsWith("escola-pauta") })).then((f) => {
+      if (fechado) f();
+      else desligar = f;
+    });
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, [qc]);
 
   if (plano.data && !plano.data.length)
     return (
@@ -198,17 +216,22 @@ function Lancar({ turma }: { turma: Turma }) {
     }
   }
 
+  // as do site não se mudam aqui (o recurso, esse, lança-se sempre aqui)
+  const doSite = (a: AlunoNotas, k: "mac" | "npp" | "npt" | "exame" | "recurso") => (k === "exame" ? a.exame_do_site : k === "recurso" ? false : a.do_site);
   const celula = (a: AlunoNotas, k: "mac" | "npp" | "npt" | "exame" | "recurso") => (
     <Td className="px-1">
       <Input
         aria-label={`${k.toUpperCase()} de ${a.nome}`}
         inputMode="decimal"
-        className={cn("h-8 w-16 px-2 text-right", fora(valor(a, k)) && "border-danger")}
+        className={cn("h-8 w-16 px-2 text-right", fora(valor(a, k)) && "border-danger", doSite(a, k) && "bg-sunken text-ink-2")}
         value={valor(a, k)}
+        disabled={doSite(a, k)}
+        title={doSite(a, k) ? "Veio do site: lançou-a o professor no painel, e muda-se lá." : undefined}
         onChange={(e) => mudar(a.matricula_id, k, e.target.value)}
       />
     </Td>
   );
+  const algumaDoSite = !!n?.alunos.some((a) => a.do_site || (comExame && a.exame_do_site));
   const mostrarNota = (v: number | null) => <span className={cn(v !== null && n && v < n.nota_minima && "font-semibold text-danger")}>{nota(v)}</span>;
 
   return (
@@ -263,7 +286,14 @@ function Lancar({ turma }: { turma: Turma }) {
             {n.alunos.map((a) => (
               <tr key={a.matricula_id} className={cn("border-t border-line", editadas[a.matricula_id] && "bg-accent-50/40")}>
                 <Td className="num text-ink-3">{a.numero ?? ""}</Td>
-                <Td className="font-medium">{a.nome}</Td>
+                <Td className="font-medium">
+                  {a.nome}
+                  {(a.do_site || (comExame && a.exame_do_site)) && (
+                    <Badge tone="brand" className="ml-2">
+                      Do site
+                    </Badge>
+                  )}
+                </Td>
                 {celula(a, "mac")}
                 {celula(a, "npp")}
                 {celula(a, "npt")}
@@ -279,6 +309,7 @@ function Lancar({ turma }: { turma: Turma }) {
       )}
       <p className="border-t border-line p-3 text-[12px] text-ink-3">
         MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre (com os pesos da Configuração da escola). As médias recalculam-se ao guardar.
+        {algumaDoSite && " As notas marcadas «Do site» lançou-as o professor no painel do site: chegam com a sincronização e mudam-se lá (o recurso lança-se aqui)."}
       </p>
     </Card>
   );

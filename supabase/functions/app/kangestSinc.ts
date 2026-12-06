@@ -927,22 +927,31 @@ export function alunosDePreInscricoes(itens: ItemEscolaKanGest[] | null, resulta
     .map((i) => ({ id: i.id, pre_inscricao: i.pre_inscricao as string }));
 }
 
+/** Os fluxos da escola nas novidades (public.kangest_escola_novidades): as pré-inscrições e as notas e as faltas. */
+export const FLUXOS_DA_ESCOLA = ["pre_inscricoes", "pedagogico"] as const;
+
 /**
- * Junta às novidades da loja as da escola (public.kangest_escola_novidades): as pré-inscrições, o cursor e o «mais».
- * Sem as da escola (um posto que não manda na escola, ou um erro), as novidades ficam como estavam e o KanGest guarda o
- * cursor que tinha.
+ * Junta às novidades da loja as da escola (public.kangest_escola_novidades): cada fluxo (as pré-inscrições; as notas, os
+ * exames e as faltas), com o cursor e o «mais» dele. Sem as da escola (um posto que não manda na escola, ou um erro), as
+ * novidades ficam como estavam e o KanGest guarda os cursores que tinha; um fluxo que não veio também.
  */
 export function juntarNovidadesDaEscola<T>(novidades: T, daEscola: unknown): T {
   if (!novidades || typeof novidades !== "object" || !daEscola || typeof daEscola !== "object") return novidades;
   const n = novidades as Row;
   const e = daEscola as Row;
-  if (!Array.isArray(e.pre_inscricoes)) return novidades;
-  return {
+  const fluxos = FLUXOS_DA_ESCOLA.filter((f) => Array.isArray(e[f]));
+  if (!fluxos.length) return novidades;
+  const out: Row = {
     ...n,
-    pre_inscricoes: e.pre_inscricoes,
-    cursores: { ...(n.cursores && typeof n.cursores === "object" ? n.cursores : {}), pre_inscricoes: e.cursores?.pre_inscricoes ?? {} },
-    mais: { ...(n.mais && typeof n.mais === "object" ? n.mais : {}), pre_inscricoes: e.mais?.pre_inscricoes === true },
-  } as T;
+    cursores: { ...(n.cursores && typeof n.cursores === "object" ? n.cursores : {}) },
+    mais: { ...(n.mais && typeof n.mais === "object" ? n.mais : {}) },
+  };
+  for (const f of fluxos) {
+    out[f] = e[f];
+    out.cursores[f] = e.cursores?.[f] ?? {};
+    out.mais[f] = e.mais?.[f] === true;
+  }
+  return out as T;
 }
 
 /**

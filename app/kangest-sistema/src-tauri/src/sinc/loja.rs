@@ -139,10 +139,10 @@ pub async fn encomendas_novas(pool: &SqlitePool, novidades: &Value) -> AppResult
 }
 
 /// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}, …}` (vazios na primeira vez). O das
-/// pré-inscrições do site guarda-o sinc/escola.rs.
+/// pré-inscrições e o das notas e das faltas do site guarda-os sinc/escola.rs.
 pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
     let linhas: Vec<(String, String)> = sqlx::query_as("SELECT nome, valor FROM sinc_cursores").fetch_all(pool).await?;
-    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {} });
+    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {}, "pedagogico": {} });
     for (nome, valor) in linhas {
         c[nome] = serde_json::from_str(&valor).unwrap_or(json!({}));
     }

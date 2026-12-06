@@ -4295,11 +4295,11 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
     // as capas que só estão no Storage (cover_image): o KanGest recebe o endereço público delas, para as trazer como
     // fotografia do artigo (KANGEST ONE, integração total; app/kangest-sistema/src-tauri/src/sinc/capas.rs)
     await completarCapas(novidades);
-    // as pré-inscrições do site, só para o KanGest que manda na escola (public.kangest_escola_novidades); um erro não
-    // impede a volta: o KanGest fica com o cursor que tinha e recebe-as na seguinte
+    // as pré-inscrições do site e as notas, os exames e as faltas, só para o KanGest que manda na escola
+    // (public.kangest_escola_novidades); um erro não impede a volta: o KanGest fica com os cursores que tinha
     if (p.manda_escola) {
       const r = await db.rpc("kangest_escola_novidades", { p_posto: posto, p_cursores: cursores, p_limite: 200 });
-      if (r.error) console.error("KanGest: as pré-inscrições do posto", posto, r.error.message);
+      if (r.error) console.error("KanGest: as novidades da escola do posto", posto, r.error.message);
       else novidades = juntarNovidadesDaEscola(novidades, r.data);
     }
   }
