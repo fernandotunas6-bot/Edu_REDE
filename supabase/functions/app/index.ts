@@ -4226,7 +4226,7 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
     }
   }
   // a escola do KanGest que manda na escola (modo escola; sinc/escola.rs; public.kangest_escola_do_posto): anos,
-  // turmas, alunos, matrículas e as facturas das propinas, por esta ordem. Também nunca impedem a volta.
+  // turmas, alunos, matrículas, as facturas das propinas e os recibos, por esta ordem. Também nunca impedem a volta.
   let escola: unknown = null;
   const escolaDoPosto = limparEscolaKanGest(aberto.dados?.escola);
   if (escolaDoPosto) {

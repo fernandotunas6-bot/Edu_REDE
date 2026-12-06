@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isbn13Valido, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparSessoesKanGest, MAX_FOTO_BYTES,
-  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, limparEscolaKanGest, MAX_ESCOLA, alunosDePreInscricoes, juntarNovidadesDaEscola, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
+  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, limparEscolaKanGest, MAX_ESCOLA, MAX_LINHAS_DO_RECIBO, alunosDePreInscricoes, juntarNovidadesDaEscola, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
   aadDoPedido, abrirPedido, abrirResposta, assinaturaValida, chavesDaSessao, cifrarAesGcm, cifrarCampo, codigoEmparelhamento,
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
@@ -538,6 +538,21 @@ describe("limparEscolaKanGest (os registos da escola do KanGest para o site)", (
       { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: null, ano_id: null, desconto: 10, estado: "ACTIVA" },
       { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000 },
     ]);
+  });
+
+  it("o recibo leva só as facturas que pagou, com a factura e o valor", () => {
+    const [r, vazio] = limparEscolaKanGest([
+      { tipo: "recibo", id: 8000, numero: "RC A/1", data: "2026-09-08T10:15:00", metodo: "transferencia", anulado: false, pin: "x",
+        linhas: [{ cobranca_id: 7000, valor: 1500000, extra: 1 }, { cobranca_id: -1, valor: 10 }, { cobranca_id: 7001 }, "lixo", null,
+                 ...Array.from({ length: 150 }, (_, i) => ({ cobranca_id: 9000 + i, valor: 1 }))] },
+      { tipo: "recibo", id: 8001, numero: "RC A/2", linhas: "não" },
+    ])!;
+    expect(r).toMatchObject({ tipo: "recibo", id: 8000, numero: "RC A/1", data: "2026-09-08T10:15:00", metodo: "transferencia", anulado: false });
+    expect(r).not.toHaveProperty("pin");
+    const linhas = r.linhas as Record<string, unknown>[];
+    expect(linhas[0]).toEqual({ cobranca_id: 7000, valor: 1500000 });
+    expect(linhas.length).toBe(MAX_LINHAS_DO_RECIBO - 4); // das 100 primeiras, quatro não servem
+    expect(vazio.linhas).toEqual([]);
   });
 
   it("o aluno leva o encarregado só com id; os textos ficam cortados", () => {

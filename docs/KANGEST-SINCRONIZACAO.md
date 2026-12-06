@@ -190,6 +190,10 @@ Testes: as novidades estão em `scripts/pglite/kangest-central.mjs`:
 com o cursor e o `mais` delas), para a loja criar o cliente e facturar à igreja (Loja online → Igrejas). Seguem só o
 que é preciso para facturar; os pastores, os telefones e as notas ficam no site.
 
+**A escola do posto** (Edu_REDE; [GESTAO-ESCOLAR.md §8](GESTAO-ESCOLAR.md)): no sentido contrário, o KanGest que
+manda na escola manda no pedido, no campo `escola`, os anos lectivos, as turmas, os alunos, as matrículas, as facturas
+e os recibos delas (migração `20261206220000`), e o site responde a cada um (`feita`, `espera`, `recusada`).
+
 **As pré-inscrições da escola** (Edu_REDE, migração `20261206180000`; [GESTAO-ESCOLAR.md §9](GESTAO-ESCOLAR.md)): ao
 posto que manda na escola, as novidades trazem também as pré-inscrições do site (`pre_inscricoes`, com o cursor e o
 `mais` delas; `public.kangest_escola_novidades`), as apagadas só com o id. O KanGest guarda-as em Escola →

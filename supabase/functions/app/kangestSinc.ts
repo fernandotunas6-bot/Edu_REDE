@@ -863,7 +863,11 @@ const CAMPOS_ESCOLA: Record<string, Record<string, CampoEscola>> = {
     aluno_id: "id", matricula_id: "id", categoria: 20, numero: 40, descricao: 200, mes: 7, total: "n", pendente: "n",
     vencimento: 10, anulada: "b",
   },
+  recibo: { numero: 40, data: 25, metodo: 20, anulado: "b", motivo: 300 },
 };
+const CAMPOS_LINHA_DO_RECIBO: Record<string, CampoEscola> = { cobranca_id: "id", valor: "n" };
+/** As facturas que um recibo do KanGest paga, no máximo (a base recusa mais). */
+export const MAX_LINHAS_DO_RECIBO = 100;
 const CAMPOS_ENCARREGADO: Record<string, CampoEscola> = { id: "id", nome: 160, telefone: 30, email: 160, parentesco: 30 };
 
 function camposEscola(v: Record<string, unknown>, campos: Record<string, CampoEscola>): Record<string, unknown> {
@@ -884,7 +888,8 @@ function camposEscola(v: Record<string, unknown>, campos: Record<string, CampoEs
 
 /**
  * Os registos da escola do KanGest que manda na escola (modo escola; sinc/escola.rs; docs/GESTAO-ESCOLAR.md §8): anos
- * lectivos, turmas, alunos (com o encarregado), matrículas e as facturas das propinas, por esta ordem. No máximo
+ * lectivos, turmas, alunos (com o encarregado), matrículas, as facturas das propinas e os recibos (com as facturas que
+ * pagaram), por esta ordem. No máximo
  * `MAX_ESCOLA` por volta, cada um com o tipo e o id local e só os campos desse tipo, com os textos limpos e cortados. Um
  * tipo que o site não conhece segue só com o tipo e o id, para a base o recusar e o posto não o mandar sempre. Sem
  * nada (um KanGest antigo, ou fora do modo escola), `null`.
@@ -903,6 +908,14 @@ export function limparEscolaKanGest(x: unknown): ItemEscolaKanGest[] | null {
     if (tipo === "aluno" && v.encarregado && typeof v.encarregado === "object" && !Array.isArray(v.encarregado)) {
       const e = camposEscola(v.encarregado as Record<string, unknown>, CAMPOS_ENCARREGADO);
       if (e.id) item.encarregado = e;
+    }
+    // o recibo: as facturas que pagou (só com a factura e um valor), no máximo MAX_LINHAS_DO_RECIBO
+    if (tipo === "recibo") {
+      item.linhas = (Array.isArray(v.linhas) ? v.linhas : [])
+        .slice(0, MAX_LINHAS_DO_RECIBO)
+        .filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x))
+        .map((x) => camposEscola(x, CAMPOS_LINHA_DO_RECIBO))
+        .filter((x) => x.cobranca_id && typeof x.valor === "number");
     }
     // o número da pré-inscrição do site de onde o aluno veio (PI-2026-00001), só se for um
     if ("pre_inscricao" in item && !RE_PRE_INSCRICAO.test(String(item.pre_inscricao))) delete item.pre_inscricao;

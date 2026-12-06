@@ -1,7 +1,7 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
-// A escola no site (src-tauri/src/sinc/escola.rs): os anos, as turmas, os alunos, as matrículas e as facturas seguem
-// para o site da escola, que os mostra no painel dos alunos, dos encarregados e dos professores.
+// A escola no site (src-tauri/src/sinc/escola.rs): os anos, as turmas, os alunos, as matrículas, as facturas e os
+// recibos seguem para o site da escola, que os mostra no painel dos alunos, dos encarregados e dos professores.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { call } from "@/lib/api";
@@ -29,7 +29,7 @@ export function resumoDaEscolaNoSite(e: EscolaNoSiteEstado): string {
     e.em_espera ? `${e.em_espera} esperam por outro registo no site` : "",
     e.recusados ? `${e.recusados} não foram aceites${e.ultimo_erro ? `: ${e.ultimo_erro}` : ""}` : "",
   ].filter(Boolean);
-  return `Os alunos, as matrículas e as propinas seguem para o site da escola, só de leitura: muda-se e recebe-se aqui.${partes.length ? ` ${partes.join("; ")}.` : ""}`;
+  return `Os alunos, as matrículas, as propinas e os recibos seguem para o site da escola, só de leitura: muda-se e recebe-se aqui.${partes.length ? ` ${partes.join("; ")}.` : ""}`;
 }
 
 export function EscolaNoSite() {

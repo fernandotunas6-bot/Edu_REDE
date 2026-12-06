@@ -6,7 +6,8 @@ import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
 
 /**
  * O recibo de um pagamento da tesouraria, em talão de 80 mm (como os da caixa do KanGest). `recibo` é a linha de
- * pagamentos_escolares com `linhas` (o que pagou) e o aluno.
+ * pagamentos_escolares com `linhas` (o que pagou) e o aluno. Um recibo do KanGest (`kangest_id`) sai como cópia: o
+ * documento fiscal é o do KanGest, e o valor é a parte deste aluno (um recibo pode pagar as propinas de irmãos).
  */
 const Recibo = forwardRef(function Recibo({ recibo, aluno, nomeDaEscola = '' }, ref) {
   if (!recibo) return null;
@@ -27,6 +28,9 @@ const Recibo = forwardRef(function Recibo({ recibo, aluno, nomeDaEscola = '' }, 
       <p>Pago em: {METODOS_DE_PAGAMENTO[recibo.metodo] || recibo.metodo}{recibo.referencia ? ` (${recibo.referencia})` : ''}</p>
       {recibo.observacoes && <p>Obs.: {recibo.observacoes}</p>}
       {recibo.anulado && <p className="mt-1 font-bold">Anulado: {recibo.motivo_anulacao}</p>}
+      {recibo.kangest_id && (
+        <p className="mt-2">Cópia do recibo emitido no KanGest da escola: o documento fiscal é o do KanGest. O valor é a parte deste aluno.</p>
+      )}
       <p className="mt-3 text-center">Obrigado.</p>
     </div>
   );

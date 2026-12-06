@@ -47,5 +47,13 @@ describe('cabeçalho dos documentos da escola', () => {
     expect(host.textContent).toContain('Colégio Adventista do Lubango');
     expect(host.textContent).toContain('+244 912 000 000');
     expect(host.textContent).toContain('REC-2026-000001');
+    expect(host.textContent).not.toContain('KanGest');
+  });
+
+  it('um recibo do KanGest sai como cópia, com a parte deste aluno', async () => {
+    await mount(<Recibo recibo={{ recibo: 'RC A/1', kangest_id: 8000, origem: 'kangest', recebido_em: '2026-09-08T09:15:00Z', valor: 15000, metodo: 'transferencia', linhas: [{ valor: 15000, cobranca: { descricao: 'Propina de setembro de 2026' } }] }} aluno={{ nome: 'Pedro Ngola', numero_processo: '2026/0001' }} />);
+    expect(host.textContent).toContain('Recibo RC A/1');
+    expect(host.textContent).toContain('Propina de setembro de 2026');
+    expect(host.textContent).toContain('Cópia do recibo emitido no KanGest da escola');
   });
 });

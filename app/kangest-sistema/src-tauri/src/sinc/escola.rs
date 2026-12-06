@@ -12,7 +12,10 @@
 //! - **matricula:** o aluno na turma do ano, com o desconto;
 //! - **cobranca:** as facturas da escola (as propinas das avenças das matrículas e os emolumentos e multas de
 //!   `escola_cobrancas`), com o total e o que falta pagar, em cêntimos. Paga-se no KanGest, com o recibo fiscal: o site
-//!   só mostra.
+//!   só mostra;
+//! - **recibo:** os recibos dessas facturas (os RC, com o que pagaram de cada uma, e as facturas-recibo FR, que são o
+//!   seu próprio recibo), com a forma de pagamento e, se for o caso, a anulação. No site ficam um por aluno (os irmãos
+//!   pagos no mesmo recibo têm o mesmo número), para o encarregado e a tesouraria os verem.
 //!
 //! Só num KanGest em modo escola, e só se o posto mandar na escola do site (painel → KanGest → Postos). O que o site
 //! respondeu fica em `escola_enviados` (migração 0085), com a versão (o registo como foi, em texto): um registo que mude
@@ -198,7 +201,70 @@ async fn todos(pool: &SqlitePool) -> AppResult<Vec<(&'static str, i64, Value)>> 
             }),
         ));
     }
+    out.extend(recibos(pool, &vistos).await?);
     Ok(out)
+}
+
+/// A forma de pagamento do site para o modo do KanGest (`modos_pagamento`).
+fn metodo_do_site(modo: &str) -> &'static str {
+    match modo {
+        "NU" => "numerario",
+        "TB" => "transferencia",
+        "MB" => "multicaixa",
+        "CC" | "CD" => "tpa",
+        _ => "outro",
+    }
+}
+
+/// Os recibos das facturas da escola (`facturas`: as que seguem como `cobranca`): os RC, com as facturas da escola que
+/// pagaram (`recibo_documentos`), e as facturas-recibo (FR), que pagam a própria factura. A forma é a do maior
+/// pagamento. Um recibo sem nenhuma factura da escola não vai.
+async fn recibos(pool: &SqlitePool, facturas: &HashSet<i64>) -> AppResult<Vec<(&'static str, i64, Value)>> {
+    const DA_ESCOLA: &str = "(SELECT documento_id FROM escola_cobrancas UNION SELECT documento_id FROM avenca_emissoes WHERE documento_id IS NOT NULL)";
+    const MODO: &str = "(SELECT p.modo_codigo FROM documento_pagamentos p WHERE p.documento_id = r.id ORDER BY p.valor DESC, p.id LIMIT 1)";
+    let mut por_recibo: std::collections::BTreeMap<i64, (Value, Vec<Value>)> = std::collections::BTreeMap::new();
+    let linhas_rc = linhas(
+        pool,
+        &format!(
+            "SELECT r.id, r.numero_doc, r.data_hora, r.estado, r.motivo_anulacao, {MODO} AS modo, rd.documento_id, rd.valor
+               FROM recibo_documentos rd JOIN documentos r ON r.id = rd.recibo_id
+              WHERE r.tipo_codigo = 'RC' AND rd.documento_id IN {DA_ESCOLA}
+              ORDER BY r.id, rd.id"
+        ),
+    )
+    .await?;
+    let frs = linhas(
+        pool,
+        &format!(
+            "SELECT r.id, r.numero_doc, r.data_hora, r.estado, r.motivo_anulacao, {MODO} AS modo, r.id AS documento_id, r.total AS valor
+               FROM documentos r WHERE r.tipo_codigo = 'FR' AND r.id IN {DA_ESCOLA} ORDER BY r.id"
+        ),
+    )
+    .await?;
+    for l in linhas_rc.into_iter().chain(frs) {
+        let (Some(id), Some(factura), Some(valor)) = (l["id"].as_i64(), l["documento_id"].as_i64(), l["valor"].as_i64()) else { continue };
+        if !facturas.contains(&factura) || valor <= 0 {
+            continue;
+        }
+        let r = por_recibo.entry(id).or_insert_with(|| {
+            let anulado = texto(&l["estado"]) == "A";
+            let mut cabeca = json!({
+                "numero": texto(&l["numero_doc"]), "data": texto(&l["data_hora"]), "metodo": metodo_do_site(&texto(&l["modo"])), "anulado": anulado,
+            });
+            if anulado {
+                cabeca["motivo"] = json!(texto(&l["motivo_anulacao"]).chars().take(300).collect::<String>());
+            }
+            (cabeca, Vec::new())
+        });
+        r.1.push(json!({ "cobranca_id": factura, "valor": valor }));
+    }
+    Ok(por_recibo
+        .into_iter()
+        .map(|(id, (mut cabeca, linhas))| {
+            cabeca["linhas"] = json!(linhas);
+            ("recibo", id, cabeca)
+        })
+        .collect())
 }
 
 /// O que o site respondeu da última vez a cada registo: a versão, o estado e quando tentar outra vez.
@@ -758,6 +824,66 @@ mod testes {
         // desligado neste computador: nada
         exec(&pool, "INSERT INTO config (chave, valor) VALUES ('sinc.escola_para_o_site', '0')").await;
         assert!(para_o_site(&pool, i64::MAX).await.unwrap().is_empty());
+        pool.close().await;
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn os_recibos_das_facturas_da_escola_seguem_depois_delas() {
+        let (pool, d) = base("recibos").await;
+        exec(&pool, "INSERT INTO config (chave, valor) VALUES ('empresa.modo', 'escola') ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").await;
+        exec(&pool, "INSERT INTO entidades (id, nome) VALUES (50, 'Maria Ngola')").await;
+        exec(&pool, "INSERT INTO utilizadores (id, nome, login, senha_hash, perfil) VALUES (1, 'Admin', 'admin', 'x', 'ADMIN')").await;
+        exec(&pool, "INSERT INTO anos_lectivos (id, designacao, inicio, fim) VALUES (1, '2026/2027', '2026-09-01', '2027-07-01')").await;
+        exec(&pool, "INSERT INTO turmas (id, ano_lectivo_id, classe) VALUES (10, 1, '7.ª classe')").await;
+        exec(&pool, "INSERT INTO alunos (id, processo, nome, encarregado_id) VALUES (100, '2026/0001', 'Pedro Ngola', 50), (101, '2026/0002', 'Ana Ngola', 50)").await;
+        let doc = |id: i64, tipo: &str, numero: &str, total: i64, pendente: i64, estado: &str| {
+            format!(
+                "INSERT INTO documentos (id, tipo_codigo, serie, numero, numero_doc, data_emissao, data_hora, data_vencimento, entidade_id,
+                                         entidade_nome, entidade_nif, utilizador_id, estado, total, valor_pendente, motivo_anulacao)
+                 VALUES ({id}, '{tipo}', 'A', {id}, '{numero}', '2026-09-08', '2026-09-08T10:15:00', '2026-09-10', 50,
+                         'Maria Ngola', '999999999', 1, '{estado}', {total}, {pendente}, {})",
+                if estado == "A" { "'Transferência devolvida.'" } else { "NULL" }
+            )
+        };
+        // duas propinas (uma de cada irmão), um emolumento pago na hora (FR) e uma venda da loja (não é da escola)
+        exec(&pool, &doc(70, "FT", "FT A/1", 1500000, 0, "N")).await;
+        exec(&pool, &doc(71, "FT", "FT A/2", 1500000, 500000, "N")).await;
+        exec(&pool, &doc(72, "FR", "FR A/1", 200000, 0, "N")).await;
+        exec(&pool, &doc(73, "FT", "FT A/3", 90000, 0, "N")).await;
+        exec(&pool, "INSERT INTO escola_cobrancas (aluno_id, matricula_id, documento_id, tipo) VALUES (100, NULL, 70, 'EMOLUMENTO'), (101, NULL, 71, 'EMOLUMENTO'), (100, NULL, 72, 'EMOLUMENTO')").await;
+        // o recibo da mãe: as duas propinas e a venda da loja, por transferência (a maior parte) e numerário
+        exec(&pool, &doc(80, "RC", "RC A/1", 2590000, 0, "N")).await;
+        exec(&pool, "INSERT INTO recibo_documentos (recibo_id, documento_id, valor) VALUES (80, 70, 1500000), (80, 71, 1000000), (80, 73, 90000)").await;
+        exec(&pool, "INSERT INTO documento_pagamentos (documento_id, modo_codigo, valor) VALUES (80, 'TB', 2500000), (80, 'NU', 90000), (72, 'NU', 200000)").await;
+        // um recibo só da loja não vai
+        exec(&pool, &doc(81, "RC", "RC A/2", 90000, 0, "N")).await;
+        exec(&pool, "INSERT INTO recibo_documentos (recibo_id, documento_id, valor) VALUES (81, 73, 90000)").await;
+
+        let regs = para_o_site(&pool, 0).await.unwrap();
+        let tipos: Vec<_> = regs.iter().map(|r| (r.tipo, r.id)).collect();
+        assert_eq!(&tipos[tipos.len() - 2..], [("recibo", 72), ("recibo", 80)], "os recibos vão depois das facturas: {tipos:?}");
+        let rc = &regs.iter().find(|r| r.tipo == "recibo" && r.id == 80).unwrap().item;
+        assert_eq!(
+            (rc["numero"].as_str(), rc["data"].as_str(), rc["metodo"].as_str(), rc["anulado"].as_bool()),
+            (Some("RC A/1"), Some("2026-09-08T10:15:00"), Some("transferencia"), Some(false))
+        );
+        assert_eq!(rc["linhas"], json!([{ "cobranca_id": 70, "valor": 1500000 }, { "cobranca_id": 71, "valor": 1000000 }]), "só as facturas da escola");
+        assert!(rc.get("motivo").is_none());
+        let fr = &regs.iter().find(|r| r.tipo == "recibo" && r.id == 72).unwrap().item;
+        assert_eq!((fr["numero"].as_str(), fr["metodo"].as_str(), &fr["linhas"]), (Some("FR A/1"), Some("numerario"), &json!([{ "cobranca_id": 72, "valor": 200000 }])));
+        assert!(!regs.iter().any(|r| r.tipo == "recibo" && r.id == 81), "um recibo só da loja não vai");
+
+        // depois de feito, um recibo anulado volta, com o motivo
+        let resposta: Vec<Value> = regs.iter().map(|r| json!({ "tipo": r.tipo, "id": r.id, "estado": "feita" })).collect();
+        concluir(&pool, &regs, &json!(resposta), 1000).await.unwrap();
+        assert!(para_o_site(&pool, 1001).await.unwrap().is_empty());
+        exec(&pool, "UPDATE documentos SET estado = 'A', motivo_anulacao = 'Transferência devolvida.' WHERE id = 80").await;
+        let r = para_o_site(&pool, 1001).await.unwrap();
+        assert_eq!(r.iter().map(|r| (r.tipo, r.id)).collect::<Vec<_>>(), [("recibo", 80)]);
+        assert_eq!((r[0].item["anulado"].as_bool(), r[0].item["motivo"].as_str()), (Some(true), Some("Transferência devolvida.")));
+        assert_eq!(metodo_do_site("MB"), "multicaixa");
+        assert_eq!(metodo_do_site("CH"), "outro");
         pool.close().await;
         let _ = std::fs::remove_dir_all(&d);
     }

@@ -109,7 +109,26 @@ const [c1b] = await q(`select estado, valor_pago::float from public.cobrancas wh
 check('o pagamento feito no KanGest chega: a propina fica paga', c1b?.estado === 'paga' && c1b.valor_pago === 15000, c1b);
 const [pedro2] = await q(`select nome, estado, (select count(*) from public.alunos where kangest_id = 100)::int as n from public.alunos where kangest_id = 100`);
 check('o aluno muda (nome e estado), sem duplicar', pedro2?.nome === 'Pedro Ngola Sacaia' && pedro2.estado === 'transferido' && pedro2.n === 1, pedro2);
-check('uma classe que não existe no site é recusada com o caminho', r2['turma:12']?.estado === 'recusada' && /Escola → Plano → Classes/.test(r2['turma:12'].erro), r2['turma:12']);
+check('uma classe sem número que o site não tem é recusada com o caminho', r2['turma:12']?.estado === 'recusada' && /Escola → Plano → Classes/.test(r2['turma:12'].erro), r2['turma:12']);
+
+// 2b. Uma classe com número que o site não tem: cria-se, com as regras do nível ---------------------------------
+const r2b = porId(await enviar([
+  { tipo: 'turma', id: 13, ano_id: 1, classe: '14.ª  classe (técnico-profissional)', turma: 'A' },
+  { tipo: 'turma', id: 14, ano_id: 1, classe: '14.ª Classe', turma: 'B' },
+  { tipo: 'turma', id: 15, ano_id: 1, classe: 'Pré-escolar', turma: 'A' },
+  { tipo: 'turma', id: 16, ano_id: 1, classe: '21.ª classe', turma: 'A' },
+]));
+check('a turma de uma classe com número que o site não tem entra', r2b['turma:13']?.estado === 'feita', r2b['turma:13']);
+const classes14 = await q(`select nome, ciclo, nota_maxima, nota_minima::float, max_negativas from public.classes where ordem = 14`);
+check('a classe cria-se com o nome do KanGest e as regras do II ciclo', classes14.length === 1 && classes14[0].nome === '14.ª classe (técnico-profissional)'
+  && classes14[0].ciclo === 'ii_ciclo' && classes14[0].nota_maxima === 20 && classes14[0].nota_minima === 10 && classes14[0].max_negativas === 2, classes14);
+const [t14] = await q(`select c.ordem from public.turmas t join public.classes c on c.id = t.classe_id where t.kangest_id = 14`);
+check('outra turma da mesma classe, com outro nome, vai para a mesma (pelo número)', r2b['turma:14']?.estado === 'feita' && t14?.ordem === 14, t14);
+const [t15] = await q(`select c.nome from public.turmas t join public.classes c on c.id = t.classe_id where t.kangest_id = 15`);
+check('o pré-escolar, sem número, é a iniciação (ordem 0)', r2b['turma:15']?.estado === 'feita' && t15?.nome === 'Iniciação', t15);
+check('uma classe acima da 20.ª é recusada', r2b['turma:16']?.estado === 'recusada', r2b['turma:16']);
+const [{ n: auditadas }] = await q(`select count(*)::int as n from public.security_audit_log where table_name = 'classes' and summary like '%criada pelo KanGest%'`);
+check('a classe criada fica no registo de segurança', auditadas === 1, auditadas);
 check('um tipo desconhecido é recusado', r2['coisa:1']?.estado === 'recusada', r2['coisa:1']);
 const [{ n: encs }] = await q(`select count(*)::int as n from public.encarregados where kangest_id = 500`);
 check('o encarregado não se duplica', encs === 1, encs);

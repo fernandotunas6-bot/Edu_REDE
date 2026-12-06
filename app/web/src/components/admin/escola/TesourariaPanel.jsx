@@ -34,7 +34,7 @@ export default function TesourariaPanel({ referencia, ano, perms, correr }) {
         { id: 'precos', label: `Preços de ${ano.nome}` },
       ]} />
       {aba === 'receber' && <Receber referencia={referencia} alunoId={alunoId} setAlunoId={setAlunoId} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
-      {aba === 'caixa' && <Caixa perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
+      {aba === 'caixa' && <Caixa referencia={referencia} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
       {aba === 'devedores' && <Devedores onAbrir={(id) => { setAlunoId(id); setAba('receber'); }} />}
       {aba === 'precos' && <Precos referencia={referencia} ano={ano} perms={perms} correr={correr} />}
     </div>
@@ -174,13 +174,14 @@ function ContaCorrente({ aluno, referencia, perms, correr, nomeDaEscola, onFecha
           <DataTable head={['Recibo', 'Data', 'Forma', 'Valor', '']}>
             {recibos.map((r) => (
               <tr key={r.id} className={r.anulado ? 'opacity-60' : ''}>
-                <td className="px-3 py-2 tabular-nums">{r.recibo} {r.anulado && <Pill tone="red">Anulado</Pill>}</td>
+                <td className="px-3 py-2 tabular-nums">{r.recibo} {r.kangest_id && <Pill>KanGest</Pill>} {r.anulado && <Pill tone="red">Anulado</Pill>}</td>
                 <td className="px-3 py-2 tabular-nums">{new Date(r.recebido_em).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Luanda' })}</td>
                 <td className="px-3 py-2">{METODOS_DE_PAGAMENTO[r.metodo]}{r.referencia ? ` · ${r.referencia}` : ''}</td>
                 <td className="px-3 py-2 tabular-nums">{kz(r.valor)}</td>
                 <td className="space-x-1 whitespace-nowrap px-3 py-2 text-right">
                   <Button variant="ghost" size="sm" onClick={() => setMostrar(r)}><Printer className="mr-1 h-3.5 w-3.5" />Recibo</Button>
-                  {!r.anulado && perms.escolaTesouraria && (
+                  {/* um recibo do KanGest anula-se lá (a anulação chega na sincronização seguinte) */}
+                  {!r.anulado && perms.escolaTesouraria && !doKanGest(r, referencia) && (
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setPedido({
                       titulo: `Anular o recibo ${r.recibo}`, perigo: true, botao: 'Anular recibo',
                       descricao: 'O dinheiro volta a ficar em dívida nas cobranças que o recibo pagou. O recibo fica, marcado como anulado.',
@@ -337,7 +338,7 @@ function VerRecibo({ recibo, aluno, nomeDaEscola, onFechar }) {
   );
 }
 
-function Caixa({ perms, correr, nomeDaEscola }) {
+function Caixa({ referencia, perms, correr, nomeDaEscola }) {
   const [dia, setDia] = useState(hojeEmAngola());
   const [lista, setLista] = useState(null);
   const [pedido, setPedido] = useState(null);
@@ -369,7 +370,7 @@ function Caixa({ perms, correr, nomeDaEscola }) {
                     const doAluno = await correr(() => recibosDoAluno(r.aluno_id));
                     if (doAluno && doAluno !== true) setMostrar({ recibo: doAluno.find((x) => x.id === r.id) || r, aluno: r.aluno });
                   }}><Printer className="h-3.5 w-3.5" /></Button>
-                  {!r.anulado && perms.escolaTesouraria && (
+                  {!r.anulado && perms.escolaTesouraria && !doKanGest(r, referencia) && (
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setPedido({
                       titulo: `Anular o recibo ${r.recibo}`, perigo: true, botao: 'Anular recibo',
                       accao: (m) => correr(() => anularPagamento(r.id, m), 'Recibo anulado').then((x) => { if (x !== null) ler(); return x; }),

@@ -274,17 +274,20 @@ docs/KANGEST-SINCRONIZACAO.md), no campo `escola` da volta:
 
 | Onde | O quê |
 |---|---|
-| KanGest `src-tauri/src/sinc/escola.rs` | Em modo escola, junta até 200 registos por volta, por esta ordem: anos lectivos, turmas, alunos (com o encarregado, a entidade que paga), matrículas e as facturas da escola (as propinas das avenças das matrículas e os emolumentos e multas de `escola_cobrancas`), com o total e o que falta pagar. Só segue o que nunca foi ou mudou. |
+| KanGest `src-tauri/src/sinc/escola.rs` | Em modo escola, junta até 200 registos por volta, por esta ordem: anos lectivos, turmas, alunos (com o encarregado, a entidade que paga), matrículas, as facturas da escola (as propinas das avenças das matrículas e os emolumentos e multas de `escola_cobrancas`), com o total e o que falta pagar, e os recibos delas (os RC, com o que pagaram de cada factura, e as facturas-recibo FR), com a forma de pagamento e a anulação. Só segue o que nunca foi ou mudou. |
 | KanGest migração `0085_escola_para_o_site.sql` | `escola_enviados`: o que o site respondeu a cada registo, com a versão. `espera` e `erro` tentam outra vez cada vez mais tarde, `recusada` um dia depois, `nao_manda` pára a escola uma hora. |
 | KanGest Escola → Configuração | O cartão «A escola no site»: o que está no site, o que espera e o que foi recusado, e «Enviar sozinho» (desligar neste computador; ligar tenta já). |
 | Site `kangestSinc.ts`, `limparEscolaKanGest` | Só os campos de cada tipo, com os textos limpos e cortados. |
 | Site `index.ts` | Um posto sem «Manda na escola» recebe `nao_manda`; o que manda passa os registos a `public.kangest_escola_do_posto`. |
 | Site migração `20261206090000_kangest_escola` | `kangest_posto` e `kangest_id` nas tabelas da escola; a recepção (a classe pelo nome ou pelo número; o telefone do encarregado no formato do site; o n.º de processo liga um aluno que o site já tinha); os gatilhos que deixam só de leitura o que veio do KanGest. |
+| Site migração `20261206210000_kangest_classe_nova` | A classe de uma turma que o site não tem cria-se (abaixo). |
+| Site migração `20261206220000_kangest_recibos` | Os recibos do KanGest em `pagamentos_escolares`, um por aluno (abaixo); a recepção passa os recibos a `private.kangest_escola_recibo` e o resto à de antes (`private.kangest_escola_do_posto_registos`), pela ordem em que vieram. |
 | Painel → Configurações → KanGest → Postos | «Manda na escola (alunos, matrículas e propinas)»: só um posto de cada vez. |
 
 **Só de leitura, enquanto o KanGest manda.** No site, o que veio do KanGest não se muda nem se apaga (a ficha do
 aluno, os encarregados, as matrículas, as turmas, os anos e as facturas): muda-se no KanGest e chega na volta seguinte.
 Um aluno do KanGest não se matricula no site, as facturas dele não se recebem, não se isentam e não se lançam no site,
+os recibos do KanGest não se anulam no site,
 e as multas do site não pegam nelas (o KanGest tem as suas). Ficam no site: ligar as contas do site do aluno e dos
 encarregados, as notas, as faltas, as pautas e o fecho do ano (a matrícula pode passar a concluída). As notas, os
 exames e as faltas seguem também para o KanGest, para as pautas impressas lá (abaixo). Os ecrãs da secretaria e da
@@ -293,15 +296,26 @@ tesouraria dizem-no e escondem o que não se pode fazer; a base recusa na mesma.
 Se a escola desligar «Manda na escola», o site volta a mandar no que já chegou (passa a mudar-se e a cobrar-se no
 site). Ligado outra vez, o KanGest volta a mandar e escreve por cima.
 
-**O que falta.**
+**Os recibos do KanGest, um a um.** Depois das facturas, o KanGest manda os recibos delas: os RC (com o que pagaram
+de cada factura da escola; as linhas de outras vendas ficam de fora) e as facturas-recibo FR de um emolumento pago na
+hora, que são o seu próprio recibo. Cada um leva o número, a hora (de Luanda), a forma de pagamento (a do maior
+pagamento: numerário, transferência, Multicaixa, TPA ou outra) e, se foi anulado, o motivo. No site ficam em
+`pagamentos_escolares` (origem «kangest»), **um por aluno**: o recibo da mãe que pagou as propinas de dois irmãos fica
+nos dois, com o mesmo número e a parte de cada um. O encarregado vê-os em «A minha escola»; a tesouraria na conta do
+aluno e na caixa do dia, marcados «KanGest», e imprime a cópia (o talão diz que o documento fiscal é o do KanGest). O
+que está pago em cada factura continua a vir da factura; as linhas do recibo só dizem qual pagou o quê. Um recibo de
+uma factura que ainda não chegou ao site espera por ela. Enquanto o KanGest manda, um recibo dele não se anula nem se
+muda no site: anula-se lá, e a anulação chega na volta seguinte (fica no site, anulado, no registo de segurança).
 
-- Os recibos do KanGest não passam um a um: o site mostra cada factura com o que falta pagar, que chega na volta
-  seguinte ao pagamento.
-- Uma turma de uma classe que o site não tem é recusada com o caminho (Escola → Plano → Classes): crie a classe no
-  site e o KanGest manda-a outra vez no dia seguinte (ou já, com «Enviar sozinho» desligado e ligado).
+**Uma turma de uma classe que o site não tem.** O site procura a classe pelo nome e depois pelo número à frente
+(«7.ª classe» é a de ordem 7); a iniciação e o pré-escolar, sem número, são a ordem 0. Se não houver nenhuma, cria-a
+com o nome do KanGest e as regras de nota do nível, como as de base (até à 6.ª de 0 a 10, positiva a partir de 5; da
+7.ª em diante de 0 a 20, a partir de 10; sem negativas nas classes de exame, 6.ª, 9.ª, 12.ª e 13.ª), e fica no registo
+de segurança. A área pedagógica acerta-a e junta-lhe o plano curricular no painel. Uma classe sem número nenhum
+continua recusada, com o caminho (Escola → Plano → Classes): o site não sabe onde a pôr.
 
-Testes: `scripts/pglite/kangest-escola.mjs` (a base), `kangestSinc.test.ts` e `KanGestPostos.test.jsx` (o site) e
-`cargo test sinc::escola` (o KanGest).
+Testes: `scripts/pglite/kangest-escola.mjs` e `kangest-recibos.mjs` (a base), `kangestSinc.test.ts` e
+`KanGestPostos.test.jsx` (o site) e `cargo test sinc::escola` (o KanGest).
 
 ### As notas e as faltas do site nas pautas do KanGest
 
