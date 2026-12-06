@@ -368,3 +368,94 @@ Nº;Nome do Aluno;Data de Nascimento;Sexo;Encarregado de Educação;Contacto\n\
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// As pré-inscrições do site (migração 0086): a cópia que chega com a sincronização, a lista da secretaria e a
+/// matrícula a partir de uma, que liga a ficha ao número e o manda para o site com ela.
+#[tokio::test]
+async fn matricular_a_partir_de_uma_pre_inscricao_do_site() {
+    let pasta = std::env::temp_dir().join(format!("kangest-escola-matricula-do-site-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Kianda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" },
+        "modo": "escola", "ramo": "servicos",
+        "base": { "familias": ["Propinas e emolumentos"], "artigos": [
+            { "referencia": "PROP", "descricao": "Propina mensal", "familia": "Propinas e emolumentos", "preco": 2500000, "unidade": "MES", "motivo_isencao": "M21" }
+        ] } })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    rpc(&st, "escola.configGuardar", configuracao(json!({}))).await;
+    let hoje = chrono::Local::now().date_naive().with_day(1).unwrap();
+    let mes = |n: u32| hoje.checked_add_months(chrono::Months::new(n)).unwrap().format("%Y-%m").to_string();
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": "2026/2027", "inicio": mes(0), "fim": mes(9) })).await["id"].as_i64().unwrap();
+    let t7 = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A", "propina": 3000000 })).await["id"].as_i64().unwrap();
+
+    // antes da primeira cópia: nenhuma, e o KanGest ainda não as recebe
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    assert_eq!((l["lista"].as_array().map(Vec::len), l["recebidas"].as_bool()), (Some(0), Some(false)), "{l}");
+
+    let pi = |id: &str, numero: &str, aluno: &str, estado: &str| {
+        json!({ "id": id, "numero": numero, "estado": estado, "criada_em": format!("2026-12-0{}T10:00:00Z", &numero[12..]), "actualizada_em": "2026-12-05T10:00:00Z",
+                "ano": "2026/2027", "classe": "7.ª classe", "classe_ordem": 7, "tipo": "transferencia", "aluno_nome": aluno, "data_nascimento": "2014-03-02",
+                "sexo": "F", "escola_anterior": "Escola Primária n.º 12", "necessidades_especiais": "Asma: tem a bomba na mochila.",
+                "encarregado_nome": "Maria Ngola", "encarregado_telefone": "+244 923 456 789", "encarregado_email": "maria@familia.ao",
+                "parentesco": "mae", "observacoes": "Tem um irmão na 9.ª.", "nota_interna": "", "aluno_processo": null })
+    };
+    let novidades = json!({
+        "pre_inscricoes": [pi("a", "PI-2026-00001", "Ana Ngola", "pendente"), pi("b", "PI-2026-00002", "Rui Ngola", "aceite"), pi("c", "PI-2026-00003", "Lia Ngola", "recusada")],
+        "cursores": { "pre_inscricoes": { "em": "2026-12-05T10:00:00Z", "id": "c" } },
+    });
+    crate::sinc::escola::aplicar_pre_inscricoes(&st.pool, &novidades).await.unwrap();
+
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    let numeros: Vec<_> = l["lista"].as_array().unwrap().iter().map(|p| p["numero"].as_str().unwrap().to_string()).collect();
+    assert_eq!(numeros, ["PI-2026-00002", "PI-2026-00001"], "só as em aberto, as mais recentes primeiro: {l}");
+    assert_eq!((l["por_tratar"].as_i64(), l["recebidas"].as_bool()), (Some(2), Some(true)));
+    assert_eq!(l["lista"][1]["encarregado_email"], "maria@familia.ao", "com os dados todos");
+    assert!(l["lista"][1]["aluno"].is_null());
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "todas": true })).await["lista"].as_array().unwrap().len(), 3);
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "q": "923456" })).await["lista"].as_array().unwrap().len(), 2, "pelo telefone, sem espaços");
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "q": "pi-2026-00002" })).await["lista"].as_array().unwrap().len(), 1, "pelo número");
+
+    // matricular a partir dela: o número fica na ficha, com o que a ficha não tinha
+    assert!(rpc_err(&st, "escola.matricular", json!({ "aluno": { "nome": "Ana Ngola" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7, "pre_inscricao": "PI-26-1" }))
+        .await
+        .contains("não é o número"));
+    assert_eq!(escalar(&st, "SELECT COUNT(*) FROM alunos WHERE nome = 'Ana Ngola'").await, 0, "a matrícula recusada não deixa o aluno a meio");
+    let ana = rpc(&st, "escola.matricular", json!({
+        "aluno": { "nome": "Ana Ngola", "sexo": "F", "data_nascimento": "2014-03-02" },
+        "encarregado": { "nome": "Maria Ngola", "telefone": "923 456 789", "email": "maria@familia.ao" },
+        "turma_id": t7, "pre_inscricao": " pi-2026-00001 " })).await;
+    let ana_id = ana["aluno_id"].as_i64().unwrap();
+    let ficha = sqlx::query("SELECT pre_inscricao, necessidades, escola_anterior, observacoes, parentesco FROM alunos WHERE id = ?")
+        .bind(ana_id)
+        .fetch_one(&st.pool)
+        .await
+        .unwrap();
+    let ficha = db::row_json(&ficha);
+    assert_eq!(
+        ficha,
+        json!({ "pre_inscricao": "PI-2026-00001", "necessidades": "Asma: tem a bomba na mochila.", "escola_anterior": "Escola Primária n.º 12",
+                "observacoes": "Tem um irmão na 9.ª.", "parentesco": "Mãe" }),
+        "o número e o que a ficha não tinha vêm da pré-inscrição"
+    );
+    let auditoria = escalar(&st, "SELECT COUNT(*) FROM auditoria WHERE acao = 'ESCOLA' AND detalhe LIKE '%pré-inscrição PI-2026-00001 do site%'").await;
+    assert_eq!(auditoria, 1);
+
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    let a = l["lista"].as_array().unwrap().iter().find(|p| p["numero"] == "PI-2026-00001").unwrap().clone();
+    assert_eq!(a["aluno"]["id"], ana_id, "a lista mostra o aluno que já veio dela: {a}");
+    assert_eq!(l["por_tratar"], 1);
+    // uma pré-inscrição é de um aluno só
+    let erro = rpc_err(&st, "escola.matricular", json!({ "aluno": { "nome": "Outra Ana" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7, "pre_inscricao": "PI-2026-00001" })).await;
+    assert!(erro.contains("já é de Ana Ngola"), "{erro}");
+
+    // a ficha segue para o site com o número (sinc/escola.rs), e lá a pré-inscrição passa a «Já é aluno»
+    let regs = crate::sinc::escola::para_o_site(&st.pool, 0).await.unwrap();
+    let item = &regs.iter().find(|r| r.tipo == "aluno" && r.id == ana_id).unwrap().item;
+    assert_eq!(item["pre_inscricao"], "PI-2026-00001");
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}

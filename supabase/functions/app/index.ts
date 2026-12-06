@@ -70,7 +70,7 @@ import {
 } from "./kangest.ts";
 import {
   aadDoPedido, abrirPedido, assinaturaValida as assinaturaPostoValida, codigoEmparelhamento, dividasParaOPainel, horaValida, lerChavesSinc, lerCifraDados,
-  limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparEscolaKanGest, limparSessoesKanGest,
+  limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparEscolaKanGest, alunosDePreInscricoes, juntarNovidadesDaEscola, limparSessoesKanGest,
   clienteDoDocumento, consumidorFinal, enderecoWebDaLoja, indiceCego, pesquisaDeDocumentos, pessoaisDaEntidade, prepararRegistos,
   MAX_DOCUMENTOS, mensagemAssinada, nonceValido, normalizarCodigo, prepararLote, selarResposta, sha256Hex as resumoSinc, uuidValido,
   ARRANQUE_LOTE, fichaDoArranque, pedidoDeArranque, type TipoDoArranque,
@@ -4241,7 +4241,16 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
       if (error) {
         console.error("KanGest: a escola do posto", posto, error.message);
         escola = escolaDoPosto.map((l) => ({ tipo: l.tipo, id: l.id, estado: "erro", erro: error.message.slice(0, 300) }));
-      } else escola = data;
+      } else {
+        escola = data;
+        // os alunos que vieram de uma pré-inscrição do site: a pré-inscrição fica «Já é aluno» (se falhar, fica como
+        // estava; a secretaria pode marcá-la à mão)
+        const convertidos = alunosDePreInscricoes(escolaDoPosto, data);
+        if (convertidos.length) {
+          const r = await db.rpc("kangest_escola_pre_inscricoes_convertidas", { p_posto: posto, p_itens: convertidos });
+          if (r.error) console.error("KanGest: as pré-inscrições convertidas", posto, r.error.message);
+        }
+      }
     }
   }
   // as fichas do posto (entidades, artigos completos, utilizadores; sinc/registos.rs): os dados pessoais das entidades
@@ -4286,6 +4295,13 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
     // as capas que só estão no Storage (cover_image): o KanGest recebe o endereço público delas, para as trazer como
     // fotografia do artigo (KANGEST ONE, integração total; app/kangest-sistema/src-tauri/src/sinc/capas.rs)
     await completarCapas(novidades);
+    // as pré-inscrições do site, só para o KanGest que manda na escola (public.kangest_escola_novidades); um erro não
+    // impede a volta: o KanGest fica com o cursor que tinha e recebe-as na seguinte
+    if (p.manda_escola) {
+      const r = await db.rpc("kangest_escola_novidades", { p_posto: posto, p_cursores: cursores, p_limite: 200 });
+      if (r.error) console.error("KanGest: as pré-inscrições do posto", posto, r.error.message);
+      else novidades = juntarNovidadesDaEscola(novidades, r.data);
+    }
   }
   // os documentos das encomendas online que este KanGest tem de emitir (só com «Emitir os documentos das encomendas
   // online» ligado no painel): a NE, a FR, a NC e as anulações, com os mesmos corpos da ligação antiga

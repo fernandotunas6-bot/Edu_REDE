@@ -85,8 +85,9 @@ export default function PreInscricoesPanel({ referencia, ano, perms, correr }) {
       {referencia.kangest && (
         <div className="mb-4">
           <DoKanGest>
-            A escola trabalha com o KanGest: os alunos registam-se lá (é lá que nascem as propinas). Registe o aluno no KanGest com
-            os dados da pré-inscrição e marque-a aqui como aceite; o aluno chega ao site na sincronização seguinte.
+            A escola trabalha com o KanGest: os alunos registam-se lá (é lá que nascem as propinas). As pré-inscrições seguem
+            para o KanGest em «Escola › Pré-inscrições do site», onde a secretaria matricula o aluno com os dados já preenchidos.
+            Quando o aluno chega ao site, na sincronização seguinte, a pré-inscrição passa sozinha a «Já é aluno».
           </DoKanGest>
         </div>
       )}

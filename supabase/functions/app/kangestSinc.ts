@@ -856,7 +856,7 @@ const CAMPOS_ESCOLA: Record<string, Record<string, CampoEscola>> = {
   turma: { ano_id: "id", classe: 60, turma: 20, turno: 20, sala: 60, capacidade: "n" },
   aluno: {
     processo: 30, nome: 160, sexo: 1, data_nascimento: 10, naturalidade: 100, provincia: 60, documento: 30, morada: 300,
-    telefone: 30, email: 160, necessidades: 500, observacoes: 2000, estado: 20,
+    telefone: 30, email: 160, necessidades: 500, observacoes: 2000, estado: 20, pre_inscricao: 20,
   },
   matricula: { aluno_id: "id", turma_id: "id", ano_id: "id", data: 25, desconto: "n", estado: 20 },
   cobranca: {
@@ -904,9 +904,45 @@ export function limparEscolaKanGest(x: unknown): ItemEscolaKanGest[] | null {
       const e = camposEscola(v.encarregado as Record<string, unknown>, CAMPOS_ENCARREGADO);
       if (e.id) item.encarregado = e;
     }
+    // o número da pré-inscrição do site de onde o aluno veio (PI-2026-00001), só se for um
+    if ("pre_inscricao" in item && !RE_PRE_INSCRICAO.test(String(item.pre_inscricao))) delete item.pre_inscricao;
     out.push(item);
   }
   return out.length ? out : null;
+}
+
+const RE_PRE_INSCRICAO = /^PI-\d{4}-\d{5}$/;
+
+/**
+ * Os alunos desta volta que vieram de uma pré-inscrição do site e que a base aceitou (`feita`), para a pré-inscrição
+ * ficar «Já é aluno» (public.kangest_escola_pre_inscricoes_convertidas). Sem nenhum, lista vazia.
+ */
+export function alunosDePreInscricoes(itens: ItemEscolaKanGest[] | null, resultado: unknown): { id: number; pre_inscricao: string }[] {
+  if (!itens || !Array.isArray(resultado)) return [];
+  const feitos = new Set(
+    resultado.filter((r) => r && typeof r === "object" && r.tipo === "aluno" && r.estado === "feita").map((r) => r.id),
+  );
+  return itens
+    .filter((i) => i.tipo === "aluno" && typeof i.pre_inscricao === "string" && feitos.has(i.id))
+    .map((i) => ({ id: i.id, pre_inscricao: i.pre_inscricao as string }));
+}
+
+/**
+ * Junta às novidades da loja as da escola (public.kangest_escola_novidades): as pré-inscrições, o cursor e o «mais».
+ * Sem as da escola (um posto que não manda na escola, ou um erro), as novidades ficam como estavam e o KanGest guarda o
+ * cursor que tinha.
+ */
+export function juntarNovidadesDaEscola<T>(novidades: T, daEscola: unknown): T {
+  if (!novidades || typeof novidades !== "object" || !daEscola || typeof daEscola !== "object") return novidades;
+  const n = novidades as Row;
+  const e = daEscola as Row;
+  if (!Array.isArray(e.pre_inscricoes)) return novidades;
+  return {
+    ...n,
+    pre_inscricoes: e.pre_inscricoes,
+    cursores: { ...(n.cursores && typeof n.cursores === "object" ? n.cursores : {}), pre_inscricoes: e.cursores?.pre_inscricoes ?? {} },
+    mais: { ...(n.mais && typeof n.mais === "object" ? n.mais : {}), pre_inscricoes: e.mais?.pre_inscricoes === true },
+  } as T;
 }
 
 /**

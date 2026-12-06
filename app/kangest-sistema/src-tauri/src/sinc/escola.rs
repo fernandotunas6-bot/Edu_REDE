@@ -114,7 +114,7 @@ async fn todos(pool: &SqlitePool) -> AppResult<Vec<(&'static str, i64, Value)>> 
     let alunos = linhas(
         pool,
         "SELECT a.id, a.processo, a.nome, a.sexo, a.data_nascimento, a.naturalidade, a.provincia, a.documento_numero, a.morada,
-                a.telefone, a.email, a.necessidades, a.observacoes, a.estado, a.parentesco,
+                a.telefone, a.email, a.necessidades, a.observacoes, a.estado, a.parentesco, a.pre_inscricao,
                 e.id AS enc_id, e.nome AS enc_nome, e.telefone AS enc_telefone, e.email AS enc_email
            FROM alunos a LEFT JOIN entidades e ON e.id = a.encarregado_id
           ORDER BY a.id",
@@ -129,6 +129,11 @@ async fn todos(pool: &SqlitePool) -> AppResult<Vec<(&'static str, i64, Value)>> 
             "telefone": texto(&a["telefone"]), "email": texto(&a["email"]), "necessidades": texto(&a["necessidades"]),
             "observacoes": texto(&a["observacoes"]), "estado": texto(&a["estado"]),
         });
+        // o número da pré-inscrição do site de onde veio (só quando há: os outros alunos não mudam de versão)
+        let pi = texto(&a["pre_inscricao"]);
+        if !pi.is_empty() {
+            item["pre_inscricao"] = json!(pi);
+        }
         if let Some(e) = a["enc_id"].as_i64() {
             item["encarregado"] = json!({
                 "id": e, "nome": texto(&a["enc_nome"]), "telefone": texto(&a["enc_telefone"]), "email": texto(&a["enc_email"]),
@@ -366,6 +371,72 @@ pub async fn ligar(st: &AppState, i: LigarIn) -> AppResult<Value> {
     estado(st).await
 }
 
+// ------------------------------------------------------------------ as pré-inscrições do site (a cópia)
+
+/// Uma pré-inscrição nova para o aviso: o número, o aluno e a classe.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreInscricaoNova {
+    pub numero: String,
+    pub aluno: String,
+    pub classe: String,
+}
+
+/// Aplica as pré-inscrições das novidades (`pre_inscricoes` na resposta do site, só para o posto que manda na escola;
+/// migração 0086): as novas e as alteradas entram, as apagadas no site saem, e o cursor fica guardado, tudo numa
+/// transacção. Devolve as que chegaram agora por tratar (para o aviso) e quantas mudaram. Sem a lista (um site antigo,
+/// ou um posto que não manda na escola), não toca em nada.
+pub async fn aplicar_pre_inscricoes(pool: &SqlitePool, novidades: &Value) -> AppResult<(Vec<PreInscricaoNova>, usize)> {
+    let Some(lista) = novidades["pre_inscricoes"].as_array() else { return Ok((Vec::new(), 0)) };
+    let mut tx = pool.begin().await?;
+    let mut novas = Vec::new();
+    let mut mudaram = 0;
+    for p in lista {
+        let Some(id) = p["id"].as_str().filter(|i| !i.is_empty() && i.len() <= 64) else { continue };
+        if p["apagada"].as_bool() == Some(true) {
+            mudaram += sqlx::query("DELETE FROM escola_pre_inscricoes_site WHERE id = ?").bind(id).execute(&mut *tx).await?.rows_affected() as usize;
+            continue;
+        }
+        let numero = texto(&p["numero"]);
+        let estado = texto(&p["estado"]);
+        if numero.is_empty() || estado.is_empty() {
+            continue;
+        }
+        let existia: Option<i64> = sqlx::query_scalar("SELECT 1 FROM escola_pre_inscricoes_site WHERE id = ?").bind(id).fetch_optional(&mut *tx).await?;
+        sqlx::query(
+            "INSERT INTO escola_pre_inscricoes_site (id, numero, estado, criada_em, actualizada_em, aluno_nome, classe, encarregado_nome, encarregado_telefone, dados)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET numero = excluded.numero, estado = excluded.estado, criada_em = excluded.criada_em,
+               actualizada_em = excluded.actualizada_em, aluno_nome = excluded.aluno_nome, classe = excluded.classe,
+               encarregado_nome = excluded.encarregado_nome, encarregado_telefone = excluded.encarregado_telefone, dados = excluded.dados",
+        )
+        .bind(id)
+        .bind(&numero)
+        .bind(&estado)
+        .bind(texto(&p["criada_em"]))
+        .bind(texto(&p["actualizada_em"]))
+        .bind(texto(&p["aluno_nome"]))
+        .bind(texto(&p["classe"]))
+        .bind(texto(&p["encarregado_nome"]))
+        .bind(texto(&p["encarregado_telefone"]))
+        .bind(p.to_string())
+        .execute(&mut *tx)
+        .await?;
+        mudaram += 1;
+        if existia.is_none() && matches!(estado.as_str(), "pendente" | "contactada" | "aceite") {
+            novas.push(PreInscricaoNova { numero, aluno: texto(&p["aluno_nome"]), classe: texto(&p["classe"]) });
+        }
+    }
+    let cursor = &novidades["cursores"]["pre_inscricoes"];
+    if cursor.is_object() {
+        sqlx::query("INSERT INTO sinc_cursores (nome, valor) VALUES ('pre_inscricoes', ?) ON CONFLICT(nome) DO UPDATE SET valor = excluded.valor")
+            .bind(cursor.to_string())
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok((novas, mudaram))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -436,6 +507,7 @@ mod testes {
         assert_eq!(pedro["documento"], "000123456HO045");
         assert_eq!(pedro["encarregado"], json!({ "id": 50, "nome": "Maria Ngola", "telefone": "923 456 789", "email": "maria@familia.ao", "parentesco": "Mãe" }));
         assert!(regs[3].item.get("encarregado").is_none(), "sem encarregado, sem o campo");
+        assert!(pedro.get("pre_inscricao").is_none(), "sem pré-inscrição do site, sem o campo (a versão não muda)");
         assert_eq!(regs[4].item["data"], "2026-08-20");
         assert_eq!(regs[4].item["desconto"], 10.0);
         assert_eq!(regs[0].item["corrente"], true);
@@ -517,6 +589,52 @@ mod testes {
         // desligado neste computador: nada
         exec(&pool, "INSERT INTO config (chave, valor) VALUES ('sinc.escola_para_o_site', '0')").await;
         assert!(para_o_site(&pool, i64::MAX).await.unwrap().is_empty());
+        pool.close().await;
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn as_pre_inscricoes_do_site_ficam_na_copia() {
+        let (pool, d) = base("pre-inscricoes").await;
+        let pi = |id: &str, numero: &str, estado: &str, em: &str| {
+            json!({ "id": id, "numero": numero, "estado": estado, "criada_em": "2026-12-01T10:00:00Z", "actualizada_em": em,
+                    "aluno_nome": format!("Aluno {numero}"), "classe": "7.ª classe", "encarregado_nome": "Maria Ngola",
+                    "encarregado_telefone": "+244 923 456 789", "necessidades_especiais": "Asma." })
+        };
+        // sem a lista (um site antigo, ou um posto que não manda na escola), nada muda
+        assert_eq!(aplicar_pre_inscricoes(&pool, &json!({ "encomendas": [] })).await.unwrap(), (Vec::new(), 0));
+        let n = json!({
+            "pre_inscricoes": [pi("a", "PI-2026-00001", "pendente", "2026-12-01T10:00:00Z"), pi("b", "PI-2026-00002", "recusada", "2026-12-01T11:00:00Z"),
+                               { "id": "", "numero": "PI-2026-00003", "estado": "pendente" }, { "id": "c", "numero": "", "estado": "pendente" }],
+            "cursores": { "pre_inscricoes": { "em": "2026-12-01T11:00:00Z", "id": "b" } },
+        });
+        let (novas, mudaram) = aplicar_pre_inscricoes(&pool, &n).await.unwrap();
+        assert_eq!(mudaram, 2, "as que não têm id ou número ficam de fora");
+        assert_eq!(novas, [PreInscricaoNova { numero: "PI-2026-00001".into(), aluno: "Aluno PI-2026-00001".into(), classe: "7.ª classe".into() }], "só as em aberto avisam");
+        let cursor: String = sqlx::query_scalar("SELECT valor FROM sinc_cursores WHERE nome = 'pre_inscricoes'").fetch_one(&pool).await.unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&cursor).unwrap()["id"], "b");
+        let dados: String = sqlx::query_scalar("SELECT dados FROM escola_pre_inscricoes_site WHERE id = 'a'").fetch_one(&pool).await.unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&dados).unwrap()["necessidades_especiais"], "Asma.", "os dados todos, como vieram");
+
+        // outra volta: a primeira mudou (não avisa outra vez), a segunda foi apagada no site
+        let n = json!({
+            "pre_inscricoes": [pi("a", "PI-2026-00001", "contactada", "2026-12-02T09:00:00Z"), { "id": "b", "apagada": true }],
+            "cursores": { "pre_inscricoes": { "em": "2026-12-02T09:00:00Z", "id": "b" } },
+        });
+        let (novas, mudaram) = aplicar_pre_inscricoes(&pool, &n).await.unwrap();
+        assert!(novas.is_empty(), "uma que já estava na cópia não avisa outra vez");
+        assert_eq!(mudaram, 2);
+        let linhas: Vec<(String, String)> = sqlx::query_as("SELECT id, estado FROM escola_pre_inscricoes_site ORDER BY id").fetch_all(&pool).await.unwrap();
+        assert_eq!(linhas, [("a".to_string(), "contactada".to_string())], "a apagada no site sai da cópia");
+
+        // sem cursor na resposta (um erro no site), o que havia fica
+        aplicar_pre_inscricoes(&pool, &json!({ "pre_inscricoes": [] })).await.unwrap();
+        let cursor: String = sqlx::query_scalar("SELECT valor FROM sinc_cursores WHERE nome = 'pre_inscricoes'").fetch_one(&pool).await.unwrap();
+        assert!(cursor.contains("2026-12-02"), "{cursor}");
+        // ao desligar o posto, a cópia vai com o resto
+        super::super::loja::apagar(&pool).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_pre_inscricoes_site").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 0);
         pool.close().await;
         let _ = std::fs::remove_dir_all(&d);
     }

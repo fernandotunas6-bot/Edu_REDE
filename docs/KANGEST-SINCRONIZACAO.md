@@ -190,6 +190,13 @@ Testes: as novidades estão em `scripts/pglite/kangest-central.mjs`:
 com o cursor e o `mais` delas), para a loja criar o cliente e facturar à igreja (Loja online → Igrejas). Seguem só o
 que é preciso para facturar; os pastores, os telefones e as notas ficam no site.
 
+**As pré-inscrições da escola** (Edu_REDE, migração `20261206180000`; [GESTAO-ESCOLAR.md §9](GESTAO-ESCOLAR.md)): ao
+posto que manda na escola, as novidades trazem também as pré-inscrições do site (`pre_inscricoes`, com o cursor e o
+`mais` delas; `public.kangest_escola_novidades`), as apagadas só com o id. O KanGest guarda-as em Escola →
+Pré-inscrições do site e matricula a partir delas; o aluno volta ao site com o número, e a pré-inscrição passa lá a «Já
+é aluno». Uma pré-inscrição nova, mudada ou apagada acorda esse posto em tempo real (§9). Um erro nesta parte nunca
+impede a volta: o KanGest fica com o cursor que tinha.
+
 ## 8. As pessoas no KanGest com a conta do site
 
 Para alterar encomendas a partir do KanGest (Livraria → Loja online), cada pessoa entra lá com a **sua** conta do site:

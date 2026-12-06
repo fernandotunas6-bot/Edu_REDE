@@ -61,6 +61,7 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         m if super::escola_secretaria::METODOS.contains(&m) => Box::pin(super::escola_secretaria::despachar(st, m, params)).await,
         m if super::escola_pedagogica::METODOS.contains(&m) => Box::pin(super::escola_pedagogica::despachar(st, m, params)).await,
         m if super::escola_portal::METODOS.contains(&m) => Box::pin(super::escola_portal::despachar(st, m, params)).await,
+        m if super::escola_pre_inscricoes::METODOS.contains(&m) => Box::pin(super::escola_pre_inscricoes::despachar(st, m, params)).await,
         _ => Err(AppError::msg(format!("Método desconhecido: escola.{metodo}"))),
     }
 }
@@ -753,6 +754,9 @@ pub struct MatricularIn {
     /// matricular mesmo com a turma cheia
     #[serde(default)]
     forcar_capacidade: bool,
+    /// o número da pré-inscrição do site de onde vem (PI-2026-00001): fica na ficha e segue para o site com ela
+    #[serde(default)]
+    pre_inscricao: Option<String>,
 }
 
 struct TurmaLida {
@@ -948,6 +952,12 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
         _ => return Err(AppError::msg("Indique o aluno.")),
     };
 
+    // a pré-inscrição do site de onde vem: o número fica na ficha, e o que a ficha ainda não tem vem dela
+    let pre_inscricao = match limpo(&m.pre_inscricao) {
+        Some(t) => Some(ligar_pre_inscricao(&mut tx, aluno_id, t).await?),
+        None => None,
+    };
+
     // quem paga: o indicado, um novo, ou o encarregado da ficha do aluno
     let encarregado: i64 = match (m.encarregado_id, &m.encarregado) {
         (Some(e), _) => {
@@ -970,7 +980,13 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
     auditar(
         &mut tx,
         s.id,
-        format!("Matrícula de {nome} em {} ({}){}", feita.rotulo, feita.ano, if feita.de_irmaos { format!(", desconto de irmãos {}%", feita.desconto) } else { String::new() }),
+        format!(
+            "Matrícula de {nome} em {} ({}){}{}",
+            feita.rotulo,
+            feita.ano,
+            if feita.de_irmaos { format!(", desconto de irmãos {}%", feita.desconto) } else { String::new() },
+            pre_inscricao.map(|p| format!(", da pré-inscrição {p} do site")).unwrap_or_default()
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -986,6 +1002,46 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
         }
     }
     Ok(r)
+}
+
+/// Liga a ficha do aluno à pré-inscrição do site (o número, validado; uma pré-inscrição é de um aluno só) e completa o
+/// que a ficha ainda não tem com os dados dela, se a cópia a tiver: as necessidades, a escola anterior, as observações
+/// e o parentesco do encarregado. Devolve o número.
+async fn ligar_pre_inscricao(c: &mut SqliteConnection, aluno_id: i64, numero: &str) -> AppResult<String> {
+    let numero = super::escola_pre_inscricoes::numero_valido(numero)
+        .ok_or_else(|| AppError::msg(format!("«{numero}» não é o número de uma pré-inscrição do site (PI-2026-00001).")))?;
+    let outro: Option<String> = sqlx::query_scalar("SELECT nome FROM alunos WHERE pre_inscricao = ? AND id <> ?")
+        .bind(&numero)
+        .bind(aluno_id)
+        .fetch_optional(&mut *c)
+        .await?;
+    if let Some(nome) = outro {
+        return Err(AppError::msg(format!("A pré-inscrição {numero} já é de {nome}.")));
+    }
+    let dados: Value = sqlx::query_scalar::<_, String>("SELECT dados FROM escola_pre_inscricoes_site WHERE numero = ? ORDER BY actualizada_em DESC LIMIT 1")
+        .bind(&numero)
+        .fetch_optional(&mut *c)
+        .await?
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null);
+    let campo = |k: &str| dados[k].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+    let parentesco = campo("parentesco").map(|p| super::escola_pre_inscricoes::parentesco(&p).to_string());
+    sqlx::query(
+        "UPDATE alunos SET pre_inscricao = ?,
+                necessidades = COALESCE(NULLIF(necessidades, ''), ?), escola_anterior = COALESCE(NULLIF(escola_anterior, ''), ?),
+                observacoes = COALESCE(NULLIF(observacoes, ''), ?), parentesco = COALESCE(NULLIF(parentesco, ''), ?),
+                alterado_em = datetime('now','localtime')
+          WHERE id = ?",
+    )
+    .bind(&numero)
+    .bind(campo("necessidades_especiais"))
+    .bind(campo("escola_anterior"))
+    .bind(campo("observacoes"))
+    .bind(parentesco)
+    .bind(aluno_id)
+    .execute(&mut *c)
+    .await?;
+    Ok(numero)
 }
 
 /// Uma matrícula a fazer, com o aluno e quem paga já decididos.

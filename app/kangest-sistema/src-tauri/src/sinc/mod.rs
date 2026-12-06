@@ -642,11 +642,25 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if encomendas > 0 || produtos > 0 {
                 crate::nativo::avisar_ecra("loja-novidades");
             }
+            // as pré-inscrições do site (só para o posto que manda na escola; escola.rs): as novas avisam no computador
+            // (não na primeira cópia). Nunca impedem o resto da volta: sem o cursor guardado, voltam na seguinte.
+            let primeira_pi = cursores["pre_inscricoes"].as_object().is_none_or(|o| o.is_empty());
+            match escola::aplicar_pre_inscricoes(pool, &r["novidades"]).await {
+                Ok((novas, mudaram)) => {
+                    if !primeira_pi {
+                        avisar_pre_inscricoes_novas(&novas);
+                    }
+                    if mudaram > 0 {
+                        crate::nativo::avisar_ecra("escola-pre-inscricoes");
+                    }
+                }
+                Err(e) => eprintln!("Pré-inscrições do site: ficam para a volta seguinte ({e})."),
+            }
             // o que já seguiu há mais de 30 dias sai da fila
             sqlx::query("DELETE FROM sinc_saida WHERE estado = 'feito' AND feito_em < strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-30 days')")
                 .execute(pool)
                 .await?;
-            let mais = ["encomendas", "produtos", "igrejas"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
+            let mais = ["encomendas", "produtos", "igrejas", "pre_inscricoes"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
             Ok(Volta::Feita {
                 enviados: ids.len(),
                 catalogo: cat_pendentes.len(),
@@ -698,6 +712,18 @@ fn avisar_encomendas_novas(novas: &[(String, String)]) {
     for (numero, cliente) in novas {
         let texto = if cliente.is_empty() { numero.clone() } else { format!("{numero} · {cliente}") };
         crate::nativo::notificar(&format!("loja-encomenda-{numero}"), "Encomenda nova na loja online", &texto);
+    }
+}
+
+/// Um aviso do sistema por pré-inscrição nova do site (até 3; mais do que isso, um só com o número).
+fn avisar_pre_inscricoes_novas(novas: &[escola::PreInscricaoNova]) {
+    if novas.len() > 3 {
+        crate::nativo::notificar("escola-pre-inscricoes-novas", "Pré-inscrições novas no site", &format!("{} pré-inscrições novas para tratar.", novas.len()));
+        return;
+    }
+    for p in novas {
+        let texto = [p.numero.as_str(), p.aluno.as_str(), p.classe.as_str()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
+        crate::nativo::notificar(&format!("escola-pre-inscricao-{}", p.numero), "Pré-inscrição nova no site", &texto);
     }
 }
 

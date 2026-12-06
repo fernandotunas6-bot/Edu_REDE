@@ -29,6 +29,8 @@ mod escola_importar;
 mod escola_pedagogica;
 // o portal dos encarregados também responde ao servidor de rede (rede.rs)
 pub(crate) mod escola_portal;
+// as pré-inscrições do site (a cópia que chega com a sincronização; Edu_REDE — Gestão Escolar)
+mod escola_pre_inscricoes;
 mod escola_secretaria;
 mod humano;
 mod tv;

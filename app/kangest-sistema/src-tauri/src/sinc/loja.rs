@@ -138,10 +138,11 @@ pub async fn encomendas_novas(pool: &SqlitePool, novidades: &Value) -> AppResult
     Ok(novas)
 }
 
-/// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}}` (vazios na primeira vez).
+/// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}, …}` (vazios na primeira vez). O das
+/// pré-inscrições do site guarda-o sinc/escola.rs.
 pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
     let linhas: Vec<(String, String)> = sqlx::query_as("SELECT nome, valor FROM sinc_cursores").fetch_all(pool).await?;
-    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {} });
+    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {} });
     for (nome, valor) in linhas {
         c[nome] = serde_json::from_str(&valor).unwrap_or(json!({}));
     }
@@ -151,7 +152,8 @@ pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
 /// Apaga a cópia (ao desligar, ou ao ligar a outro posto: os dados eram de outra loja).
 pub async fn apagar(pool: &SqlitePool) -> AppResult<()> {
     let mut tx = pool.begin().await?;
-    for t in ["loja_encomendas", "loja_produtos", "loja_igrejas", "sinc_cursores"] {
+    // as pré-inscrições do site também (sinc/escola.rs): eram da escola desse site
+    for t in ["loja_encomendas", "loja_produtos", "loja_igrejas", "escola_pre_inscricoes_site", "sinc_cursores"] {
         sqlx::query(&format!("DELETE FROM {t}")).execute(&mut *tx).await?;
     }
     tx.commit().await?;

@@ -184,7 +184,7 @@ describe('Gestão escolar no painel', () => {
     api.carregarReferencia.mockResolvedValue({ ...REF, kangest: true });
     await mount();
     await clicar(botao('Pré-inscrições'));
-    expect(texto()).toContain('Registe o aluno no KanGest');
+    expect(texto()).toContain('Pré-inscrições do site», onde a secretaria matricula o aluno');
     await clicar(botao('Ana Ngola'));
     expect(botao('Aceitar')).toBeTruthy();
     expect(botao('Passar a aluno')).toBeFalsy();

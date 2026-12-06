@@ -214,7 +214,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | 1. Base de dados da escola (alunos, matrículas, propinas, turmas, notas, faltas) | feito, com testes |
 | 2. Painel da escola e «A minha escola» | feito, com testes |
 | 3. KanGest como administração e tesouraria da escola: ver §8 | feito: modo escolar por omissão e a escola do KanGest no site; as notas e as faltas de volta ao KanGest por fazer |
-| 4. Site público da escola: textos, oferta formativa e pré-inscrições: ver §9 | feito, com testes; as pré-inscrições no KanGest por fazer |
+| 4. Site público da escola: textos, oferta formativa e pré-inscrições (também no KanGest): ver §9 | feito, com testes |
 | 5. Avisos: SMS e email aos encarregados (propina a vencer, notas publicadas, faltas), com os canais que o sistema já tem: ver §10 | feito, com testes |
 
 ## 8. O KanGest na escola
@@ -352,8 +352,8 @@ testada por [`scripts/pglite/escola-pre-inscricoes.mjs`](../scripts/pglite/escol
   - abre a ficha do aluno para a matrícula, que se faz como sempre.
 
   A conversão fica na auditoria.
-- **Com o KanGest a mandar na escola**, o site não converte. A secretaria regista o aluno no KanGest, com os dados da
-  pré-inscrição, e marca-a aqui como aceite. O aluno chega ao site na sincronização.
+- **Com o KanGest a mandar na escola**, o site não converte: as pré-inscrições seguem para o KanGest e a secretaria
+  matricula lá (ver «No KanGest», a seguir). Pode continuar a mudar aqui o estado e a nota interna, que o KanGest recebe.
 - Só a secretaria e a direcção (e o administrador) lêem as pré-inscrições, porque são dados de menores. A direcção pode
   apagar as recusadas e as desistidas.
 
@@ -372,9 +372,30 @@ testada por [`scripts/pglite/escola-pre-inscricoes.mjs`](../scripts/pglite/escol
 - No sitemap.
 - Na política de privacidade, na secção «A escola».
 
-### O que falta
+### No KanGest (Escola → Pré-inscrições do site)
 
-- As pré-inscrições no KanGest: hoje a secretaria que trabalha no KanGest vê-as no painel do site.
+Migração [`20261206180000_kangest_pre_inscricoes.sql`](../supabase/migrations/20261206180000_kangest_pre_inscricoes.sql),
+testada por [`scripts/pglite/kangest-pre-inscricoes.mjs`](../scripts/pglite/kangest-pre-inscricoes.mjs).
+
+- **Chegam com a sincronização**, só ao posto que manda na escola, nas novidades de cada volta, como as encomendas da
+  loja (`public.kangest_escola_novidades`; [KANGEST-SINCRONIZACAO.md §7](KANGEST-SINCRONIZACAO.md)). Vem só o que mudou
+  desde o cursor `pre_inscricoes`, com o ano, a classe, o curso e o campus pelos nomes (não pelos ids do site).
+- **As apagadas também seguem**, só com o id (`private.escola_pre_inscricoes_apagadas`), para a cópia do KanGest não
+  guardar dados de menores que o site já não tem. Ao desligar ou trocar o posto, a cópia apaga-se.
+- **No KanGest** (migração `0086_pre_inscricoes_do_site.sql`, `sinc/escola.rs`, `services/escola_pre_inscricoes.rs`,
+  `src/pages/escola/PreInscricoes.tsx`): a lista das que estão em aberto (ou todas), com a procura pelo aluno, pelo
+  encarregado, pelo telefone ou pelo número, e os dados todos. As novas avisam no computador (não na primeira cópia).
+- **«Matricular»** abre a matrícula do KanGest com o aluno, o encarregado e a turma da classe pedida já preenchidos, no
+  ano lectivo da pré-inscrição (pelo nome) ou no escolhido. O número fica na ficha (`alunos.pre_inscricao`), com as
+  necessidades especiais, a escola anterior, as observações e o parentesco, se a ficha não os tinha. Uma pré-inscrição é
+  de um aluno só.
+- **«Já é aluno» no site, sozinho**: o aluno segue para o site com o número da pré-inscrição, e o site passa-a a
+  convertida, ligada a ele (`public.kangest_escola_pre_inscricoes_convertidas`, no registo de segurança). Uma já ligada a
+  outro aluno não muda.
+- O estado e a nota interna mudam-se no site; no KanGest só se lê a cópia.
+
+Testes: `scripts/pglite/kangest-pre-inscricoes.mjs` (a base), `kangestSinc.test.ts` (o servidor), `cargo test
+pre_inscric` (o KanGest).
 
 ## 10. Os avisos aos encarregados
 
