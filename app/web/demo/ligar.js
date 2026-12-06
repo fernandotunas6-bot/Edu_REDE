@@ -42,8 +42,9 @@ const balcao = loja.pagamentos.find((p) => p.code === 'balcao');
 if (balcao) balcao.name = 'Pagar na secretaria da escola';
 loja.serieDasEncomendas = '2027-';
 
-// As encomendas e o stock sobrevivem ao recarregar (a página de sucesso e o rastreio abrem em página nova); fechar o
-// separador começa de novo.
+// As encomendas e o stock sobrevivem ao recarregar (a página de sucesso e o rastreio abrem em página nova), e o que a
+// escola mudou também (trocar de conta recarrega: o pedido de justificação da encarregada chega à directora de turma);
+// fechar o separador começa de novo.
 const CHAVE_DO_ESTADO = 'demonstracao-estado';
 try {
   const estado = JSON.parse(sessionStorage.getItem(CHAVE_DO_ESTADO) || 'null');
@@ -51,12 +52,16 @@ try {
     loja.encomendas = estado.encomendas || [];
     loja.sequencia = estado.sequencia || 0;
     for (const l of loja.livros) if (estado.stock?.[l.id] != null) l.stock = estado.stock[l.id];
+    if (estado.escola) Object.assign(loja.escola, estado.escola);
   }
 } catch { /* começa de novo */ }
 function guardarEstado() {
   try {
     sessionStorage.setItem(CHAVE_DO_ESTADO, JSON.stringify({
       encomendas: loja.encomendas, sequencia: loja.sequencia, stock: Object.fromEntries(loja.livros.map((l) => [l.id, l.stock])),
+      escola: {
+        aulas: loja.escola.aulas, notas: loja.escola.notas, justificacoes: loja.escola.justificacoes, recebeAvisos: loja.escola.recebeAvisos,
+      },
     }));
   } catch { /* sem espaço: fica só na memória */ }
 }

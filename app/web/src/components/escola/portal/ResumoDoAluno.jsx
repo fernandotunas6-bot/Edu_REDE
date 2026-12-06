@@ -99,8 +99,10 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero label="Presença" valor={taxa === null ? '—' : `${taxa} %`} tom={taxa !== null && taxa < 90 ? 'red' : 'green'}
           detalhe={a?.aulas ? `em ${a.aulas} ${a.aulas === 1 ? 'aula' : 'aulas'}` : 'Ainda sem aulas registadas'} />
-        <Numero label="Faltas por justificar" valor={String(porJustificar)} tom={porJustificar ? 'red' : undefined}
-          detalhe={a ? `${a.justificadas} justificadas · ${a.atrasos} ${a.atrasos === 1 ? 'atraso' : 'atrasos'}` : ''} />
+        <Numero label="Faltas por justificar" valor={a ? String(a.faltas) : '—'} tom={a?.faltas ? 'red' : undefined}
+          detalhe={!a ? '' : a.faltas > porJustificar
+            ? `${a.faltas - porJustificar} com pedido à espera`
+            : `${a.justificadas} justificadas · ${a.atrasos} ${a.atrasos === 1 ? 'atraso' : 'atrasos'}`} />
         <Numero label="Em dívida" valor={divida ? kz(divida.total) : '…'} tom={divida?.vencido > 0 ? 'red' : undefined}
           detalhe={proxima ? `Próxima: ${proxima.descricao}, a ${dataCurta(proxima.vencimento)}` : divida ? 'Nada por vencer' : ''} />
         <Numero label="Este ano" valor={situacao?.label || '—'} tom={situacao?.tone === 'green' ? 'green' : situacao?.tone === 'red' ? 'red' : undefined}
