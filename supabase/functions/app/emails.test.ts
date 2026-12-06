@@ -96,16 +96,16 @@ describe("brandFromSettings", () => {
 
   it("tem valores de recurso sem configurações", () => {
     const b = brandFromSettings(null);
-    expect(b.siteName).toBe("Colégio Adventista");
-    // o azul do logotipo da Educação Adventista
-    expect(b.color).toBe("#00447c");
+    expect(b.siteName).toBe("Colégio Adventista do Huambo");
+    // o azul do logotipo do colégio
+    expect(b.color).toBe("#083d87");
     expect(b.logoUrl).toBe("");
   });
 
   it("recusa uma cor que não seja hexadecimal", () => {
     // Sem isto, um valor qualquer nas configurações entrava no `style=` dos emails.
     const b = brandFromSettings({ ...SETTINGS, primary_color: "red; background:url(x)" });
-    expect(b.color).toBe("#00447c");
+    expect(b.color).toBe("#083d87");
   });
 
   it("recusa logótipos e endereços que não sejam https", () => {
@@ -206,11 +206,11 @@ describe("emailDocument", () => {
   it("inclui a linha de pré-visualização escondida", () => {
     expect(html).toContain("display:none;max-height:0");
   });
-  it("sem logotipo no painel, o da Educação Adventista do próprio site; sem site, o nome em texto", () => {
+  it("sem logotipo no painel, o do colégio do próprio site com o nome ao lado; sem site, o nome em texto", () => {
     const semLogo = brandFromSettings({ site_name: "Colégio Adventista do Huambo" }, "https://escola.exemplo.ao/");
     const out = emailDocument(semLogo, { title: "Olá", lead: ["Texto"], banner: "conta" });
-    expect(out.html).toContain('src="https://escola.exemplo.ao/logo-educacao-adventista-claro.png"');
-    expect(out.html).toContain('alt="Colégio Adventista do Huambo"');
+    expect(out.html).toContain('src="https://escola.exemplo.ao/logo-colegio.png"');
+    expect(out.html).toContain('color:#ffffff">Colégio Adventista do Huambo</span>');
     // nada do projecto da Livraria (nem o logotipo nem as faixas de livros)
     expect(out.html).not.toContain("supabase.co");
 

@@ -94,7 +94,7 @@ function BotAvatar({ visible }) {
       aria-hidden
       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${visible ? 'bg-primary shadow-xs' : ''}`}
     >
-      {visible && <img src="/logo-icon-light.svg" alt="" className="h-4 w-4 object-contain" />}
+      {visible && <img src="/logo-icon.png" alt="" className="h-4 w-4 object-contain" />}
     </span>
   );
 }

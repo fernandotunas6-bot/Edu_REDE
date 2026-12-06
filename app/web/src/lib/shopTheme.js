@@ -4,13 +4,13 @@
 import { playableVideoUrl } from '@/lib/videoUrl';
 import { CORES_DO_LOGOTIPO } from '@/lib/brand';
 export function hexToRgb(hex) {
-  const h = (hex || '#00447c').replace('#', '');
+  const h = (hex || '#083d87').replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
 export function hexToHsl(hex) {
-  let hStr = (hex || '#00447c').replace('#', '');
+  let hStr = (hex || '#083d87').replace('#', '');
   if (hStr.length === 3) {
     hStr = hStr.split('').map((c) => c + c).join('');
   }
@@ -104,7 +104,7 @@ export function ensureContrastOnWhite(hex, minimo = CONTRASTE_ALVO) {
 }
 
 export function applyShopTheme(settings = {}) {
-  // Edu_REDE: por omissão, as cores do logotipo da Educação Adventista — o azul, o azul-marinho e o dourado.
+  // Edu_REDE: por omissão, as cores do logotipo do colégio — o azul, o azul-marinho e o amarelo.
   const primary = settings.primary_color || CORES_DO_LOGOTIPO.azul;
   const dark = settings.pwa_theme_color || CORES_DO_LOGOTIPO.marinho;
   const dourado = settings.highlight_color || CORES_DO_LOGOTIPO.dourado;

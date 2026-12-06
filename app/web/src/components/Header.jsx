@@ -663,6 +663,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </nav>
         </div>
       </div>
+      {/* O filete amarelo e laranja das faixas do logotipo, por cima da borda de baixo (não ocupa lugar). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] faixa-do-logotipo" />
     </header>
     </>
   );

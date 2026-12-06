@@ -134,7 +134,7 @@ const MEDIA = `${SUPABASE_URL}/storage/v1/object/public/media`;
 // não escolheu nenhuma. Ficam na galeria de imagens prontas do painel.
 const DEFAULT_SHOP_BG = "/images/site/loja-banner.webp";
 const DEFAULT_ABOUT_TOP = "/images/site/sobre-topo.webp";
-const DEFAULT_ABOUT_SIDE = "/images/site/sobre-livros.webp";
+const DEFAULT_ABOUT_SIDE = "/images/site/sobre-escola.webp";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -1648,9 +1648,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   const rec = await getSettings();
   if (!rec) {
     return json({
-      site_name: DEFAULT_SITE_NAME, tagline: "Educação que edifica e transforma", primary_color: "#00447c", highlight_color: "#fdbb30",
+      site_name: DEFAULT_SITE_NAME, tagline: "Educação Adventista, rumo à excelência", primary_color: "#083d87", highlight_color: "#f9b61e",
       logo_url: "", favicon_url: "", emblema_url: "", contact_email: "", contact_phone: "",
-      contact_address: "Luanda, Angola", pwa_enabled: true, pwa_theme_color: "#0c3265", shipping_free_threshold: 20000,
+      contact_address: "Rua Bié (Igreja Central Adventista), Huambo, Angola", pwa_enabled: true, pwa_theme_color: "#052757", shipping_free_threshold: 20000,
       shipping_cost: 1500, maintenance_mode: false, google_oauth_enabled: false,
       header_welcome_logged: "Bem-vindo de volta, {nome}",
       header_welcome_guest: "Envio em todo o país · Compre sem conta",
@@ -1680,9 +1680,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
   return publicJson({
     site_name: rec.site_name || DEFAULT_SITE_NAME,
     tagline: rec.tagline || "",
-    // Edu_REDE: por omissão, as cores do logotipo da Educação Adventista (o azul, o dourado e o azul-marinho).
-    primary_color: rec.primary_color || "#00447c",
-    highlight_color: corDoSite(rec.highlight_color) || "#fdbb30",
+    // Edu_REDE: por omissão, as cores do logotipo do colégio (o azul, o amarelo e o azul-marinho).
+    primary_color: rec.primary_color || "#083d87",
+    highlight_color: corDoSite(rec.highlight_color) || "#f9b61e",
     logo_url: brandImage("logo_url", "logo"),
     favicon_url: brandImage("favicon_url", "favicon"),
     // o emblema (migração emblema_da_escola): os espaços pequenos do site e o ícone da app do telemóvel
@@ -1702,7 +1702,7 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     pwa_enabled: !!rec.pwa_enabled,
     pwa_name: rec.pwa_name || rec.site_name,
     pwa_short_name: rec.pwa_short_name || "Escola",
-    pwa_theme_color: rec.pwa_theme_color || "#0c3265",
+    pwa_theme_color: rec.pwa_theme_color || "#052757",
     // As ligações para descarregar os apps (página /app do site): vazias, ou antes da migração
     // `ligacoes_dos_apps`, a página oferece a app web.
     app_android_url: appLink(rec.app_android_url),

@@ -13,10 +13,11 @@
 import { mountPainel } from '@/painel-vendas/painel.js';
 import css from '@/painel-vendas/painel.css?inline';
 import markup from '@/painel-vendas/painel.html?raw';
-// Os logótipos verdadeiros, como no separador: os diapositivos têm de os mostrar (pedido do dono). São os de omissão do
-// site (os da Educação Adventista, lib/brand.js), que o separador usa sem logotipo no painel.
-import logoUrl from '@/../public/logo-educacao-adventista.png';
-import logoClaroUrl from '@/../public/logo-educacao-adventista-claro.png';
+// O logotipo verdadeiro, como no separador: os diapositivos têm de o mostrar (pedido do dono). É o de omissão do site
+// (o do colégio, lib/brand.js), que o separador usa sem logotipo no painel.
+import logoUrl from '@/../public/logo-colegio.png';
+
+const logoClaroUrl = logoUrl;
 
 const vazio = () => Array(12).fill('');
 const ANOS = {

@@ -266,15 +266,15 @@ export async function showLocalNotification({ title, body, url = '/' }) {
     const reg = await navigator.serviceWorker.ready;
     await reg.showNotification(title, {
       body,
-      icon: '/icons/icon-192.svg',
-      badge: '/icons/icon-192.svg',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       data: { url },
       tag: 'livraria-order',
     });
     return true;
   } catch {
     try {
-      new Notification(title, { body, icon: '/icons/icon-192.svg' });
+      new Notification(title, { body, icon: '/icons/icon-192.png' });
       return true;
     } catch {
       return false;

@@ -198,7 +198,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} width={70} />
                       <Tooltip formatter={(v) => kz(v)} />
-                      <Bar dataKey="received" fill="#00447c" radius={[4, 4, 0, 0]} name="Recebido" />
+                      <Bar dataKey="received" fill="#083d87" radius={[4, 4, 0, 0]} name="Recebido" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

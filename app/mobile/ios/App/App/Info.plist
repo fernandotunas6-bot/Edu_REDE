@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>pt-PT</string>
 	<key>CFBundleDisplayName</key>
-        <string>Colégio Adventista</string>
+        <string>Colégio Adventista do Huambo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

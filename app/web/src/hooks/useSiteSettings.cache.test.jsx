@@ -43,20 +43,20 @@ describe('configurações entre visitas', () => {
   });
 
   it('não escreve por cima do título que a página já pôs; só troca o nome no fim', async () => {
-    document.title = 'FAQ — Colégio Adventista';
+    document.title = 'FAQ — Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista do Huambo' }));
-    expect(document.title).toBe('FAQ — Colégio Adventista do Huambo');
+    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista do Lubango' }));
+    expect(document.title).toBe('FAQ — Colégio Adventista do Lubango');
     // e os títulos seguintes já saem com o nome do painel
-    expect(nomeDoSite()).toBe('Colégio Adventista do Huambo');
-    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista do Huambo');
+    expect(nomeDoSite()).toBe('Colégio Adventista do Lubango');
+    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista do Lubango');
   });
 
   it('o título genérico passa a ser o nome configurado da escola', async () => {
-    document.title = 'Colégio Adventista';
+    document.title = 'Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista — Huambo' }));
-    expect(document.title).toBe('Colégio Adventista — Huambo');
+    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista — Lubango' }));
+    expect(document.title).toBe('Colégio Adventista — Lubango');
   });
 
   it('na primeira visita espera; se o servidor falhar, não guarda nada', async () => {
@@ -70,7 +70,7 @@ describe('configurações entre visitas', () => {
 
 describe('título do separador', () => {
   it('as definições que chegam depois não apagam o título da página', async () => {
-    document.title = 'Termos e condições — Colégio Adventista';
+    document.title = 'Termos e condições — Colégio Adventista do Huambo';
     await mount();
     await act(async () => resolveFetch.resolve({ site_name: 'Escola X' }));
     expect(document.title).toBe('Termos e condições — Escola X');
@@ -80,7 +80,7 @@ describe('título do separador', () => {
   });
 
   it('sem título próprio da página, fica o nome da escola', async () => {
-    document.title = 'Colégio Adventista';
+    document.title = 'Colégio Adventista do Huambo';
     await mount();
     await act(async () => resolveFetch.resolve({ site_name: 'Escola X' }));
     expect(document.title).toBe('Escola X');

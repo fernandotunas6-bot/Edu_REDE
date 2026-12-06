@@ -62,8 +62,8 @@ const CATALOGO = () => [
 ];
 
 const DEFINICOES = {
-  site_name: 'Livraria Adventista', tagline: 'Literatura que edifica e transforma', primary_color: '#00447c',
-  pwa_theme_color: '#0c3265', highlight_color: '#fdbb30', // as cores do logotipo da Educação Adventista
+  site_name: 'Livraria Adventista', tagline: 'Literatura que edifica e transforma', primary_color: '#083d87',
+  pwa_theme_color: '#052757', highlight_color: '#f9b61e', // as cores do logotipo do colégio
   contact_email: 'loja@exemplo.invalid', contact_phone: '', whatsapp: '',
   shipping_free_threshold: 20000, shipping_cost: 1500, shipping_express_cost: 0,
   order_number_prefix: 'LA-', maintenance_mode: false, pwa_enabled: false, push_enabled: false,

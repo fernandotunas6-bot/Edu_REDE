@@ -7,23 +7,20 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MOTION } from '@/lib/motion';
 import { useSwipe } from '@/hooks/useSwipe';
 
+// As fotografias do colégio (docs/IMAGENS.md): os alunos de bata, o edifício e a carrinha da escola.
 export const SHOP_BANNER_IMAGES = [
   '/images/site/loja-banner.webp',
-  '/images/site/opcoes/loja-doutrina.webp',
-  '/images/site/opcoes/loja-ellen-white.webp',
-  '/images/site/opcoes/loja-familia.webp',
-  '/images/site/opcoes/loja-leque.webp',
-  '/images/site/opcoes/loja-parede.webp',
-  '/images/site/opcoes/loja-prateleira.webp',
+  '/images/site/opcoes/banner-edificio.webp',
+  '/images/site/opcoes/banner-transporte.webp',
 ];
 
 /**
- * O véu dos banners com livros (revisão do estilo de 27/11, escolha 8): mais escuro do lado do texto e mais claro do lado
- * dos livros, para o texto se ler e as capas se verem.
+ * O véu dos banners (revisão do estilo de 27/11, escolha 8): mais escuro do lado do texto e mais claro do outro, para o
+ * texto se ler e as fotografias dos alunos se verem. No marinho do logotipo (#052757).
  */
 export function veuDoLadoDoTexto(opacidade) {
   const o = Number.isFinite(opacidade) ? Math.min(1, Math.max(0, opacidade)) : 0.55;
-  const cor = (a) => `rgba(12, 74, 110, ${Math.round(a * 1000) / 1000})`;
+  const cor = (a) => `rgba(5, 39, 87, ${Math.round(a * 1000) / 1000})`;
   return `linear-gradient(90deg, ${cor(Math.min(1, o + 0.25))} 0%, ${cor(o)} 45%, ${cor(o * 0.45)} 100%)`;
 }
 

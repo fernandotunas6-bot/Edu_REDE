@@ -23,7 +23,8 @@ const CONTAS = {
 const loja = new LojaFalsa();
 loja.livros = produtosDaDemonstracao(livro);
 Object.assign(loja.definicoes, {
-  site_name: 'Colégio Adventista', tagline: 'Educar para a vida e para a eternidade',
+  site_name: 'Colégio Adventista do Huambo', tagline: 'Educação Adventista, rumo à excelência',
+  contact_address: 'Rua Bié (Igreja Central Adventista), Huambo',
   contact_email: 'secretaria@demonstracao.invalid', order_number_prefix: 'CA-',
   shipping_free_threshold: 30000, shipping_cost: 1500,
 });
@@ -171,7 +172,7 @@ function barra() {
   // No telemóvel fica a meio da margem esquerda, recolhida: em baixo tapava a barra de compra e os botões do carrinho.
   el.style.cssText = [
     'position:fixed', estreito ? 'left:0' : 'left:12px', estreito ? 'top:42%' : 'bottom:12px', 'z-index:2147483000', 'display:flex',
-    'align-items:center', 'gap:8px', 'padding:6px 8px 6px 12px', 'border-radius:999px', 'background:#013766', 'color:#fff',
+    'align-items:center', 'gap:8px', 'padding:6px 8px 6px 12px', 'border-radius:999px', 'background:#052757', 'color:#fff',
     'font:600 12px/1.2 system-ui,sans-serif', 'box-shadow:0 6px 20px rgba(0,0,0,.25)', 'max-width:calc(100vw - 24px)',
   ].join(';');
 
@@ -186,7 +187,7 @@ function barra() {
   rotulo.htmlFor = 'demonstracao-conta';
   const escolha = document.createElement('select');
   escolha.id = 'demonstracao-conta';
-  escolha.style.cssText = 'border:0;border-radius:999px;padding:4px 8px;font:600 12px system-ui,sans-serif;color:#013766;background:#fff;max-width:52vw';
+  escolha.style.cssText = 'border:0;border-radius:999px;padding:4px 8px;font:600 12px system-ui,sans-serif;color:#052757;background:#fff;max-width:52vw';
   for (const [valor, texto] of [['visitante', 'Visitante'], ['encarregada', 'Encarregada (Joana Kiala)'], ['professora', 'Professora (Marta Chissola)']]) {
     const o = document.createElement('option');
     o.value = valor;

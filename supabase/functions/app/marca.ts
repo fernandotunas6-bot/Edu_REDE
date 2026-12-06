@@ -6,4 +6,4 @@
  * notificações, os SMS e o assistente. Sem dependências: os módulos pequenos (fcm, apns…)
  * importam-no sem arrastar o resto.
  */
-export const DEFAULT_SITE_NAME = "Colégio Adventista";
+export const DEFAULT_SITE_NAME = "Colégio Adventista do Huambo";

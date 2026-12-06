@@ -183,7 +183,7 @@ export default function SalesReportsPanel({ orders }) {
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
                   <Tooltip formatter={(v) => [kwanza(v), 'Receita']} labelFormatter={(l) => l} />
-                  <Bar dataKey="revenue" fill="#00447c" radius={[4, 4, 0, 0]} name="Receita" />
+                  <Bar dataKey="revenue" fill="#083d87" radius={[4, 4, 0, 0]} name="Receita" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

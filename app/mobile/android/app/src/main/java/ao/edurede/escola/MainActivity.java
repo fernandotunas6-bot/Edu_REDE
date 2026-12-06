@@ -53,7 +53,7 @@ public class MainActivity extends BridgeActivity {
         puxar.addView(webView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         pai.addView(puxar, lugar, tamanho);
 
-        puxar.setColorSchemeColors(0xFF00447C);
+        puxar.setColorSchemeColors(0xFF083D87);
         puxar.setOnChildScrollUpCallback((parent, child) -> webView.getScrollY() > 0 || !podePuxar);
         puxar.setOnRefreshListener(() -> {
             webView.evaluateJavascript(PUXOU, null);

@@ -635,7 +635,7 @@ export default function SettingsTab() {
               </div>
               <p className="text-xs text-muted-foreground">
                 O destaque sobre os fundos escuros: o menu activo, os ícones do rodapé, os títulos pequenos. Por omissão é o
-                dourado do logotipo da Educação Adventista.
+                amarelo do logotipo do colégio.
               </p>
             </div>
           )}

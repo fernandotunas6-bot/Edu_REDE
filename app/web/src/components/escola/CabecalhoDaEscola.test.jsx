@@ -34,10 +34,10 @@ describe('cabeçalho dos documentos da escola', () => {
     expect(host.textContent).toContain('Huambo · +244 923 000 000 · secretaria@escola.ao');
   });
 
-  it('sem logotipo no painel, o da Educação Adventista; o nome oficial da direcção passa à frente do do site', async () => {
+  it('sem logotipo no painel, o do colégio; o nome oficial da direcção passa à frente do do site', async () => {
     settings = { site_name: 'Colégio Adventista' };
     await mount(<CabecalhoDaEscola nomeDaEscola="Colégio Adventista Ebenézer" />);
-    expect(host.querySelector('img').getAttribute('src')).toBe('/logo-educacao-adventista.png');
+    expect(host.querySelector('img').getAttribute('src')).toBe('/logo-colegio.png');
     expect(host.textContent).toContain('Colégio Adventista Ebenézer');
   });
 

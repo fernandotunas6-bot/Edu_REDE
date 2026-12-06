@@ -47,16 +47,16 @@ variables → Actions → Variables). O script escreve:
 Sem `SITE_URL`, o build assinado pára; o de um PR compila com o marcador (só para ver se compila).
 Numa cópia de trabalho, não se guardam no git os ficheiros que o script mudou (`git checkout app/mobile`).
 
-**O ícone.** Por omissão, o escudo da escola com o símbolo da Educação Adventista dentro (pedido do
-dono a 6/12; `scripts/emblema-da-escola.mjs` desenha-o para o site e `scripts/icones-da-app.mjs`
-para a app: Android, iPhone, ecrã de arranque, ecrã «Sem ligação» e ficha da Play Store). Muda-se
+**O ícone.** Por omissão, o emblema do Colégio Adventista do Huambo: o disco do logotipo sem as
+letras à volta, que num ícone não se leem (pedido do dono a 6/12; `scripts/logotipo-do-colegio.py`
+desenha-o para o site e `scripts/icones-da-app.mjs` para a app: Android, iPhone, ecrã de arranque,
+ecrã «Sem ligação» e ficha da Play Store). Muda-se
 sem mexer no código: em **Configurações → Imagens → Emblema**, no painel, carrega-se a imagem
 quadrada (PNG ou WebP, 512 × 512, fundo transparente). O site passa a usá-la logo nos espaços
 pequenos; a app, na próxima compilação: o passo «Ícone da escola» dos workflows pergunta ao site
 pelo emblema (`--emblema-do-site`) e desenha os ícones com ele. Sem emblema no painel, a app leva os
 ícones guardados no repositório. Para guardar outro ícone no repositório:
-`node scripts/icones-da-app.mjs --logo emblema.png` (e `scripts/emblema-da-escola.mjs --simbolo
-outro.svg` para pôr outro símbolo dentro do escudo do site).
+`node scripts/icones-da-app.mjs --logo emblema.png`.
 
 ## iPhone e iPad
 

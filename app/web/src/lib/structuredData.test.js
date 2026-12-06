@@ -54,7 +54,7 @@ describe('productJsonLd', () => {
       price: '12500.00',
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@type': 'Organization', name: 'Colégio Adventista' },
+      seller: { '@type': 'Organization', name: 'Colégio Adventista do Huambo' },
     });
   });
 

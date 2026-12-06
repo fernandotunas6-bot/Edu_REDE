@@ -195,46 +195,42 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 
    Detalhes:
    - O nome oficial dos documentos pode ser outro, em *Escola → Direcção → Definições*.
-   - Sem nada no painel, valem as omissões: o nome «Colégio Adventista» (`lib/brand.js` e `functions/app/marca.ts`) e
-     o logotipo da **Educação Adventista** (originais em `public/marca/`, da página de marca
-     adventisteducation.org/brand-standards). Regras dessa marca:
-     - o «A» não se usa sem a assinatura «Adventist Education»;
-     - as cores são as oficiais (Pantone 295 e 1235).
-
-     Por isso, em fundo escuro o logotipo vai sobre uma placa branca. Nos ícones pequenos (favicon, menu do painel,
-     ícone da app do telemóvel) fica o **emblema**: o escudo da escola com o símbolo da Educação Adventista dentro
-     (pedido do dono a 6/12; desenhado por `scripts/emblema-da-escola.mjs` a partir de `public/marca/`). Num ícone a
-     assinatura não se lê, por isso o escudo leva só o «A» com as faixas: é preciso confirmar com a Educação
-     Adventista da Divisão que este uso é aceite. A página de marca diz que todo o conteúdo tem direitos e não pode
-     ser usado sem autorização. Confirme a autorização, ou carregue o logotipo e o emblema próprios da escola.
+   - Sem nada no painel, valem as omissões do **Colégio Adventista do Huambo** (pedido do dono a 6/12: «trocar o
+     logotipo por este e usar também estas cores amarelo, azul, laranja do jeito que está o logotipo»): o nome
+     (`lib/brand.js` e `functions/app/marca.ts`), o lema «Educação Adventista, rumo à excelência», a morada da Rua Bié
+     e o logotipo da escola (o disco com o nome à volta; `public/logo-colegio.png`). O disco tem fundo branco próprio e
+     serve nos fundos claros e nos escuros. Nos ícones pequenos (favicon, menu do painel, ícone da app do telemóvel)
+     fica o **emblema**: o mesmo disco sem as letras, que aí não se leem (`public/logo-icon.png`). Os dois e os ícones
+     saem de `scripts/logotipo-do-colegio.py`; ver docs/IMAGENS.md.
    - O emblema troca-se em *Configurações → Imagens → Emblema* (migração `20261206231000_emblema_da_escola`): imagem
      quadrada, 512 × 512, fundo transparente. Vai logo para os espaços pequenos do site (e para o separador do
      navegador, se não houver favicon) e, na compilação seguinte, para o ícone da app do telemóvel (docs/APPS.md).
-     Sem emblema, conta o logotipo do painel; sem os dois, o escudo de omissão.
-   - Os emails, sem logotipo no painel, vão buscar o logotipo ao próprio site (`SITE_URL` + `/logo-educacao-adventista-claro.png`).
-     As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que aponta para `media/email`
-     do projecto da escola. Já não usam o projecto da Livraria.
-   - **As cores são as do logotipo** (pedido do dono a 6/12). Tiram-se de `public/marca/educacao-adventista.svg` e
-     ficam em `CORES_DO_LOGOTIPO` (`lib/brand.js`):
+     Sem emblema, conta o logotipo do painel; sem os dois, o emblema de omissão.
+   - Os emails, sem logotipo no painel, vão buscar o disco ao próprio site (`SITE_URL` + `/logo-colegio.png`) e põem o
+     nome da escola ao lado. As faixas de imagem no topo só aparecem com o segredo `EMAIL_ASSETS_URL` da função, que
+     aponta para `media/email` do projecto da escola. Já não usam o projecto da Livraria.
+   - **As cores são as do logotipo** (medidas no original) e ficam em `CORES_DO_LOGOTIPO` (`lib/brand.js`):
 
      | Cor | Hex | Onde |
      |---|---|---|
-     | Azul | `#00447c` | cor principal: botões, ligações, preços, gráficos (`primary`, `marca`) |
-     | Azul-marinho | `#0c3265` | barra de topo, rodapé, faixas escuras, barra do telemóvel (`escuro`) |
-     | Dourado | `#fdbb30` | destaques sobre o escuro: realces, etiquetas, linhas das faixas (`dourado`) |
+     | Azul | `#083d87` | cor principal: botões, ligações, preços, gráficos (`primary`, `marca`) |
+     | Azul-marinho | `#052757` | barra de topo, rodapé, faixas escuras, barra do telemóvel (`escuro`) |
+     | Amarelo | `#f9b61e` | destaques sobre o escuro: realces, etiquetas, linhas das faixas (`dourado`) |
+     | Laranja | `#f68b1f` | com o amarelo, no degradê das faixas do logotipo (`faixa-do-logotipo`): os filetes do cabeçalho e do rodapé, os botões dos diapositivos |
 
-     Mudam-se em *Configurações → Marca*, nos campos **Cor Principal**, **Cor de destaque** e **Cor do Tema Mobile**.
-     O botão **Usar as cores do logotipo** repõe as três.
+     Mudam-se em *Configurações → Marca*, nos campos **Cor Principal**, **Cor de destaque** e **Cor do Tema Mobile**;
+     o laranja vai sempre com o amarelo. O botão **Usar as cores do logotipo** repõe as três.
 
-     A migração `20261207090000_cor_de_destaque` faz duas coisas:
-     - cria a coluna `site_settings.highlight_color`;
-     - troca as cores que tinham ficado da Livraria (`#0ea5c9`, `#1b365d`, `#0c4a6e`) pelas do logotipo.
+     A migração `20261207090000_cor_de_destaque` criou a coluna `site_settings.highlight_color` e trocou as cores que
+     tinham ficado da Livraria. A `20261208100000_logotipo_e_cores_do_colegio` passa as definições que ainda tinham as
+     omissões anteriores (as cores da Educação Adventista, o nome «Colégio Adventista», o lema, a morada de Luanda e os
+     logotipos antigos de omissão) às do colégio (`scripts/pglite/logotipo-do-colegio.mjs`).
 
      Uma cor escolhida pela escola fica como está (`scripts/pglite/cor-de-destaque.mjs`). O servidor (`/settings`) e
-     os emails usam as mesmas cores de origem. Sobre o azul o texto é branco; sobre o dourado é azul-marinho, porque o
-     branco não se lê no dourado.
+     os emails usam as mesmas cores de origem. Sobre o azul o texto é branco; sobre o amarelo e o laranja é azul-marinho,
+     porque o branco não se lê neles.
 
-     No **KanGest Escola**, o jogo de cores de origem é o **«Educação Adventista (azul e dourado)»** (`educacao` em
+     No **KanGest Escola**, o jogo de cores de origem é o **«Colégio Adventista (azul e amarelo)»** (`educacao` em
      `src/lib/cores.ts` e em `services/aparencia.rs`). Vale enquanto a escola não escolher outro em *Configurações →
      Aparência*. O verde-petróleo do KanGest continua na lista.
 

@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NOME_CURTO_MAX, manifestoDaApp, nomeCurto, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
@@ -62,10 +62,14 @@ describe('o manifesto do repositório', () => {
     expect(new URL(m.id, 'https://x.ao/').href).toBe(new URL(m.start_url, 'https://x.ao/').href);
   });
 
-  it('o ícone SVG declara sizes "any"', () => {
-    const svg = m.icons.filter((i) => i.type === 'image/svg+xml');
-    expect(svg.length).toBeGreaterThan(0);
-    expect(svg.every((i) => i.sizes === 'any')).toBe(true);
+  it('os ícones «maskable» são os de fundo cheio, com a margem que o Android corta', () => {
+    const maskable = m.icons.filter((i) => i.purpose === 'maskable');
+    expect(maskable.map((i) => i.sizes).sort()).toEqual(['192x192', '512x512']);
+    expect(maskable.every((i) => /\/icons\/maskable-\d+\.png$/.test(i.src))).toBe(true);
+  });
+
+  it('cada ícone do manifesto existe em public/', () => {
+    for (const i of m.icons) expect(existsSync(resolve(__dirname, '../app/web/public', `.${i.src}`)), i.src).toBe(true);
   });
 
   it('tem ícones PNG de 192 e de 512, os dois tamanhos que o Android pede', () => {

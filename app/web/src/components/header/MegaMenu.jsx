@@ -204,7 +204,7 @@ export default function MegaMenu() {
                 {LOJA_DA_ESCOLA.map((c) => (
                   <li key={c.id}>
                     <Link to={categoryLink(c)} onClick={close} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted whitespace-nowrap">
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#00447c' }} />
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#083d87' }} />
                       {c.title}
                     </Link>
                   </li>

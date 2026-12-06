@@ -7,8 +7,8 @@
  * aqui e entram como variáveis CSS (as mesmas do index.css). O «petroleo» é o do KanGest e usa o index.css tal como
  * está. A lista de ids tem de ser igual à de src-tauri/src/services/aparencia.rs (PALETAS).
  *
- * Edu_REDE — Gestão Escolar: o jogo de origem do KanGest Escola é o «educacao», com as cores do logotipo da Educação
- * Adventista (azul #00447c e dourado #fdbb30); vale enquanto a escola não escolher outro.
+ * Edu_REDE — Gestão Escolar: o jogo de origem do KanGest Escola é o «educacao», com as cores do logotipo do Colégio
+ * Adventista do Huambo (azul #083d87 e amarelo #f9b61e); vale enquanto a escola não escolher outro.
  */
 export interface Cores {
   paleta: string;
@@ -23,11 +23,11 @@ export interface Paleta {
   destaque: string;
 }
 
-/** O jogo de origem do KanGest Escola (as cores do logotipo da Educação Adventista). */
+/** O jogo de origem do KanGest Escola (as cores do logotipo do colégio). */
 export const PALETA_DE_ORIGEM = "educacao";
 
 export const PALETAS: Paleta[] = [
-  { id: "educacao", nome: "Educação Adventista (azul e dourado)", marca: "#00447c", destaque: "#fdbb30" },
+  { id: "educacao", nome: "Colégio Adventista (azul e amarelo)", marca: "#083d87", destaque: "#f9b61e" },
   { id: "petroleo", nome: "Verde-petróleo (KanGest)", marca: "#146b63", destaque: "#e09a2b" },
   { id: "azul", nome: "Azul-marinho", marca: "#1f4e8c", destaque: "#e8a33d" },
   { id: "oceano", nome: "Azul petróleo e ouro", marca: "#0a748f", destaque: "#c9963a" },
@@ -138,7 +138,7 @@ export function aplicarCores(c: Cores | null | undefined, escuro: boolean) {
     r.removeProperty(canalDe(v));
   }
   // para o CSS saber se é o jogo do KanGest (ex.: as capturas do ecrã de entrada, tiradas no verde, ficam a cinzento nos outros)
-  // sem jogo escolhido valem as cores do logotipo da Educação Adventista (o jogo de origem do KanGest Escola)
+  // sem jogo escolhido valem as cores do logotipo do colégio (o jogo de origem do KanGest Escola)
   const jogo: Cores = c ?? { paleta: PALETA_DE_ORIGEM };
   document.documentElement.dataset.paleta = jogo.paleta;
   if (jogo.paleta === "petroleo") return;

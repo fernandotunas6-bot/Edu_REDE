@@ -202,6 +202,7 @@ const Footer = () => {
       className="bg-escuro text-background"
       style={{ paddingBottom: 'calc(var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px))' }}
     >
+      <div aria-hidden="true" className="h-1 faixa-do-logotipo" />
       <div className="container-custom section-spacing">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-12">
           <div className="lg:col-span-4">

@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { ShieldCheck, Server } from 'lucide-react';
+import { GraduationCap, ShieldCheck } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import { withCacheBust } from '@/lib/imageUrl';
@@ -38,8 +38,8 @@ export default function AuthShell({ title, description, children }) {
           <h2 className="text-3xl font-bold mb-3">{settings.site_name}</h2>
           <p className="text-white/85 text-lg max-w-md leading-relaxed">{settings.tagline || 'Literatura que edifica e transforma'}</p>
           <div className="mt-8 flex flex-wrap gap-4 text-sm text-white/70">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Compra segura</span>
-            <span className="flex items-center gap-1.5"><Server className="h-4 w-4" aria-hidden="true" /> Encomendas em tempo real</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Dados protegidos</span>
+            <span className="flex items-center gap-1.5"><GraduationCap className="h-4 w-4" aria-hidden="true" /> Notas, faltas e propinas no telemóvel</span>
           </div>
         </div>
       </div>

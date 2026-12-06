@@ -84,9 +84,12 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // secretaria esconderem o que lá não se faz; nada de alunos nem de postos.
 // escola_oferta_publica (20261206120000): a página pública da oferta formativa e do formulário de pré-inscrição; as
 // classes na oferta, o plano, os cursos e campus activos e, só se a direcção os ligar, os preços. Nada de alunos.
+// escola_noticias_publicas, escola_noticia e escola_calendario_publico (20261208090000): as notícias e o calendário do
+// site da escola; só as notícias publicadas e os eventos marcados como públicos, sem o autor nem quem os criou.
 const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
-  'escola_kangest_activo', 'escola_oferta_publica', 'provincias_de_lojas_fechadas', 'support_update_thread'];
+  'escola_calendario_publico', 'escola_kangest_activo', 'escola_noticia', 'escola_noticias_publicas', 'escola_oferta_publica',
+  'provincias_de_lojas_fechadas', 'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef

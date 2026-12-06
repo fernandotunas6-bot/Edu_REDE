@@ -24,8 +24,8 @@ const AboutPage = () => {
   const { settings } = useSiteSettings();
   // Escolhidas em Configurações → Página Sobre (galeria de imagens prontas). Vazio = a que
   // vem com o site (no topo, o fundo da escola com o emblema).
-  const topImage = settings.about_top_image_url || '/images/site/slide-matriculas.webp';
-  const sideImage = settings.about_side_image_url || '/images/site/sobre-livros.webp';
+  const topImage = settings.about_top_image_url || '/images/site/sobre-topo.webp';
+  const sideImage = settings.about_side_image_url || '/images/site/sobre-escola.webp';
   // Equipa definida em Configurações → Página Sobre. Sem ninguém, a secção não aparece.
   const team = (Array.isArray(settings.about_team) ? settings.about_team : []).filter((m) => m?.name);
 
@@ -69,7 +69,7 @@ const AboutPage = () => {
                 </p>
               </motion.div>
               <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: MOTION.base }} className="relative h-[500px] rounded-2xl overflow-hidden">
-                <img src={sideImage} alt="Livros da escola" loading="lazy" className="w-full h-full object-cover" />
+                <img src={sideImage} alt={settings.about_side_image_url ? '' : 'Alunos a entrar na carrinha da escola'} loading="lazy" className="w-full h-full object-cover" />
               </motion.div>
             </div>
           </div>

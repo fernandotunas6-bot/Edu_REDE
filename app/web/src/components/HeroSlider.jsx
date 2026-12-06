@@ -17,13 +17,14 @@ import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
 
 // Os diapositivos de omissão da escola (os do painel, em Configurações → Diapositivos, substituem-nos): as matrículas,
-// «A minha escola» e a loja escolar. Os fundos das duas primeiras são desenhados (o emblema sobre as cores da escola).
+// «A minha escola» e a loja escolar, com as fotografias do colégio (docs/IMAGENS.md): o edifício, a carrinha da escola e
+// os alunos de bata.
 const FALLBACK_SLIDES = [
   {
     id: '1',
     title: 'Matrículas e confirmações abertas',
-    subtitle: 'Uma educação que edifica e transforma: o ensino com valores cristãos, do primário ao secundário.',
-    image: '/images/site/slide-matriculas.webp',
+    subtitle: 'Educação Adventista, rumo à excelência: o ensino com valores cristãos, da iniciação à 12.ª classe.',
+    image: '/images/site/slide-escola.webp',
     cta_text: 'Fazer a pré-inscrição',
     cta_link: '/pre-inscricao',
     template: 'classic',
@@ -35,7 +36,7 @@ const FALLBACK_SLIDES = [
     id: '2',
     title: 'A minha escola',
     subtitle: 'As notas, as faltas, o horário e as propinas do aluno, para o aluno e para o encarregado, no telemóvel.',
-    image: '/images/site/slide-portal.webp',
+    image: '/images/site/slide-transporte.webp',
     cta_text: 'Entrar em «A minha escola»',
     cta_link: '/escola',
     template: 'classic',
@@ -46,7 +47,7 @@ const FALLBACK_SLIDES = [
     id: '3',
     title: 'Loja escolar',
     subtitle: 'Os uniformes, os produtos da escola, o material escolar, os livros e os lanches, com entrega ou levantamento na escola.',
-    image: '/images/site/slide-catalogo.webp',
+    image: '/images/site/slide-uniformes.webp',
     cta_text: 'Ver a loja escolar',
     cta_link: '/shop',
     template: 'minimal',
@@ -106,7 +107,7 @@ function SlideContent({ slide }) {
   // `SafeLink`: o endereço de cada slide é escrito no painel (ver components/SafeLink.jsx).
   const ctaButton = safeLinkUrl(slide.cta_link) ? (
     <SafeLink to={slide.cta_link}>
-      <Button size="lg" className="btn-primary text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
+      <Button size="lg" className="faixa-do-logotipo faixa-do-logotipo-hover text-dourado-foreground font-semibold shadow-lg text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
         {slide.cta_text || 'Explorar'}
         <ArrowRight className="ml-2 h-5 w-5" />
       </Button>
@@ -340,7 +341,7 @@ const HeroSlider = () => {
             {!paused && (
               <motion.div
                 key={`progress-${current}-${progressKey}`}
-                className="h-full bg-dourado"
+                className="h-full faixa-do-logotipo"
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: duration / 1000, ease: 'linear' }}

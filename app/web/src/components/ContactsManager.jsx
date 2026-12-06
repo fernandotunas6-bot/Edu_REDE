@@ -108,7 +108,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
-  const [groupForm, setGroupForm] = useState({ name: '', description: '', color: '#00447c' });
+  const [groupForm, setGroupForm] = useState({ name: '', description: '', color: '#083d87' });
 
   const [showCampaignForm, setShowCampaignForm] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState(null);
@@ -546,7 +546,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
   const openEditGroup = (g) => {
     setEditingGroup(g);
-    setGroupForm({ name: g.name, description: g.description || '', color: g.color || '#00447c' });
+    setGroupForm({ name: g.name, description: g.description || '', color: g.color || '#083d87' });
     setShowGroupForm(true);
   };
 
@@ -653,7 +653,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
             <Button size="sm" variant="secondary" onClick={() => openNotifyDialog()}>
               <Send className="h-3.5 w-3.5 mr-1.5" /> Notificar ({selectedIds.length})
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#00447c' }); setShowGroupForm(true); }}>
+            <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#083d87' }); setShowGroupForm(true); }}>
               <UserPlus className="h-3.5 w-3.5 mr-1.5" /> Criar Grupo
             </Button>
           </>
@@ -822,7 +822,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         <ViewPanel value="groups" className="mt-4">
           <div className="flex justify-between mb-4">
             <p className="text-sm text-muted-foreground">Agrupe contactos para envios periódicos automáticos.</p>
-            <Button size="sm" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#00447c' }); setShowGroupForm(true); }}>
+            <Button size="sm" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#083d87' }); setShowGroupForm(true); }}>
               <Plus className="h-3.5 w-3.5 mr-1" /> Novo Grupo
             </Button>
           </div>
@@ -840,7 +840,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="flex items-center gap-2">
-                          <div className="h-3 w-3 rounded-full" style={{ background: g.color || '#00447c' }} />
+                          <div className="h-3 w-3 rounded-full" style={{ background: g.color || '#083d87' }} />
                           <h3 className="font-semibold text-sm">{g.name}</h3>
                           <Badge variant="outline" className="text-[10px]">{(g.member_ids || []).length} membros</Badge>
                         </div>

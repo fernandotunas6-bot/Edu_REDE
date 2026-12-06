@@ -9,14 +9,14 @@ import {
 afterEach(() => { definirNomeDoSite(''); definirLogoDoSite(''); });
 
 describe('o nome, o logotipo e os contactos são os do painel', () => {
-  it('sem nada no painel: o nome de omissão da escola e o logotipo da Educação Adventista', () => {
-    expect(BRAND.name).toBe('Colégio Adventista');
-    expect(nomeDoSite()).toBe('Colégio Adventista');
-    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista');
+  it('sem nada no painel: o nome e o logotipo do colégio', () => {
+    expect(BRAND.name).toBe('Colégio Adventista do Huambo');
+    expect(nomeDoSite()).toBe('Colégio Adventista do Huambo');
+    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista do Huambo');
     expect(logoDoSite()).toBe(LOGO_POR_OMISSAO);
     expect(logoDoSite('claro')).toBe(LOGO_CLARO_POR_OMISSAO);
     const m = marcaDe(null);
-    expect(m).toMatchObject({ nome: 'Colégio Adventista', proprio: false, logo: LOGO_POR_OMISSAO, emblema: EMBLEMA_POR_OMISSAO, email: '', telefone: '' });
+    expect(m).toMatchObject({ nome: 'Colégio Adventista do Huambo', proprio: false, logo: LOGO_POR_OMISSAO, emblema: EMBLEMA_POR_OMISSAO, email: '', telefone: '' });
   });
 
   it('com o painel preenchido, é isso que vai para todo o lado', () => {
@@ -33,12 +33,22 @@ describe('o nome, o logotipo e os contactos são os do painel', () => {
     expect(contactosNumaLinha(m)).toBe('Bairro Académico, Huambo · +244 923 000 000 · secretaria@escola.ao');
   });
 
-  it('o emblema do painel vem antes do logotipo nos espaços de ícone; vazio, o escudo de omissão', () => {
+  it('o emblema do painel vem antes do logotipo nos espaços de ícone; vazio, o emblema de omissão', () => {
     expect(marcaDe({ logo_url: 'https://cdn.exemplo.ao/logo.png', emblema_url: ' https://cdn.exemplo.ao/escudo.png ' }).emblema)
       .toBe('https://cdn.exemplo.ao/escudo.png');
     expect(marcaDe({ emblema_url: 'https://cdn.exemplo.ao/escudo.png' })).toMatchObject({ proprio: false, logo: LOGO_POR_OMISSAO });
     expect(marcaDe({ emblema_url: '  ' }).emblema).toBe(EMBLEMA_POR_OMISSAO);
-    expect(EMBLEMA_POR_OMISSAO).toBe('/logo-icon.svg');
+    expect(EMBLEMA_POR_OMISSAO).toBe('/logo-icon.png');
+    expect(LOGO_POR_OMISSAO).toBe('/logo-colegio.png');
+  });
+
+  it('os logotipos de omissão antigos gravados nas definições valem como «sem logotipo»', () => {
+    for (const antigo of ['/logo-educacao-adventista.png', '/logo.svg', '/logo-icon.svg']) {
+      expect(marcaDe({ logo_url: antigo })).toMatchObject({ proprio: false, logo: LOGO_POR_OMISSAO, emblema: EMBLEMA_POR_OMISSAO });
+    }
+    definirLogoDoSite('/logo-compact.svg');
+    expect(logoDoSite()).toBe(LOGO_POR_OMISSAO);
+    definirLogoDoSite('');
   });
 
   it('um nome só de espaços conta como vazio', () => {

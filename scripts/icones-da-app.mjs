@@ -2,18 +2,18 @@
 
 // Os ícones da app do telemóvel e das fichas das lojas, a partir do logótipo da escola (docs/APPS.md):
 //
-//   node scripts/icones-da-app.mjs [--logo caminho.svg|.png|https://…] [--nome "Colégio Adventista do Lubango"] [--cor "#013766"]
+//   node scripts/icones-da-app.mjs [--logo caminho.svg|.png|https://…] [--nome "Colégio Adventista do Lubango"] [--cor "#052757"]
 //   VITE_SUPABASE_URL=https://… node scripts/icones-da-app.mjs --emblema-do-site   (escreve o endereço do emblema, ou nada)
 //
-// Sem --logo, o emblema de omissão do site (app/web/public/logo-icon.svg: o escudo com o símbolo da
-// Educação Adventista, scripts/emblema-da-escola.mjs). O ícone vai dentro da app compilada: os
+// Sem --logo, o emblema de omissão do site (app/web/public/logo-icon.png: o disco do logotipo do colégio sem as letras
+// à volta, que num ícone não se leem; scripts/logotipo-do-colegio.py). O ícone vai dentro da app compilada: os
 // workflows «App Android» e «App iOS» perguntam ao site pelo emblema do painel (Configurações →
 // Imagens → Emblema; --emblema-do-site) e, se houver, desenham os ícones com ele antes de compilar.
 // Também se pode correr à mão com outro logótipo e guardar as imagens no repositório. Escreve:
 //  · Android: mipmap-*/ic_launcher(.png, _round.png, _foreground.png) e os drawable*/splash.png;
 //  · iOS: AppIcon (1024 × 1024, sem transparência, como a App Store exige) e o Splash (2732 × 2732);
 //  · Play Store: icon.png (512 × 512) e featureGraphic.png (1024 × 500, com o nome; NOME_DA_ESCOLA
-//    ou --nome, por omissão «Colégio Adventista»);
+//    ou --nome, por omissão «Colégio Adventista do Huambo»);
 //  · www/logo.svg, o do ecrã «Sem ligação» (um PNG vai lá dentro, como imagem).
 // Desenha com o Chromium do Playwright (PLAYWRIGHT_MODULE, ou o `playwright` do repositório; CHROMIUM_PATH
 // para usar um Chromium já instalado).
@@ -26,7 +26,7 @@ import { NOME_PADRAO } from './app-da-escola.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(RAIZ, 'app/mobile');
-const LOGO_PADRAO = path.join(RAIZ, 'app/web/public/logo-icon.svg');
+const LOGO_PADRAO = path.join(RAIZ, 'app/web/public/logo-icon.png');
 
 const DENSIDADES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 /** O ecrã de arranque do Android: o tamanho de cada pasta (ao alto; deitado troca-se). */
@@ -69,7 +69,7 @@ export function pagina(img, { logo, nome, cor }) {
     quadrado: '#ffffff',
     circulo: 'transparent',
     transparente: 'transparent',
-    destaque: `linear-gradient(120deg, ${cor} 0%, #0c3265 100%)`,
+    destaque: `linear-gradient(120deg, ${cor} 0%, #052757 100%)`,
   }[img.forma];
   const disco = img.forma === 'circulo'
     ? `<div style="position:absolute;inset:0;border-radius:50%;background:#ffffff"></div>`
@@ -97,7 +97,7 @@ function argumentos(argv) {
   return {
     logo: /^https:\/\//i.test(logo) ? logo : path.resolve(logo),
     nome: ler('--nome', process.env.NOME_DA_ESCOLA || NOME_PADRAO).trim() || NOME_PADRAO,
-    cor: ler('--cor', '#013766'),
+    cor: ler('--cor', '#052757'),
   };
 }
 

@@ -91,7 +91,7 @@ function TypingBubble() {
   return (
     <div className="flex items-start gap-2" aria-label="O assistente está a escrever">
       <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary shadow-xs">
-        <img src="/logo-icon-light.svg" alt="" className="h-4 w-4 object-contain" />
+        <img src="/logo-icon.png" alt="" className="h-4 w-4 object-contain" />
       </span>
       <div className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-border/70 bg-card px-4 py-3 shadow-xs">
         {[0, 1, 2].map((i) => (
@@ -461,7 +461,7 @@ export default function LivrariaAssistant() {
           >
             <header className="flex shrink-0 items-center gap-3 bg-primary px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] text-primary-foreground sm:pt-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
-                {ticket ? <Headset className="h-5 w-5" /> : <img src="/logo-icon-light.svg" alt="" className="h-5 w-5 object-contain" />}
+                {ticket ? <Headset className="h-5 w-5" /> : <img src="/logo-icon.png" alt="" className="h-5 w-5 object-contain" />}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold leading-tight">{ticket && !onSupport ? 'Equipa da escola' : title}</p>

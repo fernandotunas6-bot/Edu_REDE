@@ -15,7 +15,7 @@
  */
 export const SOURCE_URL = 'https://livrariaadventista.ao';
 /** O nome de omissão que vem no index.html do repositório (Edu_REDE: o da escola por configurar). */
-export const NOME_POR_OMISSAO = 'Colégio Adventista';
+export const NOME_POR_OMISSAO = 'Colégio Adventista do Huambo';
 /**
  * O nome do site nas páginas geradas: o do painel (Configurações → Nome da escola), que o
  * pós-build lê das definições públicas e passa a usarNomeDoSite; sem resposta, o de omissão.

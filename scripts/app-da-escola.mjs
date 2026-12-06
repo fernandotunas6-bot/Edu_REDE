@@ -5,7 +5,7 @@
 //   SITE_URL=https://colegio.ao NOME_DA_ESCOLA="Colégio Adventista do Lubango" node scripts/app-da-escola.mjs
 //
 // A app é uma casca que abre o site publicado. O repositório guarda-a com um marcador
-// (https://site-da-escola.invalid, que nunca responde) e o nome de omissão «Colégio Adventista»;
+// (https://site-da-escola.invalid, que nunca responde) e o nome de omissão «Colégio Adventista do Huambo»;
 // os workflows «App Android» e «App iOS» correm isto antes do `npx cap sync`, com as variáveis
 // SITE_URL e NOME_DA_ESCOLA do repositório, e escrevem:
 //  · o endereço que a app abre (capacitor.config.json, www/index.html, www/offline.html);
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 /** O endereço guardado no repositório, até a compilação pôr o da escola. */
 export const MARCADOR = 'https://site-da-escola.invalid';
 /** O nome de omissão (o mesmo de scripts/configurar-auth.sh e do site). */
-export const NOME_PADRAO = 'Colégio Adventista';
+export const NOME_PADRAO = 'Colégio Adventista do Huambo';
 /** A App Store e a Play Store não aceitam um nome maior. */
 export const MAX_NOME = 30;
 

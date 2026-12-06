@@ -26,12 +26,12 @@
 #
 # Edu_REDE: o endereço e o nome são os da escola. supabase/auth/ guarda-os como {SITE_URL}, {SITE_WWW},
 # {SITE_GESTAO} e {NOME}, que este script troca por SITE_URL (obrigatório, ex.: https://colegio.ao) e
-# NOME_DA_ESCOLA (por omissão «Colégio Adventista»).
+# NOME_DA_ESCOLA (por omissão «Colégio Adventista do Huambo»).
 set -euo pipefail
 
 SITE_URL="${SITE_URL:?Defina SITE_URL com o endereço público da escola (ex.: https://colegio.ao)}"
 SITE_URL="${SITE_URL%/}"
-export SITE_URL NOME_DA_ESCOLA="${NOME_DA_ESCOLA:-Colégio Adventista}"
+export SITE_URL NOME_DA_ESCOLA="${NOME_DA_ESCOLA:-Colégio Adventista do Huambo}"
 
 REF="${SUPABASE_PROJECT_REF:?Defina SUPABASE_PROJECT_REF com o ref do projecto da escola}"
 API="https://api.supabase.com/v1/projects/$REF/config/auth"

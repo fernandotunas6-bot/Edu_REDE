@@ -48,11 +48,13 @@
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-marca: hsl(var(--marca));
-  /* Edu_REDE: as cores do logotipo da Educação Adventista. `escuro` é o azul-marinho (cabeçalho, rodapé, heróis) e
-     `dourado` o amarelo (Pantone 1235), o destaque sobre fundo escuro; texto sobre dourado vai em `dourado-foreground`. */
+  /* Edu_REDE: as cores do logotipo do Colégio Adventista do Huambo. `escuro` é o azul-marinho do anel e do «A»
+     (cabeçalho, rodapé, heróis), `dourado` o amarelo das faixas, o destaque sobre fundo escuro (o texto sobre ele vai em
+     `dourado-foreground`), e `laranja` a sombra das faixas: vai com o amarelo no degradê `faixa-do-logotipo`. */
   --color-escuro: hsl(var(--escuro));
   --color-dourado: hsl(var(--dourado));
   --color-dourado-foreground: hsl(var(--dourado-foreground));
+  --color-laranja: hsl(var(--laranja));
 
   --color-editorial-papel: #fffdf8;
   --color-editorial-tela: #f6f1e6;
@@ -62,7 +64,7 @@
   --color-editorial-tinta: #1d2a3f;
   --color-editorial-tinta-suave: #5c6574;
   --color-editorial-marinho: #141e33;
-  --color-editorial-petroleo: #00447c;
+  --color-editorial-petroleo: #083d87;
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
@@ -317,15 +319,16 @@
        serve os dois papéis onde o contraste conta — texto sobre fundo claro (`text-primary`,
        os preços) e fundo com texto branco por cima (`bg-primary`, botões e chips). A cor
        viva media 2,9 nos dois casos, contra os 4,5 que a WCAG pede. */
-    --ring: var(--brand-ink-hsl, var(--brand-primary-hsl, 207 100% 24%));
-    --primary: var(--brand-ink-hsl, var(--brand-primary-hsl, 207 100% 24%));
+    --ring: var(--brand-ink-hsl, var(--brand-primary-hsl, 215 89% 28%));
+    --primary: var(--brand-ink-hsl, var(--brand-primary-hsl, 215 89% 28%));
     /* Cor viva da marca (Configurações → cor principal), só para decoração: fundos claros, bordas,
        anéis de foco. Nunca para texto: sobre branco não chega ao contraste da WCAG. Classe `marca`. */
-    --marca: var(--brand-primary-hsl, 207 100% 24%);
-    /* As cores do logotipo (Configurações → Marca): o azul-marinho e o dourado. */
-    --escuro: var(--brand-dark-hsl, 214 79% 22%);
-    --dourado: var(--brand-gold-hsl, 41 98% 59%);
-    --dourado-foreground: 214 79% 16%;
+    --marca: var(--brand-primary-hsl, 215 89% 28%);
+    /* As cores do logotipo (Configurações → Marca): o azul-marinho e o amarelo. O laranja não se configura. */
+    --escuro: var(--brand-dark-hsl, 215 89% 18%);
+    --dourado: var(--brand-gold-hsl, 42 95% 55%);
+    --dourado-foreground: 215 89% 14%;
+    --laranja: 30 92% 54%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 25% 92%;
     --secondary-foreground: 215 25% 15%;
@@ -359,9 +362,9 @@
     --border: 0 0% 20%;
     --input: 0 0% 15%;
     /* No escuro é ao contrário: a cor viva destaca-se do fundo, a escurecida desapareceria. */
-    --ring: var(--brand-primary-hsl, 207 100% 24%);
-    --primary: var(--brand-primary-hsl, 207 100% 24%);
-    --marca: var(--brand-primary-hsl, 207 100% 24%);
+    --ring: var(--brand-primary-hsl, 215 89% 28%);
+    --primary: var(--brand-primary-hsl, 215 89% 28%);
+    --marca: var(--brand-primary-hsl, 215 89% 28%);
     --primary-foreground: 0 0% 100%;
     --secondary: 30 20% 30%;
     --secondary-foreground: 0 0% 98%;
@@ -597,6 +600,17 @@
 
   .dark .text-brand-ink {
     color: var(--brand-primary, hsl(var(--primary)));
+  }
+
+  /* O amarelo a passar a laranja, como as faixas do logotipo e o pano por trás dele: filetes por baixo do cabeçalho e
+     por cima do rodapé, o traço dos títulos das secções e os botões de chamada sobre o azul-marinho (texto em
+     `text-dourado-foreground`, o marinho escuro: 8:1 sobre o amarelo e 6:1 sobre o laranja). */
+  .faixa-do-logotipo {
+    background-image: linear-gradient(90deg, hsl(var(--dourado)), hsl(var(--laranja)));
+  }
+
+  .faixa-do-logotipo-hover:hover {
+    background-image: linear-gradient(90deg, hsl(var(--dourado) / 0.9), hsl(var(--laranja) / 0.9));
   }
 
   /* Fundo na cor da marca com texto branco por cima. A cor da marca sozinha dava 2,9 de

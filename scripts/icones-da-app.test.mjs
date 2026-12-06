@@ -51,13 +51,13 @@ describe('os ícones da app', () => {
 describe('o desenho', () => {
   it('o nome da escola vai escapado no gráfico de destaque', () => {
     const destaque = imagens().find((i) => i.forma === 'destaque');
-    const html = pagina(destaque, { logo: 'data:image/svg+xml;base64,', nome: 'Escola <b>&</b>', cor: '#013766' });
+    const html = pagina(destaque, { logo: 'data:image/svg+xml;base64,', nome: 'Escola <b>&</b>', cor: '#052757' });
     expect(html).toContain('Escola &lt;b&gt;&amp;&lt;/b&gt;');
     expect(html).not.toContain('<b>');
   });
 
   it('o logótipo do ecrã «Sem ligação» é o emblema sobre branco, num quadrado', () => {
-    const svg = logoDoEcraSemLigacao(readFileSync(path.resolve(__dirname, '../app/web/public/logo-icon.svg'), 'utf8'));
+    const svg = logoDoEcraSemLigacao('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40"><title>Escola</title><path d="M0 0h64v40H0z"/></svg>');
     const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
     expect(w).toBe(h);
     expect(svg).toContain('fill="#ffffff"');

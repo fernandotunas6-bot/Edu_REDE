@@ -26,7 +26,7 @@ describe('renderSharePage', () => {
   });
 
   it('põe o título, a descrição, a capa e o endereço do livro', () => {
-    expect(page).toContain('<title>O Desejado de Todas as Nações — Colégio Adventista</title>');
+    expect(page).toContain('<title>O Desejado de Todas as Nações — Colégio Adventista do Huambo</title>');
     expect(meta(page, 'property', 'og:title')).toBe('O Desejado de Todas as Nações');
     expect(meta(page, 'property', 'og:description')).toBe('A vida de Cristo.');
     expect(meta(page, 'property', 'og:image')).toBe('https://exemplo.invalid/capa.jpg');
@@ -76,7 +76,7 @@ describe('textos', () => {
 
   it('sem sinopse, a descrição diz o autor', () => {
     expect(bookShareDescription({ title: 'Caminho a Cristo', author: 'Ellen G. White', description: '' }))
-      .toBe('Caminho a Cristo, de Ellen G. White. À venda na loja escolar (Colégio Adventista), com entrega em Angola e levantamento na escola.');
+      .toBe('Caminho a Cristo, de Ellen G. White. À venda na loja escolar (Colégio Adventista do Huambo), com entrega em Angola e levantamento na escola.');
     expect(bookShareDescription({ title: 'Hinário', author: '' })).toMatch(/^Hinário\. À venda/);
     expect(bookShareDescription({ title: 'X', description: '<p>Sinopse.</p>' })).toBe('Sinopse.');
   });
@@ -136,7 +136,7 @@ describe('páginas fixas do sitemap', () => {
       const html = renderSharePage(INDEX, { title: p.title, description: p.description, url: `${SOURCE_URL}${p.path}` });
       expect(html, p.path).toContain(`<link rel="canonical" href="${SOURCE_URL}${p.path}" />`);
       expect(html, p.path).not.toContain(`<link rel="canonical" href="${SOURCE_URL}/" />`);
-      expect(html, p.path).toContain(`<title>${escapeHtml(p.title)} — Colégio Adventista</title>`);
+      expect(html, p.path).toContain(`<title>${escapeHtml(p.title)} — Colégio Adventista do Huambo</title>`);
       expect(meta(html, 'name', 'description'), p.path).toBe(escapeHtml(p.description));
       expect(p.description.length, p.path).toBeLessThanOrEqual(160);
     }

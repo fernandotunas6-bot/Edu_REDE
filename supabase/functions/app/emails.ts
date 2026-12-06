@@ -24,15 +24,15 @@
  */
 
 import { DEFAULT_SITE_NAME } from "./marca.ts";
-// Edu_REDE: as cores do logotipo da Educação Adventista (app/web/src/lib/brand.js, CORES_DO_LOGOTIPO): o azul nos
-// botões e ligações, o azul-marinho no cabeçalho e no rodapé, e o dourado nos filetes.
-const BRAND_FALLBACK_COLOR = "#00447c";
-const NAVY = "#0c3265";
-const NAVY_DEEP = "#082647";
-const TEAL = "#00447c";
-const TEAL_LIGHT = "#fdbb30";
-/** O dourado do logotipo (Pantone 1235): só nos filetes e sobre o azul-marinho, onde se lê. */
-const GOLD_LOGO = "#fdbb30";
+// Edu_REDE: as cores do logotipo do colégio (app/web/src/lib/brand.js, CORES_DO_LOGOTIPO): o azul nos
+// botões e ligações, o azul-marinho no cabeçalho e no rodapé, e o amarelo nos filetes.
+const BRAND_FALLBACK_COLOR = "#083d87";
+const NAVY = "#052757";
+const NAVY_DEEP = "#031b3e";
+const TEAL = "#083d87";
+const TEAL_LIGHT = "#f9b61e";
+/** O amarelo do logotipo: só nos filetes e sobre o azul-marinho, onde se lê. */
+const GOLD_LOGO = "#f9b61e";
 const GOLD = "#b8892f";
 const INK = "#1d2a3f";
 const INK_SOFT = "#66707f";
@@ -197,13 +197,19 @@ export function brandFromSettings(settings: Record<string, any> | null, siteUrl 
 // ---------------------------------------------------------------------------
 
 function header(brand: Brand): string {
-  // Sem logotipo no painel, o da Educação Adventista na placa branca (para o fundo escuro),
-  // servido pelo próprio site da escola (app/web/public); sem endereço do site, o nome em texto.
-  const src = brand.logoUrl || DEFAULT_LOGO_LIGHT
-    || (brand.siteUrl ? `${brand.siteUrl.replace(/\/+$/, "")}/logo-educacao-adventista-claro.png` : "");
-  const logo = src
-    ? `<img src="${esc(src)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`
-    : `<span style="display:block;font:600 20px/1.3 ${SERIF};color:#ffffff">${esc(brand.siteName)}</span>`;
+  // O logotipo do painel; sem ele, o do colégio (um disco com fundo branco próprio, que se vê no azul-marinho), servido
+  // pelo próprio site da escola (app/web/public/logo-colegio.png), com o nome ao lado; sem endereço do site, só o nome.
+  const proprio = brand.logoUrl || DEFAULT_LOGO_LIGHT;
+  const nome = `<span style="display:block;font:600 20px/1.3 ${SERIF};color:#ffffff">${esc(brand.siteName)}</span>`;
+  let logo = nome;
+  if (proprio) {
+    logo = `<img src="${esc(proprio)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`;
+  } else if (brand.siteUrl) {
+    const disco = `${brand.siteUrl.replace(/\/+$/, "")}/logo-colegio.png`;
+    logo = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`
+      + `<td width="56" style="padding-right:12px"><img src="${esc(disco)}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px"></td>`
+      + `<td>${nome}</td></tr></table>`;
+  }
   const wrapped = brand.siteUrl ? `<a href="${esc(brand.siteUrl)}" style="text-decoration:none">${logo}</a>` : logo;
   return `<tr><td style="background:${NAVY};padding:22px 28px" align="left">${wrapped}</td></tr>`;
 }
