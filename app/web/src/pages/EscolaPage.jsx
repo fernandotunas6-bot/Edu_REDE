@@ -11,6 +11,7 @@ import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { DataTable, FormField, NativeSelect, Pill } from '@/components/admin/igreja/registryUi';
 import { PedirMotivo, Separadores } from '@/components/admin/escola/escolaUi';
 import GrelhaDeNotas from '@/components/escola/GrelhaDeNotas';
+import LancarRecursos from '@/components/escola/LancarRecursos';
 import Pauta from '@/components/escola/Pauta';
 import RegistoDeAula from '@/components/escola/RegistoDeAula';
 import { useDisciplinas } from '@/components/escola/useDisciplinas';
@@ -249,7 +250,7 @@ function NotasDoProfessor({ turma, disciplinaId, trimestres }) {
   const [periodo, setPeriodo] = useState(String(aberto?.numero || 1));
   if (disc === undefined) return <Carregando />;
   if (!disc) return <Erro>Esta disciplina já não está atribuída a esta turma.</Erro>;
-  const tri = trimestres.find((t) => String(t.numero) === (periodo === 'exame' ? '3' : periodo));
+  const tri = trimestres.find((t) => String(t.numero) === (periodo === 'exame' || periodo === 'recurso' ? '3' : periodo));
   const fechado = tri?.estado === 'fechado';
   return (
     <div className="space-y-3">
@@ -261,11 +262,13 @@ function NotasDoProfessor({ turma, disciplinaId, trimestres }) {
               return <option key={n} value={String(n)}>{n}.º trimestre{t?.estado === 'fechado' ? ' (fechado)' : ''}</option>;
             })}
             {disc.com_exame && <option value="exame">Exame</option>}
+            {Number(turma.classe?.recurso_max ?? 2) > 0 && <option value="recurso">Exame de recurso</option>}
           </NativeSelect>
         </FormField>
       </div>
-      {fechado && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Este trimestre está fechado: as notas já não se mudam.</p>}
-      <GrelhaDeNotas key={`${disc.id}-${periodo}`} turma={turma} disciplina={disc} periodo={periodo === 'exame' ? 'exame' : Number(periodo)} podeLancar={!fechado} />
+      {fechado && periodo !== 'recurso' && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Este trimestre está fechado: as notas já não se mudam.</p>}
+      {disc && periodo === 'recurso' && <LancarRecursos key={`${disc.id}-recurso`} turma={turma} disciplina={disc} trimestre3={tri} />}
+      {disc && periodo !== 'recurso' && <GrelhaDeNotas key={`${disc.id}-${periodo}`} turma={turma} disciplina={disc} periodo={periodo === 'exame' ? 'exame' : Number(periodo)} podeLancar={!fechado} />}
     </div>
   );
 }

@@ -4,6 +4,8 @@
 // daqui. As regras que contam (quem pode, o que se paga, como se calcula a nota) estão na base de dados
 // (migração 20261205100000_gestao_escolar); aqui só se mostra e se confere antes de enviar.
 
+import { arredondar } from '@/lib/motorDeAvaliacao';
+
 export const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 
 export const TIPOS_DE_MATRICULA = {
@@ -119,15 +121,16 @@ export function lerNota(texto, maxima = 20) {
 
 /**
  * A média do trimestre como a base de dados a calcula (private.escola_mt): média ponderada de MAC, NPP e NPT com os
- * pesos da classe; null enquanto faltar uma componente com peso. Serve para mostrar a MT na grelha antes de gravar.
+ * pesos e as casas decimais da classe (2 por omissão); null enquanto faltar uma componente com peso. Serve para
+ * mostrar a MT na grelha antes de gravar. As outras contas do ano estão em lib/motorDeAvaliacao.js.
  */
-export function mediaDoTrimestre({ mac, npp, npt }, pesos = { mac: 1, npp: 1, npt: 1 }) {
+export function mediaDoTrimestre({ mac, npp, npt }, pesos = { mac: 1, npp: 1, npt: 1 }, casas = 2) {
   const comp = [[mac, Number(pesos.mac ?? 1)], [npp, Number(pesos.npp ?? 1)], [npt, Number(pesos.npt ?? 1)]];
   if (comp.some(([v, p]) => p > 0 && (v === null || v === undefined || v === ''))) return null;
   const soma = comp.reduce((s, [, p]) => s + p, 0);
   if (!(soma > 0)) return null;
   const total = comp.reduce((s, [v, p]) => s + (p > 0 ? Number(v) * p : 0), 0);
-  return Math.round((total / soma) * 100) / 100;
+  return arredondar(total / soma, Number(casas ?? 2));
 }
 
 /** O que falta pagar de uma cobrança. */

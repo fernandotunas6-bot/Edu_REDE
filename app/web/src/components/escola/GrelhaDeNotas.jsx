@@ -159,6 +159,7 @@ export default function GrelhaDeNotas({ turma, disciplina, periodo, podeLancar =
               const v = valores[a.matricula_id] || {};
               const mt = exame ? null : mediaDoTrimestre(
                 { mac: lerNota(v.mac, maxima).valor, npp: lerNota(v.npp, maxima).valor, npt: lerNota(v.npt, maxima).valor }, pesos,
+                turma?.classe?.casas_mt ?? 2,
               );
               return (
                 <tr key={a.matricula_id} className={cn(a.estado !== 'activa' && 'opacity-60')}>

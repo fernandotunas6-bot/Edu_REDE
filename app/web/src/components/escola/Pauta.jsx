@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
 import { SITUACOES, TURNOS, formatarNota } from '@/lib/escola';
+import { MOTIVOS, regrasDoJson, resumoDasRegras } from '@/lib/motorDeAvaliacao';
 import { imprimirElemento } from '@/lib/imprimirElemento';
 import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
 
@@ -13,7 +14,8 @@ const sigla = (nome) => nome.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]/
 
 /**
  * A pauta de uma turma (o que devolve escola_pauta): com trimestre, a MT de cada disciplina (MAC, NPP e NPT ao passar
- * o rato); sem trimestre, a classificação final (CF) e a situação de cada aluno. Imprime-se em A4 deitado.
+ * o rato); sem trimestre, a classificação final (CF, com o recurso marcado «R») e a situação de cada aluno, com o motivo
+ * e o recurso possível. Diz em baixo as regras de avaliação da classe. Imprime-se em A4 deitado.
  */
 export default function Pauta({ pauta, nomeDaEscola = '' }) {
   const papel = useRef(null);
@@ -60,10 +62,12 @@ export default function Pauta({ pauta, nomeDaEscola = '' }) {
                   const v = trimestre ? n.mt : n.cf;
                   const detalhe = trimestre
                     ? `MAC ${formatarNota(n.mac)} · NPP ${formatarNota(n.npp)} · NPT ${formatarNota(n.npt)}`
-                    : `MFD ${formatarNota(n.mfd)}${d.com_exame ? ` · Exame ${formatarNota(n.exame)}` : ''}`;
+                    : `MFD ${formatarNota(n.mfd)}${d.com_exame ? ` · Exame ${formatarNota(n.exame)}` : ''}${n.recurso != null ? ` · Recurso ${formatarNota(n.recurso)} (antes ${formatarNota(n.cf_antes)})` : ''}${n.faltas ? ` · ${n.faltas} faltas` : ''}`;
                   return (
                     <td key={d.id} title={`${d.nome}: ${detalhe}`} className={cn('border border-border px-1 py-1 text-center tabular-nums', negativa(v) && 'font-semibold text-red-600')}>
                       {formatarNota(v)}
+                      {!trimestre && n.recurso != null && <sup className="ml-0.5 text-[9px] font-semibold" aria-label="com recurso">R</sup>}
+                      {!trimestre && n.faltas_a_mais && <sup className="ml-0.5 text-[9px] font-semibold text-red-600" aria-label="faltas a mais">F</sup>}
                     </td>
                   );
                 })}
@@ -71,6 +75,8 @@ export default function Pauta({ pauta, nomeDaEscola = '' }) {
                 {!trimestre && (
                   <td className="border border-border px-1.5 py-1">
                     <Pill tone={SITUACOES[a.resultado?.situacao]?.tone || 'muted'}>{SITUACOES[a.resultado?.situacao]?.label || '—'}</Pill>
+                    {a.resultado?.motivo && <span className="ml-1 text-[11px] text-muted-foreground">({MOTIVOS[a.resultado.motivo]})</span>}
+                    {Array.isArray(a.resultado?.recurso) && <span className="ml-1 text-[11px] text-muted-foreground">· recurso a {a.resultado.recurso.map((id) => sigla(disciplinas.find((d) => d.id === id)?.nome || '')).join(', ')}</span>}
                   </td>
                 )}
               </tr>
@@ -82,7 +88,13 @@ export default function Pauta({ pauta, nomeDaEscola = '' }) {
         </table>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
           {disciplinas.map((d) => <span key={d.id}>{sigla(d.nome)} — {d.nome}</span>)}
+          {!trimestre && <span>R — com exame de recurso · F — faltas a mais</span>}
         </div>
+        {pauta.regras && (
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Regras de avaliação: {resumoDasRegras(regrasDoJson(pauta.regras))}.
+          </p>
+        )}
       </div>
     </div>
   );

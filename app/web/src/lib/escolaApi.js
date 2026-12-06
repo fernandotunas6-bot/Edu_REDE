@@ -48,7 +48,7 @@ export async function carregarReferencia() {
   const [anos, classes, cursos, disciplinas, escolas, configuracao] = await Promise.all([
     todas(() => supabase.from('anos_lectivos').select('*').order('inicio', { ascending: false })),
     todas(() => supabase.from('classes').select('*').order('ordem')),
-    todas(() => supabase.from('cursos').select('*').order('nome')),
+    todas(() => supabase.from('cursos').select('*').order('ordem').order('nome')),
     todas(() => supabase.from('disciplinas').select('*').order('nome')),
     todas(() => supabase.from('physical_stores').select('id, name, active').order('name')),
     supabase.from('escola_configuracoes').select('*').maybeSingle().then(dados),
@@ -110,10 +110,17 @@ export const resumoDosCursos = (anoId) => rpc('escola_cursos_resumo', { p_ano: a
 
 /** A escala e as regras de transição de uma classe (pesos de MAC/NPP/NPT, nota mínima, negativas permitidas). */
 export async function guardarClasse(c) {
+  // Só o que veio: a oferta (Plano curricular) e as regras de avaliação (Regras de avaliação) gravam-se cada uma no seu
+  // ecrã; sem a migração de uma coluna, a classe não a traz e ela não se manda.
+  const numero = (k) => (k in c ? { [k]: Number(c[k]) } : {});
   const linha = {
-    nota_maxima: Number(c.nota_maxima), nota_minima: Number(c.nota_minima), max_negativas: Number(c.max_negativas),
-    peso_mac: Number(c.peso_mac), peso_npp: Number(c.peso_npp), peso_npt: Number(c.peso_npt),
-    // sem a migração 20261206120000 a coluna não existe: só se manda quando a classe a trouxe
+    ...numero('nota_maxima'), ...numero('nota_minima'), ...numero('max_negativas'),
+    ...numero('peso_mac'), ...numero('peso_npp'), ...numero('peso_npt'),
+    ...numero('casas_mt'), ...numero('faltas_limite'), ...numero('recurso_max'),
+    ...('peso_exame' in c ? { peso_exame: c.peso_exame === '' || c.peso_exame === null ? null : Number(c.peso_exame) } : {}),
+    ...('mfd_inteira' in c ? { mfd_inteira: c.mfd_inteira !== false } : {}),
+    ...('nuclear_reprova' in c ? { nuclear_reprova: c.nuclear_reprova !== false } : {}),
+    ...('recurso_modo' in c ? { recurso_modo: c.recurso_modo === 'cf' ? 'cf' : 'exame' } : {}),
     ...('na_oferta' in c ? { na_oferta: c.na_oferta !== false } : {}),
   };
   return dados(await supabase.from('classes').update(linha).eq('id', c.id).select().single());
@@ -148,7 +155,7 @@ export async function guardarProfessor(p) {
 export async function turmasDoAno(anoId) {
   const [turmas, matriculas] = await Promise.all([
     todas(() => supabase.from('turmas')
-      .select('*, classe:classes(id, nome, ordem, nota_maxima, nota_minima, peso_mac, peso_npp, peso_npt), curso:cursos(id, nome), director:professores(id, nome)')
+      .select('*, classe:classes(*), curso:cursos(id, nome), director:professores(id, nome)')
       .eq('ano_lectivo_id', anoId)),
     todas(() => supabase.from('matriculas').select('turma_id').eq('ano_lectivo_id', anoId).eq('estado', 'activa')),
   ]);
@@ -170,7 +177,7 @@ export async function guardarTurma(t) {
 
 /** Uma turma com a classe (escala e pesos) e o curso: o que a grelha de notas precisa. */
 export const turma = async (turmaId) => dados(await supabase.from('turmas')
-  .select('*, classe:classes(id, nome, ordem, nota_maxima, nota_minima, peso_mac, peso_npp, peso_npt), curso:cursos(id, nome), director:professores(id, nome)')
+  .select('*, classe:classes(*), curso:cursos(id, nome), director:professores(id, nome)')
   .eq('id', turmaId).single());
 
 /** As linhas do plano curricular de uma classe (todas as dos cursos; a escolha faz-se em disciplinasDaTurma). */
@@ -355,6 +362,10 @@ export const lancarExames = (turmaId, disciplinaId, notas) =>
   rpc('escola_lancar_exames', { p_turma: turmaId, p_disciplina: disciplinaId, p_notas: notas });
 
 export const pauta = (turmaId, trimestre = null) => rpc('escola_pauta', { p_turma: turmaId, p_trimestre: trimestre });
+
+/** O exame de recurso (migração 20261211090000): `[{ matricula_id, nota }]`, nota null apaga. */
+export const lancarRecursos = (turmaId, disciplinaId, notas) =>
+  rpc('escola_lancar_recursos', { p_turma: turmaId, p_disciplina: disciplinaId, p_notas: notas });
 export const boletim = (matriculaId) => rpc('escola_boletim', { p_matricula: matriculaId });
 export const fecharTurma = (turmaId) => rpc('escola_fechar_turma', { p_turma: turmaId });
 

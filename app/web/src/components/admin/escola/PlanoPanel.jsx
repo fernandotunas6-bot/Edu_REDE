@@ -1,13 +1,14 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { DataTable, FormField, NativeSelect, Pill, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { guardarClasse, guardarDisciplina, guardarNoPlano, planoCurricular, tirarDoPlano } from '@/lib/escolaApi';
+import { regrasDaClasse, resumoDasRegras } from '@/lib/motorDeAvaliacao';
 import { Separadores, Vazio } from './escolaUi';
 
 const CICLOS = { pre_escolar: 'Pré-escolar', primario: 'Ensino primário', i_ciclo: 'I ciclo do secundário', ii_ciclo: 'II ciclo do secundário' };
@@ -25,7 +26,7 @@ export default function PlanoPanel({ referencia, perms, correr, recarregar }) {
     <div>
       <Separadores activo={aba} onChange={setAba} itens={[
         { id: 'plano', label: 'Disciplinas por classe' }, { id: 'disciplinas', label: 'Disciplinas' },
-        { id: 'classes', label: 'Classes e avaliação' },
+        { id: 'classes', label: 'Classes' },
       ]} />
       {!pode && <p className="mb-3 text-xs text-muted-foreground">Só a área pedagógica muda o plano curricular.</p>}
       {aba === 'plano' && <PlanoPorClasse key={cursoPedido} referencia={referencia} pode={pode} correr={correr} cursoPedido={cursoPedido} />}
@@ -167,58 +168,34 @@ function Disciplinas({ itens, pode, correr, onMudou }) {
 }
 
 function Classes({ referencia, pode, correr, onMudou }) {
-  const [editar, setEditar] = useState(null);
+  const pesoDaEscola = Number(referencia.configuracao?.peso_exame ?? 0.4);
   if (!referencia.classes.length) return <Vazio>Sem classes.</Vazio>;
+  const comOferta = 'na_oferta' in referencia.classes[0];
+  const mudarOferta = async (c, naOferta) => {
+    if (await correr(() => guardarClasse({ id: c.id, na_oferta: naOferta }), naOferta ? `${c.nome} na oferta do site` : `${c.nome} fora da oferta do site`)) onMudou();
+  };
   return (
     <div className="space-y-3">
-      <DataTable head={['Classe', 'Ciclo', 'Escala', 'Positiva', 'Pesos MAC/NPP/NPT', 'Negativas que transitam', 'No site', '']}>
+      <DataTable head={['Classe', 'Ciclo', 'Regras de avaliação', 'A escola tem esta classe']}>
         {referencia.classes.map((c) => (
           <tr key={c.id}>
             <td className="px-3 py-2 font-medium">{c.nome}</td>
             <td className="px-3 py-2 text-muted-foreground">{CICLOS[c.ciclo] || c.ciclo}</td>
-            <td className="px-3 py-2 tabular-nums">0–{c.nota_maxima}</td>
-            <td className="px-3 py-2 tabular-nums">≥ {Number(c.nota_minima)}</td>
-            <td className="px-3 py-2 tabular-nums">{Number(c.peso_mac)} / {Number(c.peso_npp)} / {Number(c.peso_npt)}</td>
-            <td className="px-3 py-2 tabular-nums">{c.max_negativas}</td>
-            <td className="px-3 py-2">{'na_oferta' in c ? (c.na_oferta ? 'Na oferta' : <span className="text-muted-foreground">Não temos</span>) : '—'}</td>
-            <td className="px-3 py-2 text-right">{pode && <Button variant="ghost" size="sm" onClick={() => setEditar({ ...c })}>Editar</Button>}</td>
+            <td className="px-3 py-2 text-xs text-muted-foreground">{resumoDasRegras(regrasDaClasse(c, pesoDaEscola))}</td>
+            <td className="px-3 py-2">
+              {comOferta ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={c.na_oferta !== false} disabled={!pode} onChange={(e) => mudarOferta(c, e.target.checked)} aria-label={`A escola tem a ${c.nome}`} />
+                  {c.na_oferta !== false ? 'Na oferta' : <span className="text-muted-foreground">Não temos</span>}
+                </label>
+              ) : '—'}
+            </td>
           </tr>
         ))}
       </DataTable>
-      {editar && (
-        <form
-          className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await correr(() => guardarClasse(editar), `${editar.nome} gravada`)) { setEditar(null); onMudou(); }
-          }}
-        >
-          <p className="text-sm font-semibold sm:col-span-4">{editar.nome}</p>
-          <FormField label="Escala">
-            <NativeSelect value={String(editar.nota_maxima)} onChange={(v) => setEditar((x) => ({ ...x, nota_maxima: Number(v), nota_minima: Number(v) / 2 }))}>
-              <option value="10">0 a 10</option><option value="20">0 a 20</option>
-            </NativeSelect>
-          </FormField>
-          <FormField label="Positiva a partir de"><Input type="number" step="0.5" min="0.5" value={editar.nota_minima} onChange={(e) => setEditar((x) => ({ ...x, nota_minima: e.target.value }))} /></FormField>
-          <FormField label="Negativas que ainda transitam"><Input type="number" min="0" max="20" value={editar.max_negativas} onChange={(e) => setEditar((x) => ({ ...x, max_negativas: e.target.value }))} /></FormField>
-          <div />
-          {'na_oferta' in editar && (
-            <label className="flex items-start gap-2 text-sm sm:col-span-4">
-              <input type="checkbox" className="mt-0.5" checked={editar.na_oferta !== false} onChange={(e) => setEditar((x) => ({ ...x, na_oferta: e.target.checked }))} />
-              <span>A escola tem esta classe: aparece na oferta formativa do site e no formulário de pré-inscrição.</span>
-            </label>
-          )}
-          {['peso_mac', 'peso_npp', 'peso_npt'].map((k) => (
-            <FormField key={k} label={`Peso ${k.slice(5).toUpperCase()}`}><Input type="number" step="0.5" min="0" value={editar[k]} onChange={(e) => setEditar((x) => ({ ...x, [k]: e.target.value }))} /></FormField>
-          ))}
-          <div className="flex items-end justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setEditar(null)}>Voltar</Button>
-            <Button type="submit">Gravar</Button>
-          </div>
-        </form>
-      )}
       <p className="text-xs text-muted-foreground">
-        MT = média de MAC, NPP e NPT com estes pesos. MFD = média das três MT (arredondada). Com exame, CF = MFD × (1 − peso do exame) + exame × peso do exame.
+        As classes que a escola tem aparecem na oferta formativa do site e no formulário de pré-inscrição. A escala, os pesos,
+        o exame, as faltas e o recurso de cada classe mudam-se em <Link to="/admin?tab=escola&vista=avaliacao" className="text-primary hover:underline">Regras de avaliação</Link>.
       </p>
     </div>
   );

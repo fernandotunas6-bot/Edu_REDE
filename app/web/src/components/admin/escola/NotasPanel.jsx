@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable, FormField, NativeSelect, Pill, Spinner } from '@/components/admin/igreja/registryUi';
 import GrelhaDeNotas from '@/components/escola/GrelhaDeNotas';
+import LancarRecursos from '@/components/escola/LancarRecursos';
 import Pauta from '@/components/escola/Pauta';
 import RegistoDeAula from '@/components/escola/RegistoDeAula';
 import { useDisciplinas } from '@/components/escola/useDisciplinas';
@@ -66,7 +67,7 @@ function Lancar({ turma, referencia, trimestres }) {
   if (!discs) return <Spinner />;
   if (!discs.length) return <Vazio>A {turma.classe?.nome} ainda não tem disciplinas no plano curricular.</Vazio>;
   const disc = discs.find((d) => d.id === discId);
-  const tri = trimestres.find((t) => String(t.numero) === (periodo === 'exame' ? '3' : periodo));
+  const tri = trimestres.find((t) => String(t.numero) === (periodo === 'exame' || periodo === 'recurso' ? '3' : periodo));
   const fechado = tri?.estado === 'fechado';
 
   return (
@@ -84,12 +85,14 @@ function Lancar({ turma, referencia, trimestres }) {
               return <option key={n} value={String(n)}>{n}.º trimestre{t?.estado === 'fechado' ? ' (fechado)' : ''}{t?.notas_publicadas ? ' · publicado' : ''}</option>;
             })}
             {disc?.com_exame && <option value="exame">Exame</option>}
+            {Number(turma.classe?.recurso_max ?? 2) > 0 && <option value="recurso">Exame de recurso</option>}
           </NativeSelect>
         </FormField>
       </div>
-      {fechado && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Este trimestre está fechado: as notas só se vêem. A direcção reabre-o em «Ano lectivo».</p>}
+      {fechado && periodo !== 'recurso' && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Este trimestre está fechado: as notas só se vêem. A direcção reabre-o em «Ano lectivo».</p>}
       {tri?.notas_publicadas && !fechado && <p className="text-xs text-muted-foreground">As notas deste trimestre já foram publicadas: uma mudança fica no registo de auditoria.</p>}
-      {disc && <GrelhaDeNotas key={`${disc.id}-${periodo}`} turma={turma} disciplina={disc} periodo={periodo === 'exame' ? 'exame' : Number(periodo)} podeLancar={!fechado} />}
+      {disc && periodo === 'recurso' && <LancarRecursos key={`${disc.id}-recurso`} turma={turma} disciplina={disc} trimestre3={tri} />}
+      {disc && periodo !== 'recurso' && <GrelhaDeNotas key={`${disc.id}-${periodo}`} turma={turma} disciplina={disc} periodo={periodo === 'exame' ? 'exame' : Number(periodo)} podeLancar={!fechado} />}
     </div>
   );
 }

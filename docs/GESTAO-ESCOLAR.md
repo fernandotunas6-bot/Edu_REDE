@@ -117,19 +117,23 @@ e um professor só vê os alunos das suas turmas.
 ## 4. As notas (sistema angolano)
 
 - Em cada trimestre: **MAC** (avaliação contínua), **NPP** (prova do professor) e **NPT** (prova trimestral).
-- **MT** (média do trimestre) é a média ponderada de MAC, NPP e NPT com os pesos da classe (1/1/1 por omissão).
-- **MFD** (média final da disciplina) é a média das três MT, arredondada às unidades.
-- **CF** (classificação final) é a MFD, ou, nas disciplinas com exame, `MFD × (1 − peso) + exame × peso` (por omissão, peso 0,4), arredondada.
+- **MT** (média do trimestre) é a média ponderada de MAC, NPP e NPT com os pesos da classe (1/1/1 por omissão), com as
+  casas decimais da classe (2 por omissão).
+- **MFD** (média final da disciplina) é a média das três MT, arredondada às unidades (ou a uma casa, se a classe o pede).
+- **CF** (classificação final) é a MFD, ou, nas disciplinas com exame, `MFD × (1 − peso) + exame × peso` (o peso da
+  classe ou, sem ele, o da escola: 0,4 por omissão), arredondada.
+- O **exame de recurso** e o **limite de faltas** estão no motor de avaliação (§18).
 - **Escala**: 0–10 no primário (positiva a partir de 5); 0–20 da 7.ª classe em diante (positiva a partir de 10).
-- **Transita** quem cumpre as duas condições:
-  - não tem negativa numa disciplina nuclear;
+- **Transita** quem cumpre as três condições:
+  - não passou do limite de faltas injustificadas numa disciplina (se a classe tem limite);
+  - não tem negativa numa disciplina nuclear (se a classe o pede, como por omissão);
   - tem até `max_negativas` negativas.
 
   As classes de fim de ciclo (6.ª, 9.ª, 12.ª e 13.ª) não admitem nenhuma negativa.
-- Tudo isto se muda em *Plano curricular › Classes e avaliação* e nas definições da escola.
+- Tudo isto se muda em *Gestão escolar › Regras de avaliação* (§18) e, o peso do exame da escola, nas definições.
 
-O site repete as contas em [`lib/escola.js`](../app/web/src/lib/escola.js) só para mostrar a MT antes de gravar. A base de dados
-volta a calcular tudo.
+O site repete as contas em [`lib/motorDeAvaliacao.js`](../app/web/src/lib/motorDeAvaliacao.js) para o simulador e para
+mostrar a MT antes de gravar. A base de dados volta a calcular tudo.
 
 ## 5. Os ecrãs
 
@@ -140,6 +144,7 @@ volta a calcular tudo.
   - Notas e pautas;
   - Cursos do ensino médio (ver §17);
   - Plano curricular;
+  - Regras de avaliação (ver §18);
   - Ano lectivo.
 - **Painel › Escola › Gestão escolar › Pré-inscrições**: os pedidos do site (ver §9).
 - **Painel › Escola › Gestão escolar › Avisos**: os avisos aos encarregados e por onde saiu cada um (ver §10).
@@ -261,6 +266,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
 | Cursos do ensino médio, por inteiro (criar, mudar, apagar, no site e no KanGest): ver §17 | feito, com testes |
+| Motor de avaliação: as regras de cada classe, o exame de recurso, o limite de faltas e o simulador: ver §18 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -782,3 +788,48 @@ chegam lá.
 **Os testes**: `scripts/pglite/cursos-do-ensino-medio.mjs` (o arrumar dos campos, as permissões, apagar e desactivar,
 o resumo, a oferta do site), `CursosPanel.test.jsx`, `escolaPublica.test.js` e a oferta formativa em
 `e2e/escola.spec.js`.
+
+## 18. O motor de avaliação
+
+As contas com que cada classe chega à classificação final e ao resultado do ano são regras da classe, escolhidas no
+painel em **Gestão escolar › Regras de avaliação** (`components/admin/escola/AvaliacaoPanel.jsx`, migração
+`20261211090000_motor_de_avaliacao`). Valem nas pautas, nos boletins, no portal da família, no fecho do ano e no
+KanGest. Por omissão, as contas ficam como estavam (§4).
+
+| Regra | O que faz | Por omissão |
+|---|---|---|
+| Escala e positiva | 0–10 ou 0–20, e a nota a partir da qual é positiva | 0–10 e 5 até à 6.ª; 0–20 e 10 depois |
+| Pesos de MAC, NPP e NPT | A MT é a média ponderada; uma componente com peso 0 não faz falta | 1/1/1 |
+| Casas decimais da MT | 0, 1 ou 2 | 2 |
+| MFD | Às unidades ou com uma casa | Às unidades |
+| Peso do exame | O da classe; vazio é o da escola (definições) | O da escola (0,4) |
+| Negativas que transitam | Mais do que estas, não transita | 2 (0 nas classes de exame) |
+| Nuclear reprova | Uma negativa numa disciplina nuclear (plano curricular) não deixa transitar | Sim |
+| Faltas que reprovam | Faltas injustificadas numa disciplina a partir das quais o aluno não transita | 0: sem limite |
+| Recurso até | Quem acaba o ano com 1 até este número de negativas, sem faltas a mais, vai a recurso às disciplinas negativas | 2 |
+| A nota do recurso | Entra no lugar do exame (numa disciplina sem exame é a CF) ou é a CF | No lugar do exame |
+
+Ao gravar, pode passar-se as mesmas regras a todas as classes do ciclo. A secretaria vê as regras; mudam-nas a área
+pedagógica e a direcção.
+
+**O simulador**, na mesma vista, faz as contas de uma disciplina com as regras da classe escolhida: as MAC, NPP e NPT
+de cada trimestre, o exame, o recurso e as faltas, e mostra a MT, a MFD, a CF antes e depois do recurso, as faltas e o
+resultado (com o motivo e se pode ir a recurso).
+
+**O resultado do ano** (`private.escola_resultado`) diz a situação, o **motivo** de não transitar (faltas a mais,
+negativa numa nuclear, negativas a mais) e, a quem pode ir a recurso, as disciplinas. Cada disciplina traz a CF antes
+do recurso, o recurso, as faltas injustificadas e se passaram do limite.
+
+**O exame de recurso** lança-se em **Notas e pautas › Lançar notas › Exame de recurso** (área pedagógica) e em «A minha
+escola» (o professor da disciplina), depois de fechado o 3.º trimestre (`escola_lancar_recursos`). Só aparecem os
+alunos que podem ir a recurso a essa disciplina (ou que já têm a nota). Fica a melhor das classificações, a de antes
+ou a do recurso; uma nota apagada tira o recurso. Se o ano da turma já foi fechado, o resultado da matrícula refaz-se.
+O recurso segue para o KanGest com as notas e os exames (`recursos` no fluxo `pedagogico`).
+
+**Nas pautas e nos boletins**, a CF com recurso tem a marca «R» e a disciplina com faltas a mais a marca «F»; a pauta
+final diz o motivo e o recurso de cada aluno, e em baixo as regras da classe. O boletim tem a coluna do recurso quando
+há, as faltas a mais em cada disciplina, o motivo e as disciplinas a que o aluno pode ir a recurso.
+
+**Os testes**: `scripts/pglite/motor-de-avaliacao.mjs` (as contas com cada regra, o recurso e as permissões, o
+boletim, a pauta e o KanGest), `motorDeAvaliacao.test.js` (as mesmas contas no navegador), `AvaliacaoPanel.test.jsx` e
+`LancarRecursos.test.jsx`.
