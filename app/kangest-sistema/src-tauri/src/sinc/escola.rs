@@ -710,6 +710,7 @@ pub async fn aplicar_pedagogico(pool: &SqlitePool, novidades: &Value) -> AppResu
 pub struct AcademicoAplicado {
     pub cursos: usize,
     pub classes: usize,
+    pub salas: usize,
 }
 
 /// Uma classe do II ciclo (10.ª à 13.ª): a que tem curso.
@@ -804,6 +805,27 @@ pub async fn aplicar_academico(pool: &SqlitePool, novidades: &Value) -> AppResul
             .execute(&mut *tx)
             .await?;
             r.classes += 1;
+        }
+    }
+    // as salas (migração 0089): as do site, no lugar das que havia. Um site antigo não as manda: ficam as que havia.
+    if let Some(salas) = f["salas"].as_array() {
+        sqlx::query("DELETE FROM escola_salas").execute(&mut *tx).await?;
+        for s in salas {
+            let nome = texto(&s["nome"]);
+            if nome.is_empty() || nome.chars().count() > 40 {
+                continue;
+            }
+            let tipo = texto(&s["tipo"]);
+            let tipo = if ["sala", "laboratorio", "informatica", "biblioteca", "ginasio", "auditorio", "oficina", "outra"].contains(&tipo.as_str()) { tipo } else { "sala".into() };
+            sqlx::query("INSERT OR REPLACE INTO escola_salas (nome, campus, tipo, capacidade, activa) VALUES (?, ?, ?, ?, ?)")
+                .bind(&nome)
+                .bind(texto(&s["campus"]).chars().take(120).collect::<String>())
+                .bind(tipo)
+                .bind(s["capacidade"].as_i64().filter(|n| (1..=300).contains(n)).unwrap_or(40))
+                .bind(s["activa"].as_bool().unwrap_or(true))
+                .execute(&mut *tx)
+                .await?;
+            r.salas += 1;
         }
     }
     let cursor = &novidades["cursores"]["academico"];
@@ -1208,11 +1230,28 @@ mod testes {
                 "classes": [
                     { "nome": "7.ª Classe", "ordem": 7, "ciclo": "i_ciclo", "regras": regras(6, "cf") },
                     { "nome": "10.ª Classe", "ordem": 10, "ciclo": "ii_ciclo", "regras": regras(0, "exame") },
+                ],
+                "salas": [
+                    { "nome": "Sala 1", "tipo": "sala", "capacidade": 30, "activa": true, "campus": "" },
+                    { "nome": "Laboratório de Química", "tipo": "laboratorio", "capacidade": 24, "activa": true, "campus": "Sede" },
+                    { "nome": "Sala Velha", "tipo": "piscina", "capacidade": 999, "activa": false, "campus": "" },
+                    { "nome": "", "tipo": "sala", "capacidade": 10 },
                 ] }],
             "cursores": { "academico": { "versao": "v1" } },
         });
         let r = aplicar_academico(&pool, &foto).await.unwrap();
-        assert_eq!((r.cursos, r.classes), (3, 2));
+        assert_eq!((r.cursos, r.classes, r.salas), (3, 2, 3));
+        let salas: Vec<(String, String, String, i64, i64)> =
+            sqlx::query_as("SELECT nome, campus, tipo, capacidade, activa FROM escola_salas ORDER BY nome").fetch_all(&pool).await.unwrap();
+        assert_eq!(
+            salas,
+            vec![
+                ("Laboratório de Química".into(), "Sede".into(), "laboratorio".into(), 24, 1),
+                ("Sala 1".into(), "".into(), "sala".into(), 30, 1),
+                ("Sala Velha".into(), "".into(), "sala".into(), 40, 0),
+            ],
+            "as salas do site (um tipo ou uns lugares que não se conhecem ficam os de omissão; sem nome não entra)"
+        );
         type CursoDaBase = (i64, String, String, String, i64, Option<i64>, i64, i64);
         let cursos: Vec<CursoDaBase> =
             sqlx::query_as("SELECT id, nome, sigla, tipo, classe_final, vagas, activo, do_site FROM escola_cursos ORDER BY id").fetch_all(&pool).await.unwrap();
@@ -1242,9 +1281,18 @@ mod testes {
         let mut foto2 = foto.clone();
         foto2["academico"][0]["cursos"].as_array_mut().unwrap().remove(1);
         foto2["academico"][0]["classes"].as_array_mut().unwrap().remove(1);
+        foto2["academico"][0]["salas"].as_array_mut().unwrap().truncate(1);
         aplicar_academico(&pool, &foto2).await.unwrap();
         let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_cursos").fetch_one(&pool).await.unwrap();
         assert_eq!(n, 3);
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_salas").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1, "as salas que o site apagou saem daqui");
+        // um site antigo (sem a lista das salas) não as tira
+        let mut sem_salas = foto2.clone();
+        sem_salas["academico"][0].as_object_mut().unwrap().remove("salas");
+        assert_eq!(aplicar_academico(&pool, &sem_salas).await.unwrap().salas, 0);
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_salas").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1);
         let curso: Option<i64> = sqlx::query_scalar("SELECT curso_id FROM turmas WHERE id = 10").fetch_one(&pool).await.unwrap();
         assert_eq!(curso, None);
         let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM escola_regras_do_site").fetch_one(&pool).await.unwrap();
@@ -1289,9 +1337,13 @@ mod testes {
 
         // desligar do site: as regras saem (as pautas voltam às daqui), os cursos ficam como do KanGest
         crate::sinc::loja::apagar(&pool).await.unwrap();
-        let (regras, do_site): (i64, i64) =
-            sqlx::query_as("SELECT (SELECT COUNT(*) FROM escola_regras_do_site), (SELECT COUNT(*) FROM escola_cursos WHERE do_site = 1)").fetch_one(&pool).await.unwrap();
-        assert_eq!((regras, do_site), (0, 0));
+        let (regras, do_site, salas): (i64, i64, i64) = sqlx::query_as(
+            "SELECT (SELECT COUNT(*) FROM escola_regras_do_site), (SELECT COUNT(*) FROM escola_cursos WHERE do_site = 1), (SELECT COUNT(*) FROM escola_salas)",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!((regras, do_site, salas), (0, 0, 0));
         pool.close().await;
         let _ = std::fs::remove_dir_all(&d);
     }

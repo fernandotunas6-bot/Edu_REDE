@@ -139,7 +139,9 @@ mostrar a MT antes de gravar. A base de dados volta a calcular tudo.
 
 - **Painel › Escola › Gestão escolar** ([`components/admin/escola/`](../app/web/src/components/admin/escola)) tem uma vista por área:
   - Alunos;
+  - Matrículas (ver §20);
   - Turmas e professores;
+  - Salas e Cargas horárias (ver §20);
   - Tesouraria (receber, caixa do dia, devedores, preços e multas);
   - Notas e pautas;
   - Cursos do ensino médio (ver §17);
@@ -268,6 +270,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | Cursos do ensino médio, por inteiro (criar, mudar, apagar, no site e no KanGest): ver §17 | feito, com testes |
 | Motor de avaliação: as regras de cada classe, o exame de recurso, o limite de faltas e o simulador: ver §18 | feito, com testes |
 | Os cursos, as regras de avaliação e o recurso do site no KanGest: ver §19 | feito, com testes |
+| A gestão académica por inteiro: matrículas, salas, cargas horárias, apagar e copiar turmas (site e KanGest): ver §20 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -877,3 +880,64 @@ KanGest dizem o seu curso, que vai ao site com a turma.
 **Os testes**: `scripts/pglite/kangest-cursos-e-regras.mjs` (a base), `kangestSinc.test.ts` (o servidor), `cargo test
 os_cursos_as_regras` (a sincronização), `cargo test as_regras_de_avaliacao` (as pautas, o recurso e os cursos de ponta
 a ponta) e `cargo test com_as_regras_do_site` (as contas).
+
+## 20. A gestão académica por inteiro
+
+O que faltava para a secretaria e a área pedagógica fazerem o ano lectivo sem sair do painel: as salas, a carga de cada
+professor, apagar o que se criou por engano, copiar as turmas de um ano para o seguinte, o mapa das cargas horárias e
+as matrículas do ano numa vista só.
+
+**Na base de dados** (migração `20261213090000_gestao_academica`, testada por `scripts/pglite/gestao-academica.mjs`):
+
+- **As salas** (`public.salas`): o nome (único por campus, sem olhar a maiúsculas), o tipo (sala de aula, laboratório,
+  informática, biblioteca, ginásio, auditório, oficina, outra), os lugares, o campus e se está activa. Lêem todas as
+  contas da equipa; mudam a secretaria, a área pedagógica e a direcção.
+- **A sala da turma e a de cada tempo do horário** (`turmas.sala_id`, `horarios.sala_id`). O texto `sala` fica (é o
+  que o KanGest manda e o que os ecrãs antigos mostram): escolhida a sala, o texto passa a ser o nome dela; escrito só
+  o nome, a sala é a desse nome (de preferência no mesmo campus). As salas que já estavam escritas passaram a salas.
+  Apagar uma sala deixa as turmas e os tempos com o nome escrito, sem sala escolhida. A sala de uma turma do KanGest
+  muda-se lá (nem pela lista nem pelo nome).
+- **Uma sala não tem duas aulas ao mesmo tempo** no mesmo ano lectivo («A sala … já tem aula da turma … a essa hora.»),
+  como já não tinham a turma e o professor.
+- **A carga máxima do professor** (`professores.carga_maxima`, tempos por semana; 0 = sem limite).
+- **Apagar** com mensagens claras, tudo numa transacção:
+  - `escola_apagar_disciplina`: só a que nunca se usou (tira-a do plano curricular); a que já tem professores, horário,
+    aulas ou notas desactiva-se.
+  - `escola_apagar_professor`: só o que não é director de turma, não coordena um curso, nunca deu aulas e não dá
+    disciplinas.
+  - `escola_apagar_turma`: só a do site (a do KanGest apaga-se lá), sem matrículas (mesmo anuladas) nem aulas; saem com
+    ela as atribuições e o horário.
+- **Copiar as turmas** (`escola_copiar_turmas`): de um ano para outro, a classe, o curso, o nome, o turno, a sala e os
+  lugares. As que o ano de chegada já tem (a mesma classe, curso, nome e campus) e as do KanGest ficam. A área pedagógica pode
+  copiar também o director de turma e os professores de cada disciplina (só os activos); a secretaria copia sem eles.
+- **O mapa das cargas horárias** (`escola_cargas_horarias`): de cada turma, os tempos do plano curricular, os já
+  marcados no horário e as disciplinas sem professor (e o mesmo por disciplina); de cada professor, os tempos que lhe
+  foram dados, os marcados no horário, as turmas e as disciplinas, contra a carga máxima; de cada sala, os tempos
+  ocupados e as turmas que a têm, com as que não cabem nela (mais alunos ou mais lugares do que a sala).
+- **As salas vão ao KanGest** na fotografia académica (§19): nome, tipo, lugares, activa e campus.
+
+**No painel** (Gestão escolar):
+
+- **Matrículas**: os números do ano (activas, alunos novos, confirmações, lugares livres, anuladas), a ocupação de cada
+  classe, e a lista com filtros (classe, turma, estado, tipo, nome ou processo). A secretaria matricula (escolhe um
+  aluno activo sem matrícula no ano; quem já esteve na escola é proposto como confirmação), muda de turma e anula com
+  o motivo, com as mesmas funções da ficha do aluno. Os alunos do KanGest matriculam-se lá.
+- **Turmas e professores**: a sala escolhe-se da lista das salas (com os lugares, e um aviso quando a turma tem mais);
+  uma sala escrita fora da lista fica enquanto não se mexer nela. **Copiar de outro ano** cria as turmas do ano
+  escolhido. **Apagar turma** na ficha da turma. Uma turma do KanGest só muda aqui o curso e o director de turma. O
+  horário escolhe também a sala de cada tempo. Na ficha do professor: a carga máxima e **Apagar**.
+- **Salas**: criar, mudar, desactivar e apagar, com a ocupação no ano escolhido e as turmas que não cabem.
+- **Cargas horárias**: os horários completos, as disciplinas sem professor, os professores acima do máximo e as turmas
+  que não cabem na sala; o detalhe de cada turma (por disciplina), de cada professor e de cada sala.
+- **Plano curricular › Disciplinas**: apagar uma disciplina nunca usada.
+
+**No KanGest** (migração `0089_salas_do_site.sql`, `sinc/escola.rs` `aplicar_academico`):
+
+- `escola_salas`: as salas do site, substituídas a cada fotografia nova (um site antigo, sem a lista, deixa as que
+  havia). Só se lêem: **Escola → Plano da turma › Salas**, com as turmas do ano corrente em cada uma.
+- O formulário da turma e o do horário propõem as salas do site (escreve-se ou escolhe-se), com os lugares ao lado. O
+  texto vai ao site com a turma, e lá fica ligado à sala do mesmo nome.
+- **Desligar do site** apaga as salas do site.
+
+**Os testes**: `scripts/pglite/gestao-academica.mjs` (a base), `GestaoAcademica.test.jsx` (o painel), `cargo test
+os_cursos_as_regras` (a sincronização das salas) e `cargo test as_regras_de_avaliacao` (as salas com as turmas).

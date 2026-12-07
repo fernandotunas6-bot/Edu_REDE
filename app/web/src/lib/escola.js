@@ -66,6 +66,12 @@ export const PARENTESCOS = {
 
 export const DIAS_DA_SEMANA = { 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta', 6: 'Sábado' };
 
+/** Os tipos de sala (migração 20261213090000_gestao_academica, `salas.tipo`). */
+export const TIPOS_DE_SALA = {
+  sala: 'Sala de aula', laboratorio: 'Laboratório', informatica: 'Sala de informática', biblioteca: 'Biblioteca',
+  ginasio: 'Ginásio / pavilhão', auditorio: 'Auditório', oficina: 'Oficina', outra: 'Outra',
+};
+
 export const ESTADOS_DE_PRESENCA = {
   presente: { label: 'Presente', tone: 'green' },
   falta: { label: 'Falta', tone: 'red' },

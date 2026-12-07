@@ -325,7 +325,7 @@ function Matriculas({ alunoId, ano, turmas, perms, soLeitura = false, correr, on
   );
 }
 
-function NovaMatricula({ alunoId, ano, turmas, precos, jaEsteve, correr, onFeito }) {
+export function NovaMatricula({ alunoId, ano, turmas, precos, jaEsteve, correr, onFeito }) {
   const [turmaId, setTurmaId] = useState('');
   const [tipo, setTipo] = useState(jaEsteve ? 'confirmacao' : 'matricula');
   const [desconto, setDesconto] = useState('0');
@@ -380,7 +380,7 @@ function NovaMatricula({ alunoId, ano, turmas, precos, jaEsteve, correr, onFeito
   );
 }
 
-function MudarDeTurma({ matricula, turmas, correr, onFeito, onVoltar }) {
+export function MudarDeTurma({ matricula, turmas, correr, onFeito, onVoltar }) {
   const actual = turmas.find((t) => t.id === matricula.turma_id);
   const opcoes = turmas.filter((t) => t.id !== matricula.turma_id && t.classe_id === actual?.classe_id && (t.curso_id || null) === (actual?.curso_id || null));
   const [turmaId, setTurmaId] = useState('');

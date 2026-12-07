@@ -11,7 +11,7 @@ import { call } from "@/lib/api";
 import { useSession } from "@/store/session";
 import { BlocoCarregando, Button, Field, Input, Modal, Segmentado, Select, Table, Td, Th } from "@/components/ui";
 import { rotuloTurma, type Disciplina, type LinhaPlano, type Professor, type Turma } from "./comum";
-import { Cursos, RegrasDoSite } from "./Cursos";
+import { Cursos, RegrasDoSite, SalasDoSite } from "./Cursos";
 
 interface LinhaEdicao {
   disciplina_id: number;
@@ -20,7 +20,7 @@ interface LinhaEdicao {
   exame: boolean;
   obrigatoria_positiva: boolean;
 }
-type Aba = "plano" | "disciplinas" | "professores" | "cursos" | "regras";
+type Aba = "plano" | "disciplinas" | "professores" | "cursos" | "regras" | "salas";
 
 export function PlanoEDisciplinas({ turmas, turma, onFechar, onFeito }: { turmas: Turma[]; turma: Turma | null; onFechar: () => void; onFeito: () => void }) {
   const [aba, setAba] = useState<Aba>("plano");
@@ -38,6 +38,7 @@ export function PlanoEDisciplinas({ turmas, turma, onFechar, onFeito }: { turmas
             { id: "professores", label: "Professores" },
             { id: "cursos", label: "Cursos" },
             { id: "regras", label: "Regras de avaliação" },
+            { id: "salas", label: "Salas" },
           ]}
         />
         {aba === "plano" ? (
@@ -48,6 +49,8 @@ export function PlanoEDisciplinas({ turmas, turma, onFechar, onFeito }: { turmas
           <Professores />
         ) : aba === "cursos" ? (
           <Cursos />
+        ) : aba === "salas" ? (
+          <SalasDoSite />
         ) : (
           <RegrasDoSite />
         )}

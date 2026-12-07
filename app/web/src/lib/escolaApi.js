@@ -43,19 +43,24 @@ const limpo = (obj, campos) => Object.fromEntries(campos.filter((k) => k in obj)
 // Referência
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Tudo o que os ecrãs da escola usam para escolher: anos, classes, cursos, disciplinas, escolas, a configuração e se o KanGest manda. */
+/**
+ * Tudo o que os ecrãs da escola usam para escolher: anos, classes, cursos, disciplinas, salas, escolas, a configuração
+ * e se o KanGest manda.
+ */
 export async function carregarReferencia() {
-  const [anos, classes, cursos, disciplinas, escolas, configuracao] = await Promise.all([
+  const [anos, classes, cursos, disciplinas, salasDaEscola, escolas, configuracao] = await Promise.all([
     todas(() => supabase.from('anos_lectivos').select('*').order('inicio', { ascending: false })),
     todas(() => supabase.from('classes').select('*').order('ordem')),
     todas(() => supabase.from('cursos').select('*').order('ordem').order('nome')),
     todas(() => supabase.from('disciplinas').select('*').order('nome')),
+    // sem a migração das salas (20261213090000_gestao_academica), a sala escreve-se à mão, como antes
+    salas().catch(() => []),
     todas(() => supabase.from('physical_stores').select('id, name, active').order('name')),
     supabase.from('escola_configuracoes').select('*').maybeSingle().then(dados),
   ]);
   // um KanGest a mandar na escola: o que vem dele fica só de leitura nos ecrãs (sem a migração, nenhum)
   const kangest = await rpc('escola_kangest_activo').then((v) => v === true, () => false);
-  return { anos, classes, cursos, disciplinas, escolas, configuracao, kangest };
+  return { anos, classes, cursos, disciplinas, salas: salasDaEscola, escolas, configuracao, kangest };
 }
 
 export const guardarConfiguracao = async (mudancas) =>
@@ -147,6 +152,8 @@ export const professores = async () => todas(() => supabase.from('professores').
 
 export async function guardarProfessor(p) {
   const linha = { ...limpo(p, ['nome', 'telefone', 'email', 'habilitacoes']), activo: p.activo !== false, updated: new Date().toISOString() };
+  // a carga máxima (tempos por semana; 0 = sem limite) só vai quando o formulário a traz (migração 20261213090000)
+  if ('carga_maxima' in p) linha.carga_maxima = Math.max(0, Math.min(60, Number(p.carga_maxima || 0)));
   if (p.id) return dados(await supabase.from('professores').update(linha).eq('id', p.id).select().single());
   return dados(await supabase.from('professores').insert(linha).select().single());
 }
@@ -165,10 +172,19 @@ export async function turmasDoAno(anoId) {
     .sort((a, b) => (a.classe?.ordem ?? 0) - (b.classe?.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), 'pt'));
 }
 
+/**
+ * A sala de uma turma ou de um tempo do horário: escolhida da lista (`sala_id`), a base de dados põe-lhe o nome; sem
+ * sala, vão as duas vazias (senão o nome antigo voltava a ligar a sala). Sem a lista (`sala_id` ausente), vai só o nome.
+ */
+function comSala(x) {
+  if (!('sala_id' in x)) return { sala: x.sala || '' };
+  return x.sala_id ? { sala_id: x.sala_id } : { sala_id: null, sala: '' };
+}
+
 export async function guardarTurma(t) {
   const linha = {
     ano_lectivo_id: t.ano_lectivo_id, classe_id: t.classe_id, curso_id: t.curso_id || null, escola_id: t.escola_id || null,
-    nome: t.nome, turno: t.turno || 'manha', sala: t.sala || '', capacidade: Number(t.capacidade || 40),
+    nome: t.nome, turno: t.turno || 'manha', ...comSala(t), capacidade: Number(t.capacidade || 40),
     director_id: t.director_id || null,
   };
   if (t.id) return dados(await supabase.from('turmas').update(linha).eq('id', t.id).select().single());
@@ -198,13 +214,53 @@ export async function atribuir(turmaId, disciplinaId, professorId) {
 export const horario = (turmaId) => rpc('escola_horario', { p_turma: turmaId });
 
 export async function guardarHorario(h) {
-  const linha = { turma_id: h.turma_id, disciplina_id: h.disciplina_id, dia_semana: Number(h.dia_semana), inicio: h.inicio, fim: h.fim, sala: h.sala || '' };
+  const linha = { turma_id: h.turma_id, disciplina_id: h.disciplina_id, dia_semana: Number(h.dia_semana), inicio: h.inicio, fim: h.fim, ...comSala(h) };
   if (h.id) return dados(await supabase.from('horarios').update(linha).eq('id', h.id).select().single());
   return dados(await supabase.from('horarios').insert(linha).select().single());
 }
 export const apagarHorario = async (id) => dados(await supabase.from('horarios').delete().eq('id', id));
 export const horariosDaTurma = async (turmaId) =>
   todas(() => supabase.from('horarios').select('*').eq('turma_id', turmaId).order('dia_semana').order('inicio'));
+
+// ---------------------------------------------------------------------------------------------------------------
+// A gestão académica (migração 20261213090000_gestao_academica): salas, apagar, copiar turmas e as cargas horárias
+// ---------------------------------------------------------------------------------------------------------------
+
+/** As salas da escola (de aula, laboratórios, informática…), por nome. */
+export async function salas() {
+  return todas(() => supabase.from('salas').select('*').order('nome'));
+}
+
+export async function guardarSala(s) {
+  const linha = {
+    nome: String(s.nome || '').trim(), tipo: s.tipo || 'sala', capacidade: Number(s.capacidade || 40),
+    activa: s.activa !== false, escola_id: s.escola_id || null, observacoes: s.observacoes || '',
+  };
+  if (s.id) return dados(await supabase.from('salas').update(linha).eq('id', s.id).select().single());
+  return dados(await supabase.from('salas').insert(linha).select().single());
+}
+
+/** Apaga uma sala: as turmas e os tempos do horário que a tinham ficam sem sala (o nome escrito fica). */
+export const apagarSala = async (id) => dados(await supabase.from('salas').delete().eq('id', id));
+
+/** Apaga uma disciplina que nunca se usou (sai do plano curricular): { disciplina, do_plano }. */
+export const apagarDisciplina = (id) => rpc('escola_apagar_disciplina', { p_disciplina: id });
+
+/** Apaga um professor sem turmas nem aulas. Devolve o nome. */
+export const apagarProfessor = (id) => rpc('escola_apagar_professor', { p_professor: id });
+
+/** Apaga uma turma do site sem matrículas nem aulas (com as atribuições e o horário). Devolve o nome. */
+export const apagarTurma = (id) => rpc('escola_apagar_turma', { p_turma: id });
+
+/**
+ * Copia as turmas de um ano para outro (as que o ano já tem ficam), com o director e os professores se `professores`
+ * (só a área pedagógica os copia): { turmas, atribuicoes, ja_havia }.
+ */
+export const copiarTurmas = (deAno, paraAno, professores = true) =>
+  rpc('escola_copiar_turmas', { p_de: deAno, p_para: paraAno, p_professores: !!professores });
+
+/** O mapa das cargas horárias de um ano: { turmas, professores, salas } (o plano, o horário, as atribuições). */
+export const cargasHorarias = (anoId) => rpc('escola_cargas_horarias', { p_ano: anoId });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Alunos, encarregados e matrículas
@@ -284,6 +340,13 @@ export async function matriculasDoAno(anoId) {
   const linhas = await todas(() => supabase.from('matriculas').select('id, aluno_id, turma_id, estado, tipo')
     .eq('ano_lectivo_id', anoId).neq('estado', 'anulada'));
   return Object.fromEntries(linhas.map((m) => [m.aluno_id, m]));
+}
+
+/** Todas as matrículas de um ano (também as anuladas), com o aluno: a vista «Matrículas». */
+export async function matriculasDoAnoComAlunos(anoId) {
+  return todas(() => supabase.from('matriculas')
+    .select('id, aluno_id, turma_id, estado, tipo, data, desconto_percentagem, resultado, kangest_id, aluno:alunos(id, nome, numero_processo, kangest_id)')
+    .eq('ano_lectivo_id', anoId).order('data', { ascending: false }));
 }
 
 export const matricular = ({ alunoId, turmaId, tipo = 'matricula', desconto = 0, motivoDesconto = '', data = null }) =>

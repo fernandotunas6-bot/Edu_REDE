@@ -29,7 +29,7 @@ import { Portal } from "@/pages/escola/Portal";
 import { Configuracao } from "@/pages/escola/Configuracao";
 import { PassagemDeAno } from "@/pages/escola/Passagem";
 import { PreInscricoes, type PreInscricaoSite } from "@/pages/escola/PreInscricoes";
-import { doIICiclo, regrasDaClasse, TIPOS_DE_CURSO, useCursos } from "@/pages/escola/Cursos";
+import { doIICiclo, LISTA_DE_SALAS, ListaDeSalas, regrasDaClasse, salaDoSite, TIPOS_DE_CURSO, useCursos } from "@/pages/escola/Cursos";
 
 /**
  * A gestão escolar (services/escola*.rs): as propinas e os devedores, a cobrança e as multas, o processo dos alunos,
@@ -1065,6 +1065,7 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
   const comCurso = doIICiclo(f.classe);
   // os cursos que se podem escolher: os activos, e o que a turma já tem
   const cursos = (academico.data?.cursos ?? []).filter((c) => c.activo || String(c.id) === f.curso_id);
+  const salaDaTurma = salaDoSite(academico.data?.salas, f.sala);
   const regrasDoSite = regrasDaClasse(academico.data?.regras, f.classe);
   const escala = f.escala_max || String(escalaDaClasse(f.classe));
   async function guardar(e: FormEvent) {
@@ -1121,8 +1122,9 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
               <option>Noite</option>
             </Select>
           </Field>
-          <Field label="Sala">
-            <Input value={f.sala} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+          <Field label="Sala" hint={salaDaTurma ? `${salaDaTurma.capacidade} lugares${f.capacidade && Number(f.capacidade) > salaDaTurma.capacidade ? ": a turma tem mais" : ""}` : undefined}>
+            <Input value={f.sala} list={LISTA_DE_SALAS} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+            <ListaDeSalas />
           </Field>
           <Field label="Director de turma" className="col-span-2" hint="Um funcionário (Recursos Humanos).">
             <Select value={f.director_id} onChange={(e) => setF({ ...f, director_id: e.target.value })}>

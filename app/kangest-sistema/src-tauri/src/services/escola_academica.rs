@@ -8,6 +8,8 @@
 //! turma.
 //!
 //! **As regras:** as da classe no site, só para ler (as contas das pautas usam-nas: escola_pedagogica.rs `Regras`).
+//!
+//! **As salas** (migração 0089): as do site, só para ler; o formulário da turma e o do horário propõem-nas.
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -30,7 +32,7 @@ pub(super) async fn despachar(st: &AppState, metodo: &str, params: Value) -> App
     }
 }
 
-/// Os cursos (com quantas turmas cada um tem) e as regras de avaliação do site, por classe.
+/// Os cursos (com quantas turmas cada um tem), as regras de avaliação do site, por classe, e as salas do site.
 pub async fn cursos(st: &AppState) -> AppResult<Value> {
     let s = st.sessao()?;
     if !s.tem(PERMISSAO) && !s.tem(PEDAGOGICA) {
@@ -42,9 +44,16 @@ pub async fn cursos(st: &AppState) -> AppResult<Value> {
     .fetch_all(&st.pool)
     .await?;
     let regras = sqlx::query("SELECT * FROM escola_regras_do_site ORDER BY ordem, classe").fetch_all(&st.pool).await?;
+    let salas = sqlx::query(
+        "SELECT s.*, (SELECT COUNT(*) FROM turmas t JOIN anos_lectivos a ON a.id = t.ano_lectivo_id AND a.corrente = 1 WHERE t.sala = s.nome COLLATE NOCASE) AS turmas
+         FROM escola_salas s ORDER BY s.activa DESC, s.campus, s.nome",
+    )
+    .fetch_all(&st.pool)
+    .await?;
     Ok(json!({
         "cursos": cursos.iter().map(db::row_json).collect::<Vec<_>>(),
         "regras": regras.iter().map(db::row_json).collect::<Vec<_>>(),
+        "salas": salas.iter().map(db::row_json).collect::<Vec<_>>(),
     }))
 }
 

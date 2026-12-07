@@ -593,7 +593,8 @@ async fn as_regras_de_avaliacao_e_os_cursos_do_site() {
         "cursos": [{ "nome": "Ciências Físicas e Biológicas", "sigla": "CFB", "tipo": "geral", "classe_final": 12, "vagas": 80, "activo": true, "ordem": 1 }],
         "classes": [{ "nome": "7.ª Classe", "ordem": 7, "ciclo": "i_ciclo", "regras": { "escala": 20, "positiva": 10, "pesos": { "mac": 1, "npp": 1, "npt": 1 },
             "casas_mt": 2, "mfd_inteira": true, "peso_exame": 0.4, "max_negativas": 2, "nuclear_reprova": true, "faltas_limite": 3, "recurso_max": 2,
-            "recurso_modo": "exame" } }] }] });
+            "recurso_modo": "exame" } }],
+        "salas": [{ "nome": "Sala 1", "tipo": "sala", "capacidade": 30, "activa": true, "campus": "" }] }] });
     crate::sinc::escola::aplicar_academico(&st.pool, &foto).await.unwrap();
     let p = rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await;
     assert_eq!((p["regras"]["do_site"].as_bool(), p["regras"]["casas_mt"].as_i64(), p["faltas_limite"].as_i64()), (Some(true), Some(2), Some(3)), "{}", p["regras"]);
@@ -640,9 +641,12 @@ async fn as_regras_de_avaliacao_e_os_cursos_do_site() {
     assert_eq!(rpc(&st, "escola.pauta", json!({ "turma_id": t10 })).await["regras"]["do_site"], false);
 
     // os cursos: os do site só se lêem; os daqui criam-se, mudam-se e apagam-se
+    sqlx::query("UPDATE turmas SET sala = 'SALA 1' WHERE id = ?").bind(t7).execute(&st.pool).await.unwrap();
     let c = rpc(&st, "escola.cursos", Value::Null).await;
     let cfb = c["cursos"][0]["id"].as_i64().unwrap();
     assert_eq!((c["cursos"][0]["do_site"].as_i64(), c["regras"].as_array().unwrap().len()), (Some(1), 1));
+    // as salas do site (migração 0089), com as turmas do ano corrente que as têm (o nome, sem olhar às maiúsculas)
+    assert_eq!((c["salas"][0]["nome"].as_str(), c["salas"][0]["capacidade"].as_i64(), c["salas"][0]["turmas"].as_i64()), (Some("Sala 1"), Some(30), Some(1)), "{}", c["salas"]);
     assert!(rpc_err(&st, "escola.cursoGuardar", json!({ "id": cfb, "nome": "CFB" })).await.contains("vem do site"));
     assert!(rpc_err(&st, "escola.cursoApagar", json!({ "id": cfb })).await.contains("vem do site"));
     assert!(rpc_err(&st, "escola.cursoGuardar", json!({ "nome": "ciências físicas e biológicas" })).await.contains("O site já tem o curso"));

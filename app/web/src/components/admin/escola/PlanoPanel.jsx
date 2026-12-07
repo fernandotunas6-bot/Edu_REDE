@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { DataTable, FormField, NativeSelect, Pill, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
-import { guardarClasse, guardarDisciplina, guardarNoPlano, planoCurricular, tirarDoPlano } from '@/lib/escolaApi';
+import { apagarDisciplina, guardarClasse, guardarDisciplina, guardarNoPlano, planoCurricular, tirarDoPlano } from '@/lib/escolaApi';
 import { regrasDaClasse, resumoDasRegras } from '@/lib/motorDeAvaliacao';
 import { Separadores, Vazio } from './escolaUi';
 
@@ -132,7 +132,13 @@ function LinhaDoPlano({ linha, nome, pode, onGravar, onTirar }) {
 
 function Disciplinas({ itens, pode, correr, onMudou }) {
   const [editar, setEditar] = useState(null);
+  const [apagar, setApagar] = useState(null);
   const activo = (i) => i.activa !== false;
+  const confirmarApagar = async () => {
+    const out = await correr(() => apagarDisciplina(apagar.id), (r) => `${r.disciplina} apagada${r.do_plano ? ` (saiu do plano de ${r.do_plano} ${r.do_plano === 1 ? 'classe' : 'classes'})` : ''}`);
+    setApagar(null);
+    if (out) onMudou();
+  };
   return (
     <div className="space-y-3">
       <DataTable head={['Nome', 'Sigla', 'Estado', '']} count={itens.length} empty="Sem disciplinas.">
@@ -141,10 +147,27 @@ function Disciplinas({ itens, pode, correr, onMudou }) {
             <td className="px-3 py-2 font-medium">{i.nome}</td>
             <td className="px-3 py-2">{i.sigla || '—'}</td>
             <td className="px-3 py-2"><Pill tone={activo(i) ? 'green' : 'muted'}>{activo(i) ? 'Activa' : 'Inactiva'}</Pill></td>
-            <td className="px-3 py-2 text-right">{pode && <Button variant="ghost" size="sm" onClick={() => setEditar({ ...i, activa: activo(i) })}>Editar</Button>}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">
+              {pode && (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => setEditar({ ...i, activa: activo(i) })}>Editar</Button>
+                  <Button variant="ghost" size="icon" aria-label={`Apagar ${i.nome}`} onClick={() => setApagar(i)}><Trash2 className="h-4 w-4" /></Button>
+                </>
+              )}
+            </td>
           </tr>
         ))}
       </DataTable>
+      {apagar && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <span className="flex-1">
+            Apagar {apagar.nome}? Sai também do plano curricular. Uma disciplina que já tem professores, horário, aulas ou notas
+            não se apaga: desactive-a.
+          </span>
+          <Button variant="outline" size="sm" onClick={() => setApagar(null)}>Voltar</Button>
+          <Button variant="destructive" size="sm" onClick={confirmarApagar}>Apagar a disciplina</Button>
+        </div>
+      )}
       {pode && !editar && <Button size="sm" variant="outline" onClick={() => setEditar({ nome: '', sigla: '', activa: true })}><Plus className="mr-1.5 h-4 w-4" />Nova disciplina</Button>}
       {editar && (
         <form

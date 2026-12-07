@@ -159,6 +159,7 @@ pub async fn apagar(pool: &SqlitePool) -> AppResult<()> {
     // as regras de avaliação desse site também (as pautas voltam às da configuração daqui); os cursos ficam, como do KanGest
     sqlx::query("DELETE FROM escola_regras_do_site").execute(&mut *tx).await?;
     sqlx::query("UPDATE escola_cursos SET do_site = 0").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM escola_salas").execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(())
 }

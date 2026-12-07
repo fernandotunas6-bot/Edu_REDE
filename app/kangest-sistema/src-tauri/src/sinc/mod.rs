@@ -662,9 +662,9 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                 Ok(_) => {}
                 Err(e) => eprintln!("Notas e faltas do site: ficam para a volta seguinte ({e})."),
             }
-            // os cursos e as regras de avaliação do site (escola.rs), para as turmas e as contas das pautas daqui
+            // os cursos, as regras de avaliação e as salas do site (escola.rs), para as turmas, o horário e as contas das pautas daqui
             match escola::aplicar_academico(pool, &r["novidades"]).await {
-                Ok(a) if a.cursos + a.classes > 0 => crate::nativo::avisar_ecra("escola-academico"),
+                Ok(a) if a.cursos + a.classes + a.salas > 0 => crate::nativo::avisar_ecra("escola-academico"),
                 Ok(_) => {}
                 Err(e) => eprintln!("Cursos e regras do site: ficam para a volta seguinte ({e})."),
             }

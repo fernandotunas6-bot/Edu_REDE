@@ -1,6 +1,7 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
-// Os cursos do ensino médio e as regras de avaliação do site (services/escola_academica.rs; migração 0088). Os cursos
+// Os cursos do ensino médio, as regras de avaliação e as salas do site (services/escola_academica.rs; migrações 0088
+// e 0089). Os cursos
 // do site chegam com a sincronização e mudam-se no painel do site; os do KanGest (antes de ligar, ou os que o site não
 // tem) criam-se e apagam-se aqui. As regras de cada classe só se lêem: as pautas daqui fazem as contas com elas.
 import { useEffect, useState } from "react";
@@ -44,7 +45,28 @@ export interface RegraDoSite {
   recurso_cf: number;
 }
 
+export interface SalaDoSite {
+  nome: string;
+  campus: string;
+  tipo: string;
+  capacidade: number;
+  activa: number;
+  /** As turmas do ano corrente com esta sala. */
+  turmas: number;
+}
+
 export const TIPOS_DE_CURSO: Record<Curso["tipo"], string> = { geral: "Geral", tecnico: "Técnico", magisterio: "Magistério" };
+
+export const TIPOS_DE_SALA: Record<string, string> = {
+  sala: "Sala de aula",
+  laboratorio: "Laboratório",
+  informatica: "Sala de informática",
+  biblioteca: "Biblioteca",
+  ginasio: "Ginásio / pavilhão",
+  auditorio: "Auditório",
+  oficina: "Oficina",
+  outra: "Outra",
+};
 
 /**
  * Os cursos e as regras do site (a mesma consulta no plano e no formulário da turma). Quando a sincronização traz
@@ -65,7 +87,34 @@ export function useCursos() {
       desligar?.();
     };
   }, [qc]);
-  return useQuery({ queryKey: ["escola-cursos"], queryFn: () => call<{ cursos: Curso[]; regras: RegraDoSite[] }>("escola.cursos") });
+  return useQuery({ queryKey: ["escola-cursos"], queryFn: () => call<{ cursos: Curso[]; regras: RegraDoSite[]; salas?: SalaDoSite[] }>("escola.cursos") });
+}
+
+/** O id da lista das salas do site, para o `list` de um campo de texto (o formulário da turma e o do horário). */
+export const LISTA_DE_SALAS = "salas-do-site";
+
+/**
+ * As salas do site como sugestões de um campo de texto (`<Input list={LISTA_DE_SALAS} />`): escreve-se ou escolhe-se;
+ * o texto vai ao site com a turma, e lá fica ligado à sala do mesmo nome. Sem salas do site, não há sugestões.
+ */
+export function ListaDeSalas() {
+  const r = useCursos();
+  const salas = (r.data?.salas ?? []).filter((s) => s.activa);
+  return (
+    <datalist id={LISTA_DE_SALAS}>
+      {salas.map((s) => (
+        <option key={`${s.campus}|${s.nome}`} value={s.nome}>
+          {[TIPOS_DE_SALA[s.tipo] ?? s.tipo, `${s.capacidade} lugares`, s.campus].filter(Boolean).join(" · ")}
+        </option>
+      ))}
+    </datalist>
+  );
+}
+
+/** A sala do site com este nome (sem olhar às maiúsculas), para dizer os lugares ao lado do campo. */
+export function salaDoSite(salas: SalaDoSite[] | undefined, nome: string): SalaDoSite | undefined {
+  const n = nome.trim().toLowerCase();
+  return n ? salas?.find((s) => s.nome.toLowerCase() === n) : undefined;
 }
 
 /** Uma classe do II ciclo (10.ª em diante): a que tem curso (como sinc/escola.rs). */
@@ -206,6 +255,51 @@ export function Cursos() {
           </tbody>
         </Table>
       )}
+    </div>
+  );
+}
+
+export function SalasDoSite() {
+  const r = useCursos();
+  if (!r.data) return <BlocoCarregando />;
+  const salas = r.data.salas ?? [];
+  if (!salas.length)
+    return (
+      <p className="rounded-lg bg-sunken px-3 py-2 text-[13px] text-ink-2">
+        As salas da escola criam-se no painel do site (Gestão escolar › Salas) e chegam aqui com a sincronização: o formulário da turma e o do horário passam a propô-las.
+      </p>
+    );
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] text-ink-3">As salas vêm do painel do site (Gestão escolar › Salas) e mudam-se lá. Escreva o nome da sala na turma ou no tempo do horário: o site liga-a à sala do mesmo nome.</p>
+      <Table titulo="Salas do site" expandir={false}>
+        <thead>
+          <tr>
+            <Th>Sala</Th>
+            <Th>Tipo</Th>
+            <Th className="text-right">Lugares</Th>
+            <Th className="text-right">Turmas</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {salas.map((s) => (
+            <tr key={`${s.campus}|${s.nome}`} className={s.activa ? "border-t border-line" : "border-t border-line opacity-55"}>
+              <Td>
+                <span className="font-medium">{s.nome}</span>
+                {s.campus && <span className="ml-1.5 text-ink-3">({s.campus})</span>}
+                {!s.activa && (
+                  <Badge tone="neutral" className="ml-2">
+                    Desactivada
+                  </Badge>
+                )}
+              </Td>
+              <Td>{TIPOS_DE_SALA[s.tipo] ?? s.tipo}</Td>
+              <Td className="num text-right">{s.capacidade}</Td>
+              <Td className="num text-right">{s.turmas}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
     </div>
   );
 }

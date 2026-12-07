@@ -11,7 +11,10 @@ import { adminPermissions } from '@/lib/adminSections';
 import { ordenarAnos } from '@/lib/escola';
 import { carregarReferencia } from '@/lib/escolaApi';
 import AlunosPanel from './AlunosPanel';
+import MatriculasPanel from './MatriculasPanel';
 import TurmasPanel from './TurmasPanel';
+import SalasPanel from './SalasPanel';
+import CargasPanel from './CargasPanel';
 import TesourariaPanel from './TesourariaPanel';
 import NotasPanel from './NotasPanel';
 import PlanoPanel from './PlanoPanel';
@@ -87,16 +90,19 @@ export default function EscolaTab() {
         <Button variant="ghost" size="sm" onClick={recarregar}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
       </div>
       <AdminViewNav state={sv} />
-      {!ano && !['direccao', 'plano', 'cursos', 'avaliacao', 'pre-inscricoes', 'avisos'].includes(sv.view) ? (
+      {!ano && !['direccao', 'plano', 'cursos', 'avaliacao', 'pre-inscricoes', 'avisos', 'salas'].includes(sv.view) ? (
         <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           Ainda não há anos lectivos. {perms.escolaDireccao ? 'Crie o primeiro em «Ano lectivo».' : 'A direcção cria-o em «Ano lectivo».'}
         </div>
       ) : (
         <>
           {sv.view === 'alunos' && <AlunosPanel {...comum} />}
+          {sv.view === 'matriculas' && <MatriculasPanel {...comum} />}
           {sv.view === 'pre-inscricoes' && <PreInscricoesPanel {...comum} />}
           {sv.view === 'avisos' && <AvisosPanel {...comum} />}
           {sv.view === 'turmas' && <TurmasPanel {...comum} />}
+          {sv.view === 'salas' && <SalasPanel {...comum} />}
+          {sv.view === 'cargas' && <CargasPanel {...comum} />}
           {sv.view === 'tesouraria' && <TesourariaPanel {...comum} />}
           {sv.view === 'notas' && <NotasPanel {...comum} />}
           {sv.view === 'cursos' && <CursosPanel {...comum} />}
