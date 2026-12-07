@@ -1,5 +1,8 @@
 # Passagem de trabalho — Livraria Adventista
 
+> **Edu_REDE (gestão escolar):** este repositório passou a ser o da escola. A passagem actual está em
+> [PASSAGEM-EDU-REDE.md](PASSAGEM-EDU-REDE.md); o que se segue aqui é a história da Livraria, de onde veio.
+
 Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)

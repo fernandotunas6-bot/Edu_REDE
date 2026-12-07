@@ -641,8 +641,11 @@ cd app/web
 VITE_SUPABASE_URL=https://supabase.e2e.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demonstracao \
   npx vite build --config demo/vite.config.js          # → dist/demo
 # No Pages (com o wrangler autenticado): npx wrangler@4 pages deploy ../../dist/demo --project-name=edu-rede --branch=demonstracao
-# Num Worker: node demo/worker.mjs ../../dist/demo <saída> <lista de ficheiros>, e o PUT do worker.js (ver o ficheiro).
+# Num Worker: node demo/worker.mjs ../../dist/demo <saída> demo/lista-do-worker.txt, e o PUT do worker.js (ver o ficheiro).
 ```
+
+Ou tudo de uma vez (gerar a escola de exemplo, o build, o worker e o envio): `PGLITE_MODULE=… CLOUDFLARE_ACCOUNT_ID=… bash
+app/web/demo/publicar.sh`.
 
 O build da demonstração recusa outro Supabase que não o falso (`demo/vite.config.js`) e pára se faltar a escola de
 exemplo (`demo/escola/gerado/`, fora do git); vai para `dist/demo`, à parte do `dist/app/web` que o deploy do site
