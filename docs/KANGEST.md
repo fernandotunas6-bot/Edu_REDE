@@ -370,9 +370,11 @@ fora do git.
 
 ### Descarregar e actualizar o KanGest Escola
 
+Para pôr o primeiro instalador no site, o passo a passo está em [KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md).
+
 Descarrega-se no painel, em **Sistema → Ligação ao KanGest → Descarregar o KanGest Escola**, ao lado dos postos. O
 cartão mostra a versão, o tamanho e o SHA-256, e um aviso âmbar quando o instalador é de ensaio. Não há página pública
-nem subdomínio: os ficheiros ficam em `https://livrariaadventista.ao/kangest/actualizacoes/`, fora dos motores de
+nem subdomínio: os ficheiros ficam em `<SITE_URL>/kangest/actualizacoes/` (hoje `https://edu-rede.pages.dev`), fora dos motores de
 pesquisa (`robots.txt` e `X-Robots-Tag`) e do service worker. É a mesma pasta de onde o programa vai buscar as
 versões novas.
 

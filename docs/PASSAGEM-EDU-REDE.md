@@ -42,12 +42,17 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | Gestão académica completa (disciplinas, matrículas, cargas horárias, professores, salas, turmas) e o motor de avaliação | feito (§18–§20) |
 | O painel da administração na demonstração, com dados reais de exemplo (turmas, alunos, notas, pagamentos, pautas com as regras angolanas, mais de 400 alunos) e um utilizador administrador | feito (§12) |
 | Exportações (Excel e CSV) e impressões no painel da escola | feito (GESTAO-ESCOLAR.md §22) |
+| **O KanGest Escola para usar e descarregar do site** | **o código está pronto; falta o dono** (as definições do GitHub, do Supabase e da Cloudflare, e juntar ao main): [KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md) |
 | **O KanGest com as cores do site** | **por fazer** (ver 3.2) |
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
 
 Depois das exportações (3.1, feito), o dono pediu «Colocar e configurar o KanGest de gestão escolar para ser usado e
-baixado no site»: é o que está em curso (o KanGest Escola pronto a instalar a partir do site); a seguir, o 3.2.
+baixado no site». O código já estava pronto; o que falta é do dono e está em
+[KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md). O dono escolheu: juntar ao `main` por pull request (que ele
+junta depois de rever os segredos), o endereço `https://edu-rede.pages.dev` e gerar a chave das actualizações no
+computador dele. A licença do KanGest só é gratuita para o NIF da Livraria: a escola tem 30 dias de experiência e
+depois precisa de uma licença do autor (não se mexe em `licenca.rs`). A seguir, o 3.2.
 
 ## 3. O que falta, com por onde começar
 
