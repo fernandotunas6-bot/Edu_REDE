@@ -17,7 +17,7 @@
 import {
   Activity, ArrowLeftRight, BookMarked, Calculator, Layers, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
   Church, ClipboardCheck, ClipboardList, Clock, CreditCard, DoorOpen, Factory, FileDown, FileUp, HandCoins, IdCard, Image, KeyRound, LayoutDashboard, LayoutTemplate, Mail,
-  Map as MapIcon, Megaphone, UserRound,
+  ListChecks, Map as MapIcon, Megaphone, UserRound,
   MessageCircle, MessageSquare, PackageCheck, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
   Rocket, Settings, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Store, TrendingUp, Truck, UserCheck,
   UserCog, UserPlus, Users, UsersRound, Wallet,
@@ -274,6 +274,7 @@ export const ADMIN_SECTIONS = {
       { id: 'avaliacao', label: 'Regras de avaliação', icon: Calculator, keywords: 'motor avaliacao media mt mfd cf exame recurso faltas reprovar transitar arredondamento casas pesos escala simulador nuclear', description: 'As contas de cada classe: a escala, a MT, a MFD, o exame, transitar, o limite de faltas e o exame de recurso, com um simulador.', allowed: (p) => p.escolaPedagogico || p.escolaDireccao || p.escolaSecretaria },
       { id: 'direccao', label: 'Ano lectivo', icon: CalendarCheck, keywords: 'trimestres abrir fechar publicar fecho do ano configuracao multa vencimento', description: 'Os anos lectivos, abrir, fechar e publicar trimestres, o fecho do ano das turmas e as definições da escola (e dos avisos).', allowed: (p) => p.escolaDireccao || p.escolaPedagogico },
       { id: 'avisos', label: 'Avisos', icon: Bell, keywords: 'avisos encarregados sms email push propinas atraso notas publicadas faltas mensagens familias', description: 'Os avisos aos encarregados: propinas a vencer e em atraso, notas publicadas e faltas, e por onde saiu cada um.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
+      { id: 'estado', label: 'Estado e configuração', icon: ListChecks, keywords: 'estado configuracao configuracoes definicoes pronto falta verificar modulos kangest sincronizacao ligacao precos plano salas', description: 'O que está configurado e o que falta em cada módulo da escola, com a ligação para onde se muda, e o estado do KanGest.', allowed: (p) => p.escolaSecretaria || p.escolaTesouraria || p.escolaPedagogico || p.escolaDireccao },
     ],
   },
   // O site do colégio (migração 20261208090000_site_do_colegio): as notícias e o calendário escolar. Escrevem a

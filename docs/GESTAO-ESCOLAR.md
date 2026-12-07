@@ -147,7 +147,8 @@ mostrar a MT antes de gravar. A base de dados volta a calcular tudo.
   - Cursos do ensino médio (ver §17);
   - Plano curricular;
   - Regras de avaliação (ver §18);
-  - Ano lectivo.
+  - Ano lectivo;
+  - Estado e configuração: o que está pronto e o que falta em cada módulo, e o KanGest (ver §21).
 - **Painel › Escola › Gestão escolar › Pré-inscrições**: os pedidos do site (ver §9).
 - **Painel › Escola › Gestão escolar › Avisos**: os avisos aos encarregados e por onde saiu cada um (ver §10).
 - **/oferta-formativa** e **/pre-inscricao**: o site público da escola (ver §9).
@@ -271,6 +272,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | Motor de avaliação: as regras de cada classe, o exame de recurso, o limite de faltas e o simulador: ver §18 | feito, com testes |
 | Os cursos, as regras de avaliação e o recurso do site no KanGest: ver §19 | feito, com testes |
 | A gestão académica por inteiro: matrículas, salas, cargas horárias, apagar e copiar turmas (site e KanGest): ver §20 | feito, com testes |
+| O estado da escola num olhar: a configuração de cada módulo e a ligação ao KanGest: ver §21 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -941,3 +943,32 @@ as matrículas do ano numa vista só.
 
 **Os testes**: `scripts/pglite/gestao-academica.mjs` (a base), `GestaoAcademica.test.jsx` (o painel), `cargo test
 os_cursos_as_regras` (a sincronização das salas) e `cargo test as_regras_de_avaliacao` (as salas com as turmas).
+
+## 21. O estado da escola num olhar
+
+Uma vista só para saber se a escola está pronta a trabalhar: o que está configurado em cada módulo, o que falta, e
+como está cada KanGest ligado. Cada ponto tem a ligação para onde se muda (só aparece a quem pode lá ir).
+
+**Na base de dados** (migração `20261214090000_estado_da_escola`, testada por `scripts/pglite/estado-da-escola.mjs`):
+`public.escola_estado(p_ano)`, do ano pedido ou do activo, para qualquer conta da escola (secretaria, tesouraria, área
+pedagógica ou direcção). Devolve o ano e os trimestres (com datas, fechados, publicados), as definições, as classes na
+oferta, as que não têm plano curricular, os cursos sem plano próprio, as classes com turmas e sem tabela de preços, as
+salas, os professores (com conta no site e acima da carga máxima), as turmas (cheias, sem director, sem sala, sem
+horário e as disciplinas sem professor), os alunos (por matricular no ano e sem encarregado), as pré-inscrições por
+tratar e os postos do KanGest (sem os revogados): o nome, se manda na escola, o campus, a última sincronização, o
+último erro e a versão. A tabela dos postos continua só do servidor: as chaves não saem daqui.
+
+**No painel** (Gestão escolar › Estado e configuração), por grupos:
+
+| Grupo | Pontos | Por fazer (vermelho) | A ver (amarelo) |
+|---|---|---|---|
+| Ano lectivo e definições | Ano lectivo, trimestres, definições da escola, avisos aos encarregados, nome e logótipo (Configurações) | Sem ano activo | Trimestres sem datas; os avisos todos desligados |
+| Oferta e plano curricular | Classes na oferta, plano curricular, cursos do ensino médio (com o II ciclo ou com cursos), regras de avaliação, preços do ano | Nenhuma classe na oferta; sem disciplinas; classes com turmas sem preços (não se matricula) | Classes sem plano; II ciclo sem cursos; cursos sem plano próprio |
+| Professores, turmas e salas | Salas, professores, turmas do ano, professores e horários | Sem professores; sem turmas no ano | Sem salas; professores acima do máximo; turmas sem director ou sem sala; disciplinas sem professor; turmas sem horário |
+| Alunos | Matrículas do ano, encarregados, pré-inscrições | — | Alunos activos por matricular; alunos sem encarregado (não recebem avisos); pedidos por tratar |
+| Ligação ao KanGest | Um ponto por posto, e «Quem manda na escola» quando nenhum manda | O posto com erro na última sincronização | O posto por emparelhar; o que manda e não sincroniza há mais de 24 h |
+
+Sem nada por fazer nem a ver, diz «A escola está pronta.». **Ver de novo** volta a ler o estado.
+
+**Os testes**: `scripts/pglite/estado-da-escola.mjs` (a base) e `EstadoPanel.test.jsx` (os pontos, as ligações por
+permissão e os postos do KanGest).

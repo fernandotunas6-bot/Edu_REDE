@@ -525,3 +525,10 @@ export async function avisosAosEncarregados({ dias = 30 } = {}) {
 
 /** A direcção prepara já os avisos de hoje: 'propinas' ou 'faltas'. Devolve quantos ficaram por enviar. */
 export const gerarAvisos = (tipo) => rpc('escola_gerar_avisos', { p_tipo: tipo });
+
+// ---------------------------------------------------------------------------------------------------------------
+// O estado da escola (migração 20261214090000_estado_da_escola)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** O que está configurado e o que falta em cada módulo, e a ligação ao KanGest (sem ano: o activo). */
+export const estadoDaEscola = (anoId = null) => rpc('escola_estado', { p_ano: anoId || null });
