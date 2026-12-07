@@ -69,7 +69,7 @@ export function nomeDaImpressao(nome?: string): string {
   const marcado = area?.querySelector<HTMLElement>("[data-ficheiro]")?.dataset.ficheiro;
   if (marcado?.trim()) return nomeDeFicheiro(marcado);
   const titulo = area?.querySelector("h1, h2, h3")?.textContent || document.querySelector("main h1, h1")?.textContent || "";
-  return nomeDeFicheiro(`${titulo.trim() || "KanGest Livraria"} ${hoje()}`);
+  return nomeDeFicheiro(`${titulo.trim() || "KanGest Escola"} ${hoje()}`);
 }
 
 /**

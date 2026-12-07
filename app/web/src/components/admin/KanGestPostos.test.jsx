@@ -226,3 +226,24 @@ describe('o painel dos postos: os pedidos recusados (3/12)', () => {
   });
 });
 
+
+describe('o posto que manda na escola (modo escola)', () => {
+  it('ligar pede confirmação com o que muda, e guarda manda_escola', async () => {
+    api.kangestPostoConfigurar.mockReset();
+    api.kangestPostoConfigurar.mockResolvedValue({ manda_escola: true });
+    api.kangestPostos.mockResolvedValue({
+      configurado: true,
+      postos: [{ id: 'e1', nome: 'Secretaria', estado: 'activo', documentos: 0, partidas: 0, sessoes: [], recusas: null }],
+    });
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await mount(<KanGestPostos lojas={[]} />);
+    const caixa = [...host.querySelectorAll('label')].find((l) => l.textContent.includes('Manda na escola'))?.querySelector('input');
+    expect(caixa).toBeTruthy();
+    expect(caixa.checked).toBe(false);
+    await act(async () => caixa.click());
+    await flush();
+    expect(confirmar.mock.calls.at(-1)[0]).toContain('deixa de se mudar e de se cobrar no site');
+    expect(api.kangestPostoConfigurar).toHaveBeenCalledWith('e1', { manda_escola: true });
+    confirmar.mockRestore();
+  });
+});

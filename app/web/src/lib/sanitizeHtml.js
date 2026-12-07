@@ -36,7 +36,8 @@ const CONFIG = {
   FORBID_ATTR: ['style', 'srcdoc', 'formaction', 'xlink:href'],
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
-  USE_PROFILES: { html: true },
+  // Sem USE_PROFILES: com ele, o DOMPurify ignora o ALLOWED_TAGS e o ALLOWED_ATTR acima e deixa passar todo o HTML
+  // (botões, vídeo, id, name…). A lista branca é esta, e só esta.
 };
 
 // Links externos nunca dão acesso ao window da loja nem passam o referrer completo.

@@ -23,8 +23,8 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: Endereço do site
-        default: https://livrariaadventista.ao
+        description: Endereço do site (vazio = a variável SITE_URL do repositório)
+        default: ''
       paginas:
         description: Só estas páginas, separadas por vírgulas (vazio = todas)
         default: ''
@@ -59,9 +59,12 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           INPUT_URL: ${{ inputs.url }}
+          SITE_PADRAO: ${{ vars.SITE_URL }}
         run: |
-          echo "SITE_URL=${INPUT_URL:-https://livrariaadventista.ao}" >> "$GITHUB_ENV"
-          echo "ROTULO=${INPUT_URL:-https://livrariaadventista.ao}" >> "$GITHUB_ENV"
+          site="${INPUT_URL:-$SITE_PADRAO}"
+          if [ -z "$site" ]; then echo "::error::Falta o endereço: a variável SITE_URL do repositório, ou o url ao correr."; exit 1; fi
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+          echo "ROTULO=$site" >> "$GITHUB_ENV"
 
       # O mesmo build e o mesmo pós-build do deploy-cloudflare.yml, servidos como o Pages os serve
       # (scripts/auditoria-visual/servir.mjs): `/faq` a partir de `faq.html`, o resto pelo
@@ -71,13 +74,21 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_PUBLICO: ${{ vars.SITE_URL }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # o site do PR lê o Supabase da escola e escreve os endereços do site dela: sem as variáveis, não há o que auditar
+          for v in SITE_PUBLICO VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Faltam as variáveis do repositório SITE_URL, VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY (docs/KANGEST-ESCOLA-PUBLICAR.md, passos 2 e 4)."
+              exit 1
+            fi
+          done
           npm ci --no-audit --no-fund
           npm run build
-          node scripts/seo-catalogo.mjs dist/app/web https://livrariaadventista.ao
+          node scripts/seo-catalogo.mjs dist/app/web "$SITE_PUBLICO"
           nohup node scripts/auditoria-visual/servir.mjs dist/app/web 8744 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8744/ && break; sleep 1; done
           curl -sf -o /dev/null http://127.0.0.1:8744/ || { cat "$RUNNER_TEMP/serve.log"; exit 1; }

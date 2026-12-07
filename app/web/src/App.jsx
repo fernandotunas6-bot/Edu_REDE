@@ -19,12 +19,10 @@ import MfaGate from '@/components/MfaGate.jsx';
 import StaffMfaGate from '@/components/StaffMfaGate.jsx';
 import { needsReloadForStaff } from '@/lib/storeCsp';
 import MobileBottomNav from '@/components/MobileBottomNav.jsx';
-import ReaderActivity from '@/components/ReaderActivity.jsx';
 import { toast } from 'sonner';
 import { AUTH_REDIRECT_ERROR, withoutAuthError } from '@/lib/authRedirectError';
 import { useRouteRemountKey } from '@/hooks/useRouteRemountKey';
 import { useAfterLoad } from '@/hooks/useAfterLoad';
-import { captureReferral } from '@/lib/colporteurReferral';
 import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import { moduloOuNada } from '@/lib/carregarOpcional';
@@ -42,31 +40,30 @@ const StoresPage = lazy(() => import('@/pages/StoresPage.jsx'));
 const ContactPage = lazy(() => import('@/pages/ContactPage.jsx'));
 const FAQPage = lazy(() => import('@/pages/FAQPage.jsx'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage.jsx'));
-const CommunityPage = lazy(() => import('@/pages/CommunityPage.jsx'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
 const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
-const CommunityPostPage = lazy(() => import('@/pages/CommunityPostPage.jsx'));
-const ReaderProfilePage = lazy(() => import('@/pages/ReaderProfilePage.jsx'));
 const MaterialsPage = lazy(() => import('@/pages/MaterialsPage.jsx'));
-const ShippingReturnsPage = lazy(() => import('@/pages/ShippingReturnsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage.jsx'));
-const TrackOrderPage = lazy(() => import('@/pages/TrackOrderPage.jsx'));
+// «A sua encomenda»: o estado, o pagamento e o cancelamento de uma compra da loja da escola (era o «Rastrear
+// encomenda» da Livraria, sem o seguimento da entrega no mapa)
+const EncomendaPage = lazy(() => import('@/pages/EncomendaPage.jsx'));
 const AdminPage = lazy(() => import('@/pages/AdminPage.jsx'));
 const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage.jsx'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage.jsx'));
-const CollectionsPage = lazy(() => import('@/pages/CollectionsPage.jsx'));
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage.jsx'));
 const NewsletterConfirmPage = lazy(() => import('@/pages/NewsletterConfirmPage.jsx'));
 const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage.jsx'));
 const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
-const ColporteurApplyPage = lazy(() => import('@/pages/ColporteurApplyPage.jsx'));
-const ColporteurVerifyPage = lazy(() => import('@/pages/ColporteurVerifyPage.jsx'));
-const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
-// O espaço de cada igreja, para quem cuida dela (e o link de acesso: /igreja?convite=…)
-const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
+// «A minha escola»: alunos, encarregados e professores (migração gestao_escolar)
+const EscolaPage = lazy(() => import('@/pages/EscolaPage.jsx'));
+const OfertaFormativaPage = lazy(() => import('@/pages/OfertaFormativaPage.jsx'));
+const PreInscricaoPage = lazy(() => import('@/pages/PreInscricaoPage.jsx'));
+const NoticiasPage = lazy(() => import('@/pages/NoticiasPage.jsx'));
+const NoticiaPage = lazy(() => import('@/pages/NoticiaPage.jsx'));
+const CalendarioPage = lazy(() => import('@/pages/CalendarioPage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
@@ -81,14 +78,11 @@ const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUp
 const AvisoDoRelogio = lazy(() => moduloOuNada(() => import('@/components/AvisoDoRelogio.jsx')));
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
-// Só na aplicação: o colportor abre na sua área, e o aviso do APK novo (a parte nativa).
-const AppDoColportor = lazy(() => moduloOuNada(() => import('@/components/colportagem/AppDoColportor.jsx')));
-// Dentro da app: a app é só dos colportores e da equipa (lib/portaDaApp.js). Não entra no pacote do site.
+// Só na aplicação: o aviso do APK novo (a parte nativa).
+const VersaoNovaDaApp = lazy(() => moduloOuNada(() => import('@/components/VersaoNovaDaApp.jsx')));
+// Dentro da app: a app é da escola e da equipa (lib/portaDaApp.js). Não entra no pacote do site.
 const PortaDaApp = lazy(() => moduloOuNada(() => import('@/components/PortaDaApp.jsx')));
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
-// As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
-const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
-const LocalizacaoEmDia = lazy(() => moduloOuNada(() => import('@/components/colportagem/LocalizacaoEmDia.jsx')));
 
 function PageLoader() {
   return (
@@ -113,9 +107,19 @@ function UnsubscribeAliasRedirect() {
   return <Navigate to={`/unsubscribe${search}`} replace />;
 }
 
-function LegacyCollectionRedirect() {
+/**
+ * O antigo «Rastrear encomenda» (/track, /rastreio, /rastrear) abre «A sua encomenda», com a busca (?code=…) e o
+ * número e o email que vêm do checkout ou da conta: as ligações dos emails já enviados continuam a funcionar.
+ */
+function EncomendaAliasRedirect() {
+  const { search, state } = useLocation();
+  return <Navigate to={`/encomenda${search}`} state={state} replace />;
+}
+
+/** /noticia/:slug (no singular) leva a /noticias/:slug: o endereço que as pessoas escrevem de cabeça. */
+function NoticiaAliasRedirect() {
   const { slug } = useParams();
-  return <Navigate to={slug ? `/colecoes/${encodeURIComponent(slug)}` : '/colecoes'} replace />;
+  return <Navigate to={`/noticias/${encodeURIComponent(slug || '')}`} replace />;
 }
 
 class RouteErrorBoundaryView extends React.Component {
@@ -201,13 +205,6 @@ function AuthRedirectNotice() {
   return null;
 }
 
-/** Guarda o código do colportor que vem no link (?c=CPT-0007) para o checkout. */
-function ColporteurReferralCapture() {
-  const { search } = useLocation();
-  useEffect(() => { captureReferral(search); }, [search]);
-  return null;
-}
-
 const NO_APP = eAppNativa();
 const loadMotionFeatures = () => import('@/lib/motionFeatures').then((mod) => mod.default);
 
@@ -264,20 +261,22 @@ function GlobalWidgetsDaLoja({ pathname }) {
   // Páginas sem o assistente: escolha do painel (lib/floatingButtons.js).
   const showAssistant = afterLoad && !isFloatingHidden('chat', pathname, settings);
 
+  // Os que entram depois (ao primeiro gesto) têm o seu próprio Suspense: no mesmo dos outros, o React escondia a barra
+  // de baixo enquanto o código deles chegava, e o primeiro toque nela (em «Categorias») perdia-se. A barra não é lazy:
+  // fica fora de todos.
   return (
-    <Suspense fallback={null}>
-      <AppUpdateNotice />
-      <AvisoDoRelogio />
-      <PwaInstallBanner />
-      {NO_APP && <NativeAppBridge />}
-      {NO_APP && afterLoad && <AppDoColportor />}
-      {showAssistant && <LivrariaAssistant />}
-      {afterLoad && <AlertaDeEntrega />}
-      {afterLoad && <LocalizacaoEmDia />}
-      {afterLoad && <PublicidadeGlobal pathname={pathname} />}
+    <>
+      <Suspense fallback={null}>
+        <AppUpdateNotice />
+        <AvisoDoRelogio />
+        <PwaInstallBanner />
+        {NO_APP && <NativeAppBridge />}
+      </Suspense>
+      {NO_APP && afterLoad && <Suspense fallback={null}><VersaoNovaDaApp /></Suspense>}
+      {showAssistant && <Suspense fallback={null}><LivrariaAssistant /></Suspense>}
+      {afterLoad && <Suspense fallback={null}><PublicidadeGlobal pathname={pathname} /></Suspense>}
       <MobileBottomNav />
-      <ReaderActivity />
-    </Suspense>
+    </>
   );
 }
 
@@ -299,11 +298,10 @@ function App() {
         <AuthDialogProvider>
         <ScrollToTop />
         <AuthRedirectNotice />
-        <ColporteurReferralCapture />
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Em gestao.livrariaadventista.ao a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
+              {/* Em gestao.<domínio do site> a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
               {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
                   No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
               <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />
@@ -315,9 +313,10 @@ function App() {
               <Route path="/catalog/:category" element={<LegacyCategoryRedirect />} />
               <Route path="/shop/:category" element={<CategoryPage />} />
 
-              <Route path="/colecoes" element={<CollectionsPage />} />
-              <Route path="/colecoes/:slug" element={<CollectionsPage />} />
-              <Route path="/colecao/:slug" element={<LegacyCollectionRedirect />} />
+              {/* Edu_REDE: as partes da Livraria que a escola não tem (Coleções, envios e devoluções, Comunidade de
+                  leitores, colportagem, Igreja) saíram de vez; os endereços antigos levam a páginas da escola. */}
+              <Route path="/colecoes/*" element={<Navigate to="/shop" replace />} />
+              <Route path="/colecao/*" element={<Navigate to="/shop" replace />} />
 
               <Route path="/product/:id" element={<ProductDetailPage />} />
               <Route path="/about" element={<AboutPage />} />
@@ -326,25 +325,24 @@ function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/contacto" element={<Navigate to="/contact" replace />} />
               <Route path="/faq" element={<FAQPage />} />
-              <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
-              <Route path="/envios-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
-              <Route path="/envios-e-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
+              <Route path="/shipping-returns" element={<Navigate to="/faq" replace />} />
+              <Route path="/envios-devolucoes" element={<Navigate to="/faq" replace />} />
+              <Route path="/envios-e-devolucoes" element={<Navigate to="/faq" replace />} />
 
               <Route path="/success" element={<SuccessPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/track" element={<TrackOrderPage />} />
+              <Route path="/encomenda" element={<EncomendaPage />} />
+              <Route path="/track" element={<EncomendaAliasRedirect />} />
               <Route path="/sugestoes" element={<SuggestionsPage />} />
-              <Route path="/comunidade" element={<CommunityPage />} />
+              <Route path="/comunidade/*" element={<Navigate to="/" replace />} />
               <Route path="/privacidade" element={<PrivacyPage />} />
               <Route path="/privacy" element={<Navigate to="/privacidade" replace />} />
               <Route path="/politica-de-privacidade" element={<Navigate to="/privacidade" replace />} />
               <Route path="/termos" element={<TermsPage />} />
               <Route path="/terms" element={<Navigate to="/termos" replace />} />
               <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
-              <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
-              <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
               <Route path="/materiais" element={<MaterialsPage />} />
               <Route path="/novidades" element={<NovidadesPage />} />
               <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
@@ -357,20 +355,29 @@ function App() {
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
-              <Route path="/rastreio" element={<Navigate to="/track" replace />} />
-              <Route path="/rastrear" element={<Navigate to="/track" replace />} />
+              <Route path="/rastreio" element={<EncomendaAliasRedirect />} />
+              <Route path="/rastrear" element={<EncomendaAliasRedirect />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/perfil" element={<Navigate to="/profile" replace />} />
 
-              {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
-              <Route path="/colportor" element={<ColporteurAreaPage />} />
-              <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
-              <Route path="/igreja" element={<ChurchSpacePage />} />
-              {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
-              <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
-              <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
-              <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
-              <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
+              <Route path="/colportor/*" element={<Navigate to="/" replace />} />
+              <Route path="/igreja" element={<Navigate to="/" replace />} />
+              <Route path="/escola" element={<EscolaPage />} />
+              <Route path="/oferta-formativa" element={<OfertaFormativaPage />} />
+              <Route path="/oferta" element={<Navigate to="/oferta-formativa" replace />} />
+              <Route path="/cursos" element={<Navigate to="/oferta-formativa" replace />} />
+              <Route path="/pre-inscricao" element={<PreInscricaoPage />} />
+              <Route path="/pre-inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/inscricao" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/inscricoes" element={<Navigate to="/pre-inscricao" replace />} />
+              <Route path="/noticias" element={<NoticiasPage />} />
+              <Route path="/noticias/:slug" element={<NoticiaPage />} />
+              <Route path="/noticia/:slug" element={<NoticiaAliasRedirect />} />
+              <Route path="/calendario" element={<CalendarioPage />} />
+              <Route path="/calendario-escolar" element={<Navigate to="/calendario" replace />} />
+              <Route path="/agenda" element={<Navigate to="/calendario" replace />} />
+              <Route path="/ser-colportor" element={<Navigate to="/" replace />} />
+              <Route path="/colportores" element={<Navigate to="/" replace />} />
 
               {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
               <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />

@@ -105,7 +105,7 @@ describe("remetente e resposta", () => {
   it("nome: o do painel, senão o da loja, com o limite das APIs", () => {
     expect(senderFor({ smtp_from_name: "Livraria Adventista · Luanda" }).fromName).toBe("Livraria Adventista · Luanda");
     expect(senderFor({ site_name: "Livraria" }).fromName).toBe("Livraria");
-    expect(senderFor({}).fromName).toBe("Livraria Adventista");
+    expect(senderFor({}).fromName).toBe("Colégio Adventista do Huambo");
     expect(senderFor({ smtp_from_name: "x".repeat(90) }).fromName).toHaveLength(70);
   });
 

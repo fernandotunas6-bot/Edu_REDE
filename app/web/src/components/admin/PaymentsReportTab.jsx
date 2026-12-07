@@ -198,7 +198,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} width={70} />
                       <Tooltip formatter={(v) => kz(v)} />
-                      <Bar dataKey="received" fill="#0ea5c9" radius={[4, 4, 0, 0]} name="Recebido" />
+                      <Bar dataKey="received" fill="#083d87" radius={[4, 4, 0, 0]} name="Recebido" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -236,7 +236,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
               ) : <p className="text-sm text-muted-foreground">Sem movimentos.</p>}
             </section>
             <section className="bg-card border rounded-xl p-4" aria-labelledby="caixa-canal">
-              <h4 id="caixa-canal" className="font-semibold text-sm mb-3">Por canal e colportagem</h4>
+              <h4 id="caixa-canal" className="font-semibold text-sm mb-3">Por canal</h4>
               <ul className="space-y-1.5 text-sm">
                 {(report.by_channel || []).map((c) => (
                   <li key={c.channel} className="flex justify-between gap-2">
@@ -244,15 +244,20 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
                     <span className="tabular-nums">{kz(c.net)}</span>
                   </li>
                 ))}
-                <li className="flex justify-between gap-2 border-t border-border pt-1.5">
-                  <span className="text-muted-foreground">Recebido dos colportores</span><span className="tabular-nums">{kz(report.colportagem?.received)}</span>
-                </li>
-                <li className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Pago aos colportores</span><span className="tabular-nums">{kz(report.colportagem?.paid)}</span>
-                </li>
-                <li className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Comissões de vendas no site</span><span className="tabular-nums">{kz(report.colportagem?.site_commissions)}</span>
-                </li>
+                {/* A colportagem saiu do site da escola: só aparece se ainda houver movimentos dela no período. */}
+                {(Number(report.colportagem?.received) || Number(report.colportagem?.paid) || Number(report.colportagem?.site_commissions)) ? (
+                  <>
+                    <li className="flex justify-between gap-2 border-t border-border pt-1.5">
+                      <span className="text-muted-foreground">Recebido dos colportores</span><span className="tabular-nums">{kz(report.colportagem?.received)}</span>
+                    </li>
+                    <li className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Pago aos colportores</span><span className="tabular-nums">{kz(report.colportagem?.paid)}</span>
+                    </li>
+                    <li className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Comissões de vendas no site</span><span className="tabular-nums">{kz(report.colportagem?.site_commissions)}</span>
+                    </li>
+                  </>
+                ) : null}
               </ul>
             </section>
           </div>

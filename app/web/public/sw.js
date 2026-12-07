@@ -6,7 +6,7 @@ const CACHE_NAME = 'livraria-v8';
 // telemóvel com pouco espaço a cache do site crescia sem fim (análise crítica de 2026-11-20).
 const IMAGE_CACHE = 'livraria-imagens-v1';
 const IMAGE_CACHE_MAX = 300;
-const PRECACHE = ['/', '/shop', '/manifest.webmanifest', '/icons/icon-192.svg'];
+const PRECACHE = ['/', '/shop', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 /** Tira as entradas mais antigas (a ordem das chaves é a de inserção) até ficar no tecto. */
 async function trimCache(name, max) {
@@ -33,15 +33,15 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'Livraria Adventista', body: 'Tem uma nova actualização.', url: '/' };
+  let data = { title: 'Aviso da escola', body: 'Tem uma nova actualização.', url: '/' };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch (err) {}
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: '/icons/icon-192.svg',
-      badge: '/icons/icon-192.svg',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       data: { url: data.url || '/' },
       // Uma etiqueta por destino: com a mesma para todas, cada aviso apagava o anterior (duas
       // respostas seguidas a publicações diferentes deixavam só uma no telemóvel). O mesmo
@@ -84,7 +84,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === '/version.json') return;
   // A app Android para descarregar (~5 MB, muda a cada versão): nunca na cache do site.
   if (url.pathname.startsWith('/downloads/')) return;
-  // O KanGest Livraria e o manifesto das actualizações dele: sempre pela rede, nunca a página do site no lugar.
+  // O KanGest Escola e o manifesto das actualizações dele: sempre pela rede, nunca a página do site no lugar.
   if (url.pathname.startsWith('/kangest/')) return;
   // API do Supabase (login, dados, Edge Functions, tempo real): sempre pela rede, nunca da cache,
   // para não mostrar dados antigos nem misturar sessões. As imagens do Storage continuam em cache.

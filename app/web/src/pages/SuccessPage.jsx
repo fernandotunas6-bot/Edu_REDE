@@ -105,7 +105,7 @@ const SuccessPage = () => {
   const title = !hasOrder ? 'Nenhuma encomenda para mostrar'
     : isWhatsApp ? 'Pedido WhatsApp Registado!' : payLater ? 'Encomenda Registada!' : 'Compra Confirmada!';
   const subtitle = !hasOrder
-    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email da compra.'
+    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em «A sua encomenda», com o número e o email da compra.'
     : payLater
     ? 'Os livros estão reservados para si. Falta o pagamento: veja abaixo como pagar e onde indicar a referência.'
     : isWhatsApp
@@ -294,7 +294,7 @@ const SuccessPage = () => {
             {!hasOrder && (
               <div className="mb-8">
                 <Button asChild size="lg" className="btn-primary">
-                  <Link to="/track">Rastrear encomenda</Link>
+                  <Link to="/encomenda">A sua encomenda</Link>
                 </Button>
               </div>
             )}
@@ -335,7 +335,7 @@ const SuccessPage = () => {
                 // Sem conta, acompanhar a encomenda já aberta (número e email desta compra),
                 // em vez de ter de os copiar para o rastreio.
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-marca text-primary">
-                  <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '' }}>
+                  <Link to="/encomenda" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '' }}>
                     <PackageSearch className="mr-2 h-5 w-5" aria-hidden="true" /> Acompanhar a encomenda
                   </Link>
                 </Button>

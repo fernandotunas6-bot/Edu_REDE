@@ -49,7 +49,6 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import OrdersReportSection from '@/components/admin/OrdersReportSection';
 import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
 
-const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
 const SlidesTab = lazy(() => import('@/components/admin/SlidesTab'));
 const PublicidadeTab = lazy(() => import('@/components/admin/publicidade/PublicidadeTab'));
 const SettingsTab = lazy(() => import('@/components/admin/SettingsTab'));
@@ -60,7 +59,6 @@ const SecurityLogTab = lazy(() => import('@/components/admin/SecurityLogTab'));
 const PaymentsReportTab = lazy(() => import('@/components/admin/PaymentsReportTab'));
 const StoresTab = lazy(() => import('@/components/admin/StoresTab'));
 const StoreStockTab = lazy(() => import('@/components/admin/StoreStockTab'));
-const CommunityTab = lazy(() => import('@/components/admin/CommunityTab'));
 const DownloadsTab = lazy(() => import('@/components/admin/DownloadsTab'));
 const NoticesTab = lazy(() => import('@/components/admin/NoticesTab'));
 const ReleasesTab = lazy(() => import('@/components/admin/ReleasesTab'));
@@ -78,8 +76,9 @@ const ImagensVideosTab = lazy(() => import('@/components/admin/ImagensVideosTab'
 const OrderWatchPanel = lazy(() => import('@/components/admin/OrderWatchPanel'));
 const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
 const StaffAlertBar = lazy(() => import('@/components/admin/StaffAlertBar'));
-const ChurchRegistryTab = lazy(() => import('@/components/admin/igreja/ChurchRegistryTab'));
-const ColportagemTab = lazy(() => import('@/components/admin/colportagem/ColportagemTab'));
+const EscolaTab = lazy(() => import('@/components/admin/escola/EscolaTab'));
+const PreceptoriaTab = lazy(() => import('@/components/admin/preceptoria/PreceptoriaTab'));
+const SiteDaEscolaTab = lazy(() => import('@/components/admin/siteEscola/SiteDaEscolaTab'));
 const ProducaoTab = lazy(() => import('@/components/admin/producao/ProducaoTab'));
 const FuncionariosTab = lazy(() => import('@/components/admin/funcionarios/FuncionariosTab'));
 const FinanceTab = lazy(() => import('@/components/admin/FinanceTab'));
@@ -198,9 +197,6 @@ const AdminPage = () => {
   // Confirmar dinheiro é separado de gerir os métodos (IBAN, links): migração pagamentos_registados.
   const canConfirmPayments = perms.confirmPayments;
   const canManageMarketing = perms.marketing;
-  // Quem gere colportores também precisa de ver as igrejas e os pastores (só leitura).
-  const canSeeChurchRegistry = perms.churchRegistry;
-  const canManageColporteurs = perms.colporteurs;
   // Separadores no topo ou barra lateral: escolha de cada pessoa, neste aparelho.
   const { layout, setLayout, sidebarOpen, setSidebarOpen } = useAdminLayout(user?.id);
   // O cargo de quem está no painel (Caixa, Atendimento…), no menu da conta.
@@ -571,12 +567,12 @@ const AdminPage = () => {
   // ligam directamente a uma. Sem secção, ou sem acesso a ela, abre o Início.
   const activeTab = resolveSection(nav, searchParams.get('tab'));
   const currentSection = nav.flatMap((g) => g.items).find((i) => i.id === activeTab);
-  // A vista da secção (Colportagem › Contas) fica em `vista`: /admin?tab=colportagem&vista=contas.
+  // A vista da secção (Escola › Tesouraria) fica em `vista`: /admin?tab=escola&vista=tesouraria.
   // Sem vista, ou sem acesso a ela, a de omissão. `viewExplicit`: estava no endereço.
   const requestedView = searchParams.get('vista');
   const activeView = resolveView(currentSection, requestedView);
   const viewExplicit = !!findView(currentSection, requestedView);
-  // A última vista aberta em cada secção, nesta visita: voltar à Colportagem volta às Contas.
+  // A última vista aberta em cada secção, nesta visita: voltar à Escola volta à Tesouraria.
   const lastViews = useRef({});
   if (activeView && viewExplicit) lastViews.current[activeTab] = activeView;
   const attentionCount = canManageOrders ? pendingCount + awaitingPaymentCount : 0;
@@ -764,13 +760,6 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="community">
-                <Suspense fallback={spinner}>
-                  <CommunityTab />
-                </Suspense>
-              </AdminSection>
-            )}
             {isAdmin && (
               <AdminSection active={activeTab} value="apps">
                 <Suspense fallback={spinner}>
@@ -792,17 +781,28 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {canManageColporteurs && (
-              <AdminSection active={activeTab} value="colportagem">
+            {/* Gestão escolar (migração gestao_escolar, docs/GESTAO-ESCOLAR.md): secretaria, tesouraria, área
+                pedagógica e direcção, com as mesmas regras de lib/adminSections.js. */}
+            {(perms.escolaSecretaria || perms.escolaTesouraria || perms.escolaPedagogico || perms.escolaDireccao) && (
+              <AdminSection active={activeTab} value="escola">
                 <Suspense fallback={spinner}>
-                  <ColportagemTab />
+                  <EscolaTab />
                 </Suspense>
               </AdminSection>
             )}
-            {canSeeChurchRegistry && (
-              <AdminSection active={activeTab} value="igreja">
+            {/* O site da escola (migração 20261208090000_site_do_colegio): as notícias e o calendário escolar. */}
+            {perms.siteDaEscola && (
+              <AdminSection active={activeTab} value="site-escola">
                 <Suspense fallback={spinner}>
-                  <ChurchRegistryTab />
+                  <SiteDaEscolaTab />
+                </Suspense>
+              </AdminSection>
+            )}
+            {/* A Preceptoria (migração 20261207100000_escola_preceptoria): os alunos por igreja e o registo das igrejas. */}
+            {perms.churchRegistry && (
+              <AdminSection active={activeTab} value="preceptoria">
+                <Suspense fallback={spinner}>
+                  <PreceptoriaTab />
                 </Suspense>
               </AdminSection>
             )}
@@ -882,13 +882,6 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="fichas-kangest">
                 <Suspense fallback={spinner}>
                   <KanGestFichas />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="collections">
-                <Suspense fallback={spinner}>
-                  <CollectionsTab books={books} onBooksChange={loadAll} />
                 </Suspense>
               </AdminSection>
             )}

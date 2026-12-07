@@ -13,7 +13,7 @@ import { authHeaders } from '@/lib/dataClient';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
 import { opcoesComCaptcha } from '@/lib/captchaAuth';
 
-const EDGE_OUTDATED = 'A Edge Function publicada ainda não tem esta funcionalidade. Publique-a com: npx supabase functions deploy app --project-ref bggqkjjqbjhbjsckzopj --no-verify-jwt';
+const EDGE_OUTDATED = 'A Edge Function publicada ainda não tem esta funcionalidade. Publique-a com: npx supabase functions deploy app --project-ref <ref-da-escola> --no-verify-jwt';
 
 async function call(method, path, { query, body } = {}) {
   const url = new URL(`${APP_API_URL}${path}`);

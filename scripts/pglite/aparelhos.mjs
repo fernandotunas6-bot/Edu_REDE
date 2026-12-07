@@ -1,4 +1,4 @@
-// Em que aparelhos cada pessoa usa a livraria (migração 20261201120000, public.admin_aparelhos_em_uso):
+// Em que aparelhos cada pessoa usa o site (migrações 20261201120000 e 20261206230000, public.admin_aparelhos_em_uso):
 //   PGLITE_MODULE=… node scripts/pglite/aparelhos.mjs supabase/migrations
 // Instruções em base.mjs.
 import { as, freshDb } from './base.mjs';
@@ -26,8 +26,10 @@ const sessao = (uid, ua, { criada = 'now()', fim = `now() + interval '7 days'` }
   q(`insert into auth.sessions (user_id, user_agent, created_at, updated_at, not_after) values ($1, $2, ${criada}, ${criada}, ${fim})`, [uid, ua]);
 const aparelhos = async (ids) => (await as(db, { role: 'service_role' }, (tx) => tx.query(`select public.admin_aparelhos_em_uso($1::uuid[]) as a`, [ids]))).rows[0].a;
 
-const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A145F; wv) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 LivrariaAdventistaApp/1 (Android)';
-const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 LivrariaAdventistaApp/1 (iOS)';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A145F; wv) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 EduRedeEscola/1 (Android)';
+const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 EduRedeEscola/1 (iOS)';
+// a app da Livraria não entra neste projecto: conta como navegador
+const DA_LIVRARIA = 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 LivrariaAdventistaApp/1 (Android)';
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36';
 
 const gestora = await user('gestora@loja.ao', 'manager');
@@ -35,6 +37,7 @@ const caixa = await user('caixa@loja.ao', 'manager');
 const cliente = await user('cliente@exemplo.ao');
 const antigo = await user('antigo@exemplo.ao');
 const iphone = await user('iphone@exemplo.ao');
+const outra = await user('outra@exemplo.ao');
 
 // a gestora: a app no telemóvel e o KanGest na loja (os dois ao mesmo tempo)
 await sessao(gestora, ANDROID);
@@ -49,14 +52,16 @@ await sessao(cliente, CHROME);
 await sessao(antigo, ANDROID, { criada: `now() - interval '40 days'` });
 await sessao(antigo, ANDROID, { fim: `now() - interval '1 minute'` });
 await sessao(iphone, IOS);
+await sessao(outra, DA_LIVRARIA);
 
-const a = await aparelhos([gestora, caixa, cliente, antigo, iphone, null]);
+const a = await aparelhos([gestora, caixa, cliente, antigo, iphone, outra, null]);
 check('a gestora: a app Android e o KanGest, com o nome do posto', !!a[gestora]?.android?.visto && a[gestora]?.kangest?.posto === 'Loja do Huambo', a[gestora]);
 check('a gestora não aparece no navegador', !a[gestora]?.web, a[gestora]);
 check('a caixa: o KanGest pela sessão do Auth (sem posto)', !!a[caixa]?.kangest?.visto && !a[caixa]?.kangest?.posto && !a[caixa]?.android, a[caixa]);
 check('o cliente: só o navegador', !!a[cliente]?.web && !a[cliente]?.android && !a[cliente]?.kangest, a[cliente]);
 check('sessões com mais de 30 dias ou expiradas não contam', a[antigo] === undefined, a[antigo]);
 check('a app no iPhone', !!a[iphone]?.ios?.visto, a[iphone]);
+check('a app da Livraria conta como navegador', !!a[outra]?.web && !a[outra]?.android, a[outra]);
 check('não devolve o navegador nem o IP', !JSON.stringify(a).includes('Mozilla') && !JSON.stringify(a).includes('ip'), a);
 
 // uma sessão do KanGest terminada, ou de um posto revogado, deixa de contar

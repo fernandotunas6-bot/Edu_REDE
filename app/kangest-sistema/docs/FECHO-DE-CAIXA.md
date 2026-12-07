@@ -1,6 +1,6 @@
 # O fecho de caixa
 
-Como o KanGest Livraria fecha o caixa e o guarda (`services/caixa.rs`, `services/caixa_fechos.rs`, migração 0061).
+Como o KanGest Escola fecha o caixa e o guarda (`services/caixa.rs`, `services/caixa_fechos.rs`, migração 0061).
 
 A regra é a de sempre: **tudo automático por omissão, e sempre com a opção manual ao lado**.
 
@@ -88,7 +88,7 @@ Pedido do dono a 1/12: «melhorar os relatórios de fecho de caixa».
   isso um documento anulado depois já não muda um Z antigo. Se o selo deixar de conferir, o ecrã avisa.
 - **Os fechos de antes desta versão**, e os que vêm do KIGEST, arquivam-se ao abrir a base, com os valores desse dia,
   e ficam marcados como «reconstruídos».
-- **Cada fecho grava-se sozinho num ficheiro**, em *Documentos/KanGest Livraria/Fechos de caixa*, com o nome «Fecho
+- **Cada fecho grava-se sozinho num ficheiro**, em *Documentos/KanGest Escola/Fechos de caixa*, com o nome «Fecho
   Z-12 Caixa 1 2026-11-25.html». É uma página A4 pronta a imprimir ou a guardar em PDF.
 
 **Manual, em *Caixa → Fechos anteriores*:**

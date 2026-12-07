@@ -221,7 +221,7 @@ function Telemovel({ imagem, cores, largura = 'clamp(8.5rem, 20cqw, 12.5rem)' })
         <span aria-hidden="true" className="absolute left-1/2 top-[3%] z-10 h-[2.4%] w-[36%] -translate-x-1/2 rounded-full bg-black" />
         <div className="relative h-full w-full overflow-hidden rounded-[1.75rem]" style={{ background: cores.fundo }}>
           {imagem ? (
-            <img src={imagem} alt="A aplicação da livraria" className="h-full w-full object-cover" loading="lazy" />
+            <img src={imagem} alt="A aplicação da escola" className="h-full w-full object-cover" loading="lazy" />
           ) : (
             <div className="flex h-full flex-col gap-2 p-3 pt-9" aria-hidden="true">
               <span className="h-2.5 w-2/3 rounded-full" style={{ background: cores.texto, opacity: 0.85 }} />
@@ -309,7 +309,7 @@ function Visual({ anuncio, cores, p, tamanho }) {
 function Bloco({ anuncio, cores, p }) {
   if (anuncio.modelo === 'faixa') {
     return (
-      <Moldura cores={cores} rotulo={p.titulo || 'Aviso da livraria'} className="@container" raio="16px">
+      <Moldura cores={cores} rotulo={p.titulo || 'Aviso da escola'} className="@container" raio="16px">
         <span className="anuncio-brilho opacity-40" aria-hidden="true" />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5 @lg:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -325,7 +325,7 @@ function Bloco({ anuncio, cores, p }) {
   return (
     // @container: a banda adapta-se ao espaço onde está (a página, a pré-visualização do telemóvel no painel), e não
     // ao tamanho do ecrã
-    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da livraria'} className="@container" raio="28px">
+    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da escola'} className="@container" raio="28px">
       <div className={cn(
         'relative z-10 grid items-center gap-x-10 gap-y-8 px-6 py-9 @lg:px-10 @2xl:py-14 @4xl:px-14',
         retrato ? '@2xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)]' : '@2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]',
@@ -352,7 +352,7 @@ function Bloco({ anuncio, cores, p }) {
 
 function Lateral({ anuncio, cores, p }) {
   return (
-    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da livraria'} className="w-[200px]" raio="26px">
+    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da escola'} className="w-[200px]" raio="26px">
       <div className="relative z-10 flex flex-col items-center gap-4 px-4 pb-5 pt-6 text-center">
         <Etiqueta texto={p.etiqueta} cores={cores} />
         {anuncio.modelo !== 'faixa' && <div className="flex justify-center pb-2"><Visual anuncio={anuncio} cores={cores} p={p} tamanho="medio" /></div>}
@@ -369,7 +369,7 @@ function Flutuante({ anuncio, cores, p, onFechar }) {
   return (
     // a sombra por fora: o clip-path da moldura cortava-a
     <div className="w-[min(22rem,calc(100vw-2rem))] rounded-3xl shadow-2xl">
-    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da livraria'} raio="24px">
+    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da escola'} raio="24px">
       {onFechar && (
         <button
           type="button"

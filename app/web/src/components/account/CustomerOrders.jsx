@@ -149,12 +149,12 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
           <div className="mt-3 flex flex-wrap gap-2">
             {['to_pay', 'payment_failed'].includes(stage.key) && order.order_number && (
               <Button asChild size="sm" className="h-8">
-                <Link to="/track" state={trackState}><CreditCard className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
+                <Link to="/encomenda" state={trackState}><CreditCard className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
               </Button>
             )}
             {!finished && order.order_number && (
               <Button asChild size="sm" variant="outline" className="h-8">
-                <Link to="/track" state={trackState}><Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
+                <Link to="/encomenda" state={trackState}><Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
               </Button>
             )}
             <Button size="sm" variant="outline" className="h-8" onClick={() => downloadReceipt(receiptFromOrder(order), receiptBrand(settings))}>
@@ -270,8 +270,8 @@ export default function CustomerOrders({ orders, loading, user, settings, upfron
             </button>
           ))}
         </div>
-        <Link to="/track" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-          <Package className="h-4 w-4" aria-hidden="true" /> Rastrear com o número
+        <Link to="/encomenda" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+          <Package className="h-4 w-4" aria-hidden="true" /> Procurar com o número
         </Link>
       </div>
 

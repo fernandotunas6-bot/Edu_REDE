@@ -15,6 +15,7 @@
  * Sem nada de Deno nem de Supabase: testado no `npm test` (fcm.test.ts).
  */
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 import type { PushPayload } from "./apns.ts";
 
 export const FCM_PREFIX = "fcm:";
@@ -58,7 +59,7 @@ export function fcmConfig(env: (name: string) => string | undefined): FcmConfig 
 /**
  * A mensagem do FCM: o aviso, a página a abrir ao tocar e o canal do app. As ofertas de entrega aos
  * colportores (`channel: "entregas"`) vão pelo canal «Ofertas de entrega», em destaque (no Android 7
- * e anteriores, que não têm canais, pela prioridade máxima); o resto, pelo «Avisos da livraria».
+ * e anteriores, que não têm canais, pela prioridade máxima); o resto, pelo «Avisos da escola».
  */
 export function fcmMessage(token: string, payload: PushPayload) {
   const entregas = payload.channel === "entregas";
@@ -66,7 +67,7 @@ export function fcmMessage(token: string, payload: PushPayload) {
     message: {
       token,
       notification: {
-        title: String(payload.title || "Livraria Adventista").slice(0, 120),
+        title: String(payload.title || DEFAULT_SITE_NAME).slice(0, 120),
         body: String(payload.body || "").slice(0, 400),
       },
       data: { url: String(payload.url || "/") },
@@ -74,7 +75,7 @@ export function fcmMessage(token: string, payload: PushPayload) {
         priority: "high",
         ttl: "86400s",
         notification: {
-          channel_id: entregas ? "entregas" : "livraria",
+          channel_id: entregas ? "entregas" : "escola",
           ...(entregas ? { notification_priority: "PRIORITY_MAX", visibility: "PUBLIC" } : {}),
           ...(payload.tag ? { tag: String(payload.tag).slice(0, 64) } : {}),
         },

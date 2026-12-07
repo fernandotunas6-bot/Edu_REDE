@@ -7,6 +7,12 @@ import { rotaInterna } from "@/lib/ligacoesInternas";
 import { navegador } from "@/lib/navegador";
 
 /**
+ * O site público da escola, o da compilação (`KANGEST_SITE_PUBLICO`, da variável SITE_URL do repositório; o Rust lê a
+ * mesma, em sinc/mod.rs). Vazio sem ela: nada aponta para o site da Livraria.
+ */
+export const SITE_DA_ESCOLA = String(import.meta.env.KANGEST_SITE_PUBLICO ?? "").trim().replace(/\/+$/, "");
+
+/**
  * Um endereço do painel do site, aberto no ecrã do KanGest que faz o mesmo (lib/ligacoesInternas.ts, pedido do dono de
  * 28/11: «usar os mesmos links internos»). Só o que o KanGest não tem vai para o painel do site (`abrirNoSite`). `ir`
  * muda de ecrã; `ajuda` abre um separador da ajuda. Os botões «Abrir no painel do site» continuam a ir ao site: são a

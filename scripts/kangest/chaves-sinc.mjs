@@ -2,7 +2,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 //
-// Gera as chaves da sincronização do KanGest Livraria com a base central (docs/KANGEST-SINCRONIZACAO.md).
+// Gera as chaves da sincronização do KanGest Escola com a base central (docs/KANGEST-SINCRONIZACAO.md).
 //
 //   node scripts/kangest/chaves-sinc.mjs
 //       primeira configuração: uma chave X25519 do centro e a chave dos dados pessoais
@@ -44,7 +44,7 @@ if (i >= 0) {
 } else {
   const chaves = [await parX25519('1')];
   const dados = b64(webcrypto.getRandomValues(new Uint8Array(32)));
-  console.log('Chaves novas da sincronização do KanGest Livraria. Guarde a KANGEST_DADOS_CHAVE também num cofre de senhas:');
+  console.log('Chaves novas da sincronização do KanGest Escola. Guarde a KANGEST_DADOS_CHAVE também num cofre de senhas:');
   console.log('sem ela, os NIF e os nomes dos clientes guardados não se voltam a ler.\n');
   console.log(`npx supabase secrets set --project-ref <projecto> KANGEST_SINC_CHAVES='${JSON.stringify(chaves)}' KANGEST_DADOS_CHAVE='${dados}'`);
   console.log('\nPara as pessoas entrarem no KanGest com a conta do site (Loja online), a chave pública do site, a mesma do');

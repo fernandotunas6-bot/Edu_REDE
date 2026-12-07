@@ -1,6 +1,6 @@
-# Ensaio do KanGest Livraria numa loja
+# Ensaio do KanGest Escola numa loja
 
-O guia para pôr à prova, passo a passo, tudo o que liga o KanGest Livraria ao site:
+O guia para pôr à prova, passo a passo, tudo o que liga o KanGest Escola ao site:
 - o envio das facturas;
 - a Loja online e a conta do site de cada pessoa;
 - o tempo real;
@@ -40,7 +40,7 @@ Cole os dois comandos `npx supabase secrets set …` que o script mostra:
 
 Guarde a `KANGEST_DADOS_CHAVE` num cofre de senhas.
 
-- **Deve ver:** em Sistema → Ligação ao KanGest, a secção «Postos do KanGest Livraria» sem o aviso «Falta configurar as
+- **Deve ver:** em Sistema → Ligação ao KanGest, a secção «Postos do KanGest Escola» sem o aviso «Falta configurar as
   chaves».
 
 ## 2. O lado do site, sem instalar nada (posto de ensaio)
@@ -66,16 +66,16 @@ Guarde a `KANGEST_DADOS_CHAVE` num cofre de senhas.
 
 ## 3. O instalador
 
-No GitHub: **Actions → KanGest Livraria → Run workflow**, no `main`, com «Publicar o instalador no site». No fim da
-corrida, descarregue-o no painel, em **Sistema → Ligação ao KanGest → Descarregar o KanGest Livraria**.
+No GitHub: **Actions → KanGest Escola → Run workflow**, no `main`, com «Publicar o instalador no site». No fim da
+corrida, descarregue-o no painel, em **Sistema → Ligação ao KanGest → Descarregar o KanGest Escola**.
 
 - **Deve ver:** a versão, o SHA-256, «Assinado com a chave das actualizações da edição» e, sem os segredos da AGT, o
   aviso âmbar «Versão de ensaio».
 - **Se o «Publicar no site» falhar com «Falta a chave das actualizações»:** faltam os segredos
-  `KANGEST_LIVRARIA_ACTUALIZACOES_*` e a variável `KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES`
-  ([KANGEST.md](KANGEST.md#descarregar-e-actualizar-o-kangest-livraria)).
+  `KANGEST_ESCOLA_ACTUALIZACOES_*` e a variável `KANGEST_ESCOLA_CHAVE_ACTUALIZACOES`
+  ([KANGEST.md](KANGEST.md#descarregar-e-actualizar-o-kangest-escola)).
 - **Sem publicar no site:** «Gerar também o instalador do Windows» e, no fim da corrida, o artefacto
-  `kangest-livraria-windows`.
+  `kangest-escola-windows`.
 
 ## 4. O KanGest de ensaio, ligado a um posto com loja
 
@@ -181,7 +181,7 @@ posto. Por isso faz-se numa loja só de ensaio, nunca numa loja verdadeira.
 
 ## 13. A loja a sério
 
-1. Instale o KanGest Livraria no **computador servidor da loja**. Para trazer os dados do KanGest oficial, use a cópia
+1. Instale o KanGest Escola no **computador servidor da loja**. Para trazer os dados do KanGest oficial, use a cópia
    exportada e restaure-a.
 2. No painel, crie o posto da loja (com a loja) e emparelhe-o.
 3. Tudo o que esse KanGest já emitiu segue para a base central. O painel mostra a contagem e se a cadeia AGT bate certo.

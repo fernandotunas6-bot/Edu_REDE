@@ -81,10 +81,14 @@ export function selectsIn(code) {
   return out;
 }
 
-/** Colunas pedidas, sem relações embutidas `x(...)`, aliases `a:b` nem conversões `::`. */
+/** Colunas pedidas, sem relações embutidas `x(...)` (também umas dentro das outras), aliases `a:b` nem conversões `::`. */
 export function plainColumns(fields) {
-  return fields
-    .replace(/\w+(?::\w+)?(?:!\w+)?\s*\([^()]*\)/g, '')
+  let sem = fields;
+  for (let antes = ''; antes !== sem;) {
+    antes = sem;
+    sem = sem.replace(/\w+(?::\w+)?(?:!\w+)?\s*\([^()]*\)/g, '');
+  }
+  return sem
     .split(',')
     .map((f) => f.trim().split(':').pop().split('->')[0].trim())
     .filter((f) => f && f !== '*');
@@ -142,5 +146,7 @@ describe('analisador', () => {
 
   it('ignora relações embutidas e aliases', () => {
     expect(plainColumns('id, nome:name, autor:profiles(name, email), total')).toEqual(['id', 'name', 'total']);
+    // umas dentro das outras (escolaApi: a turma da matrícula com a classe)
+    expect(plainColumns('*, turma:turmas(id, nome, classe:classes(id, nome)), data')).toEqual(['data']);
   });
 });

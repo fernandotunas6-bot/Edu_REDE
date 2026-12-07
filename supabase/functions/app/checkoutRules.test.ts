@@ -3,9 +3,29 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
-  saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
+  cleanPaymentReference, isPaidUpfront, isPngSignature, MENSAGEM_SO_NA_ESCOLA, paymentAllowedForShipping,
+  saleChannelFrom, settingNumber, shippingPhrase, soNaEscolaForaDoLevantamento, successPath, TIPOS_SO_NA_ESCOLA,
+  unconfirmedOrdersToCancel, unpaidOrdersToCancel,
 } from "./checkoutRules.ts";
+
+describe("os comestíveis só se levantam na escola (Edu_REDE)", () => {
+  const sumo = { product_type: "alimentar" };
+  const livro = { product_type: "livro" };
+  const uniforme = { product_type: "uniforme" };
+  it("com um comestível, só o levantamento serve", () => {
+    for (const envio of ["delivery", "express", "digital", ""]) expect(soNaEscolaForaDoLevantamento([livro, sumo], envio)).toBe(true);
+    expect(soNaEscolaForaDoLevantamento([livro, sumo], "pickup")).toBe(false);
+  });
+  it("sem comestíveis, a entrega é livre (um uniforme vai por estafeta)", () => {
+    expect(soNaEscolaForaDoLevantamento([livro, uniforme], "delivery")).toBe(false);
+    expect(soNaEscolaForaDoLevantamento([{}, { product_type: null }], "express")).toBe(false);
+    expect(soNaEscolaForaDoLevantamento([], "delivery")).toBe(false);
+  });
+  it("a lista e a mensagem", () => {
+    expect(TIPOS_SO_NA_ESCOLA).toEqual(["alimentar"]);
+    expect(MENSAGEM_SO_NA_ESCOLA).toMatch(/levantam-se na escola/);
+  });
+});
 
 describe("settingNumber", () => {
   it("aceita 0 (portes grátis) em vez de cair no valor por omissão", () => {

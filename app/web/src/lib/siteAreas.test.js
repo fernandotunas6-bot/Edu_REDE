@@ -4,8 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { adminPermissions } from '@/lib/adminSections';
 import {
-  ACCOUNT_VIEWS, COLPORTEUR_VIEWS, accountHref, accountViews, colporteurHref, resolveAccountView, resolveColporteurView,
-  staffShortcuts,
+  ACCOUNT_VIEWS, accountHref, accountViews, resolveAccountView, staffShortcuts,
 } from '@/lib/siteAreas';
 
 const perms = (keys = [], isAdmin = false) => adminPermissions({ isAdmin, hasPermission: (k) => keys.includes(k) });
@@ -34,23 +33,10 @@ describe('A minha conta', () => {
   });
 });
 
-describe('Área do colportor', () => {
-  it('as vistas e o endereço de cada uma (os avisos de entrega abrem ?tab=entregas)', () => {
-    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['inicio', 'trabalho', 'relatorio', 'grupos', 'conversas', 'entregas', 'livros', 'historico', 'site', 'conta', 'perfil']);
-    expect(colporteurHref('entregas')).toBe('/colportor?tab=entregas');
-    expect(colporteurHref('relatorio')).toBe('/colportor?tab=relatorio');
-    expect(colporteurHref()).toBe('/colportor');
-    // a aplicação abre no Início, com o trabalho do dia a um toque
-    expect(resolveColporteurView('nada')).toBe('inicio');
-    expect(colporteurHref('trabalho')).toBe('/colportor?tab=trabalho');
-  });
-});
-
 describe('staffShortcuts', () => {
   it('só as secções que a pessoa pode abrir, pela ordem de uso', () => {
-    const colportagem = staffShortcuts(perms(['manage_colporteurs']));
-    expect(colportagem.map((s) => s.id)).toEqual(['colportagem', 'igreja']);
-    expect(colportagem[0].to).toBe('/admin?tab=colportagem');
+    const contactos = staffShortcuts(perms(['manage_marketing']));
+    expect(contactos[0].to).toBe(`/admin?tab=${contactos[0].id}`);
     const loja = staffShortcuts(perms(['manage_orders', 'manage_catalog']), 4).map((s) => s.id);
     expect(loja).toEqual(['orders', 'books', 'support', 'acompanhamento']);
   });
@@ -58,7 +44,7 @@ describe('staffShortcuts', () => {
   it('ninguém sem ser administrador vê atalhos para as Integrações', () => {
     const todos = Object.keys({
       manage_catalog: 1, manage_orders: 1, manage_settings: 1, manage_users: 1, manage_payments: 1,
-      confirm_payments: 1, manage_marketing: 1, manage_church_registry: 1, manage_colporteurs: 1,
+      confirm_payments: 1, manage_marketing: 1,
     });
     expect(staffShortcuts(perms(todos)).map((s) => s.id)).not.toContain('apps');
     expect(staffShortcuts(perms([], true)).map((s) => s.id)).toContain('apps');

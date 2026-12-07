@@ -152,7 +152,7 @@ pub fn iniciar(st: Arc<AppState>) {
                 Some(c) => match ouvir(&st, &c).await {
                     Ok(()) => espera = 5,
                     Err(e) => {
-                        eprintln!("Tempo real da livraria: {e}");
+                        eprintln!("Tempo real da escola: {e}");
                         espera = (espera * 2).min(300);
                     }
                 },

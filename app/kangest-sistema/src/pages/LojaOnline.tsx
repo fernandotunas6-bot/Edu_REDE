@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * Livraria → Loja online (docs/LOJA-ONLINE.md): as encomendas desta loja e o catálogo do site, da cópia local que chega
+ * Site e loja → Loja online (docs/LOJA-ONLINE.md): as encomendas desta loja e o catálogo do site, da cópia local que chega
  * com cada sincronização. Lê-se também sem Internet (a última cópia). As alterações fazem-se no painel do site, aberto
  * no navegador do KanGest, com o login de cada pessoa.
  */
@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { CheckCircle2, CloudOff, Copy, ExternalLink, Eye, EyeOff, KeyRound, Link2, Package, Pencil, Plus, Search, ShoppingBag, Store, Trash2, UserRound, Users, Wallet, Church } from "lucide-react";
 import { call, NA_APP } from "@/lib/api";
 import { kz } from "@/lib/format";
-import { abrirNoSite } from "@/lib/site";
+import { abrirNoSite, SITE_DA_ESCOLA } from "@/lib/site";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Carregando, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
 import { CapasDoSite, DadosDosLivros, FamiliasEGeneros, FotosParaOSite, PromocoesParaOSite } from "@/components/CapasDoSite";
@@ -140,7 +140,7 @@ export default function LojaOnline() {
     setSp(resto, { replace: true });
   }, [sp, setSp]);
   const e = estado.data;
-  const site = e?.ligacao?.site_url || "https://livrariaadventista.ao";
+  const site = e?.ligacao?.site_url || SITE_DA_ESCOLA;
 
   return (
     <>
@@ -159,7 +159,7 @@ export default function LojaOnline() {
           <Empty
             icon={<Link2 className="size-6" />}
             title="Esta loja ainda não está ligada ao site"
-            text="Ligue-a em Livraria → Ligação ao site, com o código do painel. As encomendas e o catálogo chegam na primeira sincronização."
+            text="Ligue-a em Site e loja → Ligação ao site, com o código do painel. As encomendas e o catálogo chegam na primeira sincronização."
             action={
               <Link to="/ligacao-site">
                 <Button>Ligar ao site</Button>

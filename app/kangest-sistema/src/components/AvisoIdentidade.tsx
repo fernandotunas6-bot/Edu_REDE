@@ -22,7 +22,7 @@ export function AvisoIdentidade() {
         <div className={`${caixa} border-danger/40 bg-danger-50 text-danger`} role="alert">
           <RefreshCw className="mt-0.5 size-4 shrink-0" />
           <span>
-            <strong>Este KanGest precisa de ser actualizado.</strong> O site da livraria pede a versão {s.desactualizado} ou mais recente: até lá, só se
+            <strong>Este KanGest precisa de ser actualizado.</strong> O site da escola pede a versão {s.desactualizado} ou mais recente: até lá, só se
             pode consultar.{" "}
             <Link to="/sobre" className="font-medium underline underline-offset-2">
               Actualizar agora

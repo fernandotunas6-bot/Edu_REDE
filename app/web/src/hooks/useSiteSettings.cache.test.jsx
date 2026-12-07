@@ -5,6 +5,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { writeCache } from '@/lib/localCache';
+import { definirNomeDoSite, nomeDoSite, pageTitle } from '@/lib/brand';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,7 +29,7 @@ async function mount() {
   root = createRoot(host);
   await act(async () => root.render(<SiteSettingsProvider><Probe /></SiteSettingsProvider>));
 }
-afterEach(() => { act(() => root?.unmount()); localStorage.clear(); });
+afterEach(() => { act(() => root?.unmount()); localStorage.clear(); definirNomeDoSite(''); });
 
 describe('configurações entre visitas', () => {
   it('quem volta vê logo as da última visita, sem esperar', async () => {
@@ -41,18 +42,21 @@ describe('configurações entre visitas', () => {
     expect(JSON.parse(localStorage.getItem('livraria:cache:definicoes:v1')).data.site_name).toBe('Livraria (nova)');
   });
 
-  it('não escreve por cima do título que a página já pôs', async () => {
-    document.title = 'FAQ — Livraria Adventista';
+  it('não escreve por cima do título que a página já pôs; só troca o nome no fim', async () => {
+    document.title = 'FAQ — Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'Livraria Adventista' }));
-    expect(document.title).toBe('FAQ — Livraria Adventista');
+    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista do Lubango' }));
+    expect(document.title).toBe('FAQ — Colégio Adventista do Lubango');
+    // e os títulos seguintes já saem com o nome do painel
+    expect(nomeDoSite()).toBe('Colégio Adventista do Lubango');
+    expect(pageTitle('Contacto')).toBe('Contacto — Colégio Adventista do Lubango');
   });
 
-  it('o título genérico passa a ser o nome configurado da loja', async () => {
-    document.title = 'Livraria Adventista';
+  it('o título genérico passa a ser o nome configurado da escola', async () => {
+    document.title = 'Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'Livraria Adventista — Huambo' }));
-    expect(document.title).toBe('Livraria Adventista — Huambo');
+    await act(async () => resolveFetch.resolve({ site_name: 'Colégio Adventista — Lubango' }));
+    expect(document.title).toBe('Colégio Adventista — Lubango');
   });
 
   it('na primeira visita espera; se o servidor falhar, não guarda nada', async () => {
@@ -66,16 +70,19 @@ describe('configurações entre visitas', () => {
 
 describe('título do separador', () => {
   it('as definições que chegam depois não apagam o título da página', async () => {
-    document.title = 'Termos e condições — Livraria Adventista';
+    document.title = 'Termos e condições — Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'livrariaadventista.com' }));
-    expect(document.title).toBe('Termos e condições — Livraria Adventista');
+    await act(async () => resolveFetch.resolve({ site_name: 'Escola X' }));
+    expect(document.title).toBe('Termos e condições — Escola X');
+    document.title = 'Uma página qualquer';
+    await act(async () => resolveFetch.resolve({ site_name: 'Escola X' }));
+    expect(document.title).toBe('Uma página qualquer');
   });
 
-  it('sem título próprio da página, fica o nome da loja', async () => {
-    document.title = 'Livraria Adventista';
+  it('sem título próprio da página, fica o nome da escola', async () => {
+    document.title = 'Colégio Adventista do Huambo';
     await mount();
-    await act(async () => resolveFetch.resolve({ site_name: 'Livraria X' }));
-    expect(document.title).toBe('Livraria X');
+    await act(async () => resolveFetch.resolve({ site_name: 'Escola X' }));
+    expect(document.title).toBe('Escola X');
   });
 });

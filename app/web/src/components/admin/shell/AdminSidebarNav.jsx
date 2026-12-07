@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { badgeLabel } from '@/lib/adminSections';
+import { useMarca } from '@/hooks/useMarca';
 
 /**
  * Disposição "Barra lateral": todas as secções à esquerda, por grupos, com o número do que há a
@@ -24,6 +25,7 @@ import { badgeLabel } from '@/lib/adminSections';
  */
 export default function AdminSidebarNav({ nav, active, view = null, onNavigate, collapsible = 'icon' }) {
   const { isMobile, setOpenMobile, openMobile } = useSidebar();
+  const marca = useMarca();
   const navRef = useRef(null);
 
   // A secção aberta fica à vista na lista (Colportagem, Configurações… ficam lá em baixo) — e,
@@ -48,10 +50,10 @@ export default function AdminSidebarNav({ nav, active, view = null, onNavigate, 
           className="flex h-10 items-center gap-2.5 rounded-md px-1.5 outline-hidden ring-sidebar-ring focus-visible:ring-2"
           onClick={(e) => { e.preventDefault(); go('inicio'); }}
         >
-          <img src="/logo-icon.svg" alt="" className="h-8 w-8 shrink-0 object-contain" />
+          <img src={marca.emblema} alt="" className="h-8 w-8 shrink-0 object-contain" />
           <span className="min-w-0 group-data-[collapsible=icon]:hidden">
             <span className="block truncate text-sm font-semibold text-sidebar-foreground">Painel</span>
-            <span className="block truncate text-xs text-sidebar-foreground/80">Livraria Adventista</span>
+            <span className="block truncate text-xs text-sidebar-foreground/80">{marca.nome}</span>
           </span>
         </Link>
       </SidebarHeader>

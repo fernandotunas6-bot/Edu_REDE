@@ -52,9 +52,9 @@ export function EstadoLivraria() {
         ? "Sem Internet"
         : e.tempo_real
           ? "Em tempo real"
-          : "Livraria";
+          : "Site";
   const titulo = e.desactualizado
-    ? `O site da livraria pede o KanGest ${e.desactualizado} ou mais recente: até actualizar, só se consulta.`
+    ? `O site da escola pede o KanGest ${e.desactualizado} ou mais recente: até actualizar, só se consulta.`
     : sessao?.offline
       ? "Modo sem Internet: vende-se e factura-se; a loja online, o atendimento e os pagamentos do site voltam quando entrar com Internet."
       : recusado

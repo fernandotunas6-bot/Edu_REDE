@@ -24,7 +24,7 @@ const TODAS = '__todas__';
 const COR_ESTADO = { atingida: '#10b981', adiantada: '#10b981', atras: '#f59e0b', critica: '#ef4444', 'sem-meta': '#94a3b8', 'sem-dados': '#94a3b8' };
 
 /**
- * O Painel de Gestão (docs/PAINEL-GESTAO.md). `variante`: 'pagina' (gestao.livrariaadventista.ao), 'admin' (secção
+ * O Painel de Gestão (docs/PAINEL-GESTAO.md). `variante`: 'pagina' (gestao.<domínio do site>), 'admin' (secção
  * do painel) ou 'tv' (letra maior, sem botões de edição; o logótipo fica na barra do modo TV). `extra`: o que fica no
  * canto da faixa de cima (sair, por exemplo). `aoVivo`: a configuração do gráfico ao vivo vinda do modo TV (nos
  * outros ecrãs, cada aparelho guarda a sua e muda-a na roda do próprio gráfico).
@@ -47,7 +47,7 @@ export default function PainelGestao({
     );
   }
   const r = dados.resumo || {};
-  const titulo = alvo ? nomeCurto(alvo, dados.alvos?.find((a) => a.id === alvo)?.nome) : 'Todas as livrarias';
+  const titulo = alvo ? nomeCurto(alvo, dados.alvos?.find((a) => a.id === alvo)?.nome) : 'Todos os campus';
   const est = estadoMeta({ vendido: r.mes, meta: r.meta, ritmoIdeal: r.ritmo_ideal });
   // o gráfico ao vivo no lugar escolhido (no modo TV, só «topo» fica dentro do painel; os outros são do ModoTv)
   const grafico = (lugar) => cfgGrafico.onde === lugar && (
@@ -114,7 +114,7 @@ function Bloco({ titulo, icone: Icone, children, className }) {
     <section className={cn('rounded-2xl border border-black/5 bg-card p-5 text-card-foreground shadow-lg shadow-slate-900/5 dark:border-white/10 dark:shadow-black/30', className)}>
       {titulo && (
         <h3 className="mb-4 flex items-center gap-2 font-serif text-base font-semibold tracking-tight text-[#1d2a3f] dark:text-foreground">
-          {Icone && <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0a748f]/10 text-[#0a748f]"><Icone className="h-4 w-4" /></span>}
+          {Icone && <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary"><Icone className="h-4 w-4" /></span>}
           {titulo}
         </h3>
       )}
@@ -194,7 +194,7 @@ function Pilulas({ opcoes, valor, onEscolher, rotulo }) {
       {opcoes.map(([v, rot]) => (
         <button key={rot} type="button" onClick={() => onEscolher(v)}
           className={cn('rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-            valor === v ? 'bg-white text-[#075a70] shadow' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
+            valor === v ? 'bg-white text-escuro shadow' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
           {rot}
         </button>
       ))}
@@ -237,7 +237,7 @@ function Heroi({ dados, titulo, alvo, canal, onFiltros, estado, tv, acoes, extra
             <Select value={alvo || TODAS} onValueChange={(v) => onFiltros({ alvo: v === TODAS ? '' : v, canal })}>
               <SelectTrigger className="h-9 w-[200px] border-white/20 bg-white/10 text-white" aria-label="Loja"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {dados.ve_tudo && <SelectItem value={TODAS}>Todas as livrarias</SelectItem>}
+                {dados.ve_tudo && <SelectItem value={TODAS}>Todos os campus</SelectItem>}
                 {lojas.map((a) => <SelectItem key={a.id} value={a.id}>{nomeCurto(a.id, a.nome)}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -526,7 +526,7 @@ function Lojas({ lojas, alvos, dia, diasMes, onEscolher, alvo }) {
           <li key={l.id}>
             {onEscolher ? (
               <button type="button" onClick={() => onEscolher(alvo === l.id ? '' : l.id)}
-                className={cn('w-full rounded-xl p-2 text-left transition hover:bg-muted/70', alvo === l.id && 'bg-muted ring-1 ring-[#0a748f]/40')}>
+                className={cn('w-full rounded-xl p-2 text-left transition hover:bg-muted/70', alvo === l.id && 'bg-muted ring-1 ring-primary/40')}>
                 {conteudo}
               </button>
             ) : <div className="p-2">{conteudo}</div>}
@@ -570,7 +570,7 @@ function Canais({ lojas }) {
 function Capa({ p, tamanho = 'h-12 w-9' }) {
   return p.capa
     ? <img src={p.capa} alt="" loading="lazy" className={cn(tamanho, 'shrink-0 rounded-md object-cover shadow-md ring-1 ring-black/10')} />
-    : <span className={cn(tamanho, 'grid shrink-0 place-items-center rounded-md bg-gradient-to-br from-[#0a748f] to-[#075a70] text-[10px] font-bold text-white/70')}>LIV</span>;
+    : <span className={cn(tamanho, 'grid shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary to-escuro text-[10px] font-bold text-white/70')}>LIV</span>;
 }
 
 function MaisVendidos({ hoje, mes, tv }) {
@@ -676,7 +676,7 @@ export function BotoesPainel({ onMetas, onPublicidade, onTv }) {
     <div className="flex flex-wrap gap-2">
       {onMetas && <Button size="sm" variant="outline" className={claro} onClick={onMetas}><Target className="mr-1.5 h-4 w-4" />Metas</Button>}
       {onPublicidade && <Button size="sm" variant="outline" className={claro} onClick={onPublicidade}><Megaphone className="mr-1.5 h-4 w-4" />Publicidade e rodapé</Button>}
-      {onTv && <Button size="sm" className="bg-white font-semibold text-[#075a70] shadow hover:bg-white/90" onClick={onTv}><MonitorPlay className="mr-1.5 h-4 w-4" />Modo TV</Button>}
+      {onTv && <Button size="sm" className="bg-white font-semibold text-escuro shadow hover:bg-white/90" onClick={onTv}><MonitorPlay className="mr-1.5 h-4 w-4" />Modo TV</Button>}
     </div>
   );
 }

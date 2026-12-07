@@ -1,8 +1,8 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// As apps iOS e Android para descarregar (página /app, docs/APPS.md). A Android é só para os colportores e para a
-// equipa (lib/appAndroid.js).
+// As apps iOS e Android para descarregar (página /app, docs/APPS.md). A Android é da escola (alunos, encarregados,
+// professores) e da equipa (lib/appAndroid.js).
 //
 // As ligações vêm das Configurações do painel (site_settings.app_android_url e app_ios_url): no
 // Android, o APK publicado no GitHub ou a Google Play; no iPhone, a App Store ou o TestFlight.
@@ -60,8 +60,8 @@ const TEXTO_DO_BOTAO = {
  * `{ url, tipo, linhas: [cima, baixo], botao }` (`botao` é o texto inteiro), ou null sem ligação
  * (ou com uma ligação que não serve).
  *
- * O Android é sempre null: a app Android é só para os colportores e para a equipa (pedido do dono, 3/12), que a
- * descarregam com a conta na página /app (lib/appAndroid.js). Quem visita com um Android instala a app web, como antes.
+ * O Android é sempre null: a app Android é da escola e da equipa, que a descarregam com a conta na página /app
+ * (lib/appAndroid.js). Quem visita com um Android instala a app web, como antes.
  */
 export function appsParaDescarregar(settings) {
   const uma = (valor, porOmissao) => {

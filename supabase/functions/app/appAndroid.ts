@@ -10,34 +10,27 @@
  */
 
 export const BALDE_DA_APP = "apps";
-export const CAMINHO_DO_APK = "android/livraria-adventista.apk";
-export const CAMINHO_DA_VERSAO = "android/livraria-adventista.json";
+export const CAMINHO_DO_APK = "android/app-da-escola.apk";
+export const CAMINHO_DA_VERSAO = "android/app-da-escola.json";
 /** 15 minutos: chega para descarregar num telemóvel lento, e a ligação não serve para partilhar. */
 export const VALIDADE_DA_LIGACAO = 15 * 60;
 
-const PARA_QUEM = "A app Android é só para os colportores e para a equipa da livraria.";
+const PARA_QUEM = "A app é dos alunos, dos encarregados e dos professores da escola, e da equipa.";
 
 /**
  * Porque é que esta conta não recebe a app, ou `null` se recebe.
- * Recebe: admin e gestor (a equipa), e o colportor com a ficha activa.
+ * Recebe: admin e gestor (a equipa) e quem está na escola (`naEscola`: a conta ligada a um aluno, a um encarregado ou
+ * a um professor activo).
  */
-export function recusaDaApp(role: string | null | undefined, estadoDoColportor: string | null | undefined): { codigo: string; mensagem: string } | null {
-  if (role === "admin" || role === "manager") return null;
-  switch (estadoDoColportor) {
-    case "activo":
-      return null;
-    case "candidatura":
-    case "em_analise":
-      return { codigo: "candidatura", mensagem: `A sua candidatura a colportor ainda está em análise. ${PARA_QUEM} Fica disponível quando a livraria a aprovar.` };
-    case "suspenso":
-    case "inactivo":
-      return { codigo: "ficha_parada", mensagem: `A sua ficha de colportor não está activa. ${PARA_QUEM} Fale com a livraria para a reactivar.` };
-    default:
-      return { codigo: "nao_e_colportor", mensagem: `${PARA_QUEM} Para comprar livros, use o site livrariaadventista.ao, que também se instala no telemóvel.` };
-  }
+export function recusaDaApp(role: string | null | undefined, naEscola = false): { codigo: string; mensagem: string } | null {
+  if (role === "admin" || role === "manager" || naEscola) return null;
+  return {
+    codigo: "fora_da_escola",
+    mensagem: `${PARA_QUEM} Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor. Para a loja da escola, use o site, que também se instala no telemóvel.`,
+  };
 }
 
-/** O que o workflow escreve em livraria-adventista.json, já conferido; `null` se não serve. */
+/** O que o workflow escreve em app-da-escola.json, já conferido; `null` se não serve. */
 export function versaoDaApp(valor: unknown): { version: string; build: number; tag: string; published_at: string } | null {
   if (!valor || typeof valor !== "object") return null;
   const v = valor as Record<string, unknown>;

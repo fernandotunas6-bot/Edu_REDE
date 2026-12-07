@@ -368,3 +368,309 @@ Nº;Nome do Aluno;Data de Nascimento;Sexo;Encarregado de Educação;Contacto\n\
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// As pré-inscrições do site (migração 0086): a cópia que chega com a sincronização, a lista da secretaria e a
+/// matrícula a partir de uma, que liga a ficha ao número e o manda para o site com ela.
+#[tokio::test]
+async fn matricular_a_partir_de_uma_pre_inscricao_do_site() {
+    let pasta = std::env::temp_dir().join(format!("kangest-escola-matricula-do-site-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Kianda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" },
+        "modo": "escola", "ramo": "servicos",
+        "base": { "familias": ["Propinas e emolumentos"], "artigos": [
+            { "referencia": "PROP", "descricao": "Propina mensal", "familia": "Propinas e emolumentos", "preco": 2500000, "unidade": "MES", "motivo_isencao": "M21" }
+        ] } })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    rpc(&st, "escola.configGuardar", configuracao(json!({}))).await;
+    let hoje = chrono::Local::now().date_naive().with_day(1).unwrap();
+    let mes = |n: u32| hoje.checked_add_months(chrono::Months::new(n)).unwrap().format("%Y-%m").to_string();
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": "2026/2027", "inicio": mes(0), "fim": mes(9) })).await["id"].as_i64().unwrap();
+    let t7 = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A", "propina": 3000000 })).await["id"].as_i64().unwrap();
+
+    // antes da primeira cópia: nenhuma, e o KanGest ainda não as recebe
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    assert_eq!((l["lista"].as_array().map(Vec::len), l["recebidas"].as_bool()), (Some(0), Some(false)), "{l}");
+
+    let pi = |id: &str, numero: &str, aluno: &str, estado: &str| {
+        json!({ "id": id, "numero": numero, "estado": estado, "criada_em": format!("2026-12-0{}T10:00:00Z", &numero[12..]), "actualizada_em": "2026-12-05T10:00:00Z",
+                "ano": "2026/2027", "classe": "7.ª classe", "classe_ordem": 7, "tipo": "transferencia", "aluno_nome": aluno, "data_nascimento": "2014-03-02",
+                "sexo": "F", "escola_anterior": "Escola Primária n.º 12", "necessidades_especiais": "Asma: tem a bomba na mochila.",
+                "encarregado_nome": "Maria Ngola", "encarregado_telefone": "+244 923 456 789", "encarregado_email": "maria@familia.ao",
+                "parentesco": "mae", "observacoes": "Tem um irmão na 9.ª.", "nota_interna": "", "aluno_processo": null })
+    };
+    let novidades = json!({
+        "pre_inscricoes": [pi("a", "PI-2026-00001", "Ana Ngola", "pendente"), pi("b", "PI-2026-00002", "Rui Ngola", "aceite"), pi("c", "PI-2026-00003", "Lia Ngola", "recusada")],
+        "cursores": { "pre_inscricoes": { "em": "2026-12-05T10:00:00Z", "id": "c" } },
+    });
+    crate::sinc::escola::aplicar_pre_inscricoes(&st.pool, &novidades).await.unwrap();
+
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    let numeros: Vec<_> = l["lista"].as_array().unwrap().iter().map(|p| p["numero"].as_str().unwrap().to_string()).collect();
+    assert_eq!(numeros, ["PI-2026-00002", "PI-2026-00001"], "só as em aberto, as mais recentes primeiro: {l}");
+    assert_eq!((l["por_tratar"].as_i64(), l["recebidas"].as_bool()), (Some(2), Some(true)));
+    assert_eq!(l["lista"][1]["encarregado_email"], "maria@familia.ao", "com os dados todos");
+    assert!(l["lista"][1]["aluno"].is_null());
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "todas": true })).await["lista"].as_array().unwrap().len(), 3);
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "q": "923456" })).await["lista"].as_array().unwrap().len(), 2, "pelo telefone, sem espaços");
+    assert_eq!(rpc(&st, "escola.preInscricoesSite", json!({ "q": "pi-2026-00002" })).await["lista"].as_array().unwrap().len(), 1, "pelo número");
+
+    // matricular a partir dela: o número fica na ficha, com o que a ficha não tinha
+    assert!(rpc_err(&st, "escola.matricular", json!({ "aluno": { "nome": "Ana Ngola" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7, "pre_inscricao": "PI-26-1" }))
+        .await
+        .contains("não é o número"));
+    assert_eq!(escalar(&st, "SELECT COUNT(*) FROM alunos WHERE nome = 'Ana Ngola'").await, 0, "a matrícula recusada não deixa o aluno a meio");
+    let ana = rpc(&st, "escola.matricular", json!({
+        "aluno": { "nome": "Ana Ngola", "sexo": "F", "data_nascimento": "2014-03-02" },
+        "encarregado": { "nome": "Maria Ngola", "telefone": "923 456 789", "email": "maria@familia.ao" },
+        "turma_id": t7, "pre_inscricao": " pi-2026-00001 " })).await;
+    let ana_id = ana["aluno_id"].as_i64().unwrap();
+    let ficha = sqlx::query("SELECT pre_inscricao, necessidades, escola_anterior, observacoes, parentesco FROM alunos WHERE id = ?")
+        .bind(ana_id)
+        .fetch_one(&st.pool)
+        .await
+        .unwrap();
+    let ficha = db::row_json(&ficha);
+    assert_eq!(
+        ficha,
+        json!({ "pre_inscricao": "PI-2026-00001", "necessidades": "Asma: tem a bomba na mochila.", "escola_anterior": "Escola Primária n.º 12",
+                "observacoes": "Tem um irmão na 9.ª.", "parentesco": "Mãe" }),
+        "o número e o que a ficha não tinha vêm da pré-inscrição"
+    );
+    let auditoria = escalar(&st, "SELECT COUNT(*) FROM auditoria WHERE acao = 'ESCOLA' AND detalhe LIKE '%pré-inscrição PI-2026-00001 do site%'").await;
+    assert_eq!(auditoria, 1);
+
+    let l = rpc(&st, "escola.preInscricoesSite", json!({})).await;
+    let a = l["lista"].as_array().unwrap().iter().find(|p| p["numero"] == "PI-2026-00001").unwrap().clone();
+    assert_eq!(a["aluno"]["id"], ana_id, "a lista mostra o aluno que já veio dela: {a}");
+    assert_eq!(l["por_tratar"], 1);
+    // uma pré-inscrição é de um aluno só
+    let erro = rpc_err(&st, "escola.matricular", json!({ "aluno": { "nome": "Outra Ana" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7, "pre_inscricao": "PI-2026-00001" })).await;
+    assert!(erro.contains("já é de Ana Ngola"), "{erro}");
+
+    // a ficha segue para o site com o número (sinc/escola.rs), e lá a pré-inscrição passa a «Já é aluno»
+    let regs = crate::sinc::escola::para_o_site(&st.pool, 0).await.unwrap();
+    let item = &regs.iter().find(|r| r.tipo == "aluno" && r.id == ana_id).unwrap().item;
+    assert_eq!(item["pre_inscricao"], "PI-2026-00001");
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+#[tokio::test]
+async fn as_notas_e_as_faltas_do_site_so_se_leem_aqui() {
+    let pasta = std::env::temp_dir().join(format!("kangest-escola-pautas-do-site-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Kianda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" },
+        "modo": "escola", "ramo": "servicos",
+        "base": { "familias": ["Propinas e emolumentos"], "artigos": [
+            { "referencia": "PROP", "descricao": "Propina mensal", "familia": "Propinas e emolumentos", "preco": 2500000, "unidade": "MES", "motivo_isencao": "M21" }
+        ] } })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    rpc(&st, "escola.configGuardar", configuracao(json!({}))).await;
+    let hoje = chrono::Local::now().date_naive();
+    let inicio = hoje.with_day(1).unwrap();
+    let mes = |n: u32| inicio.checked_add_months(chrono::Months::new(n)).unwrap().format("%Y-%m").to_string();
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": "2026/2027", "inicio": mes(0), "fim": mes(9) })).await["id"].as_i64().unwrap();
+    let t7 = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A", "propina": 3000000 })).await["id"].as_i64().unwrap();
+    let ana = rpc(&st, "escola.matricular", json!({ "aluno": { "nome": "Ana Ngola" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7 })).await;
+    let m = ana["id"].as_i64().unwrap();
+    let ontem = (hoje - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
+    let anteontem = (hoje - chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
+
+    // o professor lançou no site: notas de LP no 1.º trimestre, o exame e uma falta de dois tempos
+    let novidades = json!({
+        "pedagogico": [{ "matricula": m,
+            "disciplinas": [{ "nome": "Língua Portuguesa", "sigla": "LP", "com_exame": true, "nuclear": true }],
+            "notas": [{ "disciplina": "Língua Portuguesa", "trimestre": 1, "mac": 12.5, "npp": 14, "npt": 10 }],
+            "exames": [{ "disciplina": "Língua Portuguesa", "nota": 12 }],
+            "faltas": [{ "disciplina": "Língua Portuguesa", "data": ontem, "tipo": "INJUSTIFICADA", "tempos": 2, "motivo": "" }] }],
+        "cursores": { "pedagogico": { "em": "2026-12-06T10:00:00Z", "id": "x" } },
+    });
+    crate::sinc::escola::aplicar_pedagogico(&st.pool, &novidades).await.unwrap();
+    let lp = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Língua Portuguesa'").await;
+
+    // as notas: a lista diz de onde vieram; sem mudanças seguem, com mudanças não
+    let n = rpc(&st, "escola.notas", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 1 })).await;
+    let a = n["alunos"][0].clone();
+    assert_eq!((a["mac"].as_f64(), a["do_site"].as_bool(), a["exame_do_site"].as_bool()), (Some(12.5), Some(true), Some(true)), "{a}");
+    let mesma = json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 1, "notas": [{ "matricula_id": m, "mac": 12.5, "npp": 14, "npt": 10 }] });
+    assert_eq!(rpc(&st, "escola.notasGuardar", mesma).await["gravadas"], 0, "a do site, sem mudanças, segue sem gravar");
+    let erro = rpc_err(&st, "escola.notasGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 1, "notas": [{ "matricula_id": m, "mac": 15, "npp": 14, "npt": 10 }] })).await;
+    assert!(erro.contains("Ana Ngola: a nota do 1.º trimestre veio do site"), "{erro}");
+    assert!(rpc_err(&st, "escola.notasGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 1, "notas": [{ "matricula_id": m }] })).await.contains("veio do site"), "nem se apaga");
+    // o 2.º trimestre não veio do site: lança-se aqui
+    rpc(&st, "escola.notasGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 2, "notas": [{ "matricula_id": m, "mac": 13 }] })).await;
+    assert_eq!(rpc(&st, "escola.notas", json!({ "turma_id": t7, "disciplina_id": lp, "trimestre": 2 })).await["alunos"][0]["do_site"], false);
+
+    // o exame do site fica; o recurso lança-se aqui
+    rpc(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "notas": [{ "matricula_id": m, "nota": 12, "recurso": 14 }] })).await;
+    let exame: (Option<f64>, Option<f64>, i64) = sqlx::query_as("SELECT nota, recurso, do_site FROM exames WHERE matricula_id = ?").bind(m).fetch_one(&st.pool).await.unwrap();
+    assert_eq!(exame, (Some(12.0), Some(14.0), 1));
+    assert!(rpc_err(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": lp, "notas": [{ "matricula_id": m, "nota": 16 }] })).await.contains("a nota do exame veio do site"));
+
+    // as faltas: a do site lê-se na chamada, com os tempos, e não muda aqui
+    let chamada = rpc(&st, "escola.faltas", json!({ "turma_id": t7, "data": ontem, "disciplina_id": lp })).await;
+    let a = chamada["alunos"][0].clone();
+    assert_eq!((a["tipo"].as_str(), a["tempos"].as_i64(), a["do_site"].as_i64()), (Some("INJUSTIFICADA"), Some(2), Some(1)), "{a}");
+    let igual = json!({ "turma_id": t7, "data": ontem, "disciplina_id": lp, "faltas": [{ "matricula_id": m, "tipo": "INJUSTIFICADA" }] });
+    rpc(&st, "escola.faltasGuardar", igual).await;
+    let erro = rpc_err(&st, "escola.faltasGuardar", json!({ "turma_id": t7, "data": ontem, "disciplina_id": lp, "faltas": [{ "matricula_id": m, "tipo": "JUSTIFICADA" }] })).await;
+    assert!(erro.contains("a falta deste dia veio do site"), "{erro}");
+    assert!(rpc_err(&st, "escola.faltasGuardar", json!({ "turma_id": t7, "data": ontem, "disciplina_id": lp, "faltas": [{ "matricula_id": m }] })).await.contains("veio do site"));
+    // a pauta conta por tempos: os dois do site e um daqui
+    rpc(&st, "escola.faltasGuardar", json!({ "turma_id": t7, "data": anteontem, "disciplina_id": lp, "faltas": [{ "matricula_id": m, "tipo": "INJUSTIFICADA" }] })).await;
+    let pa = rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await["alunos"][0].clone();
+    assert_eq!(pa["faltas_injustificadas"], 3, "{pa}");
+    let resumo = rpc(&st, "escola.faltasResumo", json!({ "turma_id": t7 })).await;
+    assert_eq!(resumo["alunos"][0]["por_disciplina"][lp.to_string()]["injustificadas"], 3);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
+/// As regras de avaliação e os cursos do site (migração 0088): as contas das pautas passam a ser as do site, o recurso
+/// do site muda-se lá, e os cursos do site só se lêem aqui (os daqui criam-se, mudam-se e apagam-se).
+#[tokio::test]
+async fn as_regras_de_avaliacao_e_os_cursos_do_site() {
+    let pasta = std::env::temp_dir().join(format!("kangest-escola-regras-do-site-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Kianda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" },
+        "modo": "escola", "ramo": "servicos",
+        "base": { "familias": ["Propinas e emolumentos"], "artigos": [
+            { "referencia": "PROP", "descricao": "Propina mensal", "familia": "Propinas e emolumentos", "preco": 2500000, "unidade": "MES", "motivo_isencao": "M21" }
+        ] } })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    rpc(&st, "escola.configGuardar", configuracao(json!({}))).await;
+    let hoje = chrono::Local::now().date_naive();
+    let inicio = hoje.with_day(1).unwrap();
+    let mes = |n: u32| inicio.checked_add_months(chrono::Months::new(n)).unwrap().format("%Y-%m").to_string();
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": "2026/2027", "inicio": mes(0), "fim": mes(9) })).await["id"].as_i64().unwrap();
+    let t7 = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A" })).await["id"].as_i64().unwrap();
+    let t10 = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "A" })).await["id"].as_i64().unwrap();
+    let ana = rpc(&st, "escola.matricular", json!({ "aluno": { "nome": "Ana Ngola" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7 })).await["id"].as_i64().unwrap();
+    let beto = rpc(&st, "escola.matricular", json!({ "aluno": { "nome": "Beto Ngola" }, "encarregado": { "nome": "Maria Ngola" }, "turma_id": t7 })).await["id"].as_i64().unwrap();
+    let ontem = (hoje - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
+
+    // as notas do site: LP (nuclear, sem exame) e MAT (com exame), iguais nos três trimestres
+    let disciplinas = json!([
+        { "nome": "Língua Portuguesa", "sigla": "LP", "com_exame": false, "nuclear": true },
+        { "nome": "Matemática", "sigla": "MAT", "com_exame": true, "nuclear": false },
+    ]);
+    let tres = |d: &str, mac: f64, npp: f64, npt: f64| (1..=3).map(|t| json!({ "disciplina": d, "trimestre": t, "mac": mac, "npp": npp, "npt": npt })).collect::<Vec<_>>();
+    let pedagogico = |recursos: Value| {
+        let notas_ana = [tres("Língua Portuguesa", 12.0, 13.0, 13.0), tres("Matemática", 14.0, 14.0, 14.0)].concat();
+        let notas_beto = [tres("Língua Portuguesa", 8.0, 8.0, 8.0), tres("Matemática", 9.0, 9.0, 9.0)].concat();
+        json!({ "pedagogico": [
+            { "matricula": ana, "disciplinas": disciplinas, "notas": notas_ana, "exames": [{ "disciplina": "Matemática", "nota": 16 }], "faltas": [] },
+            { "matricula": beto, "disciplinas": disciplinas, "notas": notas_beto, "exames": [{ "disciplina": "Matemática", "nota": 8 }], "recursos": recursos, "faltas": [] },
+        ] })
+    };
+    crate::sinc::escola::aplicar_pedagogico(&st.pool, &pedagogico(json!([]))).await.unwrap();
+    let lp = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Língua Portuguesa'").await.to_string();
+    let mat = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Matemática'").await;
+    let aluno = |p: &Value, m: i64| p["alunos"].as_array().unwrap().iter().find(|a| a["matricula_id"] == m).unwrap().clone();
+
+    // antes das regras do site, as contas de sempre: a MT com uma casa
+    let p = rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await;
+    assert_eq!(p["regras"]["do_site"], false);
+    assert_eq!(aluno(&p, ana)["valores"][&lp]["mts"][0], 12.7);
+
+    // as regras da 7.ª no site (as de omissão de lá, com limite de 3 faltas)
+    let foto = json!({ "academico": [{ "versao": "v1",
+        "cursos": [{ "nome": "Ciências Físicas e Biológicas", "sigla": "CFB", "tipo": "geral", "classe_final": 12, "vagas": 80, "activo": true, "ordem": 1 }],
+        "classes": [{ "nome": "7.ª Classe", "ordem": 7, "ciclo": "i_ciclo", "regras": { "escala": 20, "positiva": 10, "pesos": { "mac": 1, "npp": 1, "npt": 1 },
+            "casas_mt": 2, "mfd_inteira": true, "peso_exame": 0.4, "max_negativas": 2, "nuclear_reprova": true, "faltas_limite": 3, "recurso_max": 2,
+            "recurso_modo": "exame" } }],
+        "salas": [{ "nome": "Sala 1", "tipo": "sala", "capacidade": 30, "activa": true, "campus": "" }] }] });
+    crate::sinc::escola::aplicar_academico(&st.pool, &foto).await.unwrap();
+    let p = rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await;
+    assert_eq!((p["regras"]["do_site"].as_bool(), p["regras"]["casas_mt"].as_i64(), p["faltas_limite"].as_i64()), (Some(true), Some(2), Some(3)), "{}", p["regras"]);
+    let a = aluno(&p, ana);
+    assert_eq!(a["valores"][&lp]["mts"][0], 12.67, "a MT com duas casas");
+    assert_eq!((a["valores"][&lp]["mfd"].as_f64(), a["valores"][&lp]["cf"].as_f64()), (Some(13.0), Some(13.0)));
+    assert_eq!(a["valores"][mat.to_string()]["cf"], 15.0, "14 × 0,6 + 16 × 0,4");
+    assert_eq!(a["resultado"], "TRANSITA");
+    let b = aluno(&p, beto);
+    assert_eq!(b["resultado"], "NAO_TRANSITA", "negativa numa nuclear");
+    assert_eq!(b["recurso"].as_array().unwrap().len(), 2, "duas negativas: vai a recurso às duas");
+    assert!(a["recurso"].as_array().unwrap().is_empty());
+
+    // o recurso do site: LP 12 (sem exame: é a CF) e MAT 12 (no lugar do exame: 9 × 0,6 + 12 × 0,4 = 10,2)
+    crate::sinc::escola::aplicar_pedagogico(&st.pool, &pedagogico(json!([{ "disciplina": "Língua Portuguesa", "nota": 12 }, { "disciplina": "Matemática", "nota": 12 }]))).await.unwrap();
+    let b = aluno(&rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await, beto);
+    assert_eq!((b["valores"][&lp]["cf_antes"].as_f64(), b["valores"][&lp]["cf"].as_f64()), (Some(8.0), Some(12.0)));
+    assert_eq!(b["valores"][mat.to_string()]["cf"], 10.0);
+    assert_eq!(b["resultado"], "TRANSITA");
+    let boletim = rpc(&st, "escola.boletim", json!({ "matricula_id": beto })).await;
+    assert_eq!((boletim["regras"]["do_site"].as_bool(), boletim["resultado"].as_str()), (Some(true), Some("TRANSITA")));
+    let notas = rpc(&st, "escola.notas", json!({ "turma_id": t7, "disciplina_id": mat, "trimestre": 3 })).await;
+    let nb = notas["alunos"].as_array().unwrap().iter().find(|x| x["matricula_id"] == beto).unwrap().clone();
+    assert_eq!((nb["recurso_do_site"].as_bool(), nb["cf_antes"].as_f64(), nb["cf"].as_f64()), (Some(true), Some(9.0), Some(10.0)), "{nb}");
+
+    // o recurso do site não se muda aqui; o da Ana lança-se aqui, enquanto a classe tiver recurso
+    let erro = rpc_err(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": mat, "notas": [{ "matricula_id": beto, "nota": 8, "recurso": 15 }] })).await;
+    assert!(erro.contains("Beto Ngola: a nota do recurso veio do site"), "{erro}");
+    rpc(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": mat, "notas": [{ "matricula_id": beto, "nota": 8, "recurso": 12 }] })).await;
+    rpc(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": mat, "notas": [{ "matricula_id": ana, "nota": 16, "recurso": 17 }] })).await;
+    sqlx::query("UPDATE escola_regras_do_site SET recurso_max = 0").execute(&st.pool).await.unwrap();
+    let erro = rpc_err(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": mat, "notas": [{ "matricula_id": ana, "nota": 16, "recurso": 18 }] })).await;
+    assert!(erro.contains("a classe não tem exame de recurso"), "{erro}");
+    rpc(&st, "escola.examesGuardar", json!({ "turma_id": t7, "disciplina_id": mat, "notas": [{ "matricula_id": ana, "nota": 16, "recurso": 17 }] })).await;
+
+    // faltas a mais: 3 tempos injustificados de MAT reprovam a Ana
+    let mut com_faltas = pedagogico(json!([]));
+    com_faltas["pedagogico"][0]["faltas"] = json!([{ "disciplina": "Matemática", "data": ontem, "tipo": "INJUSTIFICADA", "tempos": 3, "motivo": "" }]);
+    crate::sinc::escola::aplicar_pedagogico(&st.pool, &com_faltas).await.unwrap();
+    assert_eq!(aluno(&rpc(&st, "escola.pauta", json!({ "turma_id": t7 })).await, ana)["resultado"], "NAO_TRANSITA");
+    assert_eq!(rpc(&st, "escola.faltasResumo", json!({ "turma_id": t7 })).await["limite"], 3);
+
+    // a 10.ª não tem regras no site: as daqui
+    assert_eq!(rpc(&st, "escola.pauta", json!({ "turma_id": t10 })).await["regras"]["do_site"], false);
+
+    // os cursos: os do site só se lêem; os daqui criam-se, mudam-se e apagam-se
+    sqlx::query("UPDATE turmas SET sala = 'SALA 1' WHERE id = ?").bind(t7).execute(&st.pool).await.unwrap();
+    let c = rpc(&st, "escola.cursos", Value::Null).await;
+    let cfb = c["cursos"][0]["id"].as_i64().unwrap();
+    assert_eq!((c["cursos"][0]["do_site"].as_i64(), c["regras"].as_array().unwrap().len()), (Some(1), 1));
+    // as salas do site (migração 0089), com as turmas do ano corrente que as têm (o nome, sem olhar às maiúsculas)
+    assert_eq!((c["salas"][0]["nome"].as_str(), c["salas"][0]["capacidade"].as_i64(), c["salas"][0]["turmas"].as_i64()), (Some("Sala 1"), Some(30), Some(1)), "{}", c["salas"]);
+    assert!(rpc_err(&st, "escola.cursoGuardar", json!({ "id": cfb, "nome": "CFB" })).await.contains("vem do site"));
+    assert!(rpc_err(&st, "escola.cursoApagar", json!({ "id": cfb })).await.contains("vem do site"));
+    assert!(rpc_err(&st, "escola.cursoGuardar", json!({ "nome": "ciências físicas e biológicas" })).await.contains("O site já tem o curso"));
+    assert!(rpc_err(&st, "escola.cursoGuardar", json!({ "nome": "Artes", "tipo": "outro" })).await.contains("geral, técnico ou magistério"));
+    let inf = rpc(&st, "escola.cursoGuardar", json!({ "nome": "Informática", "sigla": "INF", "tipo": "tecnico" })).await["id"].as_i64().unwrap();
+    assert_eq!(escalar(&st, &format!("SELECT classe_final FROM escola_cursos WHERE id = {inf}")).await, 13, "o técnico vai até à 13.ª");
+
+    // o curso das turmas: só no II ciclo; vai ao site com a turma
+    let erro = rpc_err(&st, "escola.turmaGuardar", json!({ "id": t7, "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A", "curso_id": inf })).await;
+    assert!(erro.contains("Só as turmas do II ciclo"), "{erro}");
+    rpc(&st, "escola.turmaGuardar", json!({ "id": t10, "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "A", "curso_id": inf })).await;
+    let turmas = rpc(&st, "escola.turmas", json!({ "ano_lectivo_id": ano })).await;
+    assert_eq!(turmas.as_array().unwrap().iter().find(|t| t["id"] == t10).unwrap()["curso"], "Informática");
+    let regs = crate::sinc::escola::para_o_site(&st.pool, 0).await.unwrap();
+    assert_eq!(regs.iter().find(|r| r.tipo == "turma" && r.id == t10).unwrap().item["curso"], "Informática");
+    assert!(rpc_err(&st, "escola.cursoApagar", json!({ "id": inf })).await.contains("tem 1 turma(s)"));
+    rpc(&st, "escola.cursoGuardar", json!({ "id": inf, "nome": "Informática", "sigla": "INF", "tipo": "tecnico", "activo": false })).await;
+    rpc(&st, "escola.turmaGuardar", json!({ "id": t10, "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "A", "curso_id": inf })).await;
+    let outra = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "B" })).await["id"].as_i64().unwrap();
+    let erro = rpc_err(&st, "escola.turmaGuardar", json!({ "id": outra, "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "B", "curso_id": inf })).await;
+    assert!(erro.contains("desactivado"), "{erro}");
+    rpc(&st, "escola.turmaGuardar", json!({ "id": t10, "ano_lectivo_id": ano, "classe": "10.ª classe", "turma": "A" })).await;
+    rpc(&st, "escola.cursoApagar", json!({ "id": inf })).await;
+    assert_eq!(rpc(&st, "escola.cursos", Value::Null).await["cursos"].as_array().unwrap().len(), 1);
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+}

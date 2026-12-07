@@ -399,7 +399,7 @@ function Escolha({ opcoes, valor, onEscolher }) {
     <div className="flex flex-wrap gap-1">
       {Object.entries(opcoes).map(([id, rot]) => (
         <button key={id} type="button" onClick={() => onEscolher(id)}
-          className={cn('rounded-md px-2 py-1 text-xs', valor === id ? 'bg-[#0a748f] font-semibold text-white' : 'bg-muted text-muted-foreground hover:text-foreground')}>
+          className={cn('rounded-md px-2 py-1 text-xs', valor === id ? 'bg-primary font-semibold text-white' : 'bg-muted text-muted-foreground hover:text-foreground')}>
           {rot}
         </button>
       ))}

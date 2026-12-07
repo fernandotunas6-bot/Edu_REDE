@@ -127,7 +127,7 @@ async function subscreverNoApp({ appUpdates, pedida = false } = {}) {
   guardarToken(token);
   // Android: o canal dos avisos (o servidor manda para ele; sem ele o Android usa um genérico).
   if (eAppAndroid()) {
-    await push.createChannel?.({ id: 'livraria', name: 'Avisos da livraria', description: 'Encomendas, comunidade e novidades', importance: 4 }).catch?.(() => {});
+    await push.createChannel?.({ id: 'escola', name: 'Avisos da escola', description: 'Notas, faltas, propinas, encomendas e novidades', importance: 4 }).catch?.(() => {});
   }
   await pb.send('/push/native/subscribe', {
     method: 'POST',
@@ -266,15 +266,15 @@ export async function showLocalNotification({ title, body, url = '/' }) {
     const reg = await navigator.serviceWorker.ready;
     await reg.showNotification(title, {
       body,
-      icon: '/icons/icon-192.svg',
-      badge: '/icons/icon-192.svg',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       data: { url },
       tag: 'livraria-order',
     });
     return true;
   } catch {
     try {
-      new Notification(title, { body, icon: '/icons/icon-192.svg' });
+      new Notification(title, { body, icon: '/icons/icon-192.png' });
       return true;
     } catch {
       return false;

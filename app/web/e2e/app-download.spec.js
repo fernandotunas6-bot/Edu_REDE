@@ -4,9 +4,9 @@
 import { test as base, expect } from '@playwright/test';
 import { CONTA_DA_EQUIPA, CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
 
-// A página /app («Descarregar a app», docs/APPS.md), no build de produção. A app Android é só para os colportores e
-// para a equipa: o APK está num balde privado e cada toque em «Descarregar» pede à Edge Function uma ligação assinada,
-// que só a equipa e os colportores activos recebem. O iPhone vai para onde as Configurações do painel dizem. Dentro
+// A página /app («Descarregar a app», docs/APPS.md), no build de produção. A app Android é da escola (alunos,
+// encarregados, professores) e da equipa: o APK está num balde privado e cada toque em «Descarregar» pede à Edge
+// Function uma ligação assinada, que só a equipa e as contas ligadas à escola recebem. O iPhone vai para onde as Configurações do painel dizem. Dentro
 // dos apps não há nada para descarregar.
 
 const TESTFLIGHT = 'https://testflight.apple.com/join/AbCd1234';
@@ -50,10 +50,10 @@ test('com a conta da equipa, cada toque pede uma ligação nova e o APK descarre
     page.waitForEvent('download'),
     android.locator('[data-descarregar="android"]').click(),
   ]);
-  expect(descarga.suggestedFilename()).toBe('livraria-adventista.apk');
+  expect(descarga.suggestedFilename()).toBe('app-da-escola.apk');
   // A ligação da página já podia ter passado dos 15 minutos: o toque pediu outra.
   expect(loja.ligacoesDoApk).toBe(antes + 1);
-  expect(descarga.url()).toBe(`https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=e2e-${loja.ligacoesDoApk}`);
+  expect(descarga.url()).toBe(`https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=e2e-${loja.ligacoesDoApk}`);
 });
 
 test('um cliente com conta não descarrega: vê a razão e a app web', async ({ page, loja }) => {
@@ -62,7 +62,8 @@ test('um cliente com conta não descarrega: vê a razão e a app web', async ({ 
   await page.goto('/app');
   const android = cartaoAndroid(page);
   await expect(android).toHaveAttribute('data-estado', 'recusada');
-  await expect(android.locator('[data-recusada="nao_e_colportor"]')).toContainText('só para os colportores');
+  await expect(android.locator('[data-recusada="fora_da_escola"]')).toContainText('dos encarregados');
+  await expect(android.getByRole('link', { name: 'Ainda não é da escola? Faça a pré-inscrição' })).toHaveAttribute('href', '/pre-inscricao');
   await expect(page.locator('[data-descarregar="android"]')).toHaveCount(0);
   expect(loja.ligacoesDoApk).toBe(0);
 });

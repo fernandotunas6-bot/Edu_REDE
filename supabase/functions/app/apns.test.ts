@@ -58,7 +58,7 @@ describe("apnsConfig", () => {
   it("produção e o bundle do app por omissão; sandbox a pedido", () => {
     const c = config();
     expect(c.host).toBe("api.push.apple.com");
-    expect(c.topic).toBe("ao.livrariaadventista.app");
+    expect(c.topic).toBe("ao.edurede.escola");
     const s = apnsConfig(env({ APNS_KEY_ID: "KEY1234567", APNS_TEAM_ID: "TEAM123456", APNS_PRIVATE_KEY: PEM, APNS_ENV: "sandbox", APNS_TOPIC: "x.y" }))!;
     expect(s.host).toBe("api.sandbox.push.apple.com");
     expect(s.topic).toBe("x.y");
@@ -111,7 +111,7 @@ describe("sendApns", () => {
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`https://api.push.apple.com/3/device/${TOKEN}`);
     const h = init.headers as Record<string, string>;
-    expect(h["apns-topic"]).toBe("ao.livrariaadventista.app");
+    expect(h["apns-topic"]).toBe("ao.edurede.escola");
     expect(h["apns-push-type"]).toBe("alert");
     expect(h.authorization).toMatch(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
     expect(JSON.parse(String(init.body)).aps.alert.title).toBe("t");

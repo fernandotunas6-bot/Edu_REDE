@@ -24,6 +24,7 @@ import { duracaoPlano, fmtDuracao, planoVideoConjunto, quadroDoVideo } from './v
 import { abrirEstudio } from './estudio-video.js';
 import { estiloBaseImpressao } from '../lib/fontes.js';
 import { avisosDePlausibilidade, origemDasAlteracoes, substituicoesComValor, textoDoAviso } from './plausibilidade.js';
+import { nomeDoSite } from '@/lib/brand';
 
 export function mountConsolidado(root, api) {
   const $ = (id) => root.getElementById(id);
@@ -202,7 +203,7 @@ export function mountConsolidado(root, api) {
   function cabecaSlide(s, c, sub) {
     s.append(abs('s-h', null, 'PAINEL DE VENDAS — TODAS AS LIVRARIAS'), abs('s-sub', null, sub));
     const lg = el('img', 's-logo'); lg.src = logoSrc(); lg.alt = ''; s.appendChild(lg);
-    s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista · Todas as livrarias · ' + c.ano));
+    s.appendChild(abs('s-foot', null, `${nomeDoSite()} · Todos os campus · ` + c.ano));
   }
   /** Sem fotografia (ou se não carregar): a cor da loja com a terra em grande. */
   function semFoto(caixa, l) {
@@ -248,10 +249,10 @@ export function mountConsolidado(root, api) {
       s.append(parede, abs('s-cover-fade'));
       const n = c.nComDados;
       s.append(abs('s-cover-eye', null, 'TODAS AS LIVRARIAS'), abs('s-cover-t', null, 'PAINEL DE VENDAS ' + A),
-        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + n + (n === 1 ? ' livraria' : ' livrarias') + ' · Livraria e Editora Adventista, S.A.'));
+        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + n + ' campus' + ` · ${nomeDoSite()}`));
     } else if (it.k === 'livrarias') {
       s.classList.add('dark');
-      s.append(abs('s-loja-eye', null, 'A REDE · ' + A), abs('s-loja-t', null, 'As livrarias'));
+      s.append(abs('s-loja-eye', null, 'A REDE · ' + A), abs('s-loja-t', null, 'Os campus'));
       const lg = el('img', 's-logo'); lg.src = logoClaro(); lg.alt = ''; s.appendChild(lg);
       const grade = abs('s-rede');
       grade.style.setProperty('--cols', String(c.lojas.length <= 4 ? c.lojas.length : 3));
@@ -274,19 +275,19 @@ export function mountConsolidado(root, api) {
         grade.appendChild(card);
       });
       s.appendChild(grade);
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — Todas as livrarias'));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — Todos os campus`));
     } else if (it.k === 'resumo') {
       cabecaSlide(s, c, 'Resumo da rede · ' + (R.ultimo ? 'até ' + R.ultimo.mes + (R.ultimo.estado !== 'Fechado' ? ' (parcial)' : '') : 'sem dados') + (c.filtro && c.filtro.texto ? ' · ' + c.filtro.texto : ''));
       const tiles = el('div', 's-tiles');
       const T = (k, d) => { const t = el('div', 's-tile'); t.append(el('div', 'k', k)); const vv = el('div', 'v', '—'); t.append(vv); t.append(el('div', 'd', d)); tiles.appendChild(t); return vv; };
       const contas = [
-        [T('Vendas da rede ' + A, R.cresc_ytd != null ? pct(R.cresc_ytd) + ' nas lojas comparáveis vs ' + B : comDados.length + ' livrarias com vendas'), R.ytd2],
+        [T('Vendas da rede ' + A, R.cresc_ytd != null ? pct(R.cresc_ytd) + ' nas lojas comparáveis vs ' + B : comDados.length + ' campus com vendas'), R.ytd2],
         [T('Média mensal (meses completos)', R.media1 != null ? 'vs ' + kz(R.media1) + ' em ' + B : ''), R.media2],
         [T('Melhor mês da rede', R.melhor ? R.melhor.mes + (R.melhor.cresc != null ? ' · ' + pct(R.melhor.cresc) : '') : '—'), R.melhor ? R.melhor.v2 : null],
         [T('Projecção da rede ' + A, 'soma das projecções de cada loja'), R.projeccao],
         [T(B != null ? 'Total da rede ' + B : 'Falta para a projecção', B != null ? 'ano completo' : ''), B != null ? R.total1 : R.falta],
       ];
-      const lider = T('Livraria com mais vendas', c.melhorLoja ? pctS(c.melhorLoja.quota) + ' das vendas da rede' : '');
+      const lider = T('Campus com mais vendas', c.melhorLoja ? pctS(c.melhorLoja.quota) + ' das vendas da rede' : '');
       lider.textContent = c.melhorLoja ? nomeDe(c.melhorLoja) : '—';
       lider.classList.add('nome');
       s.appendChild(tiles);
@@ -295,7 +296,7 @@ export function mountConsolidado(root, api) {
       barras.classList.add('s-mini-resumo');
       s.appendChild(barras);
     } else if (it.k === 'ranking') {
-      cabecaSlide(s, c, 'Ranking das livrarias · vendas de ' + A + ', quota na rede e crescimento' + (B != null ? ' face a ' + B : ''));
+      cabecaSlide(s, c, 'Ranking dos campus · vendas de ' + A + ', quota na rede e crescimento' + (B != null ? ' face a ' + B : ''));
       const lista = [...comDados].sort((a, b) => (a.posicao || 99) - (b.posicao || 99));
       const max = Math.max(1, ...lista.map((l) => l.M.R.ytd2));
       const box = abs('s-rank');
@@ -321,7 +322,7 @@ export function mountConsolidado(root, api) {
       const f = fotoDaLoja(foto, l, 0);
       if (f && f.caption) foto.appendChild(el('span', 's-lj-leg', f.caption));
       s.appendChild(foto);
-      s.append(abs('s-lj-eye', null, ((l.posicao ? l.posicao + '.º de ' + comDados.length + ' livrarias' : 'Sem posição') + (l.provincia ? ' · ' + l.provincia : '')).toUpperCase()),
+      s.append(abs('s-lj-eye', null, ((l.posicao ? l.posicao + '.º de ' + comDados.length + ' campus' : 'Sem posição') + (l.provincia ? ' · ' + l.provincia : '')).toUpperCase()),
         abs('s-lj-t', null, nomeDe(l)));
       const lg = el('img', 's-logo'); lg.src = logoClaro(); lg.alt = ''; s.appendChild(lg);
       const kp = abs('s-lj-kpis');
@@ -338,19 +339,19 @@ export function mountConsolidado(root, api) {
       const barras = barrasMeses(l.M, l.cor, depois, 700);
       barras.classList.add('s-mini-loja');
       s.appendChild(barras);
-      s.appendChild(abs('s-foot s-foot-dir', null, 'Livraria e Editora Adventista, S.A. — ' + nomeDe(l)));
+      s.appendChild(abs('s-foot s-foot-dir', null, `${nomeDoSite()} — ` + nomeDe(l)));
     } else if (it.k === 'mv') {
-      cabecaSlide(s, c, 'Os mais vendidos de ' + A + ' · unidades vendidas em todas as livrarias');
+      cabecaSlide(s, c, 'Os mais vendidos de ' + A + ' · unidades vendidas em todos os campus');
       const itens = mvRede(A).slice(0, 6);
       const lista = el('ol', 's-mv'); lista.style.setProperty('--n', String(itens.length));
       pintarMaisVendidos(lista, itens, { n: 6, fmt: { unid: (n) => `${grpUn(n)} ${Number(n) === 1 ? 'unidade' : 'unidades'}`, kz } });
       lista.querySelectorAll('.mv-i').forEach((li, i) => { li.style.animationDelay = (0.2 + i * 0.12) + 's'; });
       s.appendChild(lista);
     } else if (it.k === 'quadro') {
-      cabecaSlide(s, c, 'Quadro das livrarias · valores em Kwanzas (AOA)' + (B != null ? ' · comparável: lojas e meses com valor nos dois anos' : ''));
+      cabecaSlide(s, c, 'Quadro dos campus · valores em Kwanzas (AOA)' + (B != null ? ' · comparável: lojas e meses com valor nos dois anos' : ''));
       const box = el('div', 's-table s-table-lojas'); const tb = el('table');
       const th = el('thead'); const hr = el('tr');
-      ['Livraria', B != null ? 'Comparável ' + B : '—', 'Vendas ' + A, 'Crescimento', 'Quota', 'Projecção'].forEach((t) => hr.appendChild(el('th', null, t)));
+      ['Campus', B != null ? 'Comparável ' + B : '—', 'Vendas ' + A, 'Crescimento', 'Quota', 'Projecção'].forEach((t) => hr.appendChild(el('th', null, t)));
       th.appendChild(hr);
       const body = el('tbody');
       comDados.forEach((l, i) => {
@@ -374,7 +375,7 @@ export function mountConsolidado(root, api) {
       c.lojas.forEach((l, i) => { const f = fotosDaLoja({ fotos: l.fotos }, 1)[0]; if (f) fundo.appendChild(fotoEm(el('div', 'm'), f.url, i)); });
       if (fundo.childNodes.length) { fundo.style.setProperty('--n', String(fundo.childNodes.length)); s.append(fundo, abs('s-bg-veu')); }
       s.appendChild(abs('s-rem-t', null, 'PERSPECTIVA DA REDE'));
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — Todas as livrarias'));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — Todos os campus`));
       const c1 = abs('s-rem-card', { left: '80px' }); c1.appendChild(abs('k', null, 'PERSPECTIVA ANUAL'));
       const bx1 = abs('s-rem-box pink'); const a = el('div', 'a');
       if (B != null) { a.append(document.createTextNode(B + ' – ')); a.append(el('b', null, grp(R.total1))); a.append(document.createTextNode(' AOA')); }
@@ -408,7 +409,7 @@ export function mountConsolidado(root, api) {
     }
     const b = (s) => el('b', null, s);
     if (c.filtro && c.filtro.texto) t.append('Filtro ', b(c.filtro.texto), ': ');
-    t.append(`${c.filtro && c.filtro.texto ? 'em' : 'Em'} ${c.ano}, ${c.nComDados === 1 ? 'a livraria registou' : `as ${c.nComDados} livrarias registaram`} `, b(kz(R.ytd2)));
+    t.append(`${c.filtro && c.filtro.texto ? 'em' : 'Em'} ${c.ano}, ${c.nComDados === 1 ? 'o campus registou' : `os ${c.nComDados} campus registaram`} `, b(kz(R.ytd2)));
     if (R.ultimo) t.append(` até ${R.ultimo.mes}`);
     if (R.cresc_ytd != null) {
       const s = el('span', R.cresc_ytd >= 0 ? 'up' : 'dn', ` ${pct(R.cresc_ytd)}`);
@@ -441,7 +442,7 @@ export function mountConsolidado(root, api) {
       [R.cresc_media != null ? pill(R.cresc_media) : '', `${R.nfech} ${R.nfech === 1 ? 'mês completo' : 'meses completos'}${R.media1 != null ? ' · ' + kz(R.media1) + ' em ' + B : ''}`],
       { animate, raw: R.media2 });
     const L = c.melhorLoja;
-    setKpi(4, 'Livraria com mais vendas', L ? L.nome : '—', L ? `${kz(L.M.R.ytd2)} · ${pctS(L.quota)} da rede` : '—', { small: true });
+    setKpi(4, 'Campus com mais vendas', L ? L.nome : '—', L ? `${kz(L.M.R.ytd2)} · ${pctS(L.quota)} da rede` : '—', { small: true });
     setKpi(5, 'Projecção da rede ' + (c.filtro && c.filtro.meses ? c.filtro.rotulo + ' ' : '') + c.ano, kz(R.projeccao),
       R.cresc_proj != null ? [pill(R.cresc_proj), `vs total de ${B} (${kz(R.total1)})`] : (R.falta != null ? `faltam ${kz(R.falta)}` : 'soma das projecções de cada loja'),
       { animate, raw: R.projeccao });
@@ -483,7 +484,7 @@ export function mountConsolidado(root, api) {
     fillConfirmar(c);
     $('pend').hidden = !c.pendentes.length;
     if (!c.pendentes.length) return;
-    $('pend-note').textContent = `Até ${c.ultimoMesRede}, o último mês que alguma livraria já registou. Sem estes meses, os totais da rede ficam abaixo do real e os meses aparecem como parciais.`;
+    $('pend-note').textContent = `Até ${c.ultimoMesRede}, o último mês que algum campus já registou. Sem estes meses, os totais da rede ficam abaixo do real e os meses aparecem como parciais.`;
     $('pend-list').replaceChildren(...c.pendentes.map((p) => {
       const li = el('li');
       li.append(el('b', null, p.nome));
@@ -540,7 +541,7 @@ export function mountConsolidado(root, api) {
     const y = d3.scaleLinear().domain([0, max]).nice(5);
     const m = { t: 10, r: 8, b: 26, l: 46 };
     y.range([H - m.b, m.t]);
-    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Vendas por mês de todas as livrarias');
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Vendas por mês de todos os campus');
     eixoY(svg, y, W, m);
     const x = d3.scaleBand().domain(MESES).range([m.l, W - m.r]).paddingInner(0.22).paddingOuter(0.08);
     const xi = d3.scaleBand().domain(['1', '2']).range([0, x.bandwidth()]).padding(0.08);
@@ -609,7 +610,7 @@ export function mountConsolidado(root, api) {
       li.append(el('span', 'pos', '—'), nm, el('span', 'vl', '—'), el('span'), el('span', 'sem', `Sem vendas registadas em ${c.ano}`));
       items.push(li);
     });
-    if (!items.length) items.push(el('li', 'sem', 'Ainda não há livrarias com vendas.'));
+    if (!items.length) items.push(el('li', 'sem', 'Ainda não há campus com vendas.'));
     $('rank').replaceChildren(...items);
   }
 
@@ -663,11 +664,11 @@ export function mountConsolidado(root, api) {
     const box = $('chart-cresc');
     clearBox(box);
     const lista = c.lojas.filter((l) => l.temDados && l.M.R.cresc_ytd != null).sort((a, b) => b.M.R.cresc_ytd - a.M.R.cresc_ytd);
-    if (!lista.length) { clearBox(box, c.comp == null ? 'Escolha um ano de comparação para ver o crescimento.' : `Nenhuma livraria tem meses comparáveis com ${c.comp}.`); return; }
+    if (!lista.length) { clearBox(box, c.comp == null ? 'Escolha um ano de comparação para ver o crescimento.' : `Nenhum campus tem meses comparáveis com ${c.comp}.`); return; }
     const W = Math.max(280, box.clientWidth);
     const rh = 34;
     const H = Math.max(120, lista.length * rh + 30);
-    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Crescimento de cada livraria');
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Crescimento de cada campus');
     const lw = Math.min(170, W * 0.36);
     const vals = lista.map((l) => l.M.R.cresc_ytd).concat([c.total.R.cresc_ytd || 0, 0]);
     const x = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), Math.max(0, d3.max(vals))]).nice().range([lw + 16, W - 70]);
@@ -703,7 +704,7 @@ export function mountConsolidado(root, api) {
     const t = $('tbl-mx');
     const ultimo = c.ultimoMesRede ? MESES.indexOf(c.ultimoMesRede) : -1;
     const hr = el('tr');
-    hr.append(th('Livraria'), ...MESES_CURTOS.map((m) => th(m)), th('Total ' + c.ano, 'tot'), th(c.comp != null ? 'Comparável ' + c.comp : 'Comparação', 'tot'), th('Cresc.'));
+    hr.append(th('Campus'), ...MESES_CURTOS.map((m) => th(m)), th('Total ' + c.ano, 'tot'), th(c.comp != null ? 'Comparável ' + c.comp : 'Comparação', 'tot'), th('Cresc.'));
     t.tHead.replaceChildren(hr);
     const linhas = c.lojas.map((l) => {
       const tr = el('tr');
@@ -810,7 +811,7 @@ export function mountConsolidado(root, api) {
     const ano = S.sys.ano;
     const t = $('tbl-sys');
     const hr = el('tr');
-    hr.append(th(`Livraria · ${ano}`), ...MESES_CURTOS.map((m) => th(m)), th('Sistema', 'tot'), th('Registado', 'tot'), th('Diferença'));
+    hr.append(th(`Campus · ${ano}`), ...MESES_CURTOS.map((m) => th(m)), th('Sistema', 'tot'), th('Registado', 'tot'), th('Diferença'));
     t.tHead.replaceChildren(hr);
     const totM = Array(12).fill(0);
     let totS = 0;
@@ -899,7 +900,7 @@ export function mountConsolidado(root, api) {
     edSubstituirCancelar();
     const t = $('ed-grid');
     const hr = el('tr');
-    hr.append(th('Livraria'), ...MESES_CURTOS.map((m) => th(m)), th('Mês em curso'), th('Total', 'tot'));
+    hr.append(th('Campus'), ...MESES_CURTOS.map((m) => th(m)), th('Mês em curso'), th('Total', 'tot'));
     t.tHead.replaceChildren(hr);
     t.tBodies[0].replaceChildren(...ED.lojas.map((l, li) => {
       const Y = (l.years || {})[ano] || {};
@@ -1287,7 +1288,7 @@ export function mountConsolidado(root, api) {
     const B = c.comp;
     const resumo = [
       ['Indicador', 'Valor', 'Notas'],
-      ['Relatório', 'Todas as livrarias', c.nComDados + (c.nComDados === 1 ? ' loja com vendas' : ' lojas com vendas')],
+      ['Relatório', 'Todos os campus', c.nComDados + (c.nComDados === 1 ? ' loja com vendas' : ' lojas com vendas')],
       ['Ano', String(A), B != null ? 'comparado com ' + B : 'sem comparação'],
       ...(c.filtro && c.filtro.texto ? [['Filtro', c.filtro.texto, 'os totais contam só o filtro']] : []),
       ['Vendas da rede ' + A + (R.ultimo ? ' (até ' + R.ultimo.mes + ')' : ''), R.ytd2, ''],
@@ -1301,13 +1302,13 @@ export function mountConsolidado(root, api) {
       ['Projecção da rede ' + A, R.projeccao, 'soma das projecções de cada loja'],
       ['Crescimento da projecção', pct(R.cresc_proj), ''],
       ['Falta para a projecção', R.falta, ''],
-      ['Livraria com mais vendas', c.melhorLoja ? c.melhorLoja.nome : '—', c.melhorLoja ? pctS(c.melhorLoja.quota) + ' da rede' : ''],
+      ['Campus com mais vendas', c.melhorLoja ? c.melhorLoja.nome : '—', c.melhorLoja ? pctS(c.melhorLoja.quota) + ' da rede' : ''],
       ['Meses por registar', c.pendentes.length ? c.pendentes.map((p) => p.nome + ': ' + p.meses.join(', ')).join(' · ') : 'nenhum', ''],
       ['Nota', c.nota || '—', ''],
       ['Gerado em', c.geradoEm, ''],
     ];
     const mx = matrizLojasMeses(c);
-    const lojas = [['Livraria', 'Província', 'Vendas ' + A, 'Comparável ' + (B ?? '—'), 'Diferença', 'Crescimento', 'Média mensal', 'Melhor mês', 'Valor do melhor mês', 'Projecção', 'Critério', 'Quota', 'Meses registados', 'Por registar', 'Fonte', 'Actualizado']];
+    const lojas = [['Campus', 'Província', 'Vendas ' + A, 'Comparável ' + (B ?? '—'), 'Diferença', 'Crescimento', 'Média mensal', 'Melhor mês', 'Valor do melhor mês', 'Projecção', 'Critério', 'Quota', 'Meses registados', 'Por registar', 'Fonte', 'Actualizado']];
     c.lojas.forEach((l) => {
       const L = l.M.R;
       lojas.push([l.nome, l.provincia, L.ytd2, L.ytd1, L.dif_ytd, L.cresc_ytd, L.media2, L.melhor ? L.melhor.mes : '', L.melhor ? L.melhor.v2 : null, L.projeccao, l.M.critTxt, l.quota, L.nregistados, l.atrasados ? l.atrasados.join(', ') : '', l.fonte || '', l.actualizado ? quando(l.actualizado) : '']);
@@ -1317,10 +1318,10 @@ export function mountConsolidado(root, api) {
     const sheets = [
       { name: 'Resumo ' + A, rows: resumo, money: [1], widths: [44, 26, 60] },
       { name: 'Lojas × meses ' + A, rows: mx, money: [...Array(14).keys()].slice(1).concat([14, 17]), pct: [15, 16], widths: [32, ...Array(12).fill(14), 16, 16, 12, 10, 16], boldRows: [mx.findIndex((r) => r[0] === 'Total da rede')] },
-      { name: 'Por livraria', rows: lojas, money: [2, 3, 4, 6, 8, 9], pct: [5, 11], widths: [32, 14, 18, 18, 16, 12, 16, 12, 16, 18, 30, 10, 10, 26, 30, 18] },
+      { name: 'Por campus', rows: lojas, money: [2, 3, 4, 6, 8, 9], pct: [5, 11], widths: [32, 14, 18, 18, 16, 12, 16, 12, 16, 18, 30, 10, 10, 26, 30, 18] },
       { name: 'Rede mês a mês ' + A, rows: mes, money: [1, 2, 3, 4, 6, 7], pct: [5], widths: [12, 18, 18, 18, 16, 12, 18, 18, 12, 14, 60] },
     ];
-    if (c.pendentes.length) sheets.push({ name: 'Por registar', rows: [['Livraria', 'Meses'], ...c.pendentes.map((p) => [p.nome, p.meses.join(', ')])], widths: [32, 80] });
+    if (c.pendentes.length) sheets.push({ name: 'Por registar', rows: [['Campus', 'Meses'], ...c.pendentes.map((p) => [p.nome, p.meses.join(', ')])], widths: [32, 80] });
     sheets.push({ name: 'Todos os anos', rows: linhasTodosOsAnos(S.lojas), money: [5], widths: [32, 14, 8, 8, 12, 18, 14, 40] });
     return sheets;
   }
@@ -1345,7 +1346,7 @@ export function mountConsolidado(root, api) {
     const rede = `<tr class="t"><td>Rede ${c.ano}</td>${c.total.rows.map((r) => `<td class="n">${r.v2 != null ? grp(r.v2) : (r.est != null ? '≈ ' + grp(r.est) : '—')}</td>`).join('')}<td class="n b">${grp(R.ytd2)}</td></tr>`
       + (c.comp != null ? `<tr><td>Rede ${c.comp}</td>${c.total.rows.map((r) => `<td class="n">${r.v1 != null ? grp(r.v1) : '—'}</td>`).join('')}<td class="n b">${grp(R.total1)}</td></tr>` : '');
     win.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
-<title>Relatório conjunto das livrarias — ${c.ano}</title>
+<title>Relatório conjunto dos campus — ${c.ano}</title>
 <style>
   ${estiloBaseImpressao()}
   body{color:#111;margin:24px}
@@ -1358,16 +1359,16 @@ export function mountConsolidado(root, api) {
   .nota{border-left:3px solid #E0679A;padding:6px 10px;background:#fafafa;white-space:pre-wrap;font-size:12px}
   @page{size:A4 landscape;margin:12mm}
 </style></head><body>
-<h1>Relatório conjunto das livrarias · ${c.ano}${c.comp != null ? ' vs ' + c.comp : ''}</h1>
+<h1>Relatório conjunto dos campus · ${c.ano}${c.comp != null ? ' vs ' + c.comp : ''}</h1>
 <p>Vendas da rede: <b>${kz(R.ytd2)}</b>${R.ultimo ? ' até ' + R.ultimo.mes : ''} · crescimento comparável ${pct(R.cresc_ytd)} · projecção ${kz(R.projeccao)} (soma das projecções de cada loja) · gerado em ${htmlEsc(c.geradoEm)}</p>
 ${c.nota ? `<h2>Nota</h2><div class="nota">${htmlEsc(c.nota)}</div>` : ''}
 <img alt="Resumo da rede" src="${img1}">
-<h2>Cada livraria</h2>
-<table><thead><tr><th>Livraria</th><th>Vendas ${c.ano}</th><th>Comparável ${c.comp ?? '—'}</th><th>Crescimento</th><th>Média mensal</th><th>Projecção</th><th>Quota</th><th>Meses</th></tr></thead><tbody>${lojas}</tbody></table>
+<h2>Cada campus</h2>
+<table><thead><tr><th>Campus</th><th>Vendas ${c.ano}</th><th>Comparável ${c.comp ?? '—'}</th><th>Crescimento</th><th>Média mensal</th><th>Projecção</th><th>Quota</th><th>Meses</th></tr></thead><tbody>${lojas}</tbody></table>
 ${c.pendentes.length ? `<h2>Meses por registar</h2><p>${c.pendentes.map((p) => htmlEsc(p.nome) + ': ' + htmlEsc(p.meses.join(', '))).join(' · ')}</p>` : ''}
 <img alt="Vendas por mês" src="${img2}">
 <h2>Lojas × meses (Kz)</h2>
-<table><thead><tr><th>Livraria</th>${MESES_CURTOS.map((m) => `<th>${m}</th>`).join('')}<th>Total</th></tr></thead><tbody>${mx}${rede}</tbody></table>
+<table><thead><tr><th>Campus</th>${MESES_CURTOS.map((m) => `<th>${m}</th>`).join('')}<th>Total</th></tr></thead><tbody>${mx}${rede}</tbody></table>
 </body></html>`);
     win.document.close();
     await imprimirJanela(win);
@@ -1384,17 +1385,17 @@ ${c.pendentes.length ? `<h2>Meses por registar</h2><p>${c.pendentes.map((p) => h
     root.querySelectorAll('#exp-menu button').forEach((b) => { b.disabled = true; });
     const c = S.c;
     c.geradoEm = new Date().toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' });
-    const base = 'relatorio-livrarias-' + c.ano + (c.comp != null ? '-vs-' + c.comp : '');
+    const base = 'relatorio-campus-' + c.ano + (c.comp != null ? '-vs-' + c.comp : '');
     try {
       if (fmt === 'xlsx') {
         await api.downloads.save({ filename: base + '.xlsx', data: buildXlsx(xlsxSheets(c)) });
         say('Ficheiro Excel pronto.', 'okk');
       } else if (fmt === 'csv') {
-        await api.downloads.save({ filename: 'vendas-todas-as-livrarias.csv', data: toCsv(linhasTodosOsAnos(S.lojas)) });
+        await api.downloads.save({ filename: 'vendas-todos-os-campus.csv', data: toCsv(linhasTodosOsAnos(S.lojas)) });
         say('Ficheiro CSV pronto.', 'okk');
       } else if (fmt === 'json') {
         const body = {
-          relatorio: 'Todas as livrarias', gerado_em: new Date().toISOString(), ano: c.ano, comparar: c.comp, nota: c.nota || '',
+          relatorio: 'Todos os campus', gerado_em: new Date().toISOString(), ano: c.ano, comparar: c.comp, nota: c.nota || '',
           rede: { ...c.total.R, melhor: c.total.R.melhor?.mes || null, pior: c.total.R.pior?.mes || null, ultimo: c.total.R.ultimo?.mes || null, ultimoFech: c.total.R.ultimoFech?.mes || null },
           meses: c.total.rows.map((r) => ({ mes: r.mes, rede: r.v2, comparacao: r.v1, estimativa: r.est, estado: r.estado, lojas: c.meses[r.i].porLoja.map((p) => ({ loja: p.nome, valor: p.v2, comparacao: p.v1, estado: p.estado })) })),
           lojas: c.lojas.map((l) => ({ id: l.id, nome: l.nome, provincia: l.provincia, quota: l.quota, posicao: l.posicao, por_registar: l.atrasados || [], meses: l.M.rows.map((r) => r.v2), resumo: { vendas: l.M.R.ytd2, comparavel: l.M.R.ytd1, crescimento: l.M.R.cresc_ytd, media: l.M.R.media2, projeccao: l.M.R.projeccao, criterio: l.M.critTxt } })),
@@ -1419,7 +1420,7 @@ ${c.pendentes.length ? `<h2>Meses por registar</h2><p>${c.pendentes.map((p) => h
         $('exp-menu').hidden = true; $('btn-exp').setAttribute('aria-expanded', 'false');
         abrirEstudio(root, {
           tipo: 'conjunto', dados: c, ritmo: opts.ritmo, fundo: $('vid-fundo').value,
-          titulo: 'Todas as livrarias · ' + c.ano + (c.comp != null ? ' vs ' + c.comp : ''),
+          titulo: 'Todos os campus · ' + c.ano + (c.comp != null ? ' vs ' + c.comp : ''),
           guardar: ({ blob, ext, ritmo }) => api.downloads.save({ filename: `${base}-video-${ritmo}.${ext}`, data: blob }),
           aoMudarFundo: (v) => { $('vid-fundo').value = v; },
           aoFechar: () => { if (!dead) $('btn-exp').focus(); },

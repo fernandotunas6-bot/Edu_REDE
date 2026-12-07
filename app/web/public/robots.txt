@@ -2,7 +2,7 @@
 User-agent: *
 Allow: /
 
-# Áreas sem valor para pesquisa: painel, conta do cliente, seguimento e checkout.
+# Áreas sem valor para pesquisa: painel, conta, a área da escola, a encomenda e o checkout.
 Disallow: /admin
 Disallow: /profile
 Disallow: /login
@@ -10,6 +10,8 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /success
 Disallow: /track
+Disallow: /encomenda
+Disallow: /escola
 Disallow: /confirmar-encomenda
 Disallow: /sugestoes
 Disallow: /painel-vendas

@@ -21,8 +21,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { lerEnsaioDoFcm, validarContaDeServico, validarGoogleServices } from './validar.mjs';
 
-const REF = process.env.SUPABASE_PROJECT_REF || 'bggqkjjqbjhbjsckzopj';
-const REPO = process.env.GITHUB_REPO || 'fernandotunas6-bot/Livraria-Editora-Adventista';
+const REF = process.env.SUPABASE_PROJECT_REF || (() => { throw new Error('Defina SUPABASE_PROJECT_REF com o ref do projecto da escola.'); })();
+const REPO = process.env.GITHUB_REPO || 'fernandotunas6-bot/Edu_REDE';
 
 const args = process.argv.slice(2);
 const aplicar = args.includes('--aplicar');

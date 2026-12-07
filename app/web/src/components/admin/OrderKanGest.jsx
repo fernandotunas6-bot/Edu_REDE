@@ -86,18 +86,18 @@ export default function OrderKanGest({
               href={pelaLoja}
               target="_blank"
               rel="noopener noreferrer"
-              title={`Abre esta encomenda no KanGest da ${nomeDaLoja}, pelo servidor da loja (${posto.nome}, ${posto.endereco}). Funciona na rede da loja.`}
+              title={`Abre esta encomenda no KanGest de ${nomeDaLoja}, pelo servidor da loja (${posto.nome}, ${posto.endereco}). Funciona na rede da loja.`}
               className="font-medium text-primary hover:underline"
             >
               Abrir no KanGest
             </a>
-            <a href={ligacaoDoPrograma(destino)} title={`Abre no KanGest deste computador (tem de ser o KanGest da ${nomeDaLoja})`} className="text-muted-foreground hover:underline">no programa</a>
+            <a href={ligacaoDoPrograma(destino)} title={`Abre no KanGest deste computador (tem de ser o KanGest de ${nomeDaLoja})`} className="text-muted-foreground hover:underline">no programa</a>
           </span>
         )}
         {podeAbrir && temKanGest !== false && !pelaLoja && lojaId && (
           <a
             href={ligacaoDoPrograma(destino)}
-            title={`Abre esta encomenda no KanGest deste computador: tem de ser o KanGest da ${nomeDaLoja} (cada KanGest só tem as encomendas da sua loja)`}
+            title={`Abre esta encomenda no KanGest deste computador: tem de ser o KanGest de ${nomeDaLoja} (cada KanGest só tem as encomendas da sua loja)`}
             className="text-xs font-medium text-primary hover:underline"
           >
             Abrir no KanGest

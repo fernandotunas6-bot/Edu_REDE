@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, FileText, GraduationCap } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -13,10 +13,10 @@ import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
-import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
+import { useMinhaEscola } from '@/hooks/useMinhaEscola';
+import { temAreaNaEscola } from '@/lib/escola';
 import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { accountHref, staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
@@ -35,12 +35,15 @@ import { useSiteNotice } from '@/hooks/useSiteNotice';
 // Menu do telemóvel: as mesmas secções do mega menu, em lista.
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
-  { to: '/shop', label: 'Livros' },
-  { to: '/colecoes', label: 'Coleções' },
-  { to: '/comunidade', label: 'Comunidade' },
+  { to: '/escola', label: 'A minha escola' },
+  { to: '/noticias', label: 'Notícias' },
+  { to: '/calendario', label: 'Calendário' },
+  { to: '/oferta-formativa', label: 'Oferta formativa' },
+  { to: '/pre-inscricao', label: 'Pré-inscrição' },
+  { to: '/shop', label: 'Loja escolar' },
+  { to: '/about', label: 'A escola' },
+  { to: '/lojas', label: 'Campus' },
   { to: '/materiais', label: 'Materiais' },
-  { to: '/lojas', label: 'Lojas' },
-  { to: '/about', label: 'Sobre' },
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];
@@ -62,10 +65,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  // "Área do colportor" no menu do telemóvel: pergunta-se quando o menu abre.
-  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
-  // «A minha igreja» (o espaço da igreja), também só quando o menu abre
-  const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
+  // «A minha escola» (alunos, encarregados e professores): pergunta-se quando o menu abre
+  const areaNaEscola = useMinhaEscola(user?.id, { enabled: isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
@@ -329,10 +330,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </span>
         ) : (
           <span>
-            {settings.header_welcome_guest || 'Envio em todo o país · Compre sem conta'}
+            {settings.header_welcome_guest || 'Matrículas e pré-inscrições'}
             {' · '}
-            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e email. */}
-            <Link to="/track" className="underline underline-offset-2 hover:text-white">Rastrear encomenda</Link>
+            <Link to="/pre-inscricao" className="underline underline-offset-2 hover:text-white">Saber mais</Link>
           </span>
         )}
       </div>
@@ -387,7 +387,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
               <>
                 <UserMenu className="hidden sm:flex text-white" />
                 <Link to="/profile" className="sm:hidden" aria-label="Minha conta">
-                  <UserAvatar user={user} size="sm" className="ring-2 ring-[#22d3ee]/30" />
+                  <UserAvatar user={user} size="sm" className="ring-2 ring-dourado/30" />
                 </Link>
               </>
             ) : (
@@ -418,7 +418,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
           id="header-search"
           onSubmit={handleSearch}
           role="search"
-          aria-label="Pesquisa de livros"
+          aria-label="Pesquisa no site e na loja escolar"
           // Fechada, sai do caminho do teclado e dos leitores de ecrã (antes só aria-hidden,
           // e o campo continuava a receber o foco sem se ver).
           {...(searchOpen ? {} : { inert: '' })}
@@ -432,7 +432,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 ref={searchInputRef}
                 type="search"
                 enterKeyHint="search"
-                placeholder="Pesquisar livros, autores..."
+                placeholder="Pesquisar livros, material, páginas..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setSearchSuggestionsOpen(true); }}
                 onFocus={() => setSearchSuggestionsOpen(true)}
@@ -453,8 +453,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     setActiveSuggestion(-1);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
-                aria-label="Pesquisar livros, autores e coleções"
+                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-dourado"
+                aria-label="Pesquisar livros, material escolar e páginas do site"
                 role="combobox"
                 aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
                 aria-controls="header-search-suggestions"
@@ -462,7 +462,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 aria-autocomplete="list"
                 tabIndex={searchOpen ? 0 : -1}
               />
-              <Button type="submit" className="rounded-md bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
+              <Button type="submit" className="rounded-md bg-dourado text-neutral-950 hover:bg-dourado/90">
                 Pesquisar
               </Button>
             </div>
@@ -534,7 +534,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 <p className="font-semibold truncate text-white">{getUserDisplayName(user)}</p>
                 <p className="text-xs text-white/60 truncate">{user?.email}</p>
                 {isAdmin && (
-                  <span className="text-[10px] font-medium text-[#22d3ee]">Administrador</span>
+                  <span className="text-[10px] font-medium text-dourado">Administrador</span>
                 )}
               </div>
             </div>
@@ -553,7 +553,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 onClick={closeMobile}
                 className={`flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                   location.pathname === to
-                    ? 'bg-[#22d3ee]/15 text-[#22d3ee]'
+                    ? 'bg-dourado/15 text-dourado'
                     : 'text-white/80 hover:bg-white/5 hover:text-white'
                 }`}
                 tabIndex={mobileOpen ? 0 : -1}
@@ -571,7 +571,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <User className="h-4 w-4 text-[#22d3ee]" /> Minha Conta
+                  <User className="h-4 w-4 text-dourado" /> Minha Conta
                 </Link>
                 <Link
                   to={accountHref('orders')}
@@ -579,7 +579,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
+                  <ShoppingBag className="h-4 w-4 text-dourado" /> Encomendas
                 </Link>
                 <Link
                   to="/profile?tab=notifications"
@@ -587,7 +587,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <Bell className="h-4 w-4 text-[#22d3ee]" /> Notificações
+                  <Bell className="h-4 w-4 text-dourado" /> Notificações
                 </Link>
                 <Link
                   to="/profile?tab=biblioteca"
@@ -595,26 +595,16 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
-                  <Library className="h-4 w-4 text-[#22d3ee]" /> A minha biblioteca
+                  <Library className="h-4 w-4 text-dourado" /> A minha biblioteca
                 </Link>
-                {colporteur && (
+                {temAreaNaEscola(areaNaEscola) && (
                   <Link
-                    to={colporteurHref()}
+                    to="/escola"
                     onClick={closeMobile}
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <BadgeCheck className="h-4 w-4 text-[#22d3ee]" /> Área do colportor
-                  </Link>
-                )}
-                {igrejas?.length > 0 && (
-                  <Link
-                    to="/igreja"
-                    onClick={closeMobile}
-                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                    tabIndex={mobileOpen ? 0 : -1}
-                  >
-                    <Church className="h-4 w-4 text-[#22d3ee]" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
+                    <GraduationCap className="h-4 w-4 text-dourado" /> A minha escola
                   </Link>
                 )}
                 {canAccessAdmin && (
@@ -624,7 +614,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <LayoutDashboard className="h-4 w-4 text-[#22d3ee]" /> Painel da equipa
+                    <LayoutDashboard className="h-4 w-4 text-dourado" /> Painel da equipa
                   </Link>
                 )}
                 {/* As secções do painel que esta pessoa pode abrir (antes: "Painel de Vendas" a
@@ -637,7 +627,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     className="flex min-h-11 items-center gap-3 py-2.5 pl-10 pr-3 text-sm font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <Icon className="h-4 w-4 text-[#22d3ee]/80" aria-hidden="true" /> {label}
+                    <Icon className="h-4 w-4 text-dourado/80" aria-hidden="true" /> {label}
                   </Link>
                 ))}
                 <button
@@ -657,14 +647,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
               tabIndex={mobileOpen ? 0 : -1}
             />
             <Link
-              to="/track"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-[#22d3ee]"
-              tabIndex={mobileOpen ? 0 : -1}
-            >
-              Rastrear Encomenda
-            </Link>
-            <Link
               to="/privacidade"
               onClick={closeMobile}
               className="flex min-h-11 items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
@@ -683,6 +665,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </nav>
         </div>
       </div>
+      {/* O filete amarelo e laranja das faixas do logotipo, por cima da borda de baixo (não ocupa lugar). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] faixa-do-logotipo" />
     </header>
     </>
   );

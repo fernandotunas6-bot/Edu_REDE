@@ -30,12 +30,12 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85vh]">
         <DrawerHeader className="text-left">
-          <DrawerTitle>Explorar a livraria</DrawerTitle>
+          <DrawerTitle>Explorar a loja escolar</DrawerTitle>
           <DrawerDescription>Escolha uma categoria ou veja todos os livros.</DrawerDescription>
         </DrawerHeader>
         <div className="overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <Link to="/shop" className={cn(linha, 'font-semibold')}>
-            Todos os livros <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Toda a loja <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </Link>
           {!categories ? (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
@@ -50,14 +50,13 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           ))}
-          <Link to="/colecoes" className={linha}>
-            Coleções <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </Link>
           <div className="mt-3 border-t pt-3">
-            <p className="rotulo px-3 pb-1 text-muted-foreground">Mais na livraria</p>
+            <p className="rotulo px-3 pb-1 text-muted-foreground">Mais no site</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],
+                ['/oferta-formativa', 'Oferta formativa'], ['/pre-inscricao', 'Pré-inscrição'],
+                ['/noticias', 'Notícias'], ['/calendario', 'Calendário escolar'],
+                ['/escola', 'A minha escola'], ['/materiais', 'Materiais para descarregar'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>
               ))}
@@ -65,8 +64,8 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 pt-3 text-muted-foreground">Ajuda e informações</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/track', 'Seguir encomenda'], ['/lojas', 'Lojas'], ['/shipping-returns', 'Envios e devoluções'],
-                ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre nós'],
+                ['/profile', 'As minhas encomendas'], ['/lojas', 'Campus'],
+                ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre a escola'],
                 ['/privacidade', 'Privacidade'], ['/termos', 'Termos e condições'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{label}</Link>

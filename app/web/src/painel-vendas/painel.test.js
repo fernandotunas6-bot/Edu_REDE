@@ -38,6 +38,8 @@ describe('cidadeDaLoja', () => {
     expect(cidadeDaLoja(loja('Livraria Adventista — Lubango'))).toBe('Lubango');
     expect(cidadeDaLoja(loja('LIvraria Adventista - Huambo'))).toBe('Huambo');
     expect(cidadeDaLoja(loja('Livraria e Editora Adventista – Catumbela'))).toBe('Catumbela');
+    expect(cidadeDaLoja(loja('Colégio Adventista — Lubango'))).toBe('Lubango');
+    expect(cidadeDaLoja(loja('Escola Adventista - Benguela'))).toBe('Benguela');
     expect(cidadeDaLoja(loja('Livraria Adventista Lubango'))).toBe('Lubango');
   });
 

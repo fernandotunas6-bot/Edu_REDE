@@ -83,7 +83,7 @@ def fundo():
 
 
 def com_emblema(img):
-    # O logo-icon.png é o emblema na cor escura da marca (#013766), que num fundo azul-escuro
+    # O logo-icon.png é o emblema na cor escura da marca (#052757), que num fundo azul-escuro
     # não se vê. Aproveita-se a sua silhueta e pinta-se de branco — é a versão clara oficial,
     # a mesma do logo-light.png, que é a que a marca usa sobre fundo escuro.
     silhueta = Image.open(EMBLEMA).convert('RGBA')

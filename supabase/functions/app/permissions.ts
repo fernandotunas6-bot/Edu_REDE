@@ -42,6 +42,8 @@ export const PERMISSION_KEYS = [
   "edit_reports",
   "manage_marketing",
   "manage_church_registry",
+  // A colportagem saiu do site (Fase A, docs/GESTAO-ESCOLAR.md): estas duas ficam enquanto as rotas e as funções da
+  // base de dados dela existirem, mas o painel já não as dá (lib/permissions.js, CHAVES_RETIRADAS).
   "manage_colporteurs",
   // Produção da Editora, fichas dos funcionários e saídas de dinheiro (migrações funcionarios,
   // producao e saidas). Finanças à parte: quem regista a produção não paga a gráfica.
@@ -54,13 +56,18 @@ export const PERMISSION_KEYS = [
   // O Painel de Gestão só das lojas da ficha de funcionário (migração painel_gestao): o gerente de uma loja
   // acompanha as vendas e a meta dela sem ver as outras nem a facturação toda.
   "view_store_dashboard",
-  // Entrar no KanGest Livraria com a conta do site, como Caixa ou como Gestor (migração kangest_entrada_com_a_conta).
+  // Entrar no KanGest Escola com a conta do site, como Caixa ou como Gestor (migração kangest_entrada_com_a_conta).
   // Não abrem nada no painel nem na Edge Function: o KanGest lê-as pela public.kangest_eu.
   "kangest_caixa",
   "kangest_gestor",
-  // A equipa de uma missão (migração colportagem_missoes_horas_e_fotos): vê os colportores e os relatórios da sua
-  // missão, e confirma ou devolve os relatórios. Na base de dados (RLS e funções); a Edge Function não a usa.
   "colportagem_missao",
+  // A Gestão Escolar (20261205100000_gestao_escolar)
+  "escola_secretaria",
+  "escola_tesouraria",
+  "escola_pedagogico",
+  "escola_direccao",
+  // A Preceptoria: os alunos por igreja e o registo das igrejas (20261207100000_escola_preceptoria).
+  "escola_preceptoria",
 ];
 
 /** Faz parte da equipa — distinto de ter uma permissão concreta. */

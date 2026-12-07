@@ -25,6 +25,7 @@ import { destaqueDe } from './destaques.js';
 import { carregarFontes, fonteCanvas } from '../lib/fontes.js';
 import { esticarPlano, guiaoDoVideo, legendaNoTempo, tempoDasLegendas } from './guiao-video.js';
 import { pistaDeEfeitos } from './deixas-video.js';
+import { nomeDoSite } from '@/lib/brand';
 
 // ---------- Ritmos e planos ----------
 
@@ -91,14 +92,14 @@ export function planoVideoConjunto(c, ritmoId = 'lento') {
   const cenas = [
     { k: 'capa', nome: 'Capa' },
     { k: 'resumo', nome: 'Resumo da rede' },
-    { k: 'lojas', nome: 'Ranking das livrarias' },
+    { k: 'lojas', nome: 'Ranking dos campus' },
     { k: 'mensal', nome: 'Vendas por mês' },
   ];
   if (ritmo.detalhe) {
     comDados.forEach((l) => cenas.push({ k: 'loja', nome: l.nome, l }));
     c.total.rows.forEach((r) => cenas.push({ k: 'mesRede', nome: r.mes, r }));
   }
-  cenas.push({ k: 'quadro', nome: 'Quadro das livrarias' }, { k: 'acum', nome: 'Acumulado e projecção' });
+  cenas.push({ k: 'quadro', nome: 'Quadro dos campus' }, { k: 'acum', nome: 'Acumulado e projecção' });
   cenas.push(...cenasMaisVendidos(c.destaques && c.destaques.rede, ritmo));
   if (c.pendentes && c.pendentes.length) cenas.push({ k: 'pendentes', nome: 'Meses por registar' });
   cenas.push({ k: 'fecho', nome: 'Perspectiva do ano' });
@@ -823,9 +824,9 @@ function desenharLoja(ctx, f, at, d) {
 
 function cenaLojas(ctx, f, at, c) {
   const B = c.comp;
-  cabecalho(ctx, f, 'Ranking das livrarias · ' + c.ano, 'Vendas registadas no ano, a quota de cada loja na rede e o crescimento no período comparável' + (B ? ' face a ' + B : '') + '.');
+  cabecalho(ctx, f, 'Ranking dos campus · ' + c.ano, 'Vendas registadas no ano, a quota de cada loja na rede e o crescimento no período comparável' + (B ? ' face a ' + B : '') + '.');
   const lista = c.lojas.filter((l) => l.temDados);
-  if (!lista.length) { txt(ctx, 'Nenhuma livraria tem vendas registadas em ' + c.ano + '.', 48, 240, { w: 600, size: 24, color: COL.mut }); return; }
+  if (!lista.length) { txt(ctx, 'Nenhum campus tem vendas registadas em ' + c.ano + '.', 48, 240, { w: 600, size: 24, color: COL.mut }); return; }
   const max = Math.max(1, ...lista.map((l) => l.M.R.ytd2));
   const rh = Math.min(52, 430 / lista.length);
   lista.forEach((l, i) => {
@@ -848,7 +849,7 @@ function cenaLojas(ctx, f, at, c) {
 
 /** Vendas por mês da rede, empilhadas por loja, com a rede do ano de comparação ao lado. */
 function cenaMensalRede(ctx, f, at, c) {
-  cabecalho(ctx, f, 'Vendas por mês · todas as livrarias', `${c.ano}${c.comp ? ' comparado com ' + c.comp : ''} · cada cor é uma loja · valores em milhões de Kz`);
+  cabecalho(ctx, f, 'Vendas por mês · todos os campus', `${c.ano}${c.comp ? ' comparado com ' + c.comp : ''} · cada cor é uma loja · valores em milhões de Kz`);
   const rows = c.total.rows;
   const x = 110; const y = 232; const w = W - 158; const h = 360;
   const max = maxRedondo(Math.max(1, ...rows.map((r) => Math.max(r.v1 || 0, r.v2 ?? r.est ?? 0))));
@@ -905,7 +906,7 @@ function cenaLoja(ctx, f, at, c, l) {
   const B = c.comp;
   const dl = c.destaques && c.destaques.porLoja ? c.destaques.porLoja[l.id] : null;
   const top = dl && dl.ano ? dl.ano[0] : null;
-  cabecalho(ctx, f, l.nome, `${l.provincia ? l.provincia + ' · ' : ''}${ord(l.posicao)} de ${c.lojas.filter((x) => x.temDados).length} livrarias · ${pctSimples(l.quota)} das vendas da rede${l.fonte ? ' · Fonte: ' + l.fonte : ''}`, { subMax: top ? W - 96 - 420 : 0 });
+  cabecalho(ctx, f, l.nome, `${l.provincia ? l.provincia + ' · ' : ''}${ord(l.posicao)} de ${c.lojas.filter((x) => x.temDados).length} campus · ${pctSimples(l.quota)} das vendas da rede${l.fonte ? ' · Fonte: ' + l.fonte : ''}`, { subMax: top ? W - 96 - 420 : 0 });
   ctx.fillStyle = l.cor; ctx.fillRect(48, 172, 64, 4);
   if (top) {
     // O mais vendido da loja, ao lado do título.
@@ -939,7 +940,7 @@ function cenaMesRede(ctx, f, at, c, r) {
   cenaMes(ctx, f, at, c.total, r, {
     extra,
     esquerda: (x, y, w, h, k) => {
-      txt(ctx, 'Por livraria', x + 22, y + 36, { w: 700, size: 15, color: COL.mut });
+      txt(ctx, 'Por campus', x + 22, y + 36, { w: 700, size: 15, color: COL.mut });
       txt(ctx, 'CRESC.', x + w - 22, y + 36, { w: 700, size: 12, color: COL.mut, align: 'right' });
       const max = Math.max(1, ...lojas.map((p) => Math.max(p.v2 ?? p.est ?? 0, p.v1 || 0)));
       const rh = Math.min(34, (h - 60) / Math.max(1, lojas.length));
@@ -961,9 +962,9 @@ function cenaMesRede(ctx, f, at, c, r) {
 function cenaQuadroRede(ctx, f, at, c) {
   const B = c.comp;
   const R = c.total.R;
-  cabecalho(ctx, f, 'Quadro das livrarias · ' + c.ano + (B ? ' vs ' + B : ''), 'Comparável: as lojas e os meses com valor nos dois anos, loja a loja. Valores em Kwanzas (AOA).');
+  cabecalho(ctx, f, 'Quadro dos campus · ' + c.ano + (B ? ' vs ' + B : ''), 'Comparável: as lojas e os meses com valor nos dois anos, loja a loja. Valores em Kwanzas (AOA).');
   const cols = [
-    { t: 'Livraria', x: 64, a: 'left' },
+    { t: 'Campus', x: 64, a: 'left' },
     { t: B != null ? 'Comparável ' + B : '—', x: 470, a: 'right' },
     { t: 'Vendas ' + c.ano, x: 680, a: 'right' },
     { t: 'Cresc.', x: 790, a: 'right' },
@@ -1009,7 +1010,7 @@ function cenaQuadroRede(ctx, f, at, c) {
 }
 
 function cenaPendentes(ctx, f, at, c) {
-  cabecalho(ctx, f, 'Meses por registar', `Até ${c.ultimoMesRede || '—'}, o último mês que alguma livraria já registou. Sem estes meses os totais da rede ficam abaixo do real.`);
+  cabecalho(ctx, f, 'Meses por registar', `Até ${c.ultimoMesRede || '—'}, o último mês que algum campus já registou. Sem estes meses os totais da rede ficam abaixo do real.`);
   const k = ease(at.s / animDe(at.cena));
   ctx.globalAlpha = k;
   const rh = Math.min(56, 420 / Math.max(1, c.pendentes.length));
@@ -1029,7 +1030,7 @@ function desenharConjunto(ctx, f, at, c) {
   const nLojas = c.lojas.filter((l) => l.temDados).length;
   const rede = c.destaques && c.destaques.rede ? c.destaques.rede : null;
   f.t = at.t;
-  if (cena.k === 'capa') cenaCapa(ctx, f, at, 'Relatório conjunto ' + c.ano, 'Todas as livrarias' + (nLojas ? ' · ' + nLojas + (nLojas === 1 ? ' loja' : ' lojas') : ''), c.comp ? 'Comparado com ' + c.comp + ' · Janeiro a Dezembro' : 'Janeiro a Dezembro', rede && rede.ano);
+  if (cena.k === 'capa') cenaCapa(ctx, f, at, 'Relatório conjunto ' + c.ano, 'Todos os campus' + (nLojas ? ' · ' + nLojas + (nLojas === 1 ? ' loja' : ' lojas') : ''), c.comp ? 'Comparado com ' + c.comp + ' · Janeiro a Dezembro' : 'Janeiro a Dezembro', rede && rede.ano);
   else if (cena.k === 'resumo') cenaResumo(ctx, f, at, M);
   else if (cena.k === 'lojas') cenaLojas(ctx, f, at, c);
   else if (cena.k === 'mensal') cenaMensalRede(ctx, f, at, c);
@@ -1039,7 +1040,7 @@ function desenharConjunto(ctx, f, at, c) {
   else if (cena.k === 'acum') cenaAcum(ctx, f, at, M);
   else if (cena.k === 'pendentes') cenaPendentes(ctx, f, at, c);
   else if (cena.k === 'destaque') cenaDestaque(ctx, f, at, rede, 'Rede');
-  else if (cena.k === 'maisVendidos') cenaMaisVendidos(ctx, f, at, rede, 'Todas as livrarias');
+  else if (cena.k === 'maisVendidos') cenaMaisVendidos(ctx, f, at, rede, 'Todos os campus');
   else cenaFecho(ctx, f, at, M, 'Perspectiva da rede · ' + c.ano, c.nota);
   transicao(ctx, at);
   rodape(ctx, f, at);
@@ -1276,7 +1277,7 @@ async function gravar(plano, desenhar, { onProgress, signal } = {}) {
   return gravarVideo({ total: duracaoPlano(plano), pista: [], desenhar: (ctx, sec) => montar(ctx, plano, sec, desenhar, telas) }, { onProgress, signal });
 }
 
-const fonteTxtDe = (fonte) => (fonte ? 'Fonte: ' + fonte : 'Livraria e Editora Adventista');
+const fonteTxtDe = (fonte) => (fonte ? 'Fonte: ' + fonte : nomeDoSite());
 
 /** As capas que um vídeo vai mostrar: os mais vendidos do âmbito e de cada mês (e de cada loja). */
 function capasDe(...ambitos) {
@@ -1336,8 +1337,8 @@ export async function renderVideoConjunto(c, onProgress, opts = {}) {
   const plano = planoVideoConjunto(c, opts.ritmo);
   const D = c.destaques || {};
   const f = await preparar({
-    ano: c.ano, comp: c.comp, critTxt: c.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto das livrarias', geradoEm: c.geradoEm,
-    etiqueta: `Todas as livrarias · ${c.ano}${c.comp ? ' vs ' + c.comp : ''}`, logoSrc: c.logo, logoClaroSrc: c.logoClaro,
+    ano: c.ano, comp: c.comp, critTxt: c.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto dos campus', geradoEm: c.geradoEm,
+    etiqueta: `Todos os campus · ${c.ano}${c.comp ? ' vs ' + c.comp : ''}`, logoSrc: c.logo, logoClaroSrc: c.logoClaro,
   }, plano, { capas: capasDe(D.rede, ...Object.values(D.porLoja || {}).map((x) => ({ ano: x.ano }))), fotos: c.fotos || [], fundo: fundoDe(c.fundo) });
   return gravar(plano, (ctx, at) => desenharConjunto(ctx, f, at, c), { onProgress, signal: opts.signal });
 }
@@ -1358,7 +1359,7 @@ export async function prepararVideo(tipo, dados, opts = {}) {
   const D = dados.destaques || {};
   const capas = conjunto ? capasDe(D.rede, ...Object.values(D.porLoja || {}).map((x) => ({ ano: x.ano }))) : capasDe(D);
   const f = await preparar(conjunto
-    ? { ano: dados.ano, comp: dados.comp, critTxt: dados.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto das livrarias', geradoEm: dados.geradoEm, etiqueta: `Todas as livrarias · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro }
+    ? { ano: dados.ano, comp: dados.comp, critTxt: dados.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto dos campus', geradoEm: dados.geradoEm, etiqueta: `Todos os campus · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro }
     : { ano: dados.ano, comp: dados.comp, critTxt: dados.critTxt, fonte: dados.fonte, fonteTxt: fonteTxtDe(dados.fonte), geradoEm: dados.geradoEm, etiqueta: `${dados.loja} · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro },
   plano, { capas, fotos: dados.fotos || [], fundo: fundoDe(dados.fundo) });
   const legendas = opts.legendas ? tempoDasLegendas(plano, guiao) : [];
@@ -1384,7 +1385,7 @@ export async function quadroDoVideo(tipo, dados, sec, opts = {}) {
   const D = dados.destaques || {};
   const capas = conjunto ? capasDe(D.rede, ...Object.values(D.porLoja || {}).map((x) => ({ ano: x.ano }))) : capasDe(D);
   const f = await preparar(conjunto
-    ? { ano: dados.ano, comp: dados.comp, critTxt: dados.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto das livrarias', geradoEm: dados.geradoEm, etiqueta: `Todas as livrarias · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro }
+    ? { ano: dados.ano, comp: dados.comp, critTxt: dados.total.critTxt, fonte: '', fonteTxt: 'Relatório conjunto dos campus', geradoEm: dados.geradoEm, etiqueta: `Todos os campus · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro }
     : { ano: dados.ano, comp: dados.comp, critTxt: dados.critTxt, fonte: dados.fonte, fonteTxt: fonteTxtDe(dados.fonte), geradoEm: dados.geradoEm, etiqueta: `${dados.loja} · ${dados.ano}${dados.comp ? ' vs ' + dados.comp : ''}`, logoSrc: dados.logo, logoClaroSrc: dados.logoClaro },
   plano, { capas, fotos: dados.fotos || [], fundo: fundoDe(dados.fundo) });
   const canvas = opts.canvas || Object.assign(document.createElement('canvas'), { width: W, height: H });

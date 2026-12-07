@@ -737,7 +737,7 @@ pub(super) fn html(v: &Value) -> String {
         h.push_str(&format!("<p style=\"text-align:center\">{}</p>", esc(txt(e, "rodape"))));
     }
     h.push_str(&format!(
-        "<footer>Arquivado em {} · KanGest Livraria {} · Selo SHA-256 do arquivo: {}</footer></body></html>",
+        "<footer>Arquivado em {} · KanGest Escola {} · Selo SHA-256 do arquivo: {}</footer></body></html>",
         esc(&data_hora(txt(a, "criado_em"))),
         esc(txt(v, "versao")),
         esc(txt(a, "selo"))

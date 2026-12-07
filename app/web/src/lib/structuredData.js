@@ -13,9 +13,9 @@
 import { localDigits } from '@/lib/angolaPhone';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { hasCoords, storeGallery } from '@/lib/stores';
+import { nomeDoSite } from '@/lib/brand';
 
 export const SCHEMA_CURRENCY = 'AOA';
-const SELLER = 'Livraria Adventista';
 
 // A base de dados guarda o idioma por extenso ("Português"); o schema.org pede o código.
 const LANGUAGE_CODES = {
@@ -111,7 +111,7 @@ export function productJsonLd(product, { origin, variant, isBook = false } = {})
       price: amount,
       availability: product.purchasable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@type': 'Organization', name: SELLER },
+      seller: { '@type': 'Organization', name: nomeDoSite() },
     };
     // Um preço de promoção tem fim: diz-se até quando vale.
     const until = chosen?.sale_price_in_cents != null && product.on_sale ? dateOnly(product.sale_ends_at) : null;
@@ -164,6 +164,30 @@ export function storeJsonLd(store, { origin } = {}) {
     // Liga a loja à empresa que o `index.html` já declara, para a Google as ler como uma só
     // casa com várias moradas, e não como seis negócios com o mesmo nome.
     parentOrganization: { '@id': `${CANONICAL_ORIGIN}/#organizacao` },
+  };
+}
+
+/**
+ * Uma notícia do site da escola (/noticias/:slug) como NewsArticle: o título, o resumo, a imagem, as datas e a escola
+ * como autora e editora (Edu_REDE).
+ */
+export function noticiaJsonLd(noticia, { origin } = {}) {
+  if (!noticia?.slug || !noticia?.titulo || !origin) return null;
+  const imagem = absoluteUrl(noticia.imagem, origin);
+  const escola = { '@type': 'EducationalOrganization', '@id': `${CANONICAL_ORIGIN || origin}/#organizacao`, name: nomeDoSite() };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: noticia.titulo.slice(0, 110),
+    url: `${origin}/noticias/${encodeURIComponent(noticia.slug)}`,
+    mainEntityOfPage: `${origin}/noticias/${encodeURIComponent(noticia.slug)}`,
+    ...(noticia.resumo ? { description: plainText(noticia.resumo, 300) } : {}),
+    ...(imagem ? { image: [imagem] } : {}),
+    ...(noticia.publicada_em ? { datePublished: noticia.publicada_em } : {}),
+    ...(noticia.actualizada_em ? { dateModified: noticia.actualizada_em } : {}),
+    inLanguage: 'pt-AO',
+    author: escola,
+    publisher: escola,
   };
 }
 

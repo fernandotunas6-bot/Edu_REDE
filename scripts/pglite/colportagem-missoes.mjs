@@ -31,9 +31,10 @@ const user = async (email, role = 'member', permissions = null) => {
   return u.id;
 };
 
-// A semana passada (segunda-feira), em texto
+// A segunda-feira de há duas semanas, em texto: a semana do relatório validado. As sessões de trabalho ficam na semana
+// seguinte (a passada), sempre antes de agora; na semana corrente, à segunda-feira cedo, ainda não tinham começado.
 const hoje = new Date();
-const seg = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() - ((hoje.getUTCDay() + 6) % 7) - 7));
+const seg = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() - ((hoje.getUTCDay() + 6) % 7) - 14));
 const SEMANA = seg.toISOString().slice(0, 10);
 const diaDaSemana = (n, h) => new Date(seg.getTime() + n * 86400000 + h * 3600000).toISOString();
 

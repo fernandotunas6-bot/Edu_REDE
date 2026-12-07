@@ -70,7 +70,7 @@ export default function SuggestionsPage() {
     <>
       <Helmet>
         <title>{pageTitle('Sugestões para si')}</title>
-        <meta name="description" content="Livros escolhidos a partir do que viu e guardou, e as novidades da Livraria Adventista." />
+        <meta name="description" content={`Livros escolhidos a partir do que viu e guardou, e as novidades da loja escolar.`} />
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -80,7 +80,7 @@ export default function SuggestionsPage() {
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Sugestões para si</h1>
         <p className="text-base text-white/85 sm:text-lg">
-          {data?.personal ? 'Escolhidas a partir dos livros que viu, guardou e comprou.' : 'As novidades da livraria e os livros que andou a ver.'}
+          {data?.personal ? 'Escolhidas a partir dos livros que viu, guardou e comprou.' : 'As novidades da escola e os livros que andou a ver.'}
         </p>
       </PageBannerSlider>
 

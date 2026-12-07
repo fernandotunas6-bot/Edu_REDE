@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { cartItemTitle } from '@/lib/productTypes';
+import { nomeDoSite } from '@/lib/brand';
 export function buildWhatsAppUrl(phone, message) {
   const digits = (phone || '').replace(/\D/g, '');
   const num = digits.startsWith('244') ? digits : `244${digits.replace(/^0/, '')}`;
@@ -18,14 +19,14 @@ export function buildBookShareMessage(product, siteUrl = typeof window !== 'unde
     product.marketing_hook || '',
     price ? `💰 ${price}` : '',
     '',
-    'Ver na Livraria Adventista:',
+    `Ver no site (${nomeDoSite()}):`,
     `${siteUrl}/product/${product.id}`,
   ].filter(Boolean).join('\n');
 }
 
 export function buildWhatsAppOrderMessage({ cartItems, form, totalFormatted, orderNumber }) {
   const lines = [
-    '🛒 *Novo Pedido — Livraria Adventista*',
+    `🛒 *Novo Pedido — ${nomeDoSite()}*`,
     orderNumber ? `Nº: ${orderNumber}` : '',
     '',
     `👤 ${form.name}`,

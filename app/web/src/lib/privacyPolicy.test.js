@@ -7,21 +7,18 @@ import { inlineParts, privacyContacts, privacySections } from '@/lib/privacyPoli
 const flat = (sections) => sections.flatMap((s) => s.blocks.flatMap((b) => b.list || [b.p])).join('\n');
 
 describe('privacySections', () => {
-  it('tem uma secção da comunidade com o que é público e o que nunca é', () => {
-    const community = privacySections().find((s) => s.id === 'comunidade');
-    const text = community.blocks.flatMap((b) => b.list || [b.p]).join('\n');
-    expect(text).toMatch(/nome do seu perfil/);
-    expect(text).toMatch(/perfil de leitor/);
-    expect(text).toMatch(/Nunca é mostrado:\*\* o email, o telefone, a fotografia/);
-    expect(text).toMatch(/\/profile\?tab=notifications/);
-    expect(text).toMatch(/publicações, respostas e gostos são apagados com ela/);
+  // Edu_REDE: a Comunidade de leitores e a colportagem da Livraria saíram do site, e saem da política.
+  it('não fala da comunidade de leitores nem da colportagem', () => {
+    expect(privacySections().map((s) => s.id)).not.toContain('comunidade');
+    expect(privacySections().map((s) => s.id)).not.toContain('colportagem');
+    expect(flat(privacySections())).not.toMatch(/colportor|comunidade de leitores|\/comunidade/i);
   });
 
   it('usa os contactos das Configurações', () => {
     const text = flat(privacySections({ contact_email: 'geral@exemplo.ao', contact_phone: '+244 900 000 000', site_name: 'Livraria X' }));
     expect(text).toMatch(/pelo email geral@exemplo\.ao/);
     expect(text).toMatch(/pelo telefone \+244 900 000 000/);
-    expect(text).toMatch(/a Livraria X trata/);
+    expect(text).toMatch(/a escola \(Livraria X\) trata/);
   });
 
   it('sem contactos configurados, aponta para a página de contacto', () => {
@@ -30,12 +27,13 @@ describe('privacySections', () => {
     expect(text).toMatch(/\[Falar connosco\]\(\/contact\)/);
   });
 
-  it('a colportagem diz o que o colportor nunca vê e para que serve a candidatura', () => {
-    const colp = privacySections().find((s) => s.id === 'colportagem');
-    const text = colp.blocks.flatMap((b) => b.list || [b.p]).join('\n');
-    expect(text).toMatch(/nunca o seu nome, email, telefone ou morada/);
-    expect(text).toMatch(/pastor do distrito para confirmar a recomendação/);
-    expect(text).toMatch(/\/colportor\/candidatura/);
+  it('a escola diz quem vê a pré-inscrição e as notas', () => {
+    const escola = privacySections().find((s) => s.id === 'escola');
+    const text = escola.blocks.flatMap((b) => b.list || [b.p]).join('\n');
+    expect(text).toMatch(/\/pre-inscricao/);
+    expect(text).toMatch(/secretaria e a direcção/);
+    expect(text).toMatch(/só depois de a direcção as publicar/);
+    expect(text).toMatch(/Avisos aos encarregados.*pede-o à secretaria/);
   });
 
   it('ids únicos para os links da página', () => {
@@ -46,7 +44,7 @@ describe('privacySections', () => {
 
 describe('privacyContacts', () => {
   it('limpa espaços e tem nome por omissão', () => {
-    expect(privacyContacts({ contact_email: '  a@b.ao ' })).toMatchObject({ email: 'a@b.ao', phone: '', name: 'Livraria Adventista' });
+    expect(privacyContacts({ contact_email: '  a@b.ao ' })).toMatchObject({ email: 'a@b.ao', phone: '', name: 'Colégio Adventista do Huambo' });
   });
 });
 

@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import ContactsManager from '@/components/ContactsManager';
+import { nomeDoSite } from '@/lib/brand';
 
 const GoogleWorkspaceHub = () => {
   const { toast } = useToast();
@@ -106,7 +107,7 @@ const GoogleWorkspaceHub = () => {
       if (res) {
         setGoogleUser(res.user);
         setToken(res.token);
-        toast({ title: 'Conectado com Sucesso', description: 'A sua conta Google foi integrada na Livraria!' });
+        toast({ title: 'Conectado com Sucesso', description: 'A sua conta Google foi integrada no painel.' });
       }
     } catch (err) {
       console.error(err);
@@ -263,7 +264,7 @@ const GoogleWorkspaceHub = () => {
 
   // Filter lists
   const startEmailToContact = (emailAddress) => {
-    setNewMail({ to: emailAddress, subject: 'Contacto - Livraria Adventista', body: '' });
+    setNewMail({ to: emailAddress, subject: `Contacto - ${nomeDoSite()}`, body: '' });
     setSubTab('gmail');
   };
 
@@ -691,7 +692,7 @@ const GoogleWorkspaceHub = () => {
               <ContactsManager
                 googleToken={token}
                 onOpenGmail={(email) => {
-                  setNewMail({ to: email, subject: 'Novidades — Livraria Adventista', body: '' });
+                  setNewMail({ to: email, subject: `Novidades — ${nomeDoSite()}`, body: '' });
                   setSubTab('gmail');
                 }}
               />

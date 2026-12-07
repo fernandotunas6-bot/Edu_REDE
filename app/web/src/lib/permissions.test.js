@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_GROUPS } from '@/lib/adminSections';
-import { DEFAULT_PERMISSIONS, MANAGER_PERMISSIONS, PERMISSIONS, getUserPermissions } from '@/lib/permissions';
+import { CHAVES_RETIRADAS, DEFAULT_PERMISSIONS, MANAGER_PERMISSIONS, PERMISSIONS, getUserPermissions } from '@/lib/permissions';
 
 // As chaves das permissões vivem em três sítios: aqui (o painel), na Edge Function
 // (supabase/functions/app/permissions.ts) e na base de dados (private.permission_keys, a última
@@ -17,13 +17,15 @@ const root = findRoot(resolve(process.cwd()));
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
 const keys = Object.keys(PERMISSIONS).sort();
+// O servidor conhece também as retiradas do painel (a colportagem saiu do site, mas as funções dela ainda lá estão).
+const doServidor = [...keys, ...CHAVES_RETIRADAS].sort();
 
 describe('as três listas de permissões batem certo', () => {
   it('a Edge Function conhece as mesmas chaves', () => {
     const src = read('supabase/functions/app/permissions.ts');
     const block = src.slice(src.indexOf('export const PERMISSION_KEYS'), src.indexOf('];', src.indexOf('export const PERMISSION_KEYS')));
     const edge = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
-    expect(edge).toEqual(keys);
+    expect(edge).toEqual(doServidor);
   });
 
   it('a base de dados (a última private.permission_keys) conhece as mesmas chaves', () => {
@@ -35,7 +37,14 @@ describe('as três listas de permissões batem certo', () => {
     const body = sql.slice(sql.indexOf('function private.permission_keys()'));
     const arr = body.slice(body.indexOf('array['), body.indexOf(']', body.indexOf('array[')));
     const db = [...arr.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
-    expect(db).toEqual(keys);
+    expect(db).toEqual(doServidor);
+  });
+
+  it('as retiradas não se mostram nem se dão no painel', () => {
+    for (const k of CHAVES_RETIRADAS) {
+      expect(PERMISSIONS[k], k).toBeUndefined();
+      expect(getUserPermissions({ role: 'manager', permissions: { [k]: true } })[k], k).toBeUndefined();
+    }
   });
 
   it('as listas de omissão têm todas as chaves', () => {

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { PRODUCT_TYPES, cartItemTitle, cartVariantLabel, isBookType, looksLikeProductCode, normalizeProductCode, needsVariantChoice, productTypeLabel, variantNames, hasReadingSample } from './productTypes';
+import { PRODUCT_TYPES, cartItemTitle, cartVariantLabel, isBookType, looksLikeProductCode, normalizeProductCode, needsVariantChoice, productTypeLabel, variantNames, hasReadingSample, soLevantaNaEscola, soNaEscolaNoCarrinho } from './productTypes';
 
 describe('productTypes', () => {
   it('normaliza códigos escritos de várias formas', () => {
@@ -89,5 +89,38 @@ describe('hasReadingSample', () => {
     expect(hasReadingSample({ preview_enabled: true, sample_pages: [] })).toBe(false);
     expect(hasReadingSample({ preview_enabled: true, sample_pages: ['', { url: '' }] })).toBe(false);
     expect(hasReadingSample({})).toBe(false);
+  });
+});
+
+// Edu_REDE — a loja da escola: os produtos da escola e os comestíveis, que só se levantam no campus.
+describe('loja da escola', () => {
+  it('os tipos novos têm o prefixo da base de dados (product_code_prefix)', () => {
+    expect(PRODUCT_TYPES.find((t) => t.value === 'escola')?.prefix).toBe('ESC');
+    expect(PRODUCT_TYPES.find((t) => t.value === 'alimentar')?.prefix).toBe('ALI');
+    expect(normalizeProductCode('ali 3')).toBe('ALI-003');
+    expect(looksLikeProductCode('esc-12')).toBe(true);
+  });
+
+  it('a loja da escola vem primeiro, os livros a seguir', () => {
+    expect(PRODUCT_TYPES.slice(0, 6).map((t) => t.value)).toEqual(['escola', 'uniforme', 'papelaria', 'didatico', 'alimentar', 'livro']);
+    expect(productTypeLabel('alimentar')).toBe('Comestível / Lanche');
+    expect(isBookType('alimentar')).toBe(false);
+  });
+
+  it('só os comestíveis se levantam na escola', () => {
+    expect(soLevantaNaEscola('alimentar')).toBe(true);
+    for (const t of ['escola', 'uniforme', 'papelaria', 'didatico', 'livro', undefined]) expect(soLevantaNaEscola(t)).toBe(false);
+  });
+
+  it('diz quais os produtos do carrinho que obrigam ao levantamento', () => {
+    const carrinho = [
+      { product: { title: 'Sumo de manga', product_type: 'alimentar' } },
+      { product: { title: 'Camisa do uniforme', product_type: 'uniforme' } },
+      { product: { product_type: 'alimentar' } },
+      null,
+    ];
+    expect(soNaEscolaNoCarrinho(carrinho)).toEqual(['Sumo de manga', 'Produto']);
+    expect(soNaEscolaNoCarrinho([{ product: { title: 'Manual', product_type: 'livro' } }])).toEqual([]);
+    expect(soNaEscolaNoCarrinho(undefined)).toEqual([]);
   });
 });

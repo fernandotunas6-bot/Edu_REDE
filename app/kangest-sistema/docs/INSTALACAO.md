@@ -21,9 +21,9 @@ No painel do site da livraria, em *Sistema → Ligação ao KanGest → Descarre
 
 | Computador | Ficheiro |
 |---|---|
-| Windows 10 ou 11 | `KanGest-Livraria_<versão>_x64-setup.exe` |
-| Mac com Apple Silicon (M1, M2, M3, M4) | `KanGest-Livraria_<versão>_aarch64.dmg` |
-| Mac com processador Intel | `KanGest-Livraria_<versão>_x64.dmg` |
+| Windows 10 ou 11 | `KanGest-Escola_<versão>_x64-setup.exe` |
+| Mac com Apple Silicon (M1, M2, M3, M4) | `KanGest-Escola_<versão>_aarch64.dmg` |
+| Mac com processador Intel | `KanGest-Escola_<versão>_x64.dmg` |
 
 Os dois Mac são a partir do macOS 10.15 (Catalina), incluindo o macOS 12 Monterey (o CSS é verificado para o WebKit
 dele).

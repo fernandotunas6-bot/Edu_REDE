@@ -19,7 +19,7 @@ import { EcraDoKanGest } from "@/components/AvisoEcra";
 
 /**
  * A pasta onde o KanGest grava o que exporta (listas, relatórios, SAF-T, cópias portáteis): por omissão
- * «Documentos/KanGest Livraria», criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
+ * «Documentos/KanGest Escola», criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
  */
 function PastaDocumentos({ info }: { info?: Info }) {
   const qc = useQueryClient();
@@ -27,7 +27,7 @@ function PastaDocumentos({ info }: { info?: Info }) {
     try {
       await call("sistema.exportarPasta", { caminho });
       qc.invalidateQueries({ queryKey: ["sistema-info"] });
-      toast.success(caminho ? "A pasta dos documentos mudou." : "A pasta dos documentos voltou a «Documentos/KanGest Livraria».");
+      toast.success(caminho ? "A pasta dos documentos mudou." : "A pasta dos documentos voltou a «Documentos/KanGest Escola».");
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -69,7 +69,7 @@ interface Info {
   migracoes: number;
   pasta_dados: string;
   pasta_exportacao: string;
-  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/KanGest Livraria» */
+  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/KanGest Escola» */
   pasta_escolhida?: boolean;
   base_bytes: number;
   ultima_copia: string | null;
@@ -316,7 +316,7 @@ interface EstadoAtualizacao {
   fonte: string;
   /** a origem usada de facto (a antiga do GitHub passa à do site) */
   fonte_efectiva?: string | null;
-  /** origem oficial: o site da livraria (livrariaadventista.ao/kangest/actualizacoes) */
+  /** origem oficial: o site da escola (<site>/kangest/actualizacoes) */
   origem_oficial?: string;
   chave_publica: boolean;
   /** A chave das actualizações vem com o programa: assinatura obrigatória. */
@@ -486,7 +486,7 @@ function Atualizacoes() {
                 <span className="block text-[12px] text-ink-3">
                   Instalar é um clique, em «Actualizar agora» (no topo ou aqui): o KanGest faz antes uma cópia da base e
                   verifica-a, fecha, instala e volta a abrir na versão nova.
-                  {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação sem o domínio .ao." : ""}
+                  {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação noutro endereço." : ""}
                 </span>
               </span>
             </label>

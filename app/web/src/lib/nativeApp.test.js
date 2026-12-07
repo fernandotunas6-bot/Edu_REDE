@@ -48,19 +48,19 @@ describe('o site dentro do app', () => {
 
 describe('caminhoDaLigacao', () => {
   it('as ligações do site vão para a página, com a pesquisa e a âncora', () => {
-    expect(caminhoDaLigacao('https://livrariaadventista.ao/track?order=LA-123')).toBe('/track?order=LA-123');
-    expect(caminhoDaLigacao('https://www.livrariaadventista.ao/comunidade/p/9#c')).toBe('/comunidade/p/9#c');
-    expect(caminhoDaLigacao('https://livrariaadventista.com/product/abc')).toBe('/product/abc');
-    expect(caminhoDaLigacao('https://livrariaadventista.ao')).toBe('/');
+    expect(caminhoDaLigacao('https://colegio.exemplo.ao/track?order=LA-123')).toBe('/track?order=LA-123');
+    expect(caminhoDaLigacao('https://www.colegio.exemplo.ao/comunidade/p/9#c')).toBe('/comunidade/p/9#c');
+    expect(caminhoDaLigacao('https://livrariaadventista.com/product/abc')).toBeNull();
+    expect(caminhoDaLigacao('https://colegio.exemplo.ao')).toBe('/');
   });
 
   it('o resto não abre por dentro', () => {
     for (const url of [
       'https://exemplo.com/track',
-      'https://livrariaadventista.ao.exemplo.com/x',
-      'http://livrariaadventista.ao/track',
-      'https://user:pw@livrariaadventista.ao/x',
-      'https://livrariaadventista.ao:8443/x',
+      'https://colegio.exemplo.ao.exemplo.com/x',
+      'http://colegio.exemplo.ao/track',
+      'https://user:pw@colegio.exemplo.ao/x',
+      'https://colegio.exemplo.ao:8443/x',
       `${REGRESSO_DO_LOGIN}?code=abc`,
       'javascript:alert(1)',
       '',
@@ -77,7 +77,7 @@ describe('eRegressoDoLogin', () => {
     expect(eRegressoDoLogin(`${REGRESSO_DO_LOGIN}#access_token=x`)).toBe(true);
     expect(eRegressoDoLogin(REGRESSO_DO_LOGIN)).toBe(true);
     expect(eRegressoDoLogin(`${REGRESSO_DO_LOGIN}x?code=abc`)).toBe(false);
-    expect(eRegressoDoLogin('https://livrariaadventista.ao/auth/callback?code=abc')).toBe(false);
+    expect(eRegressoDoLogin('https://colegio.exemplo.ao/auth/callback?code=abc')).toBe(false);
   });
 });
 

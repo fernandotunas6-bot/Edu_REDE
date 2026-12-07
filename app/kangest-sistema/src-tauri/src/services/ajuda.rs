@@ -187,7 +187,7 @@ pub async fn avisos(st: &AppState) -> AppResult<Value> {
                 "kangest",
                 "atencao",
                 "Documentos por enviar ao site",
-                format!("{falhados} documento(s) não chegaram ao site. Em Livraria → Ligação ao site, «Repetir» volta a enviá-los."),
+                format!("{falhados} documento(s) não chegaram ao site. Em Site e loja → Ligação ao site, «Repetir» volta a enviá-los."),
                 "/ligacao-site",
             ));
         }

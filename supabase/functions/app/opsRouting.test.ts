@@ -95,6 +95,7 @@ describe("canais e horário dos avisos", () => {
     expect(channelsFor("support", "normal")).toEqual(["push"]);
     expect(channelsFor("order_confirmed", "normal")).toEqual([]);
     expect(channelsFor("order_cancelled", "normal")).toEqual(["push"]);
+    expect(channelsFor("escola_pre_inscricao", "normal")).toEqual(["push", "email"]);
     expect(channelsFor("order_stuck", "critical")).toEqual(["email", "whatsapp", "push"]);
   });
 

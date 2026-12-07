@@ -344,7 +344,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
 
                 <TabsContent value="codes" className="space-y-4 mt-0">
                   <div className="rounded-xl bg-muted/50 border p-4 text-sm text-muted-foreground mb-2">
-                    Cada livro recebe um código único da Livraria Adventista. O ID do sistema é gerado automaticamente ao guardar.
+                    Cada artigo recebe um código único da loja da escola. O ID do sistema é gerado automaticamente ao guardar.
                   </div>
                   <div className="space-y-2">
                     <Label>Código do Livro (SKU)</Label>

@@ -10,6 +10,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import { uploadPublicImage } from '@/lib/mediaUpload';
 import { imageFileError } from '@/lib/imageTypes';
+import { nomeDoSite } from '@/lib/brand';
 
 export const TEMAS_IMAGENS = {
   natureza: 'Natureza',
@@ -69,7 +70,7 @@ export async function enviarImagem(file, { tema = 'natureza', titulo = '', credi
 export async function juntarDoSite(lista) {
   if (!lista.length) return [];
   const { data, error } = await supabase.from('biblioteca_imagens')
-    .insert(lista.map((x) => ({ url: x.url, titulo: String(x.titulo || '').slice(0, 120), tema: x.tema, creditos: x.creditos || 'Livraria Adventista', largura: x.largura || null, altura: x.altura || null })))
+    .insert(lista.map((x) => ({ url: x.url, titulo: String(x.titulo || '').slice(0, 120), tema: x.tema, creditos: x.creditos || nomeDoSite(), largura: x.largura || null, altura: x.altura || null })))
     .select();
   if (error) throw erro(error, 'juntar imagens');
   return data || [];

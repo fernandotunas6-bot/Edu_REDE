@@ -30,7 +30,7 @@ import { openWhatsAppOrder } from '@/lib/whatsapp';
 import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel, shippingRules, descricaoDoEnvio } from '@/lib/shipping';
 import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
-import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
+import { cartItemTitle, cartVariantLabel, soNaEscolaNoCarrinho } from '@/lib/productTypes';
 import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos, quantidadesDosProdutos } from '@/lib/storeStock';
 import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
@@ -43,7 +43,6 @@ import { normalizeAngolaPhone, isValidAngolaPhone } from '@/lib/angolaPhone';
 import { FloatingScrollTop } from '@/components/ui/FloatingScrollTop';
 import { MOTION } from '@/lib/motion';
 import { OPEN_CART_EVENT } from '@/lib/mobileNav';
-import { getReferral, normalizeColporteurCode } from '@/lib/colporteurReferral';
 import { checkoutMemoryKey, checkoutMemoryOff, readCheckoutMemory, saveCheckoutMemory, setCheckoutMemoryEnabled } from '@/lib/checkoutMemory';
 import TurnstileWidget, { mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 
@@ -124,8 +123,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     notes: '',
     shippingMethod: 'delivery',
     pickupStore: '',
-    // Vem do link do colportor (?c=CPT-0007), guardado 30 dias; o cliente também o pode escrever.
-    colporteurCode: getReferral(),
     // NIF para a factura (opcional): com ele, a factura do KanGest sai em nome do cliente (docs/KANGEST.md).
     customerNif: '',
   });
@@ -226,11 +223,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   useEffect(() => {
     if (!isCartOpen) return;
 
-    // O carrinho monta antes de o código do link (?c=CPT-…) ser guardado na primeira visita:
-    // lê-se outra vez ao abrir, sem apagar o que o cliente já escreveu.
-    const referral = getReferral();
-    setForm((f) => (f.colporteurCode || !referral ? f : { ...f, colporteurCode: referral }));
-
     getPaymentMethods().then((res) => {
       const methods = res.methods || [];
       setPaymentMethods(methods);
@@ -261,6 +253,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   const physicalCents = cartDigital ? cartDigital.physicalCents : subtotalCents;
   const needsLogin = !!cartDigital?.any && !user;
   const digitalTitles = titleList(cartDigital?.titles || []);
+  // Edu_REDE: os comestíveis da loja da escola levantam-se no campus (lib/productTypes.js, `soNaEscola`; o servidor
+  // recusa outra entrega). Com algum no carrinho, o levantamento é a única entrega oferecida.
+  const soNaEscola = useMemo(() => soNaEscolaNoCarrinho(cartItems), [cartItems]);
+  const metodosDeEnvio = soNaEscola.length ? [SHIPPING_METHODS.pickup] : Object.values(SHIPPING_METHODS);
+  useEffect(() => {
+    if (soNaEscola.length && form.shippingMethod !== 'pickup') setForm((f) => ({ ...f, shippingMethod: 'pickup' }));
+  }, [soNaEscola.length, form.shippingMethod]);
   const FREE_SHIPPING_THRESHOLD = shippingRules(settings).freeThresholdCents;
   const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - physicalCents);
   const freeShippingProgress = FREE_SHIPPING_THRESHOLD > 0
@@ -433,7 +432,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
 
     // Levantamento na loja: basta saber quem vem buscar e como lhe ligar.
     // Entrega ao domicílio: email e morada. Não exige conta: o cliente acompanha a encomenda com
-    // o número e o email (Rastrear encomenda), e o registo por email depende do SMTP do Auth.
+    // o número e o email («A sua encomenda»), e o registo por email depende do SMTP do Auth.
     //
     // Cada falta fica dita junto do campo, e o formulário desce até à primeira: num telemóvel,
     // "Preencha todos os campos obrigatórios" num aviso deixava a pessoa à procura de qual.
@@ -525,7 +524,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
         pickupStore: shipping === 'pickup' ? form.pickupStore : '',
         checkoutSignature,
         ...(gps && needsAddress ? { deliveryGpsLat: gps.lat, deliveryGpsLng: gps.lng, deliveryGpsAccuracy: gps.accuracy ?? null } : {}),
-        ...(normalizeColporteurCode(form.colporteurCode) ? { colporteurCode: normalizeColporteurCode(form.colporteurCode) } : {}),
         ...(nifLimpo(form.customerNif) ? { customerNif: nifLimpo(form.customerNif) } : {}),
         // O total mostrado (ou o que o servidor já confirmou): se o dele for outro, não grava.
         expectedTotal: serverTotal ?? totalCents / 100,
@@ -827,11 +825,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         A edição digital de <strong className="text-foreground">{digitalTitles}</strong> não tem envio: abre na sua biblioteca. O envio e os portes são dos impressos.
                       </p>
                     )}
+                    {soNaEscola.length > 0 && (
+                      <p className="text-xs text-muted-foreground" data-so-na-escola>
+                        <strong className="text-foreground">{titleList(soNaEscola)}</strong> {soNaEscola.length === 1 ? 'levanta-se' : 'levantam-se'} na escola: os comestíveis não vão por entrega ao domicílio. Escolha o campus onde os vai buscar.
+                      </p>
+                    )}
                     <RadioGroup
                       value={form.shippingMethod}
                       onValueChange={(v) => setForm({ ...form, shippingMethod: v, pickupStore: v === 'pickup' ? form.pickupStore : '' })}
                     >
-                      {Object.values(SHIPPING_METHODS).map((opt) => {
+                      {metodosDeEnvio.map((opt) => {
                         const cost = calcShippingCents(opt.id, physicalCents, settings);
                         const Icon = opt.icon;
                         return (
@@ -957,7 +960,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                               </>
                             ) : (
                               <p className="text-muted-foreground">
-                                Ainda não há loja a servir {deliveryAddress.provinceName}: a encomenda é preparada pela equipa central da Livraria.
+                                Ainda não há loja a servir {deliveryAddress.provinceName}: a encomenda é preparada pela equipa central da escola.
                               </p>
                             )}
                           </div>
@@ -968,8 +971,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs text-muted-foreground">
                               {gps
-                                ? 'Localização guardada: a entrega vai a quem estiver mais perto de si'
-                                : 'Partilhe a localização: a entrega vai ao colportor mais perto de si e ele encontra a morada'}
+                                ? 'Localização guardada: quem entrega encontra a morada'
+                                : 'Partilhe a localização: quem entrega encontra a morada mais depressa'}
                             </span>
                             <Button type="button" size="sm" variant={gps ? 'secondary' : 'outline'} onClick={locate} disabled={locating}>
                               {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
@@ -1093,14 +1096,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     {!form.customerNif && <p className="text-xs text-muted-foreground">Sem NIF, a factura sai a Consumidor Final.</p>}
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-colportor">Código do colportor (opcional)</Label>
-                    <Input id="checkout-colportor" autoComplete="off" value={form.colporteurCode} onChange={(e) => setForm({ ...form, colporteurCode: e.target.value })} placeholder="CPT-0000" maxLength={12} />
-                    {form.colporteurCode && !normalizeColporteurCode(form.colporteurCode) && (
-                      <p className="text-xs text-destructive">O código tem a forma CPT-0000.</p>
-                    )}
-                  </div>
-
                   {shipping !== 'pickup' && !digitalOnly && (
                   <div className="space-y-3 pt-2 border-t border-border">
                     <div className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -1150,7 +1145,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                 )}
                 {!user && !needsLogin && step === 'checkout' && (
                   <p className="text-xs text-muted-foreground">
-                    Não precisa de conta: acompanhe a encomenda com o número e o email em <strong>Rastrear encomenda</strong>.{' '}
+                    Não precisa de conta: acompanhe a encomenda com o número e o email em <strong>A sua encomenda</strong>.{' '}
                     <button type="button" className="text-primary font-medium hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
                       Entrar
                     </button>{' '}guarda os seus dados para a próxima.
@@ -1225,7 +1220,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                   )}
                   {shippingOpen && !digitalOnly && (
                     <div className="rounded-lg border border-border bg-background p-2 space-y-1">
-                      {Object.values(SHIPPING_METHODS).map((opt) => {
+                      {metodosDeEnvio.map((opt) => {
                         const cost = calcShippingCents(opt.id, physicalCents, settings);
                         const Icon = opt.icon;
                         const selected = form.shippingMethod === opt.id;

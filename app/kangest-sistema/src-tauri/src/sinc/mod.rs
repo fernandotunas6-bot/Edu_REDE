@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-//! A ligação do KanGest Livraria à base central da livraria (docs/SINCRONIZACAO.md; docs/KANGEST-SINCRONIZACAO.md
+//! A ligação do KanGest Escola à base central da livraria (docs/SINCRONIZACAO.md; docs/KANGEST-SINCRONIZACAO.md
 //! na raiz da livraria; fase 4 de docs/ECOSSISTEMA.md).
 //!
 //! - **A fila.** Cada documento emitido, anulado ou facturado entra em `sinc_saida` por um gatilho, na mesma
@@ -40,6 +40,8 @@ pub mod pagamentos;
 pub mod pessoa;
 pub mod produtos;
 pub mod promocoes;
+// a escola do KanGest no site (modo escola; Edu_REDE — Gestão Escolar)
+pub mod escola;
 pub mod registos;
 pub mod saude;
 pub mod series;
@@ -471,6 +473,19 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     if !promos.is_empty() {
         dados["promocoes"] = Value::Array(promos.iter().map(|p| p.item.clone()).collect());
     }
+    // a escola (modo escola; escola.rs): anos, turmas, alunos, matrículas e facturas, o que couber no pedido. Também
+    // nunca impede o resto da volta.
+    let mut escola_regs = escola::para_o_site(pool, agora).await.unwrap_or_else(|e| {
+        eprintln!("Escola para o site: fica para a volta seguinte ({e}).");
+        Vec::new()
+    });
+    let escola_cortada = {
+        let pedido = serde_json::to_string(&dados).map(|t| t.len()).unwrap_or(usize::MAX);
+        escola::caber(&mut escola_regs, capas::MAX_PEDIDO.saturating_sub(pedido).saturating_sub(64 * 1024))
+    };
+    if !escola_regs.is_empty() {
+        dados["escola"] = Value::Array(escola_regs.iter().map(|r| r.item.clone()).collect());
+    }
     if !reg_itens.is_empty() {
         dados["registos"] = Value::Array(reg_itens);
     }
@@ -510,7 +525,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
     }
     // os dados da livraria num KanGest novo, ou a pedido (arranque.rs): uma página de cada vez
     let pedido_arranque = arranque::proximo_pedido(st).await.unwrap_or_else(|e| {
-        eprintln!("Dados da livraria: ficam para a volta seguinte ({e}).");
+        eprintln!("Dados da escola: ficam para a volta seguinte ({e}).");
         None
     });
     if let Some(p) = &pedido_arranque {
@@ -539,6 +554,11 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     eprintln!("Promoções para o site: a resposta não se registou ({e}).");
                 }
             }
+            if !escola_regs.is_empty() {
+                if let Err(e) = escola::concluir(pool, &escola_regs, &r["escola"], agora).await {
+                    eprintln!("Escola para o site: a resposta não se registou ({e}).");
+                }
+            }
             if let Some((resumo, _)) = &config {
                 if let Err(e) = configuracoes::concluir(pool, resumo, &r["configuracoes"], agora).await {
                     eprintln!("Configurações para o site: a resposta não se registou ({e}).");
@@ -554,7 +574,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if let Some(p) = &pedido_arranque {
                 match arranque::concluir(st, p, &r["arranque"]).await {
                     Ok(mais) => arranque_mais = mais,
-                    Err(e) => eprintln!("Dados da livraria: a página não entrou; volta a pedir-se ({e})."),
+                    Err(e) => eprintln!("Dados da escola: a página não entrou; volta a pedir-se ({e})."),
                 }
             }
             // a versão mínima do KanGest que o site aceita (versao.rs)
@@ -622,11 +642,37 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             if encomendas > 0 || produtos > 0 {
                 crate::nativo::avisar_ecra("loja-novidades");
             }
+            // as pré-inscrições do site (só para o posto que manda na escola; escola.rs): as novas avisam no computador
+            // (não na primeira cópia). Nunca impedem o resto da volta: sem o cursor guardado, voltam na seguinte.
+            let primeira_pi = cursores["pre_inscricoes"].as_object().is_none_or(|o| o.is_empty());
+            match escola::aplicar_pre_inscricoes(pool, &r["novidades"]).await {
+                Ok((novas, mudaram)) => {
+                    if !primeira_pi {
+                        avisar_pre_inscricoes_novas(&novas);
+                    }
+                    if mudaram > 0 {
+                        crate::nativo::avisar_ecra("escola-pre-inscricoes");
+                    }
+                }
+                Err(e) => eprintln!("Pré-inscrições do site: ficam para a volta seguinte ({e})."),
+            }
+            // as notas, os exames e as faltas do site (escola.rs), para as pautas daqui; também nunca impedem a volta
+            match escola::aplicar_pedagogico(pool, &r["novidades"]).await {
+                Ok(p) if p.matriculas > 0 => crate::nativo::avisar_ecra("escola-notas"),
+                Ok(_) => {}
+                Err(e) => eprintln!("Notas e faltas do site: ficam para a volta seguinte ({e})."),
+            }
+            // os cursos, as regras de avaliação e as salas do site (escola.rs), para as turmas, o horário e as contas das pautas daqui
+            match escola::aplicar_academico(pool, &r["novidades"]).await {
+                Ok(a) if a.cursos + a.classes + a.salas > 0 => crate::nativo::avisar_ecra("escola-academico"),
+                Ok(_) => {}
+                Err(e) => eprintln!("Cursos e regras do site: ficam para a volta seguinte ({e})."),
+            }
             // o que já seguiu há mais de 30 dias sai da fila
             sqlx::query("DELETE FROM sinc_saida WHERE estado = 'feito' AND feito_em < strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-30 days')")
                 .execute(pool)
                 .await?;
-            let mais = ["encomendas", "produtos", "igrejas"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
+            let mais = ["encomendas", "produtos", "igrejas", "pre_inscricoes", "pedagogico"].iter().any(|k| r["novidades"]["mais"][k].as_bool() == Some(true));
             Ok(Volta::Feita {
                 enviados: ids.len(),
                 catalogo: cat_pendentes.len(),
@@ -639,6 +685,7 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
                     || livro_devidos.cheio()
                     || livros.len() == fichas::MAX_LIVROS
                     || promos.len() == promocoes::MAX
+                    || (!escola_regs.is_empty() && (escola_cortada || escola_regs.len() == escola::MAX))
                     || arranque_mais
                     || mais,
             })
@@ -677,6 +724,18 @@ fn avisar_encomendas_novas(novas: &[(String, String)]) {
     for (numero, cliente) in novas {
         let texto = if cliente.is_empty() { numero.clone() } else { format!("{numero} · {cliente}") };
         crate::nativo::notificar(&format!("loja-encomenda-{numero}"), "Encomenda nova na loja online", &texto);
+    }
+}
+
+/// Um aviso do sistema por pré-inscrição nova do site (até 3; mais do que isso, um só com o número).
+fn avisar_pre_inscricoes_novas(novas: &[escola::PreInscricaoNova]) {
+    if novas.len() > 3 {
+        crate::nativo::notificar("escola-pre-inscricoes-novas", "Pré-inscrições novas no site", &format!("{} pré-inscrições novas para tratar.", novas.len()));
+        return;
+    }
+    for p in novas {
+        let texto = [p.numero.as_str(), p.aluno.as_str(), p.classe.as_str()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
+        crate::nativo::notificar(&format!("escola-pre-inscricao-{}", p.numero), "Pré-inscrição nova no site", &texto);
     }
 }
 
@@ -757,7 +816,7 @@ pub fn iniciar(st: Arc<AppState>) {
                 continue;
             }
             if let Err(e) = ciclo(&st).await {
-                eprintln!("Ligação à livraria: {e}");
+                eprintln!("Ligação à escola: {e}");
             }
         }
     });
@@ -786,7 +845,7 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
     let corpo = serde_json::to_vec(&json!({
         "codigo": codigo,
         "chave_publica": cifra::chave_publica(&semente)?,
-        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "versao": format!("{} Escola", env!("CARGO_PKG_VERSION")),
     }))?;
     let cabecalhos = vec![("Content-Type", "application/json".to_string()), ("Accept", "application/json".to_string())];
     let r = post(format!("{url}/kangest/emparelhar"), cabecalhos, corpo).await.map_err(|e| AppError::msg(format!("Sem ligação ao site: {e}")))?;
@@ -869,12 +928,38 @@ async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value
 // A ligação automática com a conta do site (pedido do dono a 27/11)
 // ---------------------------------------------------------------------------------------------------------------
 
-/// O site da livraria (a Edge Function) que um KanGest por ligar conhece: o da compilação (`KANGEST_SITE_PADRAO`) ou o da
-/// produção. Não é segredo: é o mesmo endereço que o painel mostra.
+/// O servidor da escola (a Edge Function) que um KanGest por ligar conhece: o da compilação (`KANGEST_SITE_PADRAO`, a
+/// variável do repositório com o mesmo nome). Sem ela, um endereço reservado que nunca resolve: o KanGest da escola não
+/// pode cair no servidor da Livraria (docs/GESTAO-ESCOLAR.md, fase 0). Não é segredo: o painel mostra o mesmo endereço.
 pub const SITE_PADRAO: &str = match option_env!("KANGEST_SITE_PADRAO") {
-    Some(s) => s,
-    None => "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app",
+    // vazia conta como não definida (o fluxo do GitHub passa-a sempre, mesmo sem a variável no repositório)
+    Some(s) if !s.is_empty() => s,
+    _ => "https://servidor-da-escola.invalid/functions/v1/app",
 };
+
+/// O endereço público do site da escola, o da compilação (`KANGEST_SITE_PUBLICO`, da variável SITE_URL do repositório).
+/// Daí vêm as actualizações (`<site>/kangest/actualizacoes`), os favoritos do navegador e o teste do site. Sem ela, um
+/// endereço reservado que nunca resolve, pela mesma razão do SITE_PADRAO: o KanGest Escola não vai buscar nada ao site
+/// da Livraria.
+pub const SITE_PUBLICO: &str = match option_env!("KANGEST_SITE_PUBLICO") {
+    Some(s) if !s.is_empty() => s,
+    _ => "https://site-da-escola.invalid",
+};
+
+/// O site público da escola, sem a barra no fim.
+pub fn site_publico() -> &'static str {
+    SITE_PUBLICO.trim().trim_end_matches('/')
+}
+
+/// A compilação trouxe o site público da escola (não é o endereço reservado)?
+pub fn site_publico_definido() -> bool {
+    !site_publico().ends_with(".invalid")
+}
+
+/// O nome do servidor do site público (para o proxy), sem o esquema nem o caminho.
+pub fn site_publico_host() -> String {
+    tauri::Url::parse(site_publico()).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default()
+}
 
 #[derive(Deserialize, Default)]
 struct SiteIn {
@@ -970,7 +1055,7 @@ async fn ligar_com_a_conta(st: &AppState, i: ComContaIn) -> AppResult<Value> {
     let semente = cifra::nova_semente()?;
     let corpo = serde_json::to_vec(&json!({
         "chave_publica": cifra::chave_publica(&semente)?,
-        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "versao": format!("{} Escola", env!("CARGO_PKG_VERSION")),
         "store_id": i.store_id.unwrap_or_default(),
         "nome": i.nome.unwrap_or_default(),
     }))?;

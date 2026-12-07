@@ -5,18 +5,14 @@
 // lib/adminSections.js:
 //
 //   A minha conta (/profile?tab=…)        — todos os que entraram;
-//   Área do colportor (/colportor?tab=…)   — quem tem uma ficha de colportor ligada à conta;
 //   Painel da equipa (/admin?tab=…&vista=…) — quem tem alguma permissão (ver adminSections).
 //
-// O menu da conta, o menu do cabeçalho, o rodapé, o perfil e a área do colportor leem daqui: as
+// O menu da conta, o menu do cabeçalho, o rodapé e o perfil leem daqui: as
 // ligações vão sempre para a vista certa (no endereço), e só aparece o que a pessoa pode abrir.
 // Os identificadores vão no endereço; não mudar os existentes (há ligações nos emails, nos
 // avisos e na política de privacidade).
 
-import {
-  Bell, BookOpen, ClipboardList, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
-  MessagesSquare, ShoppingBag, Timer, Truck, Users,
-} from 'lucide-react';
+import { Bell, Heart, LayoutDashboard, Library, Lock, Settings, ShoppingBag, Users } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
@@ -24,7 +20,7 @@ export const ACCOUNT_VIEWS = [
   { id: 'orders', label: 'Encomendas', icon: ShoppingBag, description: 'As suas encomendas, o estado de cada uma, pagar, cancelar e os recibos.' },
   { id: 'wishlist', label: 'Lista de desejos', icon: Heart, description: 'Os livros que guardou para mais tarde.' },
   { id: 'biblioteca', label: 'Biblioteca', icon: Library, description: 'Os seus livros digitais: abrem quando o pagamento estiver confirmado.' },
-  { id: 'notifications', label: 'Notificações', icon: Bell, description: 'Os avisos da loja e da comunidade, e o que quer receber.' },
+  { id: 'notifications', label: 'Notificações', icon: Bell, description: 'Os avisos da escola e da loja, e o que quer receber.' },
   { id: 'settings', label: 'Dados pessoais', icon: Settings, description: 'O nome, o telefone e a fotografia.' },
   { id: 'security', label: 'Segurança e privacidade', icon: Lock, description: 'A palavra-passe, a verificação em dois passos, as sessões e os seus dados.' },
   { id: 'workspace', label: 'Google Workspace', icon: LayoutDashboard, staff: true, allowed: (c) => c.canAccessAdmin, description: 'Drive, Docs e Sheets da loja.' },
@@ -47,35 +43,11 @@ export function resolveAccountView(requested, ctx = {}) {
 
 export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '/profile?tab=orders' : `/profile?tab=${view}`);
 
-/** A área do colportor. Os avisos de entrega abrem /colportor?tab=entregas. */
-export const COLPORTEUR_VIEWS = [
-  // A aplicação do colportor abre no Início: o trabalho do dia (começa-se ali com um toque), as vendas e as horas da semana
-  // e o que falta fazer (InicioDoColportor.jsx).
-  { id: 'inicio', label: 'Início', icon: Home, description: 'O resumo: o trabalho do dia, as vendas e as horas da semana, e o que falta fazer.' },
-  { id: 'trabalho', label: 'Trabalho', icon: Timer, description: 'Começar o trabalho do dia: o tempo e o que faz, mesmo sem Internet.' },
-  { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros, à mão ou pela folha em papel.' },
-  // Campanhas, grupos e conversas, só na área do colportor (migração colportagem_campanhas_grupos_conversas).
-  { id: 'grupos', label: 'Grupos', icon: Users, description: 'As campanhas e os seus grupos: o que cada um fez, e o líder gere os membros.' },
-  { id: 'conversas', label: 'Conversas', icon: MessagesSquare, description: 'As conversas do grupo, com a equipa da livraria e da missão, e com os colegas.' },
-  { id: 'entregas', label: 'Entregas', icon: Truck, description: 'As encomendas do site para entregar, e as que aceitou.' },
-  { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros que tem à consignação.' },
-  { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },
-  { id: 'site', label: 'No site', icon: Globe, description: 'As vendas no site com o seu código.' },
-  { id: 'conta', label: 'Conta', icon: Scale, description: 'A conta corrente: o que deve e o que lhe devem.' },
-  { id: 'perfil', label: 'Perfil', icon: IdCard, description: 'A fotografia, o cartão, a igreja, as percentagens e o histórico.' },
-];
-
-export const DEFAULT_COLPORTEUR_VIEW = 'inicio';
-
-export const resolveColporteurView = (requested) => (COLPORTEUR_VIEWS.some((v) => v.id === requested) ? requested : DEFAULT_COLPORTEUR_VIEW);
-
-export const colporteurHref = (view) => (!view || view === DEFAULT_COLPORTEUR_VIEW ? '/colportor' : `/colportor?tab=${view}`);
-
 // As secções do painel por ordem de uso no dia-a-dia, para os atalhos fora do painel (o menu
 // "Gestão" do cabeçalho, o menu do telemóvel e o perfil). Só as que a pessoa pode abrir.
 const SHORTCUT_ORDER = [
-  'orders', 'books', 'support', 'colportagem', 'acompanhamento', 'pagamentos-caixa', 'contacts', 'igreja',
-  'collections', 'slides', 'publicidade', 'community', 'downloads', 'relatorios-lojas', 'vendas-huambo', 'users', 'equipas', 'payments', 'stores',
+  'escola', 'preceptoria', 'orders', 'books', 'support', 'acompanhamento', 'pagamentos-caixa', 'contacts',
+  'slides', 'publicidade', 'downloads', 'relatorios-lojas', 'vendas-huambo', 'users', 'equipas', 'payments', 'stores',
   'settings', 'notices', 'versoes', 'apps', 'seguranca',
 ];
 

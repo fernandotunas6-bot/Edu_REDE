@@ -1,9 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Sincronização do KanGest Livraria com a base central (docs/KANGEST-SINCRONIZACAO.md; fase 3 de docs/ECOSSISTEMA.md).
+// Sincronização do KanGest Escola com a base central (docs/KANGEST-SINCRONIZACAO.md; fase 3 de docs/ECOSSISTEMA.md).
 //
-// Um posto (uma instalação do KanGest Livraria, o servidor de uma loja) identifica-se pela sua chave Ed25519,
+// Um posto (uma instalação do KanGest Escola, o servidor de uma loja) identifica-se pela sua chave Ed25519,
 // registada no emparelhamento. Cada pedido leva:
 //   - x-kangest-posto, x-kangest-hora (segundos Unix), x-kangest-nonce e x-kangest-assinatura: a assinatura Ed25519
 //     de `kangest-sinc/1 \n posto \n hora \n nonce \n sha256(corpo)`;
@@ -841,6 +841,133 @@ export function limparPromocoesKanGest(x: unknown): PromocaoKanGest[] | null {
     });
   }
   return out.length ? out : null;
+}
+
+/** Os registos da escola que o KanGest manda numa volta (sinc/escola.rs, `MAX`; public.kangest_escola_do_posto). */
+export const MAX_ESCOLA = 200;
+
+/** Um registo da escola do KanGest: o tipo, o id local e os campos desse tipo (os que a base lê). */
+export type ItemEscolaKanGest = { tipo: string; id: number } & Record<string, unknown>;
+
+// Os campos de cada tipo e o que são: texto (com o tamanho máximo), número, id (inteiro positivo ou nulo) ou sim/não.
+type CampoEscola = number | "n" | "id" | "b";
+const CAMPOS_ESCOLA: Record<string, Record<string, CampoEscola>> = {
+  ano: { designacao: 60, inicio: 10, fim: 10, corrente: "b" },
+  turma: { ano_id: "id", classe: 60, turma: 20, turno: 20, sala: 60, capacidade: "n", curso: 120 },
+  aluno: {
+    processo: 30, nome: 160, sexo: 1, data_nascimento: 10, naturalidade: 100, provincia: 60, documento: 30, morada: 300,
+    telefone: 30, email: 160, necessidades: 500, observacoes: 2000, estado: 20, pre_inscricao: 20,
+  },
+  matricula: { aluno_id: "id", turma_id: "id", ano_id: "id", data: 25, desconto: "n", estado: 20 },
+  cobranca: {
+    aluno_id: "id", matricula_id: "id", categoria: 20, numero: 40, descricao: 200, mes: 7, total: "n", pendente: "n",
+    vencimento: 10, anulada: "b",
+  },
+  recibo: { numero: 40, data: 25, metodo: 20, anulado: "b", motivo: 300 },
+};
+const CAMPOS_LINHA_DO_RECIBO: Record<string, CampoEscola> = { cobranca_id: "id", valor: "n" };
+/** As facturas que um recibo do KanGest paga, no máximo (a base recusa mais). */
+export const MAX_LINHAS_DO_RECIBO = 100;
+const CAMPOS_ENCARREGADO: Record<string, CampoEscola> = { id: "id", nome: 160, telefone: 30, email: 160, parentesco: 30 };
+
+function camposEscola(v: Record<string, unknown>, campos: Record<string, CampoEscola>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, tipo] of Object.entries(campos)) {
+    const x = v[k];
+    if (x === undefined) continue;
+    if (typeof tipo === "number") {
+      if (typeof x === "string") out[k] = x.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, tipo);
+    } else if (tipo === "n") {
+      if (typeof x === "number" && Number.isFinite(x) && Math.abs(x) < 1e13) out[k] = x;
+    } else if (tipo === "id") {
+      out[k] = typeof x === "number" && Number.isSafeInteger(x) && x > 0 ? x : null;
+    } else if (typeof x === "boolean") out[k] = x;
+  }
+  return out;
+}
+
+/**
+ * Os registos da escola do KanGest que manda na escola (modo escola; sinc/escola.rs; docs/GESTAO-ESCOLAR.md §8): anos
+ * lectivos, turmas, alunos (com o encarregado), matrículas, as facturas das propinas e os recibos (com as facturas que
+ * pagaram), por esta ordem. No máximo
+ * `MAX_ESCOLA` por volta, cada um com o tipo e o id local e só os campos desse tipo, com os textos limpos e cortados. Um
+ * tipo que o site não conhece segue só com o tipo e o id, para a base o recusar e o posto não o mandar sempre. Sem
+ * nada (um KanGest antigo, ou fora do modo escola), `null`.
+ */
+export function limparEscolaKanGest(x: unknown): ItemEscolaKanGest[] | null {
+  if (!Array.isArray(x) || !x.length) return null;
+  const out: ItemEscolaKanGest[] = [];
+  for (const l of x.slice(0, MAX_ESCOLA)) {
+    if (!l || typeof l !== "object" || Array.isArray(l)) continue;
+    const v = l as Record<string, unknown>;
+    const tipo = typeof v.tipo === "string" ? v.tipo.trim().toLowerCase().slice(0, 20) : "";
+    const id = typeof v.id === "number" && Number.isSafeInteger(v.id) && v.id > 0 ? v.id : 0;
+    if (!/^[a-z_]+$/.test(tipo) || !id) continue;
+    const campos = CAMPOS_ESCOLA[tipo];
+    const item: ItemEscolaKanGest = { ...(campos ? camposEscola(v, campos) : {}), tipo, id };
+    if (tipo === "aluno" && v.encarregado && typeof v.encarregado === "object" && !Array.isArray(v.encarregado)) {
+      const e = camposEscola(v.encarregado as Record<string, unknown>, CAMPOS_ENCARREGADO);
+      if (e.id) item.encarregado = e;
+    }
+    // o recibo: as facturas que pagou (só com a factura e um valor), no máximo MAX_LINHAS_DO_RECIBO
+    if (tipo === "recibo") {
+      item.linhas = (Array.isArray(v.linhas) ? v.linhas : [])
+        .slice(0, MAX_LINHAS_DO_RECIBO)
+        .filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x))
+        .map((x) => camposEscola(x, CAMPOS_LINHA_DO_RECIBO))
+        .filter((x) => x.cobranca_id && typeof x.valor === "number");
+    }
+    // o número da pré-inscrição do site de onde o aluno veio (PI-2026-00001), só se for um
+    if ("pre_inscricao" in item && !RE_PRE_INSCRICAO.test(String(item.pre_inscricao))) delete item.pre_inscricao;
+    out.push(item);
+  }
+  return out.length ? out : null;
+}
+
+const RE_PRE_INSCRICAO = /^PI-\d{4}-\d{5}$/;
+
+/**
+ * Os alunos desta volta que vieram de uma pré-inscrição do site e que a base aceitou (`feita`), para a pré-inscrição
+ * ficar «Já é aluno» (public.kangest_escola_pre_inscricoes_convertidas). Sem nenhum, lista vazia.
+ */
+export function alunosDePreInscricoes(itens: ItemEscolaKanGest[] | null, resultado: unknown): { id: number; pre_inscricao: string }[] {
+  if (!itens || !Array.isArray(resultado)) return [];
+  const feitos = new Set(
+    resultado.filter((r) => r && typeof r === "object" && r.tipo === "aluno" && r.estado === "feita").map((r) => r.id),
+  );
+  return itens
+    .filter((i) => i.tipo === "aluno" && typeof i.pre_inscricao === "string" && feitos.has(i.id))
+    .map((i) => ({ id: i.id, pre_inscricao: i.pre_inscricao as string }));
+}
+
+/**
+ * Os fluxos da escola nas novidades (public.kangest_escola_novidades): as pré-inscrições, as notas e as faltas, e a
+ * fotografia académica (os cursos e as regras de avaliação, só quando muda; migração 20261212090000).
+ */
+export const FLUXOS_DA_ESCOLA = ["pre_inscricoes", "pedagogico", "academico"] as const;
+
+/**
+ * Junta às novidades da loja as da escola (public.kangest_escola_novidades): cada fluxo (as pré-inscrições; as notas, os
+ * exames e as faltas), com o cursor e o «mais» dele. Sem as da escola (um posto que não manda na escola, ou um erro), as
+ * novidades ficam como estavam e o KanGest guarda os cursores que tinha; um fluxo que não veio também.
+ */
+export function juntarNovidadesDaEscola<T>(novidades: T, daEscola: unknown): T {
+  if (!novidades || typeof novidades !== "object" || !daEscola || typeof daEscola !== "object") return novidades;
+  const n = novidades as Row;
+  const e = daEscola as Row;
+  const fluxos = FLUXOS_DA_ESCOLA.filter((f) => Array.isArray(e[f]));
+  if (!fluxos.length) return novidades;
+  const out: Row = {
+    ...n,
+    cursores: { ...(n.cursores && typeof n.cursores === "object" ? n.cursores : {}) },
+    mais: { ...(n.mais && typeof n.mais === "object" ? n.mais : {}) },
+  };
+  for (const f of fluxos) {
+    out[f] = e[f];
+    out.cursores[f] = e.cursores?.[f] ?? {};
+    out.mais[f] = e.mais?.[f] === true;
+  }
+  return out as T;
 }
 
 /**

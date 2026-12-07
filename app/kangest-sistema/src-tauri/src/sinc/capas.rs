@@ -168,7 +168,7 @@ pub async fn descarregar(st: &AppState, i: ArtigoIn) -> AppResult<Value> {
     };
     if !origem_permitida(&url, &permitidos(&st.pool).await) {
         marcar_falha(&st.pool, i.artigo_id, &capa, "origem não permitida").await;
-        return Err(AppError::msg("A capa está num endereço de onde o KanGest não descarrega (só do site da livraria e do Google Drive)."));
+        return Err(AppError::msg("A capa está num endereço de onde o KanGest não descarrega (só do site da escola e do Google Drive)."));
     }
     let r = tokio::task::spawn_blocking(move || crate::http::pedido("GET", &url, &[], None, std::time::Duration::from_secs(30)))
         .await

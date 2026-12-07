@@ -16,15 +16,17 @@ import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/li
 import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
 
-// Imagens feitas com as capas reais do catálogo (public/images/site); usadas só se não houver slides na base de dados.
+// Os diapositivos de omissão da escola (os do painel, em Configurações → Diapositivos, substituem-nos): as matrículas,
+// «A minha escola» e a loja escolar, com as fotografias do colégio (docs/IMAGENS.md): o edifício, a carrinha da escola e
+// os alunos de bata.
 const FALLBACK_SLIDES = [
   {
     id: '1',
-    title: 'Catálogo Oficial da Livraria',
-    subtitle: 'Centenas de títulos adventistas — teologia, família, saúde e muito mais.',
-    image: '/images/site/slide-catalogo.webp',
-    cta_text: 'Ver Catálogo Geral',
-    cta_link: '/shop?category=Cat%C3%A1logo%20Geral',
+    title: 'Matrículas e confirmações abertas',
+    subtitle: 'Educação Adventista, rumo à excelência: o ensino com valores cristãos, da iniciação à 12.ª classe.',
+    image: '/images/site/slide-escola.webp',
+    cta_text: 'Fazer a pré-inscrição',
+    cta_link: '/pre-inscricao',
     template: 'classic',
     is_primary: true,
     transition: 'fade',
@@ -32,22 +34,22 @@ const FALLBACK_SLIDES = [
   },
   {
     id: '2',
-    title: 'Obras de Ellen G. White',
-    subtitle: 'Clássicos da literatura adventista disponíveis na nossa loja.',
-    image: '/images/site/slide-ellen-white.webp',
-    cta_text: 'Pesquisar Ellen G. White',
-    cta_link: '/shop?search=Ellen',
+    title: 'A minha escola',
+    subtitle: 'As notas, as faltas, o horário e as propinas do aluno, para o aluno e para o encarregado, no telemóvel.',
+    image: '/images/site/slide-transporte.webp',
+    cta_text: 'Entrar em «A minha escola»',
+    cta_link: '/escola',
     template: 'classic',
     transition: 'slide',
     media_type: 'image',
   },
   {
     id: '3',
-    title: 'Colportagem',
-    subtitle: 'Títulos para evangelização e saúde com condições especiais.',
-    image: '/images/site/slide-colportagem.webp',
-    cta_text: 'Ver Colportagem',
-    cta_link: '/shop?category=Colportagem',
+    title: 'Loja escolar',
+    subtitle: 'Os uniformes, os produtos da escola, o material escolar, os livros e os lanches, com entrega ou levantamento na escola.',
+    image: '/images/site/slide-uniformes.webp',
+    cta_text: 'Ver a loja escolar',
+    cta_link: '/shop',
     template: 'minimal',
     transition: 'wipe',
     media_type: 'image',
@@ -105,7 +107,7 @@ function SlideContent({ slide }) {
   // `SafeLink`: o endereço de cada slide é escrito no painel (ver components/SafeLink.jsx).
   const ctaButton = safeLinkUrl(slide.cta_link) ? (
     <SafeLink to={slide.cta_link}>
-      <Button size="lg" className="btn-primary text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
+      <Button size="lg" className="faixa-do-logotipo faixa-do-logotipo-hover text-dourado-foreground font-semibold shadow-lg text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
         {slide.cta_text || 'Explorar'}
         <ArrowRight className="ml-2 h-5 w-5" />
       </Button>
@@ -121,10 +123,10 @@ function SlideContent({ slide }) {
         <div>
           {slide.promo_badge && <span className="inline-block bg-amber-400 text-amber-900 text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
           <h1 className="text-3xl sm:text-4xl/10 md:text-5xl/none font-bold mb-3 leading-tight">{slide.title}</h1>
-          {slide.book_author && <p className="text-[#22d3ee] font-medium mb-2">{slide.book_author}</p>}
+          {slide.book_author && <p className="text-dourado font-medium mb-2">{slide.book_author}</p>}
           {slide.subtitle && <p className="text-lg text-white/85 mb-2">{slide.subtitle}</p>}
           {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
-          {priceLabel && <p className="text-3xl font-bold text-[#22d3ee]">{priceLabel}</p>}
+          {priceLabel && <p className="text-3xl font-bold text-dourado">{priceLabel}</p>}
           {ctaButton}
         </div>
       </div>
@@ -166,7 +168,7 @@ function SlideContent({ slide }) {
       <h1 className="text-4xl sm:text-5xl/none md:text-6xl/none lg:text-7xl/none font-bold mb-4 md:mb-6 text-balance leading-tight">{slide.title}</h1>
       {slide.subtitle && <p className="text-lg md:text-xl text-white/85 mb-4 max-w-xl">{slide.subtitle}</p>}
       {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
-      {priceLabel && <p className="text-2xl font-bold text-[#22d3ee] mb-2">{priceLabel}</p>}
+      {priceLabel && <p className="text-2xl font-bold text-dourado mb-2">{priceLabel}</p>}
       {ctaButton}
     </div>
   );
@@ -250,7 +252,7 @@ const HeroSlider = () => {
 
   return (
     <section
-      className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] overflow-hidden bg-foreground"
+      className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] overflow-hidden bg-escuro"
       aria-label="Destaques"
       aria-roledescription="carrossel"
       {...(slides.length > 1 ? swipe : {})}
@@ -339,7 +341,7 @@ const HeroSlider = () => {
             {!paused && (
               <motion.div
                 key={`progress-${current}-${progressKey}`}
-                className="h-full bg-(--brand-primary)"
+                className="h-full faixa-do-logotipo"
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: duration / 1000, ease: 'linear' }}

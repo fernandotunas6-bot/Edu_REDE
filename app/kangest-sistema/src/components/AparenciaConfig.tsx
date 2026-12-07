@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Palette } from "lucide-react";
 import { call } from "@/lib/api";
 import { useAparencia } from "@/lib/aparencia";
-import type { Cores } from "@/lib/cores";
+import { PALETA_DE_ORIGEM, type Cores } from "@/lib/cores";
 import { Card } from "@/components/ui";
 import { EscolherCores } from "@/components/EscolherCores";
 
@@ -17,7 +17,7 @@ import { EscolherCores } from "@/components/EscolherCores";
  */
 export default function AparenciaConfig() {
   const qc = useQueryClient();
-  const cores = useAparencia((a) => a.cores) ?? { paleta: "petroleo" };
+  const cores = useAparencia((a) => a.cores) ?? { paleta: PALETA_DE_ORIGEM };
   const anteriores = useRef<Cores>(cores);
   const espera = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(espera.current), []);

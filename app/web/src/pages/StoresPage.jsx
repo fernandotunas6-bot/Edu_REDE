@@ -23,6 +23,7 @@ import useLocalizacaoAoVivo from '@/hooks/useLocalizacaoAoVivo';
 import { formatarDistancia, ordenarPorDistancia, precisaoLegivel } from '@/lib/localizacao';
 import { jsonLdString, storeJsonLd } from '@/lib/structuredData';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
+import { nomeDoSite } from '@/lib/brand';
 
 // A largura a partir da qual a página tem duas colunas (lista à esquerda, mapa e fotografias à
 // direita): a `lg` do Tailwind, a mesma da grelha mais abaixo. O `useIsMobile` corta nos 768 px
@@ -114,7 +115,7 @@ export default function StoresPage() {
     <>
       <Helmet>
         <title>{pageTitle('Lojas físicas')}</title>
-        <meta name="description" content="Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola." />
+        <meta name="description" content={`${nomeDoSite()}: moradas, horários, contactos e mapa dos campus.`} />
         {dadosEstruturados && <script type="application/ld+json">{dadosEstruturados}</script>}
       </Helmet>
       <Header onCartOpen={() => setIsCartOpen(true)} />

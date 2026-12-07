@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Facebook, Instagram, MapPin, MessageCircle, PackageSearch, ShieldCheck, Truck, Youtube } from 'lucide-react';
+import { CalendarDays, CreditCard, Facebook, GraduationCap, Instagram, MapPin, MessageCircle, Newspaper, ShieldCheck, Truck, Youtube } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { ligacaoKanguele } from '@/lib/kanguele';
 import { BRAND } from '@/lib/brand';
@@ -26,7 +26,7 @@ const NO_APP = eAppNativa();
  * - os **métodos de pagamento** aceites e o **limiar dos portes grátis**, que são argumentos
  *   de compra e não detalhes administrativos;
  * - as **lojas físicas** e o levantamento sem portes;
- * - **rastrear uma encomenda** e **falar com a livraria**.
+ * - **a pré-inscrição** e **falar com a escola**.
  *
  * Então em vez de nada, o essencial, numa altura que não compete com a lista de livros: as
  * garantias em duas linhas, os links que faltam e os direitos. O rodapé completo (newsletter,
@@ -42,9 +42,9 @@ export default function FooterCompact() {
 
   const atalho = 'flex min-h-11 items-center gap-2 rounded-xl border border-background/15 bg-background/5 px-3 py-2.5 text-sm text-background/85 transition-colors active:bg-background/15';
   const redes = [
-    { href: safeLinkUrl(settings.facebook), label: 'Página de Facebook da livraria', Icon: Facebook },
-    { href: safeLinkUrl(settings.instagram), label: 'Instagram da livraria', Icon: Instagram },
-    { href: safeLinkUrl(settings.youtube), label: 'Canal do YouTube da livraria', Icon: Youtube },
+    { href: safeLinkUrl(settings.facebook), label: 'Página de Facebook da escola', Icon: Facebook },
+    { href: safeLinkUrl(settings.instagram), label: 'Instagram da escola', Icon: Instagram },
+    { href: safeLinkUrl(settings.youtube), label: 'Canal do YouTube da escola', Icon: Youtube },
   ].filter((r) => r.href);
   const pe = 'inline-flex min-h-11 items-center text-xs text-background/70 underline underline-offset-2';
 
@@ -56,7 +56,7 @@ export default function FooterCompact() {
     // Com o aviso «Instalar App» à vista, soma-se a altura dele (PwaInstallBanner): no fim da
     // página tapava «Termos e condições».
     <footer
-      className="bg-foreground text-background md:hidden"
+      className="bg-escuro text-background md:hidden"
       style={{
         paddingBottom: 'calc(var(--barra-navegacao-total, 0px) + var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px))',
         marginBottom: 'calc(-1 * var(--barra-navegacao-total, 0px))',
@@ -67,41 +67,49 @@ export default function FooterCompact() {
       <div className="container-custom pb-24 pt-8">
         <ul className="mb-5 space-y-2 text-sm text-background/75">
           <li className="flex gap-2.5">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             <span>
               Entrega em todo o país
               {portesGratis > 0 && <> · portes grátis acima de {portesGratis.toLocaleString('pt-AO')} Kz</>}
             </span>
           </li>
           <li className="flex gap-2.5">
-            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             <span>Pagamento na entrega, transferência ou no balcão</span>
           </li>
         </ul>
 
         <nav aria-label="Apoio ao cliente" className="grid grid-cols-2 gap-2">
-          <Link to="/track" className={atalho}>
-            <PackageSearch className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
-            Rastrear
+          <Link to="/pre-inscricao" className={atalho}>
+            <GraduationCap className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Pré-inscrição
+          </Link>
+          <Link to="/noticias" className={atalho}>
+            <Newspaper className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Notícias
+          </Link>
+          <Link to="/calendario" className={atalho}>
+            <CalendarDays className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Calendário
           </Link>
           <Link to="/lojas" className={atalho}>
-            <MapPin className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
-            Lojas
+            <MapPin className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Campus
           </Link>
           {whatsapp ? (
             <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={atalho}>
-              <MessageCircle className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+              <MessageCircle className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
               WhatsApp
             </a>
           ) : (
             <Link to="/contact" className={atalho}>
-              <MessageCircle className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
+              <MessageCircle className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
               Contactos
             </Link>
           )}
-          <Link to="/shipping-returns" className={atalho}>
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
-            Devoluções
+          <Link to="/faq" className={atalho}>
+            <ShieldCheck className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
+            Ajuda
           </Link>
         </nav>
 

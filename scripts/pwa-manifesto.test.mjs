@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NOME_CURTO_MAX, manifestoDaApp, nomeCurto, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
@@ -62,10 +62,14 @@ describe('o manifesto do repositório', () => {
     expect(new URL(m.id, 'https://x.ao/').href).toBe(new URL(m.start_url, 'https://x.ao/').href);
   });
 
-  it('o ícone SVG declara sizes "any"', () => {
-    const svg = m.icons.filter((i) => i.type === 'image/svg+xml');
-    expect(svg.length).toBeGreaterThan(0);
-    expect(svg.every((i) => i.sizes === 'any')).toBe(true);
+  it('os ícones «maskable» são os de fundo cheio, com a margem que o Android corta', () => {
+    const maskable = m.icons.filter((i) => i.purpose === 'maskable');
+    expect(maskable.map((i) => i.sizes).sort()).toEqual(['192x192', '512x512']);
+    expect(maskable.every((i) => /\/icons\/maskable-\d+\.png$/.test(i.src))).toBe(true);
+  });
+
+  it('cada ícone do manifesto existe em public/', () => {
+    for (const i of m.icons) expect(existsSync(resolve(__dirname, '../app/web/public', `.${i.src}`)), i.src).toBe(true);
   });
 
   it('tem ícones PNG de 192 e de 512, os dois tamanhos que o Android pede', () => {
@@ -98,5 +102,22 @@ describe('título da app no iPhone', () => {
 
   it('pára se o index.html deixar de ter a etiqueta', () => {
     expect(() => tituloDaAppNoIphone('<html><head></head></html>', { pwa_short_name: 'X' })).toThrow(/apple-mobile-web-app-title/);
+  });
+});
+
+describe('o nome da escola no index.html', () => {
+  it('troca o nome de omissão pelo do painel, em HTML e no JSON-LD', async () => {
+    const { nomeNoIndex } = await import('./pwa-manifesto.mjs');
+    const html = nomeNoIndex(INDEX, { site_name: 'Colégio "Ebenézer" & <Huambo>' });
+    expect(html).not.toContain('Colégio Adventista');
+    expect(html).toContain('<title>Colégio &quot;Ebenézer&quot; &amp; &lt;Huambo&gt;</title>');
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+    expect(JSON.parse(ld)['@graph'][0].name).toBe('Colégio "Ebenézer" & <Huambo>');
+    expect(ld).not.toContain('<Huambo>');
+  });
+
+  it('sem nome no painel, fica o do repositório', async () => {
+    const { nomeNoIndex } = await import('./pwa-manifesto.mjs');
+    expect(nomeNoIndex(INDEX, {})).toBe(INDEX);
   });
 });

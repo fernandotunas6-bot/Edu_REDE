@@ -73,7 +73,7 @@ export function buildConsolidado(lojas, ano, comp) {
   const metas = comDados.map((l) => l.M.meta);
   const meta = comDados.length && metas.every((m) => m) ? fromC(metas.reduce((s, m) => s + toC(m), 0)) : null;
 
-  const anos = { [ano]: { meses: somaA, observacoes, parciais, meta_anual: meta, criterio: 'media', fonte: 'Soma das livrarias' } };
+  const anos = { [ano]: { meses: somaA, observacoes, parciais, meta_anual: meta, criterio: 'media', fonte: 'Soma dos campus' } };
   if (compExiste) anos[comp] = { meses: somaB };
   const total = buildYearModel(anos, ano, compExiste ? comp : null);
 

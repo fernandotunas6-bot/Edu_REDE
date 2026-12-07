@@ -25,9 +25,10 @@ jobs:
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           missing=""
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY SITE_URL; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -48,6 +49,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          # O endereço público da escola (lib/canonicalHost.js): o www, as ligações da app e o Painel de Gestão.
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
       # Pós-build de SEO e partilha — o mesmo passo do scripts/deploy-site.sh: endereços
       # públicos do destino, livros e colecções no sitemap, e uma página de partilha por livro
@@ -68,32 +71,32 @@ jobs:
       # do Supabase (android.yml, job «apk»; migração 20261203060000). As ligações antigas para
       # /downloads/livraria-adventista.apk levam à página /app (public/_redirects).
 
-      # O KanGest Livraria (kangest-livraria.yml, «publicar no site»): o instalador do Windows e o manifesto das
-      # actualizações vivem numa Release «kangest-livraria-v…». Vão para /kangest/actualizacoes/: o painel dá-o a
+      # O KanGest Escola (kangest-escola.yml, «publicar no site»): o instalador do Windows e o manifesto das
+      # actualizações vivem numa Release «kangest-escola-v…». Vão para /kangest/actualizacoes/: o painel dá-o a
       # descarregar (Sistema → Ligação ao KanGest) e o programa vai lá buscar as versões novas. Uma versão de ensaio
       # (sem a AGT, marcada como pré-lançamento) só serve enquanto não houver nenhuma certificada: nunca passa à
       # frente de uma que factura a sério. Sem nenhuma Release, segue sem ele.
-      - name: KanGest Livraria para descarregar
+      - name: KanGest Escola para descarregar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-livraria-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-escola-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
           if [ -z "$tag" ]; then
-            echo "Ainda não há instalador do KanGest Livraria publicado: /kangest/actualizacoes/ fica vazio."
+            echo "Ainda não há instalador do KanGest Escola publicado: /kangest/actualizacoes/ fica vazio."
             exit 0
           fi
           d=dist/app/web/kangest/actualizacoes
           mkdir -p "$d"
-          # e os pacotes do ecrã sem instalador (o «publicar só o ecrã» do kangest-livraria.yml), se a Release os tiver
+          # e os pacotes do ecrã sem instalador (o «publicar só o ecrã» do kangest-escola.yml), se a Release os tiver
           gh release download "$tag" --pattern '*_x64-setup.exe' --pattern '*_aarch64.dmg' --pattern '*_x64.dmg' --pattern kangest-atualizacao.json --pattern SHA256SUMS.txt --pattern 'kangest-interface-*' --dir "$d" --clobber
           ls -la "$d"
-          echo "KanGest Livraria de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
+          echo "KanGest Escola de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
 
       - name: SEO e partilha do catálogo
         run: node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL"
         env:
-          # Não se deriva do nome do projecto: o endereço .pages.dev deste tem o sufixo -ben.
-          SITE_URL: ${{ vars.SITE_URL || 'https://livrariaadventista.ao' }}
+          # Não se deriva do nome do projecto: o Cloudflare pode acrescentar um sufixo ao endereço .pages.dev.
+          SITE_URL: ${{ vars.SITE_URL }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 

@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Cenários da base central do KanGest Livraria (migração 20261125100000_kangest_base_central), com as migrações reais:
+// Cenários da base central do KanGest Escola (migração 20261125100000_kangest_base_central), com as migrações reais:
 //   PGLITE_MODULE=… node scripts/pglite/kangest-central.mjs supabase/migrations
 // Instruções em base.mjs e em docs/KANGEST-SINCRONIZACAO.md.
 import { freshDb } from './base.mjs';

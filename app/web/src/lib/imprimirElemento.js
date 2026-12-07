@@ -7,6 +7,7 @@ const escapar = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;'
 export const PAGINAS = {
   talao: '@page { size: 80mm auto; margin: 0 } body { width: 80mm }',
   a4: '@page { size: A4; margin: 10mm }',
+  a4Deitada: '@page { size: A4 landscape; margin: 10mm }',
 };
 
 /**

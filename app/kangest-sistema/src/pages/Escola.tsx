@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowRightLeft, Ban, BookOpenCheck, CalendarClock, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, Plus, Printer, Search,
-  Settings2, Trash2, UserCheck, Wallet,
+  Settings2, Trash2, UserCheck, UserPlus, Wallet,
 } from "lucide-react";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz, parseKz, toInputKz } from "@/lib/format";
@@ -28,6 +28,8 @@ import { PlanoEDisciplinas } from "@/pages/escola/Plano";
 import { Portal } from "@/pages/escola/Portal";
 import { Configuracao } from "@/pages/escola/Configuracao";
 import { PassagemDeAno } from "@/pages/escola/Passagem";
+import { PreInscricoes, type PreInscricaoSite } from "@/pages/escola/PreInscricoes";
+import { doIICiclo, LISTA_DE_SALAS, ListaDeSalas, regrasDaClasse, salaDoSite, TIPOS_DE_CURSO, useCursos } from "@/pages/escola/Cursos";
 
 /**
  * A gestão escolar (services/escola*.rs): as propinas e os devedores, a cobrança e as multas, o processo dos alunos,
@@ -79,12 +81,13 @@ interface Devedores {
   turmas: { turma_id: number; turma: string; total: number; alunos: { entidade_id: number; aluno_id: number; nome: string; encarregado: string; telefone: string | null; meses: number; desde: string; valor: number; vencido: number }[] }[];
 }
 
-type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
+type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "preinscricoes" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
 const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | "escola.pedagogica" }[] = [
   { id: "propinas", label: "Propinas", icon: Wallet, perm: "escola" },
   { id: "devedores", label: "Devedores", icon: HandCoins, perm: "escola" },
   { id: "cobranca", label: "Cobrança e multas", icon: ClipboardList, perm: "escola" },
   { id: "alunos", label: "Alunos", icon: FolderOpen, perm: "escola" },
+  { id: "preinscricoes", label: "Pré-inscrições do site", icon: UserPlus, perm: "escola" },
   { id: "notas", label: "Notas e pautas", icon: BookOpenCheck, perm: "escola.pedagogica" },
   { id: "faltas", label: "Faltas", icon: UserCheck, perm: "escola.pedagogica" },
   { id: "horarios", label: "Horários", icon: CalendarClock, perm: "escola.pedagogica" },
@@ -113,6 +116,8 @@ export default function Escola() {
   const permitidas = VISTAS.filter((v) => toda || (v.perm === "escola.pedagogica" && tem("escola.pedagogica")));
   const vista = permitidas.some((v) => v.id === pedido) ? pedido : (permitidas[0]?.id ?? "propinas");
   const [anoId, setAnoId] = useState<number | null>(null);
+  // a pré-inscrição do site a matricular (abre a matrícula já preenchida)
+  const [doSite, setDoSite] = useState<PreInscricaoSite | null>(null);
   const anos = useQuery({ queryKey: ["escola-anos"], queryFn: () => call<Ano[]>("escola.anos") });
   const ano = anos.data?.find((a) => a.id === anoId) ?? anos.data?.find((a) => a.corrente) ?? anos.data?.[0] ?? null;
   const precisaAno = ["propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
@@ -176,6 +181,8 @@ export default function Escola() {
         <Cobranca ano={ano} />
       ) : vista === "alunos" ? (
         <Alunos ano={ano} />
+      ) : vista === "preinscricoes" ? (
+        <PreInscricoes onMatricular={setDoSite} />
       ) : vista === "notas" && ano ? (
         <Notas ano={ano} />
       ) : vista === "faltas" && ano ? (
@@ -189,8 +196,50 @@ export default function Escola() {
       ) : ano ? (
         <MapaPropinas ano={ano} irTurmas={() => setSp({ vista: "turmas" })} />
       ) : null}
+      {doSite && <MatricularDoSite p={doSite} anos={anos.data ?? []} anoActual={ano} onClose={() => setDoSite(null)} />}
     </div>
   );
+}
+
+/** A classe pelo número do nome («7.ª classe», «10ª Classe»), para a ligar à do site; sem número, nada. */
+function ordemDaClasse(classe: string): number | null {
+  const m = /^\s*(\d{1,2})/.exec(classe);
+  return m ? Number(m[1]) : null;
+}
+
+/** A turma para uma pré-inscrição do site: uma da mesma classe (pelo número, ou pelo nome igual); sem nenhuma, a primeira. */
+function turmaDaPreInscricao(turmas: Turma[], p: Pick<PreInscricaoSite, "classe" | "classe_ordem">): Turma | undefined {
+  const nome = (p.classe ?? "").trim().toLowerCase();
+  return (
+    turmas.find((t) => p.classe_ordem != null && p.classe_ordem > 0 && ordemDaClasse(t.classe) === p.classe_ordem) ??
+    turmas.find((t) => nome && t.classe.trim().toLowerCase() === nome) ??
+    turmas[0]
+  );
+}
+
+/** A matrícula de uma pré-inscrição do site: no ano lectivo dela (pelo nome) ou no que está escolhido, já preenchida. */
+function MatricularDoSite({ p, anos, anoActual, onClose }: { p: PreInscricaoSite; anos: Ano[]; anoActual: Ano | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const ano = anos.find((a) => p.ano && a.designacao === p.ano) ?? anoActual;
+  const turmas = useQuery({ queryKey: ["escola-turmas", ano?.id], queryFn: () => call<Turma[]>("escola.turmas", { ano_lectivo_id: ano?.id }), enabled: !!ano });
+  const actualizar = () => qc.invalidateQueries({ predicate: (x) => String(x.queryKey[0]).startsWith("escola-") });
+  if (!ano) {
+    return (
+      <Modal open onClose={onClose} title={`Matricular — ${p.numero}`}>
+        <p className="text-[13px] text-ink-2">Ainda não há ano lectivo neste KanGest: crie-o em «Turmas e plano», com as turmas, e volte a esta pré-inscrição.</p>
+      </Modal>
+    );
+  }
+  if (!turmas.data) return null;
+  const activas = turmas.data.filter((t) => t.ativo);
+  if (!activas.length) {
+    return (
+      <Modal open onClose={onClose} title={`Matricular — ${p.numero}`}>
+        <p className="text-[13px] text-ink-2">O ano lectivo {ano.designacao} ainda não tem turmas: crie-as em «Turmas e plano» e volte a esta pré-inscrição.</p>
+      </Modal>
+    );
+  }
+  return <Matricular ano={ano} turmas={activas} inicial={p} onClose={onClose} onFeito={actualizar} />;
 }
 
 // ------------------------------------------------------------------ propinas
@@ -395,15 +444,28 @@ interface AlunoLista {
 
 type QuemPaga = "novo" | "cliente" | "proprio" | "ficha";
 
-function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma[]; onClose: () => void; onFeito: () => void }) {
+function Matricular({
+  ano,
+  turmas,
+  inicial,
+  onClose,
+  onFeito,
+}: {
+  ano: Ano;
+  turmas: Turma[];
+  /** a pré-inscrição do site de onde vem: preenche o aluno, o encarregado e a turma, e o número segue com a matrícula */
+  inicial?: PreInscricaoSite;
+  onClose: () => void;
+  onFeito: () => void;
+}) {
   const [alunoNovo, setAlunoNovo] = useState(true);
-  const [aluno, setAluno] = useState({ nome: "", sexo: "", data_nascimento: "", documento_numero: "" });
+  const [aluno, setAluno] = useState({ nome: inicial?.aluno_nome ?? "", sexo: inicial?.sexo ?? "", data_nascimento: inicial?.data_nascimento ?? "", documento_numero: "" });
   const [procura, setProcura] = useState("");
   const [escolhido, setEscolhido] = useState<AlunoLista | null>(null);
   const [quemPaga, setQuemPaga] = useState<QuemPaga>("novo");
-  const [enc, setEnc] = useState({ nome: "", telefone: "", email: "", nif: "" });
+  const [enc, setEnc] = useState({ nome: inicial?.encarregado_nome ?? "", telefone: inicial?.encarregado_telefone ?? "", email: inicial?.encarregado_email ?? "", nif: "" });
   const [cliente, setCliente] = useState<Entidade | null>(null);
-  const [turma, setTurma] = useState(String(turmas[0]?.id ?? ""));
+  const [turma, setTurma] = useState(String((inicial ? turmaDaPreInscricao(turmas, inicial) : turmas[0])?.id ?? ""));
   const [automatico, setAutomatico] = useState(true);
   const [desconto, setDesconto] = useState("");
   const [emolumentos, setEmolumentos] = useState<number[]>([]);
@@ -439,6 +501,7 @@ function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma
         desconto: automatico ? null : Number(desconto.replace(",", ".")) || 0,
         primeiro_mes: primeiro,
         emolumentos: emolumentos.map((id) => ({ artigo_id: id, quantidade: 1 })),
+        pre_inscricao: inicial?.numero,
       });
       toast.success(`Aluno matriculado${r.desconto_irmaos ? `, com ${r.desconto}% de desconto de irmãos` : ""}.`);
       if (r.emolumentos) toast.success(`Emolumentos facturados: ${r.emolumentos.numero}.`);
@@ -453,8 +516,15 @@ function Matricular({ ano, turmas, onClose, onFeito }: { ano: Ano; turmas: Turma
   }
 
   return (
-    <Modal open onClose={onClose} title={`Matricular aluno — ${ano.designacao}`} width="max-w-2xl">
+    <Modal open onClose={onClose} title={`Matricular aluno — ${ano.designacao}${inicial ? ` · ${inicial.numero}` : ""}`} width="max-w-2xl">
       <form onSubmit={guardar} className="space-y-5">
+        {inicial && (
+          <p className="rounded-lg bg-brand-50/60 px-3 py-2 text-[13px] text-ink-2">
+            Da pré-inscrição {inicial.numero} do site ({inicial.classe ?? "classe por indicar"}
+            {inicial.curso ? `, ${inicial.curso}` : ""}). Confira os dados: se o encarregado já é cliente (tem outro filho na escola), escolha «Já é cliente», para o desconto de
+            irmãos. As necessidades especiais e as observações passam para o processo.
+          </p>
+        )}
         <section className="space-y-3">
           <Segmentado
             valor={alunoNovo ? "novo" : "processo"}
@@ -875,7 +945,9 @@ function Turmas({ ano, anos, onAno }: { ano: Ano | null; anos: Ano[]; onAno: (id
                 <tr key={t.id} onClick={() => setEditTurma(t)} className={cn("cursor-pointer border-t border-line hover:bg-sunken/50", !t.ativo && "opacity-55")}>
                   <Td className="font-medium">
                     {rotuloTurma(t)} {!t.ativo && <Badge>inactiva</Badge>}
-                    <span className="block text-[12px] font-normal text-ink-3">notas de 0 a {t.escala_max}</span>
+                    <span className="block text-[12px] font-normal text-ink-3">
+                      {t.curso ? `${t.curso} · ` : ""}notas de 0 a {t.escala_max}
+                    </span>
                   </Td>
                   <Td>{[t.turno, t.sala].filter(Boolean).join(" · ") || <span className="text-ink-3">—</span>}</Td>
                   <Td>{t.director ?? <span className="text-ink-3">—</span>}</Td>
@@ -985,9 +1057,16 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
     director_id: turma.director_id ? String(turma.director_id) : "",
     escala_max: turma.escala_max ? String(turma.escala_max) : "",
     nota_minima: turma.nota_minima !== undefined ? String(turma.nota_minima) : "",
+    curso_id: turma.curso_id ? String(turma.curso_id) : "",
   });
   const [busy, setBusy] = useState(false);
   const profs = useQuery({ queryKey: ["escola-professores"], queryFn: () => call<{ professores: Professor[] }>("escola.professores") });
+  const academico = useCursos();
+  const comCurso = doIICiclo(f.classe);
+  // os cursos que se podem escolher: os activos, e o que a turma já tem
+  const cursos = (academico.data?.cursos ?? []).filter((c) => c.activo || String(c.id) === f.curso_id);
+  const salaDaTurma = salaDoSite(academico.data?.salas, f.sala);
+  const regrasDoSite = regrasDaClasse(academico.data?.regras, f.classe);
   const escala = f.escala_max || String(escalaDaClasse(f.classe));
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -1006,6 +1085,7 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
         director_id: f.director_id ? Number(f.director_id) : null,
         escala_max: Number(escala),
         nota_minima: f.nota_minima ? Number(f.nota_minima.replace(",", ".")) : null,
+        curso_id: comCurso && f.curso_id ? Number(f.curso_id) : null,
       });
       toast.success(r.matriculas_actualizadas ? `Turma guardada: a propina nova vale para os próximos meses de ${r.matriculas_actualizadas} alunos.` : "Turma guardada.");
       onFeito();
@@ -1042,8 +1122,9 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
               <option>Noite</option>
             </Select>
           </Field>
-          <Field label="Sala">
-            <Input value={f.sala} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+          <Field label="Sala" hint={salaDaTurma ? `${salaDaTurma.capacidade} lugares${f.capacidade && Number(f.capacidade) > salaDaTurma.capacidade ? ": a turma tem mais" : ""}` : undefined}>
+            <Input value={f.sala} list={LISTA_DE_SALAS} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+            <ListaDeSalas />
           </Field>
           <Field label="Director de turma" className="col-span-2" hint="Um funcionário (Recursos Humanos).">
             <Select value={f.director_id} onChange={(e) => setF({ ...f, director_id: e.target.value })}>
@@ -1055,6 +1136,24 @@ function TurmaModal({ turma, onClose, onFeito }: { turma: Partial<Turma>; onClos
               ))}
             </Select>
           </Field>
+          {comCurso && (
+            <Field label="Curso" className="col-span-2" hint={cursos.length ? "O curso do ensino médio desta turma (vai ao site com a turma)." : "Ainda não há cursos: crie-os em Plano da turma › Cursos (ou no painel do site)."}>
+              <Select value={f.curso_id} onChange={(e) => setF({ ...f, curso_id: e.target.value })}>
+                <option value="">—</option>
+                {cursos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                    {c.sigla ? ` (${c.sigla})` : ""} — {TIPOS_DE_CURSO[c.tipo] ?? c.tipo}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {regrasDoSite && (
+            <p className="col-span-2 rounded-lg bg-brand-50 px-3 py-2 text-[12.5px] text-brand-700">
+              As notas desta classe contam com as regras de avaliação do site: de 0 a {regrasDoSite.escala}, positiva a partir de {String(regrasDoSite.positiva).replace(".", ",")}. A escala daqui só vale se o site deixar de as mandar.
+            </p>
+          )}
           <Field label="Escala das notas" hint="Por omissão: 0 a 10 até à 6.ª classe">
             <Select value={escala} onChange={(e) => setF({ ...f, escala_max: e.target.value, nota_minima: "" })}>
               <option value="20">0 a 20</option>

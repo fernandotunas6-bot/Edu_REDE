@@ -1,6 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { nomeDoSite } from '@/lib/brand';
 /**
  * A capa de um livro sem fotografia (pedido do dono a 27/11: «colocar ícones em todos os livros»). Em vez do rectângulo
  * cinzento com «No Image», uma capa desenhada: a cor do género, o ícone de um livro aberto, o título em várias linhas e o
@@ -9,7 +10,7 @@
 
 // as cores das capas, escuras o bastante para o texto branco passar o contraste AA
 const CORES = [
-  ['#0b4f6c', '#0e7490'], // petróleo
+  ['#052757', '#083d87'], // o azul-marinho do logotipo do colégio
   ['#7c2d12', '#b45309'], // terracota
   ['#14532d', '#15803d'], // verde
   ['#3b0764', '#7e22ce'], // violeta
@@ -72,7 +73,7 @@ export function capaGerada(produto = {}) {
     + `<path d="M4 10c8-4 18-4 28 2c10-6 20-6 28-2v44c-8-4-18-4-28 2c-10-6-20-6-28-2z"/><path d="M32 12v44"/></g>`
     + `<g fill="#fff" font-family="Georgia, 'Source Serif 4', serif">${tituloSvg}</g>`
     + `<g fill="#fff" font-family="Inter, system-ui, sans-serif">${autorSvg}`
-    + `<text x="150" y="420" text-anchor="middle" font-size="13" letter-spacing="1" opacity=".75">Livraria Adventista</text></g>`
+    + `<text x="150" y="420" text-anchor="middle" font-size="13" letter-spacing="1" opacity=".75">${nomeDoSite()}</text></g>`
     + `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isbn13Valido, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparSessoesKanGest, MAX_FOTO_BYTES,
-  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
+  MAX_LIVROS, MAX_PROMOCOES, dataValida, limparPromocoesKanGest, limparEscolaKanGest, MAX_ESCOLA, MAX_LINHAS_DO_RECIBO, alunosDePreInscricoes, juntarNovidadesDaEscola, prepararRegistos, tipoDaImagem, limparConfiguracoes, MAX_CONFIGURACOES,
   aadDoPedido, abrirPedido, abrirResposta, assinaturaValida, chavesDaSessao, cifrarAesGcm, cifrarCampo, codigoEmparelhamento,
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
@@ -515,6 +515,142 @@ describe("limparPromocoesKanGest (as promoções do KanGest para os produtos do 
   it(`no máximo ${MAX_PROMOCOES} por volta`, () => {
     const muitas = Array.from({ length: MAX_PROMOCOES + 3 }, (_, i) => ({ artigo_id: i + 1, referencia: `R${i + 1}`, desconto: 5 }));
     expect(limparPromocoesKanGest(muitas)).toHaveLength(MAX_PROMOCOES);
+  });
+});
+
+describe("limparEscolaKanGest (os registos da escola do KanGest para o site)", () => {
+  it("sem registos (um KanGest antigo, ou fora do modo escola) é null", () => {
+    expect(limparEscolaKanGest(undefined)).toBeNull();
+    expect(limparEscolaKanGest([])).toBeNull();
+    expect(limparEscolaKanGest({ tipo: "ano", id: 1 })).toBeNull();
+  });
+
+  it("só os campos de cada tipo, com os textos limpos e os números conferidos", () => {
+    const l = limparEscolaKanGest([
+      { tipo: "ano", id: 1, designacao: " 2026/2027\n", inicio: "2026-09-01", fim: "2027-07-01", corrente: true, extra: "x" },
+      { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A", capacidade: "40", sala: 12 },
+      { tipo: "turma", id: 11, ano_id: 1, classe: "10.ª classe", turma: "B", curso: " Ciências Físicas e Biológicas " },
+      { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: -3, ano_id: 1.5, desconto: 10, estado: "ACTIVA" },
+      { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000, pendente: Infinity, anulada: "não" },
+    ]);
+    expect(l).toEqual([
+      { tipo: "ano", id: 1, designacao: "2026/2027", inicio: "2026-09-01", fim: "2027-07-01", corrente: true },
+      { tipo: "turma", id: 10, ano_id: 1, classe: "7.ª classe", turma: "A" },
+      { tipo: "turma", id: 11, ano_id: 1, classe: "10.ª classe", turma: "B", curso: "Ciências Físicas e Biológicas" },
+      { tipo: "matricula", id: 1000, aluno_id: 100, turma_id: null, ano_id: null, desconto: 10, estado: "ACTIVA" },
+      { tipo: "cobranca", id: 7000, aluno_id: 100, matricula_id: null, categoria: "propina", numero: "FT A/12", total: 1500000 },
+    ]);
+  });
+
+  it("o recibo leva só as facturas que pagou, com a factura e o valor", () => {
+    const [r, vazio] = limparEscolaKanGest([
+      { tipo: "recibo", id: 8000, numero: "RC A/1", data: "2026-09-08T10:15:00", metodo: "transferencia", anulado: false, pin: "x",
+        linhas: [{ cobranca_id: 7000, valor: 1500000, extra: 1 }, { cobranca_id: -1, valor: 10 }, { cobranca_id: 7001 }, "lixo", null,
+                 ...Array.from({ length: 150 }, (_, i) => ({ cobranca_id: 9000 + i, valor: 1 }))] },
+      { tipo: "recibo", id: 8001, numero: "RC A/2", linhas: "não" },
+    ])!;
+    expect(r).toMatchObject({ tipo: "recibo", id: 8000, numero: "RC A/1", data: "2026-09-08T10:15:00", metodo: "transferencia", anulado: false });
+    expect(r).not.toHaveProperty("pin");
+    const linhas = r.linhas as Record<string, unknown>[];
+    expect(linhas[0]).toEqual({ cobranca_id: 7000, valor: 1500000 });
+    expect(linhas.length).toBe(MAX_LINHAS_DO_RECIBO - 4); // das 100 primeiras, quatro não servem
+    expect(vazio.linhas).toEqual([]);
+  });
+
+  it("o aluno leva o encarregado só com id; os textos ficam cortados", () => {
+    const [a, b] = limparEscolaKanGest([
+      { tipo: "aluno", id: 100, processo: "2026/0001", nome: "x".repeat(300), encarregado: { id: 500, nome: "Maria", telefone: "923456789", pin: "1234" } },
+      { tipo: "aluno", id: 101, nome: "Rita", encarregado: { nome: "Sem id" } },
+    ])!;
+    expect(a.nome).toHaveLength(160);
+    expect(a.encarregado).toEqual({ id: 500, nome: "Maria", telefone: "923456789" });
+    expect(b.encarregado).toBeUndefined();
+  });
+
+  it("um tipo desconhecido segue só com o tipo e o id (a base recusa-o); sem tipo ou sem id fica de fora", () => {
+    expect(limparEscolaKanGest([
+      { tipo: "Coisa", id: 3, nome: "x" }, { tipo: "ano" }, { tipo: "ano; drop", id: 4 }, { id: 5 }, null, [1], "ano",
+    ])).toEqual([{ tipo: "coisa", id: 3 }]);
+  });
+
+  it(`no máximo ${MAX_ESCOLA} por volta`, () => {
+    const muitos = Array.from({ length: MAX_ESCOLA + 5 }, (_, i) => ({ tipo: "ano", id: i + 1 }));
+    expect(limparEscolaKanGest(muitos)).toHaveLength(MAX_ESCOLA);
+  });
+
+  it("o aluno leva o número da pré-inscrição do site, só se for um", () => {
+    const l = limparEscolaKanGest([
+      { tipo: "aluno", id: 100, nome: "Ana", pre_inscricao: " PI-2026-00001 " },
+      { tipo: "aluno", id: 101, nome: "Rui", pre_inscricao: "PI-2026-1" },
+      { tipo: "aluno", id: 102, nome: "Lia", pre_inscricao: 7 },
+      { tipo: "matricula", id: 1000, pre_inscricao: "PI-2026-00001" },
+    ])!;
+    expect(l.map((i) => i.pre_inscricao)).toEqual(["PI-2026-00001", undefined, undefined, undefined]);
+    expect("pre_inscricao" in l[1]).toBe(false);
+  });
+});
+
+describe("alunosDePreInscricoes e juntarNovidadesDaEscola (as pré-inscrições do site no KanGest)", () => {
+  const itens = limparEscolaKanGest([
+    { tipo: "aluno", id: 100, nome: "Ana", pre_inscricao: "PI-2026-00001" },
+    { tipo: "aluno", id: 101, nome: "Rui", pre_inscricao: "PI-2026-00002" },
+    { tipo: "aluno", id: 102, nome: "Lia" },
+    { tipo: "matricula", id: 100, aluno_id: 100 },
+  ]);
+
+  it("só os alunos que a base aceitou e que vieram de uma pré-inscrição", () => {
+    const resultado = [
+      { tipo: "aluno", id: 100, estado: "feita" }, { tipo: "aluno", id: 101, estado: "erro", erro: "x" },
+      { tipo: "aluno", id: 102, estado: "feita" }, { tipo: "matricula", id: 100, estado: "feita" },
+    ];
+    expect(alunosDePreInscricoes(itens, resultado)).toEqual([{ id: 100, pre_inscricao: "PI-2026-00001" }]);
+    expect(alunosDePreInscricoes(itens, null)).toEqual([]);
+    expect(alunosDePreInscricoes(null, resultado)).toEqual([]);
+  });
+
+  it("junta as pré-inscrições, o cursor e o «mais» às novidades da loja", () => {
+    const loja = { encomendas: [], produtos: [], igrejas: [], cursores: { encomendas: { em: "a", id: "1" } }, mais: { encomendas: true } };
+    const escola = { pre_inscricoes: [{ id: "p1" }], cursores: { pre_inscricoes: { em: "b", id: "p1" } }, mais: { pre_inscricoes: false } };
+    expect(juntarNovidadesDaEscola(loja, escola)).toEqual({
+      encomendas: [], produtos: [], igrejas: [], pre_inscricoes: [{ id: "p1" }],
+      cursores: { encomendas: { em: "a", id: "1" }, pre_inscricoes: { em: "b", id: "p1" } },
+      mais: { encomendas: true, pre_inscricoes: false },
+    });
+  });
+
+  it("as notas e as faltas (o fluxo pedagógico) vêm da mesma maneira", () => {
+    const loja = { encomendas: [], cursores: {}, mais: {} };
+    const escola = {
+      pre_inscricoes: [], pedagogico: [{ matricula: 1000, notas: [] }],
+      cursores: { pre_inscricoes: {}, pedagogico: { em: "c", id: "m1" } }, mais: { pre_inscricoes: false, pedagogico: true },
+    };
+    expect(juntarNovidadesDaEscola(loja, escola)).toEqual({
+      encomendas: [], pre_inscricoes: [], pedagogico: [{ matricula: 1000, notas: [] }],
+      cursores: { pre_inscricoes: {}, pedagogico: { em: "c", id: "m1" } }, mais: { pre_inscricoes: false, pedagogico: true },
+    });
+    // um site sem o fluxo pedagógico (migração por aplicar): só as pré-inscrições, e o cursor dele não se toca
+    const r = juntarNovidadesDaEscola(loja, { pre_inscricoes: [], cursores: { pre_inscricoes: {} }, mais: {} }) as Record<string, any>;
+    expect("pedagogico" in r || "pedagogico" in r.cursores).toBe(false);
+  });
+
+  it("a fotografia académica (os cursos e as regras) vem com a versão por cursor, e nunca pede mais", () => {
+    const loja = { encomendas: [], cursores: {}, mais: {} };
+    const foto = { versao: "abc", cursos: [{ nome: "Informática", sigla: "INF" }], classes: [] };
+    const escola = {
+      pre_inscricoes: [], pedagogico: [], academico: [foto],
+      cursores: { pre_inscricoes: {}, pedagogico: {}, academico: { versao: "abc" } }, mais: { pre_inscricoes: false, pedagogico: false, academico: false },
+    };
+    const r = juntarNovidadesDaEscola(loja, escola) as Record<string, any>;
+    expect(r.academico).toEqual([foto]);
+    expect(r.cursores.academico).toEqual({ versao: "abc" });
+    expect(r.mais.academico).toBe(false);
+  });
+
+  it("sem as da escola (não manda nela, ou erro), as novidades ficam como estavam", () => {
+    const loja = { encomendas: [], cursores: {}, mais: {} };
+    expect(juntarNovidadesDaEscola(loja, null)).toBe(loja);
+    expect(juntarNovidadesDaEscola(loja, { erro: "x" })).toBe(loja);
+    expect(juntarNovidadesDaEscola(null, { pre_inscricoes: [] })).toBeNull();
   });
 });
 

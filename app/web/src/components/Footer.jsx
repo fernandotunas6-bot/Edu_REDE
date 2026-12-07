@@ -2,8 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, PackageSearch, Truck, CreditCard, Store, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, GraduationCap, Truck, CreditCard, Store, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -30,25 +30,27 @@ const NO_APP = eAppNativa();
 // como no painel, para estes atalhos abrirem já na secção certa.
 const DEFAULT_FOOTER_COLUMNS = [
   {
-    title: 'Apoio ao Cliente',
+    title: 'A escola',
     links: [
-      { label: 'Rastrear encomenda', url: '/track', internal: true },
-      { label: 'Envios e devoluções', url: '/shipping-returns', internal: true },
+      { label: 'A minha escola', url: '/escola', internal: true },
+      { label: 'Notícias', url: '/noticias', internal: true },
+      { label: 'Calendário escolar', url: '/calendario', internal: true },
+      { label: 'Oferta formativa', url: '/oferta-formativa', internal: true },
+      { label: 'Pré-inscrição', url: '/pre-inscricao', internal: true },
+      { label: 'Sobre a escola', url: '/about', internal: true },
+      { label: 'Campus e horários', url: '/lojas', internal: true },
       { label: 'Perguntas frequentes', url: '/faq', internal: true },
       { label: 'Falar connosco', url: '/contact', internal: true },
-      { label: 'Lojas físicas e horários', url: '/lojas', internal: true },
       { label: 'Descarregar a app', url: '/app', internal: true },
     ],
   },
   {
-    title: 'Comprar',
+    title: 'Loja escolar',
     links: [
-      { label: 'Todos os livros', url: '/shop', internal: true },
-      { label: 'Coleções', url: '/colecoes', internal: true },
-      { label: 'Levantamento na loja', url: '/lojas', internal: true },
-      { label: 'Pagamento na entrega', url: '/shipping-returns', internal: true },
-      { label: 'Sobre nós', url: '/about', internal: true },
-      { label: 'Ser colportor', url: '/colportor/candidatura', internal: true },
+      { label: 'Toda a loja', url: '/shop', internal: true },
+      { label: 'Uniformes', url: '/shop?tipo=uniforme', internal: true },
+      { label: 'Material escolar', url: '/shop?tipo=papelaria', internal: true },
+      { label: 'Levantamento na escola', url: '/lojas', internal: true },
     ],
   },
   {
@@ -63,7 +65,7 @@ const DEFAULT_FOOTER_COLUMNS = [
   },
 ];
 
-const ESTILO_LINK = 'block py-1.5 text-sm text-background/70 hover:text-[#22d3ee] transition-colors';
+const ESTILO_LINK = 'block py-1.5 text-sm text-background/70 hover:text-dourado transition-colors';
 
 /**
  * Uma ligação de uma coluna do rodapé. O endereço vem de `site_settings.footer_columns`,
@@ -123,12 +125,9 @@ function StoreMap({ store, embedKey, open, onOpen }) {
 }
 
 const Footer = () => {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [stores, setStores] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [trackNumber, setTrackNumber] = useState('');
-  const [trackEmail, setTrackEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   // Qual dos mapas das lojas está aberto. Um de cada vez (ver StoreMap).
@@ -160,14 +159,6 @@ const Footer = () => {
     if (!afterLoad) return;
     getPaymentMethods().then((d) => setPayments(d?.methods || [])).catch(() => {});
   }, [afterLoad]);
-
-  // Rastreio rápido: a página /track recebe o número e o email já preenchidos.
-  const handleTrackSubmit = (e) => {
-    e.preventDefault();
-    const num = trackNumber.trim();
-    if (!num) return;
-    navigate('/track', { state: { orderNumber: num, email: trackEmail.trim() } });
-  };
 
   const freeFrom = Number(settings.shipping_free_threshold) || 0;
   const hasPickup = stores.some((s) => s.pickup_enabled !== false);
@@ -210,9 +201,10 @@ const Footer = () => {
     // Com o aviso «Instalar App» à vista, o fim do rodapé ganha a altura dele (PwaInstallBanner,
     // canto direito): no fim da página tapava a «Política de privacidade» e os «Termos e condições».
     <footer
-      className="bg-foreground text-background"
+      className="bg-escuro text-background"
       style={{ paddingBottom: 'calc(var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px))' }}
     >
+      <div aria-hidden="true" className="h-1 faixa-do-logotipo" />
       <div className="container-custom section-spacing">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-12">
           <div className="lg:col-span-4">
@@ -222,17 +214,17 @@ const Footer = () => {
             </p>
             <div className="flex gap-4">
               {safeLinkUrl(settings.facebook) && (
-                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Página de Facebook da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Facebook className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.instagram) && (
-                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Instagram className="h-5 w-5" />
                 </a>
               )}
               {safeLinkUrl(settings.youtube) && (
-                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da livraria" className="text-background/60 hover:text-[#22d3ee] transition-colors">
+                <a href={safeLinkUrl(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="Canal do YouTube da escola" className="text-background/60 hover:text-dourado transition-colors">
                   <Youtube className="h-5 w-5" />
                 </a>
               )}
@@ -275,7 +267,7 @@ const Footer = () => {
                         Newsletter
                       </h4>
                       <p className="text-xs text-background/70 mt-1">
-                        Receba por email os lançamentos e as novidades da livraria.
+                        Receba por email as novidades da escola e da loja escolar.
                       </p>
                     </div>
 
@@ -296,7 +288,7 @@ const Footer = () => {
                       <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="newsletter" />
                       <Button 
                         type="submit" 
-                        className="w-full bg-primary hover:bg-[#0891b2] text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(14,165,201,0.3)] hover:shadow-[0_6px_20px_rgba(14,165,201,0.4)] transition-all flex items-center justify-center cursor-pointer" 
+                        className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(0,68,124,0.3)] hover:shadow-[0_6px_20px_rgba(0,68,124,0.4)] transition-all flex items-center justify-center cursor-pointer" 
                         disabled={submitting}
                       >
                         <Mail className="h-4 w-4 mr-2" />
@@ -344,39 +336,27 @@ const Footer = () => {
         <div className="grid gap-8 lg:grid-cols-12 mb-12 border-t border-background/20 pt-10">
           <div className="lg:col-span-5">
             <h4 className="text-lg font-semibold mb-2 text-background flex items-center gap-2">
-              <PackageSearch className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
-              Rastrear a sua encomenda
+              <GraduationCap className="h-4 w-4 text-dourado" aria-hidden="true" />
+              Matrículas e pré-inscrições
             </h4>
             <p className="text-sm text-background/60 mb-4">
-              Indique o número da encomenda e o email usado na compra.
+              Conheça as classes e os cursos e inscreva um novo aluno. A secretaria responde por email ou telefone.
             </p>
-            <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-2">
-              <Input
-                value={trackNumber}
-                onChange={(e) => setTrackNumber(e.target.value)}
-                placeholder="Nº da encomenda"
-                aria-label="Número da encomenda"
-                className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
-              />
-              <Input
-                type="email"
-                value={trackEmail}
-                onChange={(e) => setTrackEmail(e.target.value)}
-                placeholder="Email da compra"
-                aria-label="Email usado na compra"
-                className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
-              />
-              <Button type="submit" className="btn-primary shrink-0" disabled={!trackNumber.trim()}>
-                Seguir
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button asChild className="btn-primary shrink-0">
+                <Link to="/pre-inscricao">Fazer a pré-inscrição</Link>
               </Button>
-            </form>
+              <Button asChild variant="outline" className="shrink-0 border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background">
+                <Link to="/oferta-formativa">Ver a oferta formativa</Link>
+              </Button>
+            </div>
           </div>
 
           <div className="lg:col-span-4">
-            <h4 className="text-lg font-semibold mb-4 text-background">Como compra e recebe</h4>
+            <h4 className="text-lg font-semibold mb-4 text-background">Na loja da escola</h4>
             <ul className="space-y-3 text-sm text-background/70">
               <li className="flex gap-3">
-                <Truck className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                <Truck className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                 <span>
                   Entrega em todo o país
                   {freeFrom > 0 && <> · portes grátis acima de {freeFrom.toLocaleString('pt-AO')} Kz</>}
@@ -384,22 +364,22 @@ const Footer = () => {
               </li>
               {hasPickup && (
                 <li className="flex gap-3">
-                  <Store className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
-                  <span>Levantamento nas lojas, sem portes</span>
+                  <Store className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
+                  <span>Levantamento na escola, sem portes</span>
                 </li>
               )}
               <li className="flex gap-3">
-                <CheckCircle2 className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                 <span>Confirmação de recepção com assinatura digital</span>
               </li>
               {whatsappDigits && (
                 <li className="flex gap-3">
-                  <MessageCircle className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4 mt-0.5 text-dourado shrink-0" aria-hidden="true" />
                   <a
                     href={`https://wa.me/${whatsappDigits}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="-my-1.5 inline-block py-1.5 hover:text-[#22d3ee] transition-colors"
+                    className="-my-1.5 inline-block py-1.5 hover:text-dourado transition-colors"
                   >
                     Falar por WhatsApp
                   </a>
@@ -411,7 +391,7 @@ const Footer = () => {
           {payments.length > 0 && (
             <div className="lg:col-span-3">
               <h4 className="text-lg font-semibold mb-4 text-background flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
+                <CreditCard className="h-4 w-4 text-dourado" aria-hidden="true" />
                 Pagamentos aceites
               </h4>
               <ul className="flex flex-wrap gap-2">
@@ -431,14 +411,14 @@ const Footer = () => {
         {showStores && stores.length > 0 && (
           <div className="mb-12 border-t border-background/20 pt-10">
             <h4 className="font-semibold text-lg mb-6 text-background flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-[#22d3ee]" />
-              As Nossas Lojas
-              <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-[#22d3ee] hover:underline">Ver todas com mapa</Link>
+              <MapPin className="h-5 w-5 text-dourado" />
+              Os nossos campus
+              <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-dourado hover:underline">Ver todas com mapa</Link>
             </h4>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Object.entries(storesByProvince).map(([province, list]) => (
                 <div key={province}>
-                  <p className="rotulo text-[#22d3ee] mb-3">{province}</p>
+                  <p className="rotulo text-dourado mb-3">{province}</p>
                   <div className="space-y-4">
                     {list.map((store) => (
                       <div key={store.id} className="rounded-xl overflow-hidden bg-background/5 border border-background/10">
@@ -470,7 +450,7 @@ const Footer = () => {
                               href={mapsUrl(store)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs text-[#22d3ee] hover:underline mt-0.5"
+                              className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs text-dourado hover:underline mt-0.5"
                             >
                               <ExternalLink className="h-3 w-3" /> Ver no mapa
                             </a>
@@ -499,11 +479,11 @@ const Footer = () => {
               vem das Configurações (Rodapé), e um inválido volta ao de omissão (lib/kanguele.js). */}
           <p className="text-sm text-background/70">
             Desenvolvido pela{' '}
-            <a href={ligacaoKanguele(settings.kangest_url)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[#22d3ee]">Kanguele</a>
+            <a href={ligacaoKanguele(settings.kangest_url)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-dourado">Kanguele</a>
           </p>
           {/* Fora das colunas, que o painel pode mudar: as páginas legais ficam sempre ligadas. */}
-          <Link to="/privacidade" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Política de privacidade</Link>
-          <Link to="/termos" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Termos e condições</Link>
+          <Link to="/privacidade" className="text-sm text-background/70 underline underline-offset-2 hover:text-dourado">Política de privacidade</Link>
+          <Link to="/termos" className="text-sm text-background/70 underline underline-offset-2 hover:text-dourado">Termos e condições</Link>
         </div>
       </div>
     </footer>
@@ -512,7 +492,7 @@ const Footer = () => {
 
 /**
  * Rodapé de todas as páginas: no telemóvel a versão curta (o essencial que a barra de baixo
- * não tem: rastrear, lojas, contactos, devoluções, privacidade), no computador o completo.
+ * não tem: pré-inscrição, campus, contactos, ajuda, privacidade), no computador o completo.
  *
  * Antes só a página inicial, a loja, as categorias e as colecções trocavam de rodapé; nas
  * outras dezasseis o telemóvel recebia o completo — newsletter, três colunas, lojas com mapas

@@ -10,7 +10,8 @@ import OrderStatusCard from '@/components/assistant/OrderStatusCard';
 // passam a ligação com um nome legível, em vez de aparecerem crus ao cliente.
 const PATH_LABELS = {
   '/shop': 'catálogo',
-  '/track': 'rastreio',
+  '/track': 'encomenda',
+  '/encomenda': 'encomenda',
   '/contact': 'contacto',
   '/faq': 'perguntas frequentes',
   '/shipping-returns': 'envios e devoluções',
@@ -93,7 +94,7 @@ function BotAvatar({ visible }) {
       aria-hidden
       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${visible ? 'bg-primary shadow-xs' : ''}`}
     >
-      {visible && <img src="/logo-icon-light.svg" alt="" className="h-4 w-4 object-contain" />}
+      {visible && <img src="/logo-icon.png" alt="" className="h-4 w-4 object-contain" />}
     </span>
   );
 }
@@ -145,7 +146,7 @@ export default function ChatRichMessage({
   }
 
   // Com o cartão da encomenda, a ligação ao rastreio ou às encomendas já está no rodapé dele.
-  const links = (message.links || []).filter((l) => !(message.order_card && ['/track', '/profile'].includes(l.path)));
+  const links = (message.links || []).filter((l) => !(message.order_card && ['/track', '/encomenda', '/profile'].includes(l.path)));
   const suggestions = showSuggestions ? message.suggestions || [] : [];
   const text = message.order_card ? cardLead(message.text) : message.text;
 

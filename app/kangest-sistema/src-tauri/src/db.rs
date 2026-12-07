@@ -238,7 +238,7 @@ fn falha_na_migracao(caminho: &Path, copia: Option<&Path>, e: &sqlx::migrate::Mi
     if matches!(e, MigrateError::VersionMissing(_) | MigrateError::VersionMismatch(_)) {
         return AppError::msg(format!(
             "Esta base de dados é de uma versão do KanGest mais recente do que a {versao}, ou de outro ramo dele ({e}). \
-             Instale a versão mais recente do KanGest Livraria: os dados estão intactos."
+             Instale a versão mais recente do KanGest Escola: os dados estão intactos."
         ));
     }
     match copia.map(|c| voltar_a_copia(caminho, c).map_err(|x| (c, x))) {

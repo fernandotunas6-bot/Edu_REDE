@@ -17,7 +17,7 @@ import {
   CAMPOS, ESTADOS, ESTILOS, MODELOS, MODELOS_PRONTOS, POSICOES, estadoDoAnuncio, kz, previsaoDoAnuncio, validarAnuncio,
 } from '@/lib/anuncios';
 import {
-  apagarAnuncio, carregarImagemAnuncio, colportoresParaPublicidade, gravarAnuncio, listarAnuncios, procurarLivros,
+  apagarAnuncio, carregarImagemAnuncio, gravarAnuncio, listarAnuncios, procurarLivros,
 } from '@/lib/anunciosApi';
 import { supabase } from '@/lib/supabaseClient';
 import { cn } from '@/lib/utils';
@@ -241,51 +241,16 @@ function CarregarImagem({ pasta, rosto = false, imagem, onMudar }) {
   );
 }
 
-function EscolherRosto({ anuncio, colportor, onColportor, onImagem, pasta }) {
-  const [colportores, setColportores] = useState(null);
-  useEffect(() => {
-    let vivo = true;
-    colportoresParaPublicidade().then((l) => { if (vivo) setColportores(l); });
-    return () => { vivo = false; };
-  }, []);
+/** O rosto de um anúncio: uma fotografia carregada, de alguém que autorizou (um professor, um aluno com o encarregado). */
+function EscolherRosto({ anuncio, onImagem, pasta }) {
   const c = anuncio.conteudo || {};
   return (
-    <div className="space-y-3">
-      <div>
-        <p className="text-sm font-medium">Um colportor que autorizou</p>
-        <p className="text-xs text-muted-foreground">
-          Só aparecem os colportores activos com fotografia e a autorização marcada na ficha («Pode aparecer na publicidade da
-          livraria»). Se ele a retirar, o anúncio sai do site sozinho.
-        </p>
-        {colportores === null ? (
-          <p className="mt-2 text-sm text-muted-foreground">A carregar…</p>
-        ) : colportores.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Ainda nenhum colportor autorizou. Pode carregar uma fotografia abaixo.</p>
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {colportores.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onColportor(p)}
-                className={cn('flex w-20 flex-col items-center gap-1 rounded-xl p-1.5 text-xs transition', c.colportor_id === p.id ? 'ring-2 ring-primary' : 'hover:bg-muted')}
-              >
-                <img src={p.photo} alt="" className="h-20 w-15 rounded-lg object-cover" loading="lazy" />
-                <span className="w-full truncate text-center">{p.full_name.split(/\s+/)[0]}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {colportor && c.colportor_id && (
-          <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => onColportor(null)}>Não usar um colportor</button>
-        )}
-      </div>
-      <div>
-        <p className="text-sm font-medium">Ou uma fotografia carregada</p>
-        <p className="text-xs text-muted-foreground">De alguém que autorizou. Corta-se em 3:4, como as fotografias tipo passe.</p>
-        <div className="mt-2">
-          <CarregarImagem pasta={pasta} rosto imagem={c.colportor_id ? '' : c.imagem} onMudar={onImagem} />
-        </div>
+    <div>
+      <p className="text-xs text-muted-foreground">
+        De alguém que autorizou (de um aluno, com a autorização do encarregado). Corta-se em 3:4, como as fotografias tipo passe.
+      </p>
+      <div className="mt-2">
+        <CarregarImagem pasta={pasta} rosto imagem={c.colportor_id ? '' : c.imagem} onMudar={onImagem} />
       </div>
     </div>
   );
@@ -411,9 +376,7 @@ function Editor({ inicial, livroInicial, colportorInicial, onFechar, onGravado }
                 <Label>O rosto</Label>
                 <EscolherRosto
                   anuncio={a}
-                  colportor={colportor}
                   pasta={pasta}
-                  onColportor={(p) => { setColportor(p); setC({ colportor_id: p ? p.id : '', imagem: '' }); }}
                   onImagem={(url) => { setColportor(null); setC({ imagem: url, colportor_id: '' }); }}
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -454,7 +417,7 @@ function Editor({ inicial, livroInicial, colportorInicial, onFechar, onGravado }
                     rows={longo ? 3 : undefined}
                   />
                   {erros[k] && <p className="text-xs text-destructive">{erros[k]}</p>}
-                  {k === 'link' && <p className="text-xs text-muted-foreground">Um caminho do site (/shop, /colportor/candidatura) ou um endereço https.</p>}
+                  {k === 'link' && <p className="text-xs text-muted-foreground">Um caminho do site (/shop, /pre-inscricao) ou um endereço https.</p>}
                 </div>
               );
             })}
@@ -581,7 +544,7 @@ export default function PublicidadeTab() {
     <div className="space-y-6" data-publicidade-painel="">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Os anúncios da livraria nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
+          Os anúncios da escola nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
           nas laterais dos ecrãs largos e num cartão flutuante. Escolha um modelo pronto e troque só o que quiser.
         </p>
         <Button onClick={() => setGaleria(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />Novo anúncio</Button>

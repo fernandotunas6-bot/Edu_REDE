@@ -14,7 +14,8 @@ import { rotuloTurma, type Ano, type LinhaPlano, type Turma } from "./comum";
 type TipoFalta = "" | "INJUSTIFICADA" | "JUSTIFICADA";
 interface Chamada {
   data: string;
-  alunos: { matricula_id: number; numero: number | null; nome: string; tipo: TipoFalta | null; motivo: string | null }[];
+  /** do_site: marcou-a o professor no painel do site (sinc/escola.rs); muda-se lá, e pode ser de mais de um tempo */
+  alunos: { matricula_id: number; numero: number | null; nome: string; tipo: TipoFalta | null; motivo: string | null; tempos: number | null; do_site: number }[];
 }
 interface Resumo {
   turma: string;
@@ -138,6 +139,24 @@ export function Faltas({ ano }: { ano: Ano }) {
             <tbody>
               {chamada.data.alunos.map((a) => {
                 const m = marcas[a.matricula_id] ?? { tipo: "" as TipoFalta, motivo: "" };
+                if (a.do_site)
+                  return (
+                    <tr key={a.matricula_id} className={cn("border-t border-line", a.tipo === "INJUSTIFICADA" ? "bg-danger-50/40" : "bg-accent-50/40")}>
+                      <Td className="num text-ink-3">{a.numero ?? ""}</Td>
+                      <Td className="font-medium">{a.nome}</Td>
+                      <Td>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={a.tipo === "INJUSTIFICADA" ? "danger" : "accent"}>
+                            {a.tipo === "INJUSTIFICADA" ? "Falta" : "Justificada"}
+                            {(a.tempos ?? 1) > 1 ? ` · ${a.tempos} tempos` : ""}
+                          </Badge>
+                          <Badge tone="brand">Do site</Badge>
+                        </span>
+                        <span className="mt-0.5 block text-[12px] text-ink-3">Marcou-a o professor no painel do site; muda-se lá.</span>
+                      </Td>
+                      <Td className="text-[13px] text-ink-2">{a.motivo ?? ""}</Td>
+                    </tr>
+                  );
                 return (
                   <tr key={a.matricula_id} className={cn("border-t border-line", m.tipo === "INJUSTIFICADA" && "bg-danger-50/40", m.tipo === "JUSTIFICADA" && "bg-accent-50/40")}>
                     <Td className="num text-ink-3">{a.numero ?? ""}</Td>
@@ -211,7 +230,7 @@ export function Faltas({ ano }: { ano: Ano }) {
           </tbody>
         </Table>
       )}
-      {modo === "resumo" && r && <p className="border-t border-line p-3 text-[12px] text-ink-3">{r.limite > 0 ? `A partir de ${r.limite} faltas injustificadas numa disciplina, o aluno não transita (Configuração da escola).` : "Sem limite de faltas (Configuração da escola)."}</p>}
+      {modo === "resumo" && r && <p className="border-t border-line p-3 text-[12px] text-ink-3">{r.limite > 0 ? `A partir de ${r.limite} faltas injustificadas numa disciplina, o aluno não transita (Configuração da escola).` : "Sem limite de faltas (Configuração da escola)."} As faltas contam-se por tempos de aula: as marcadas aqui são de um tempo; as do site, do número de tempos da aula.</p>}
     </Card>
   );
 }

@@ -23,7 +23,7 @@ test('as fotografias da loja abrem em grande, com legenda e setas', async ({ pag
   await page.goto('/lojas');
   await page.getByRole('button', { name: /Loja do Huambo/ }).click();
 
-  const galeria = page.getByRole('list', { name: 'Fotografias da Loja do Huambo' });
+  const galeria = page.getByRole('list', { name: 'Fotografias: Loja do Huambo' });
   await expect(galeria.getByRole('listitem')).toHaveCount(2);
 
   await galeria.getByRole('button', { name: 'Ver em grande: Balcão de atendimento' }).click();

@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
-import { CheckCircle2, Download, Loader2, LogIn, MessagesSquare, RefreshCw, ShieldCheck, Timer, Truck, UserPlus } from 'lucide-react';
+import { Bell, BookOpen, CheckCircle2, Download, Loader2, LogIn, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -22,6 +22,7 @@ import { pageTitle } from '@/lib/brand';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { eAppNativa } from '@/lib/nativeApp';
 import { cn } from '@/lib/utils';
+import { nomeDoSite } from '@/lib/brand';
 
 /** O endereço desta página, para o código QR e para partilhar. */
 export const ENDERECO_DA_PAGINA = `${CANONICAL_ORIGIN}/app`;
@@ -151,7 +152,7 @@ function CartaoDoTelemovel({ plataforma, app, oMeu, appWeb = '' }) {
 
 const botaoPreto = 'control-press flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-black px-5 py-2.5 text-white shadow-sm transition-colors hover:bg-black/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 dark:bg-white dark:text-black dark:hover:bg-white/85';
 
-/** A app web para quem não é colportor: no telemóvel de quem visita, o botão; noutro, onde se instala. */
+/** A app web para quem não está na escola: no telemóvel de quem visita, o botão; noutro, onde se instala. */
 function AppWebParaClientes({ appWeb }) {
   if (!appWeb) return null;
   return (
@@ -164,7 +165,7 @@ function AppWebParaClientes({ appWeb }) {
 }
 
 /**
- * O cartão do Android: a app é só para os colportores e para a equipa (lib/appAndroid.js). Com a sessão, pergunta-se à
+ * O cartão do Android: a app é dos alunos, dos encarregados, dos professores e da equipa (lib/appAndroid.js). Com a sessão, pergunta-se à
  * Edge Function se esta conta a pode descarregar; o botão pede outra ligação assinada na hora (vale 15 minutos).
  */
 function CartaoAndroid({ oMeu, appWeb = '' }) {
@@ -202,7 +203,7 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><AndroidIcon className="h-6 w-6" /></span>
           <div>
             <h2 id="app-android" className="text-lg font-semibold leading-tight">Android</h2>
-            <p className="text-xs text-muted-foreground">A app dos colportores e da equipa</p>
+            <p className="text-xs text-muted-foreground">A app da escola</p>
           </div>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
@@ -217,14 +218,14 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
       {estado === 'sem-sessao' && (
         <>
           <p className="text-sm text-muted-foreground">
-            A app Android é só para os <b className="text-foreground">colportores</b> e para a <b className="text-foreground">equipa</b> da livraria. Entre com a sua conta para a descarregar.
+            A app Android é dos <b className="text-foreground">alunos</b>, dos <b className="text-foreground">encarregados</b>, dos <b className="text-foreground">professores</b> e da <b className="text-foreground">equipa</b> da escola. Entre com a conta que a secretaria ligou para a descarregar.
           </p>
           <Link to="/login?redirect=%2Fapp" className={botaoPreto} data-entrar-para-descarregar>
             <LogIn className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span className="text-lg font-semibold">Entrar para descarregar</span>
           </Link>
-          <Link to="/colportor/candidatura" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-            <UserPlus className="h-4 w-4" aria-hidden="true" />Quer ser colportor? Candidate-se
+          <Link to="/pre-inscricao" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+            Ainda não é da escola? Faça a pré-inscrição
           </Link>
           <AppWebParaClientes appWeb={appWeb} />
         </>
@@ -257,9 +258,9 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
       {estado === 'recusada' && (
         <>
           <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm" data-recusada={pedido.codigo}>{pedido.mensagem}</p>
-          {pedido.codigo === 'nao_e_colportor' && (
-            <Link to="/colportor/candidatura" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-              <UserPlus className="h-4 w-4" aria-hidden="true" />Quer ser colportor? Candidate-se
+          {pedido.codigo === 'fora_da_escola' && (
+            <Link to="/pre-inscricao" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+              Ainda não é da escola? Faça a pré-inscrição
             </Link>
           )}
           <AppWebParaClientes appWeb={appWeb} />
@@ -279,9 +280,9 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
 }
 
 const VANTAGENS = [
-  [Timer, 'O trabalho do dia, sem Internet', 'Começar, contar o tempo e as vendas, e o relatório da semana feito sozinho.'],
-  [Truck, 'Entregas com aviso', 'As encomendas do site perto de si chegam ao telemóvel, mesmo com a app fechada.'],
-  [MessagesSquare, 'O grupo sempre perto', 'As conversas com os colegas, o líder da missão e a equipa da livraria.'],
+  [BookOpen, 'Notas, faltas e horário', 'As notas de cada disciplina e trimestre, as faltas e as aulas da turma, dia a dia.'],
+  [Wallet, 'As propinas', 'O que está pago e o que falta pagar, com os recibos.'],
+  [Bell, 'Os avisos na hora', 'Notas publicadas, faltas e propinas a vencer chegam ao telemóvel, mesmo com a app fechada.'],
 ];
 
 /**
@@ -333,7 +334,7 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
       )}
 
       <section aria-labelledby="app-vantagens">
-        <h2 id="app-vantagens" className="mb-4 text-xl font-semibold">O que a app traz aos colportores</h2>
+        <h2 id="app-vantagens" className="mb-4 text-xl font-semibold">O que a app traz às famílias</h2>
         <ul className="grid gap-4 sm:grid-cols-3">
           {VANTAGENS.map(([Icone, titulo, texto]) => (
             <li key={titulo} className="rounded-xl border bg-card p-4">
@@ -349,8 +350,9 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
 }
 
 /**
- * /app: a app dos colportores e da equipa. O Android descarrega-se com a conta (lib/appAndroid.js); o iPhone vai para a
- * ligação das Configurações do painel. Quem não é colportor instala a app web (a loja no ecrã do telemóvel).
+ * /app: a app da escola (alunos, encarregados, professores e equipa). O Android descarrega-se com a conta
+ * (lib/appAndroid.js); o iPhone vai para a ligação das Configurações do painel. Quem não está na escola instala a app web
+ * (a loja no ecrã do telemóvel).
  */
 export default function AppDownloadPage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -364,7 +366,7 @@ export default function AppDownloadPage() {
     <>
       <Helmet>
         <title>{pageTitle('Descarregar a app')}</title>
-        <meta name="description" content="A app dos colportores e da equipa da Livraria Adventista: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador." />
+        <meta name="description" content={`A app da escola (${nomeDoSite()}): as notas, as faltas, o horário, as propinas e os avisos no telemóvel. Para comprar, a loja instala-se a partir do navegador.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />
@@ -372,7 +374,7 @@ export default function AppDownloadPage() {
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Descarregar a app</h1>
-        <p className="text-base text-white/85 sm:text-lg">Para os colportores e para a equipa da livraria: o trabalho do dia, as entregas e o grupo no telemóvel</p>
+        <p className="text-base text-white/85 sm:text-lg">Para os alunos, os encarregados, os professores e a equipa: as notas, as faltas, as propinas e os avisos no telemóvel</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">

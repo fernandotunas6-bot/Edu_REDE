@@ -23,7 +23,7 @@ saem quando ela voltar.
 
 A Livraria e Editora Adventista tem várias lojas (hoje Catumbela, Huambo e Lubango). O sistema funciona assim:
 
-- **Cada loja tem o seu KanGest Livraria**, num computador servidor da loja. É lá que se vende ao balcão: as facturas
+- **Cada loja tem o seu KanGest Escola**, num computador servidor da loja. É lá que se vende ao balcão: as facturas
   são assinadas na loja (a AGT exige-o) e a loja continua a vender sem Internet. As outras caixas da mesma loja
   ligam-se a esse servidor pela rede local.
 - **Cada KanGest liga-se ao site como um posto da sua loja** (*Sistema → Ligação ao KanGest → Postos*). É sempre o
@@ -60,7 +60,7 @@ Todos entram no KanGest com a sua conta do site (o email, a senha e os dois pass
 
 ## 2. Pôr uma loja a funcionar
 
-1. **Instalar o KanGest Livraria** no computador servidor da loja. Os instaladores para Windows e para Mac estão no
+1. **Instalar o KanGest Escola** no computador servidor da loja. Os instaladores para Windows e para Mac estão no
    painel, em *Sistema → Ligação ao KanGest → Descarregar*.
 2. **Trazer os dados:** do KanGest oficial, pela cópia de segurança; ou do KIGEST, pela importação, que pode ficar
    automática enquanto a loja ainda o usa.
@@ -277,7 +277,7 @@ Cada fecho de caixa arquivado num posto (o relatório Z) chega ao site no tipo `
 
 ## 5.4 Entrar no KanGest com a conta do site
 
-Cada pessoa da equipa vai entrar no KanGest Livraria com a sua conta do site: o email, a senha e o código dos dois
+Cada pessoa da equipa vai entrar no KanGest Escola com a sua conta do site: o email, a senha e o código dos dois
 passos. O lado do programa vem num PR seguinte. No site (migração `20261126100000`):
 - **Duas permissões novas**, em *Utilizadores → Permissões* e nos cargos, na área *Sistema*:
   - **KanGest: caixa** dá o perfil Caixa (o POS);
@@ -320,14 +320,14 @@ passos. O lado do programa vem num PR seguinte. No site (migração `20261126100
 
 ## A edição da livraria (o código neste repositório)
 
-Em [app/kangest-sistema/](../app/kangest-sistema/) está o **KanGest Livraria**, a edição do KanGest só da livraria.
+Em [app/kangest-sistema/](../app/kangest-sistema/) está o **KanGest Escola**, a edição do KanGest só da livraria.
 Partiu do KanGest oficial 1.4.4 ([fernandotunas6-bot/KanGest](https://github.com/fernandotunas6-bot/KanGest), commit
 `fd6f8f5`, trazido com o histórico) e **é um programa à parte desde então**:
 
 - **Nada volta ao oficial e nada vem dele.** Não se faz `git subtree pull`. Uma correcção do oficial que interesse à
   livraria copia-se à mão, num PR próprio, depois de lida.
 - **Outra identidade no computador:** o identificador `ao.livrariaadventista.kangest` dá outra pasta de dados, outra
-  instância e outro instalador («KanGest Livraria»). A chave mestra fica noutro registo do cofre do sistema. Os dois
+  instância e outro instalador («KanGest Escola»). A chave mestra fica noutro registo do cofre do sistema. Os dois
   programas podem estar instalados lado a lado sem se tocarem.
 - **Actualizações próprias:** a origem oficial é `https://livrariaadventista.ao/kangest/actualizacoes`. Uma origem do
   oficial que venha numa configuração copiada (as releases do GitHub ou o kangest.pages.dev) passa a esta, por isso a
@@ -342,7 +342,7 @@ Partiu do KanGest oficial 1.4.4 ([fernandotunas6-bot/KanGest](https://github.com
   à mão não abre (a base vai cifrada com a chave do cofre do oficial), e um oficial mais recente do que a edição é
   recusado. Depois, o oficial não pode continuar a emitir nas mesmas séries
   ([COPIAS.md](../app/kangest-sistema/docs/COPIAS.md)).
-- **CI:** [`.github/workflows/kangest-livraria.yml`](../.github/workflows/kangest-livraria.yml) verifica a edição
+- **CI:** [`.github/workflows/kangest-escola.yml`](../.github/workflows/kangest-escola.yml) verifica a edição
   (tipos, clippy e testes) em cada PR que lhe mexa, e gera o instalador do Windows à mão. Os workflows de
   `app/kangest-sistema/.github/` são os do oficial e não correm aqui.
 - **AGT:** as facturas só valem com a chave e o certificado do produtor embutidos na compilação (segredos
@@ -368,23 +368,25 @@ O que a edição vai ganhar (base central no Supabase da livraria, ligação cif
 está no estudo [ECOSSISTEMA.md](ECOSSISTEMA.md). Não confundir com `app/kangest/`, a cópia local do oficial guardada
 fora do git.
 
-### Descarregar e actualizar o KanGest Livraria
+### Descarregar e actualizar o KanGest Escola
 
-Descarrega-se no painel, em **Sistema → Ligação ao KanGest → Descarregar o KanGest Livraria**, ao lado dos postos. O
+Para pôr o primeiro instalador no site, o passo a passo está em [KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md).
+
+Descarrega-se no painel, em **Sistema → Ligação ao KanGest → Descarregar o KanGest Escola**, ao lado dos postos. O
 cartão mostra a versão, o tamanho e o SHA-256, e um aviso âmbar quando o instalador é de ensaio. Não há página pública
-nem subdomínio: os ficheiros ficam em `https://livrariaadventista.ao/kangest/actualizacoes/`, fora dos motores de
+nem subdomínio: os ficheiros ficam em `<SITE_URL>/kangest/actualizacoes/` (hoje `https://edu-rede.pages.dev`), fora dos motores de
 pesquisa (`robots.txt` e `X-Robots-Tag`) e do service worker. É a mesma pasta de onde o programa vai buscar as
 versões novas.
 
 **Publicar uma versão** (à mão, como o APK da app Android):
 1. Subir a versão em `app/kangest-sistema/src-tauri/tauri.conf.json` (e no `package.json` e `Cargo.toml` dela), num
    PR. O programa só se actualiza para uma versão **maior** do que a instalada.
-2. Depois do merge: **Actions → KanGest Livraria → Run workflow**, no `main`, com «Publicar o instalador no site».
+2. Depois do merge: **Actions → KanGest Escola → Run workflow**, no `main`, com «Publicar o instalador no site».
 3. O trabalho **Publicar no site**:
    - assina o instalador com a chave das actualizações e confere a assinatura com a pública que vai dentro do
      programa (`scripts/kangest/verificar-assinatura.mjs`);
    - escreve o `kangest-atualizacao.json`, com o SHA-256, a assinatura, o tamanho e `certificado_agt`;
-   - guarda tudo numa Release `kangest-livraria-v<versão>-b<corrida>`;
+   - guarda tudo numa Release `kangest-escola-v<versão>-b<corrida>`;
    - publica o site outra vez. O deploy (`deploy-cloudflare.yml`) copia os ficheiros da Release para a pasta.
 4. Nas lojas, o KanGest encontra a versão nova sozinho (ao abrir e de hora a hora), descarrega-a e confere-a. Depois,
    mostra no topo «Há uma versão nova do KanGest», com «Actualizar agora». Um clique faz a cópia da base, fecha o
@@ -392,8 +394,8 @@ versões novas.
    está em *Sistema → Sobre o KanGest → Actualizações* (com a origem oficial).
 
 **As chaves das actualizações** (minisign, as do `tauri signer`):
-- a privada e a senha nos segredos `KANGEST_LIVRARIA_ACTUALIZACOES_PRIVADA` e `KANGEST_LIVRARIA_ACTUALIZACOES_SENHA`;
-- a pública na variável `KANGEST_LIVRARIA_CHAVE_ACTUALIZACOES`. Vai embutida em cada instalador, e com ela o programa
+- a privada e a senha nos segredos `KANGEST_ESCOLA_ACTUALIZACOES_PRIVADA` e `KANGEST_ESCOLA_ACTUALIZACOES_SENHA`;
+- a pública na variável `KANGEST_ESCOLA_CHAVE_ACTUALIZACOES`. Vai embutida em cada instalador, e com ela o programa
   recusa qualquer actualização sem a assinatura certa.
 
 Sem elas, o «publicar» recusa-se a correr. **Não se trocam:** os programas já instalados só aceitam versões

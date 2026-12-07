@@ -60,16 +60,16 @@ describe('guardar imagens', () => {
 
 describe('siteSrcSet', () => {
   it('um slide do site ganha as variantes de 960 e 1280 px', () => {
-    expect(siteSrcSet('/images/site/slide-catalogo.webp')).toBe(
-      '/images/site/960/slide-catalogo.webp 960w, /images/site/1280/slide-catalogo.webp 1280w, /images/site/slide-catalogo.webp 1920w');
-    expect(siteSrcSet('/images/site/opcoes/slide-saude-destaque.webp')).toBe(
-      '/images/site/960/opcoes/slide-saude-destaque.webp 960w, /images/site/1280/opcoes/slide-saude-destaque.webp 1280w, '
-      + '/images/site/opcoes/slide-saude-destaque.webp 1920w');
+    expect(siteSrcSet('/images/site/slide-escola.webp')).toBe(
+      '/images/site/960/slide-escola.webp 960w, /images/site/1280/slide-escola.webp 1280w, /images/site/slide-escola.webp 1920w');
+    expect(siteSrcSet('/images/site/slide-transporte.webp')).toBe(
+      '/images/site/960/slide-transporte.webp 960w, /images/site/1280/slide-transporte.webp 1280w, '
+      + '/images/site/slide-transporte.webp 1920w');
   });
 
   it('com o endereço completo do próprio site também (slides gravados com o domínio)', () => {
-    expect(siteSrcSet('https://livrariaadventista.ao/images/site/slide-catalogo.webp?v=2'))
-      .toMatch(/^\/images\/site\/960\/slide-catalogo\.webp 960w, /);
+    expect(siteSrcSet('https://livrariaadventista.ao/images/site/slide-uniformes.webp?v=2'))
+      .toMatch(/^\/images\/site\/960\/slide-uniformes\.webp 960w, /);
   });
 
   it('o resto fica sem srcset: imagens do painel, de outros sites, sem variante', () => {
@@ -86,6 +86,6 @@ describe('siteSrcSet', () => {
         expect(existsSync(resolve(__dirname, '../../public', path.replace(/^\/images\/site\//, `images/site/${w}/`)))).toBe(true);
       }
     }
-    expect(SLIDE_VARIANTS.length).toBeGreaterThanOrEqual(20);
+    expect(SLIDE_VARIANTS.length).toBeGreaterThanOrEqual(3);
   });
 });

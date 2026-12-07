@@ -136,7 +136,7 @@ describe('página das lojas — uma coluna (telemóvel e tablet)', () => {
     await render();
     await chegamAsLojas();
     const cartao = host.querySelector('#cat article');
-    expect(cartao.textContent).toMatch(/Fotografias da loja/i);
+    expect(cartao.textContent).toMatch(/Fotografias do campus/i);
     expect([...cartao.querySelectorAll('img')].some((i) => /catumbela-2/.test(i.getAttribute('src') + i.getAttribute('srcset')))).toBe(true);
   });
 
@@ -164,9 +164,9 @@ describe('página das lojas — duas colunas (computador)', () => {
     ecra(true);
     await render();
     await chegamAsLojas();
-    const vezes = (host.textContent.match(/Fotografias da loja/gi) || []).length;
+    const vezes = (host.textContent.match(/Fotografias do campus/gi) || []).length;
     expect(vezes).toBe(1);
-    expect(host.querySelector('#cat article').textContent).not.toMatch(/Fotografias da loja/i);
+    expect(host.querySelector('#cat article').textContent).not.toMatch(/Fotografias do campus/i);
   });
 
   it('sem mapa mas com fotografias, nada de caixa vazia: uma linha explica', async () => {

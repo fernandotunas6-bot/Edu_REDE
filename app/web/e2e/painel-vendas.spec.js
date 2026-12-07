@@ -285,7 +285,7 @@ test('todas as livrarias: o modo apresentação mostra todas as lojas com as sua
   await expect(slide.locator('.s-cover-capas .hc-c').first()).toBeVisible();
 
   await rel.locator('#pr-next').click();
-  await expect(slide.locator('.s-loja-t')).toHaveText('As livrarias');
+  await expect(slide.locator('.s-loja-t')).toHaveText('Os campus');
   await expect(slide.locator('.s-rede-l')).toHaveCount(3);
   await expect(slide.locator('.s-rede-l').nth(0)).toContainText('Loja do Huambo');
   // O Huambo não tem fotografias: fica a cor da loja com a terra.

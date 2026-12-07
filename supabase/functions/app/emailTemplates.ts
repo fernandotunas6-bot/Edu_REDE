@@ -54,8 +54,8 @@ const isPickup = (order: Row) => String(order.shipping_method || "") === "pickup
 /** Encomenda só de edições digitais (migração edicoes_digitais): sem envio, abre na biblioteca. */
 const isDigitalOrder = (order: Row) => String(order.shipping_method || "") === "digital";
 
-/** Link de rastreio da encomenda. `/track` pede o número e o email, por isso é seguro. */
-const trackUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/track` : "");
+/** A página da encomenda no site («A sua encomenda», /encomenda): pede o número e o email, por isso é seguro. */
+const trackUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/encomenda` : "");
 const ordersUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/profile?tab=orders` : "");
 
 /** Valores dos marcadores comuns a todas as mensagens de conta. */
@@ -180,7 +180,7 @@ export function accessLinkLetter(brand: Brand, name: string, kind: "invite" | "r
   return {
     key: kind,
     vars: accountVars(brand, name),
-    subject: invite ? `A sua conta na ${brand.siteName}` : "Recuperar o acesso à sua conta",
+    subject: invite ? `A sua conta no site ${brand.siteName}` : "Recuperar o acesso à sua conta",
     doc: {
       symbol: invite ? "✉" : "↻",
       tone: invite ? "brand" : "warning",
@@ -355,7 +355,7 @@ export function accountClosedLetter(brand: Brand, name: string): Letter {
   return {
     key: "account_closed",
     vars: accountVars(brand, name),
-    subject: `A sua conta na ${brand.siteName} foi encerrada`,
+    subject: `A sua conta no site ${brand.siteName} foi encerrada`,
     doc: {
       symbol: "✕",
       tone: "neutral",
@@ -380,7 +380,7 @@ export function accountClosedLetter(brand: Brand, name: string): Letter {
 /**
  * Confirmação de encomenda. `payLater`: o método é pago antes do envio (transferência, Multicaixa),
  * e o cliente paga depois de encomendar, com o número da encomenda, indicando a referência em
- * Rastrear encomenda. Sem a informação, conta como tal quando há link de pagamento (como antes).
+ * «A sua encomenda». Sem a informação, conta como tal quando há link de pagamento (como antes).
  * Pagamento na entrega ou no balcão: a loja prepara primeiro, por isso não se pede pagamento.
  */
 export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", opts: { payLater?: boolean } = {}): Letter {
@@ -389,13 +389,13 @@ export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", o
   const pickup = order.shipping_method === "pickup";
   const digital = isDigitalOrder(order);
   const track = trackUrl(brand.siteUrl);
-  // O endereço de rastreio já vai num botão; aqui basta dizer o que é preciso para o usar.
+  // O endereço da encomenda já vai num botão; aqui basta dizer o que é preciso para o usar.
   const notes = ["Pode acompanhar a encomenda a qualquer momento com o número acima e o email desta compra."];
   if (payLater) {
     const reference = String(order.payment_reference || "").trim();
     notes.unshift(reference
       ? `Recebemos a referência ${reference}. Confirmamos o pagamento e avisamo-lo.`
-      : `Pague com o número ${orderRef(order)} no descritivo e indique a referência do pagamento em Rastrear encomenda. ${digital
+      : `Pague com o número ${orderRef(order)} no descritivo e indique a referência do pagamento em «A sua encomenda», no site. ${digital
         ? "A edição digital abre na sua biblioteca quando o pagamento for confirmado."
         : "Preparamos a encomenda quando o pagamento for confirmado."}`);
   }
@@ -419,7 +419,7 @@ export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", o
             ? "Vamos prepará-la. Paga no levantamento, na loja."
             : "Vamos prepará-la. Paga na entrega.",
       lead: [
-        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Obrigado pela sua compra na ${brand.siteName}.`,
+        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Obrigado pela sua compra na loja escolar (${brand.siteName}).`,
       ],
       detailsTitle: "Detalhes da compra",
       details: deliveryDetails(order),
@@ -684,7 +684,7 @@ export function thankYouLetter(brand: Brand, order: Row): Letter {
       title: name ? `Obrigado, ${name}!` : "Obrigado pela sua compra!",
       subtitle: `A encomenda ${orderRef(order)} foi ${pickup ? "levantada" : "entregue"}. Foi uma alegria servi-lo.`,
       lead: [
-        `Em nome de toda a equipa da ${brand.siteName}, obrigado pela confiança.`,
+        `Em nome de toda a equipa, obrigado pela confiança.`,
         "Cada compra ajuda a levar mais literatura e materiais a famílias, igrejas e escolas.",
         links ? "Recebeu tudo como esperava? Diga-nos com um clique." : "",
       ].filter(Boolean),
@@ -967,7 +967,7 @@ export function newsletterConfirmLetter(brand: Brand, link: string): Letter {
       title: "Confirme o seu email",
       subtitle: "Falta um passo para receber as novidades.",
       lead: [
-        `Pediram para receber as novidades da ${brand.siteName} neste endereço.`,
+        `Pediram para receber neste endereço as novidades do site ${brand.siteName}.`,
         "Se foi você, confirme no botão. Se não foi, ignore esta mensagem: sem confirmação não lhe enviamos mais nada.",
       ],
       cta: { label: "Confirmar a subscrição", url: link },

@@ -28,6 +28,7 @@ import { marcarPorGravar } from '@/lib/unsavedWork';
 import { fotoEm, fotosDaLoja, lojaDe, montarApresentacao } from './apresentacao.js';
 import { criarSomDaApresentacao } from './som-apresentacao.js';
 import { rolar } from './odometro.js';
+import { nomeDoSite } from '@/lib/brand';
 
 export { cidadeDaLoja, fotosDaLoja, lojaDe };
 
@@ -1564,7 +1565,7 @@ export function mountPainel(root, api) {
     const terra = S.store ? cidadeDaLoja(S.store) || S.store.name : 'Huambo';
     s.append(abs('s-h', null, 'PAINEL DE VENDAS — ' + terra.toUpperCase()), abs('s-sub', null, sub));
     const lg = el('img', 's-logo'); lg.src = logoSrc(); lg.alt = ''; s.appendChild(lg);
-    s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista · ' + lojaDe(S.store) + ' · ' + M.ano));
+    s.appendChild(abs('s-foot', null, `${nomeDoSite()} · ` + lojaDe(S.store) + ' · ' + M.ano));
   }
   function desenharDiapositivo(s, it, { depois, som }) {
     const M = S.model;
@@ -1579,7 +1580,7 @@ export function mountPainel(root, api) {
       pintarParede(parede, capasParaFundo(mvDoAno(A), { n: 16, chave: `${S.store ? S.store.name : ''}:${A}` }), { colunas: 4 });
       s.append(parede, abs('s-cover-fade'));
       s.append(abs('s-cover-eye', null, lojaDe(S.store).toUpperCase()), abs('s-cover-t', null, 'PAINEL DE VENDAS ' + A),
-        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + 'Livraria e Editora Adventista, S.A.'));
+        abs('s-cover-s', null, (B != null ? 'Comparativo ' + B + ' vs ' + A + ' · ' : '') + nomeDoSite()));
     } else if (it.k === 'loja') {
       s.classList.add('dark');
       const fotos = fotosDaLoja(S.store);
@@ -1593,7 +1594,7 @@ export function mountPainel(root, api) {
         grade.appendChild(c);
       });
       s.appendChild(grade);
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — ' + lojaDe(S.store)));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — ` + lojaDe(S.store)));
     } else if (it.k === 'mv') {
       head(s, M, 'Os mais vendidos de ' + A + ' · unidades vendidas no ano');
       const itens = mvDoAno(A).slice(0, 6);
@@ -1732,7 +1733,7 @@ export function mountPainel(root, api) {
       const fundo = fotosDaLoja(S.store)[0];
       if (fundo) s.append(fotoEm(abs('s-bg-foto'), fundo.url, 0), abs('s-bg-veu'));
       s.appendChild(abs('s-rem-t', null, 'REMARQUE:'));
-      s.appendChild(abs('s-foot', null, 'Livraria e Editora Adventista, S.A. — ' + lojaDe(S.store)));
+      s.appendChild(abs('s-foot', null, `${nomeDoSite()} — ` + lojaDe(S.store)));
       const c1 = abs('s-rem-card', { left: '80px' }); c1.appendChild(abs('k', null, 'PERSPECTIVA ANUAL'));
       const bx1 = abs('s-rem-box pink'); const a = el('div', 'a');
       if (B != null) { a.append(document.createTextNode(B + ' – ')); a.append(el('b', null, grp(R.total1))); a.append(document.createTextNode(' AOA')); }
@@ -1778,8 +1779,8 @@ export function mountPainel(root, api) {
     S.downloads = downloads;
     S.extras = extras || null;
     S.store = store || null; S.sales = sales || null;
-    if (S.store) $('eyebrow').textContent = 'Livraria e Editora Adventista · ' + S.store.name;
-    $('foot').textContent = 'Livraria e Editora Adventista, S.A. · ' + lojaDe(S.store);
+    if (S.store) $('eyebrow').textContent = `${nomeDoSite()} · ` + S.store.name;
+    $('foot').textContent = `${nomeDoSite()} · ` + lojaDe(S.store);
     if (!S.sales || !S.sales.available) $('ed-sys-note').textContent = (S.sales && S.sales.reason) || 'As vendas do sistema não estão disponíveis nesta vista.';
     S.db = db; S.user = user;
     try { S.uid = user ? await user.id() : null; } catch (e) { S.uid = null; }

@@ -28,6 +28,20 @@ export const isPaidUpfront = (type: unknown) => type === "p2p" || type === "tran
 export const SHIPPING_METHODS: readonly string[] = ["delivery", "express", "pickup", "digital"];
 
 /**
+ * Edu_REDE: os tipos de produto que só se levantam na escola (os comestíveis; app/web/src/lib/productTypes.js,
+ * `soNaEscola`). Um sumo ou um lanche não vai por estafeta: quem compra levanta-o no campus.
+ */
+export const TIPOS_SO_NA_ESCOLA: readonly string[] = ["alimentar"];
+
+/** Algum produto do carrinho só se levanta na escola, e o envio escolhido não é o levantamento? */
+export function soNaEscolaForaDoLevantamento(produtos: { product_type?: unknown }[], shippingMethod: string): boolean {
+  return shippingMethod !== "pickup" && produtos.some((p) => TIPOS_SO_NA_ESCOLA.includes(String(p?.product_type ?? "")));
+}
+
+export const MENSAGEM_SO_NA_ESCOLA =
+  "Os comestíveis levantam-se na escola: escolha o levantamento e o campus onde os vai buscar.";
+
+/**
  * O método de pagamento serve para este envio?
  *
  * - Com lista ("Disponível para" em Pagamentos), só os envios indicados.

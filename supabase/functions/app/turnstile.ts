@@ -9,7 +9,7 @@
 // O mesmo para o formulário de contacto, a candidatura a colportor e a newsletter.
 //
 // Liga-se com dois segredos da Edge Function, criados no Cloudflare (Turnstile → Add widget, modo
-// «Managed», domínios livrariaadventista.ao e www.livrariaadventista.ao):
+// «Managed», o domínio da escola e o www dele, os do SITE_URL):
 //   supabase secrets set TURNSTILE_SITE_KEY=0x… TURNSTILE_SECRET_KEY=0x…
 // Sem eles nada muda: o site não mostra o widget e o servidor não pede o token. Com os dois, o
 // /settings publica a chave do site e as rotas passam a exigir o token (docs/LANCAMENTO.md).

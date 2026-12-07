@@ -3,10 +3,10 @@
 
 import { readFile } from 'node:fs/promises';
 import { test as base, expect } from '@playwright/test';
-import { LojaFalsa } from './lojaFalsa.js';
+import { LojaFalsa, livro } from './lojaFalsa.js';
 
 // O fluxo de compra de ponta a ponta, como o faz quem compra: catálogo → livro → carrinho →
-// dados e pagamento → página de sucesso → rastreio → confirmação de recepção.
+// dados e pagamento → página de sucesso → «A sua encomenda» → confirmação de recepção.
 //
 // Os testes unitários provam cada peça; estes provam que as peças se ligam. Os dois erros que
 // este fluxo apanhou ao ser escrito (a precisão do GPS e o estado do pagamento perdidos entre o
@@ -134,7 +134,7 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
 
   // 6. Acompanhar a encomenda sem copiar o número nem o email.
   await page.getByRole('link', { name: 'Acompanhar a encomenda' }).click();
-  await expect(page).toHaveURL(/\/track/);
+  await expect(page).toHaveURL(/\/encomenda/);
   await expect(page.getByText(encomenda.order_number, { exact: true })).toBeVisible();
   await expect(page.getByText(CLIENTE.nome)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Estado da entrega' })).toBeVisible();
@@ -143,7 +143,7 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
 
   // 7. A equipa despacha; quem recebe confirma com o nome e a assinatura.
   encomenda.delivery_status = 'out_for_delivery';
-  await page.getByRole('button', { name: 'Rastrear' }).click();
+  await page.getByRole('button', { name: 'Ver a encomenda' }).click();
   const recepcao = page.locator('form', { hasText: 'Confirmar recepção da encomenda' });
   await expect(recepcao).toBeVisible();
   await assinar(page, recepcao.locator('canvas'));
@@ -213,6 +213,39 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
     customerEmail: '', phone: '+244 923 456 789', checkoutSignature: '',
   });
   expect(loja.encomendas[0]).toMatchObject({ total: 12000, shipping_cost: 0, pickup_store: 'Loja do Huambo' });
+});
+
+// Edu_REDE — a loja da escola: um lanche (tipo «alimentar») não vai por entrega ao domicílio, levanta-se no campus.
+test('loja da escola: o lanche levanta-se na escola, e o carrinho só oferece o levantamento', async ({ page, loja }) => {
+  loja.livros.push(livro({
+    id: 'lanche-sumo', book_code: 'ALI-001', title: 'Sumo de manga 330 ml', product_type: 'alimentar',
+    genre: '', price: 350, stock: 30, publisher: '',
+  }));
+  // A página do produto já o diz, antes do carrinho; e um lanche não tem editora.
+  await page.goto('/product/lanche-sumo');
+  await expect(page.locator('[data-so-na-escola]').getByText('Levanta-se na escola.')).toBeVisible();
+  await expect(page.getByText('Disponível — levanta-se na escola')).toBeVisible();
+  await expect(page.getByText('Editora', { exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Comprar Agora' }).click();
+  const c = carrinho(page);
+  await expect(c).toBeVisible();
+  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
+  // Só o levantamento, já escolhido, e a razão à vista.
+  await expect(c.getByRole('radio', { name: /Levantamento na loja/ })).toBeChecked();
+  await expect(c.getByRole('radio', { name: /Entrega ao domicílio|Entrega expressa/ })).toHaveCount(0);
+  await expect(c.locator('[data-so-na-escola]')).toContainText('Sumo de manga 330 ml levanta-se na escola');
+  await expect(c.getByText('Local de entrega em Angola')).toHaveCount(0);
+
+  await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
+  await c.getByLabel('Telefone *').fill(CLIENTE.telefone);
+  await c.getByRole('radio', { name: /Loja do Huambo/ }).click();
+  await c.getByRole('radio', { name: /Pagar no Balcão/ }).click();
+  await c.getByRole('button', { name: /Confirmar Compra · Kz 350(,00)?/ }).click();
+
+  await expect(page).toHaveURL(/\/success\?/);
+  expect(loja.pedidosCheckout[0]).toMatchObject({ shippingMethod: 'pickup', pickupStore: 'Loja do Huambo' });
+  expect(loja.encomendas[0]).toMatchObject({ total: 350, shipping_cost: 0, shipping_method: 'pickup' });
 });
 
 test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {
@@ -326,7 +359,7 @@ test('carregar duas vezes em "Confirmar" faz uma encomenda só', async ({ page, 
   expect(loja.encomendas).toHaveLength(1);
 });
 
-test('o rastreio não abre com o email de outra pessoa', async ({ page, loja }) => {
+test('«A sua encomenda» não abre com o email de outra pessoa', async ({ page, loja }) => {
   await comprarLivro(page, 'livro-caminho');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
@@ -337,46 +370,18 @@ test('o rastreio não abre com o email de outra pessoa', async ({ page, loja }) 
   await expect(page).toHaveURL(/\/success\?/);
   const numero = loja.encomendas[0].order_number;
 
+  // O endereço antigo da Livraria (/track) leva a «A sua encomenda».
   await page.goto('/track');
-  // O rodapé tem o seu próprio atalho de rastreio; aqui é o formulário da página.
+  await expect(page).toHaveURL(/\/encomenda$/);
   await page.getByRole('main').getByLabel('Número da Encomenda').fill(numero);
   const email = page.getByRole('main').getByLabel('Email usado na compra');
   await email.fill('outra.pessoa@exemplo.invalid');
-  await page.getByRole('button', { name: 'Rastrear' }).click();
+  await page.getByRole('button', { name: 'Ver a encomenda' }).click();
   await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email.')).toBeVisible();
   await expect(page.getByText(CLIENTE.nome)).toHaveCount(0);
 
   await email.fill(CLIENTE.email);
-  await page.getByRole('button', { name: 'Rastrear' }).click();
-  await expect(page.getByText(CLIENTE.nome)).toBeVisible();
-});
-
-test('rastreio pelo rodapé com o email mal escrito: corrige-se na página e encontra a encomenda', async ({ page, loja }, info) => {
-  test.skip(info.project.name === 'telemovel', 'o rodapé compacto do telemóvel não tem o atalho de rastreio');
-  await comprarLivro(page, 'livro-caminho');
-  const c = carrinho(page);
-  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
-  await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
-  await c.getByLabel(/^Email/).fill(CLIENTE.email);
-  await preencherMorada(page);
-  await c.getByRole('button', { name: /Confirmar Compra/ }).click();
-  await expect(page).toHaveURL(/\/success\?/);
-  const numero = loja.encomendas[0].order_number;
-
-  // O atalho do rodapé leva o número e o email à página de rastreio (pelo estado da navegação).
-  await page.goto('/');
-  const rodape = page.getByRole('contentinfo');
-  await rodape.getByLabel('Número da encomenda').fill(numero);
-  await rodape.getByLabel('Email usado na compra').fill('maria.santso@exemplo.invalid');
-  await rodape.getByRole('button', { name: 'Seguir' }).click();
-  await expect(page).toHaveURL(/\/track$/);
-  await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email.')).toBeVisible();
-
-  // Antes, o campo voltava ao email do rodapé a cada tecla e não havia forma de o corrigir.
-  const email = page.getByRole('main').getByLabel('Email usado na compra');
-  await email.fill(CLIENTE.email);
-  await expect(email).toHaveValue(CLIENTE.email);
-  await page.getByRole('main').getByRole('button', { name: 'Rastrear' }).click();
+  await page.getByRole('button', { name: 'Ver a encomenda' }).click();
   await expect(page.getByText(CLIENTE.nome)).toBeVisible();
 });
 
@@ -395,7 +400,7 @@ test('entrega: o checkout diz de que loja é a compra, pela província escolhida
   await expect(c.getByText(/923 428 459/)).toBeVisible();
 
   await escolher(page, 'Província *', 'Cabinda');
-  await expect(c.getByText('Ainda não há loja a servir Cabinda: a encomenda é preparada pela equipa central da Livraria.')).toBeVisible();
+  await expect(c.getByText('Ainda não há loja a servir Cabinda: a encomenda é preparada pela equipa central da escola.')).toBeVisible();
   await expect(c.getByText(/^Compra na /)).toHaveCount(0);
 });
 

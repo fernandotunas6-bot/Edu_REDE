@@ -8,8 +8,9 @@ descarregadas em tamanho grande sem necessidade. `app-ios.spec.js` finge o app i
 site muda lá: a edição digital fora de venda e o botão «Continuar com a Apple». `app-android.spec.js` finge o app Android
 (o `window.androidBridge` e a ponte `nativePromise`, que regista as chamadas) e prova a conversa do puxar para actualizar:
 com o carrinho aberto o site diz ao app que puxar é só deslizar, e o gesto que chega não recarrega. `app-download.spec.js`
-prova a página `/app`. Corre em dois tamanhos, computador e telemóvel
-(`playwright.config.js`).
+prova a página `/app`. `escola.spec.js` faz as páginas da escola: a oferta formativa, a pré-inscrição e «A minha
+escola», da encarregada de educação e da professora (ver «As páginas da escola», mais abaixo). Corre em dois tamanhos,
+computador e telemóvel (`playwright.config.js`).
 
 ```bash
 npm run test:e2e                      # na raiz do repositório
@@ -17,7 +18,8 @@ npx playwright test --ui              # em app/web: escolher e ver os testes a c
 npx playwright test -g "levantamento" # só os testes com este texto no nome
 ```
 
-Na primeira vez, numa máquina sem o navegador: `npx playwright install chromium` (em `app/web`).
+Na primeira vez, numa máquina sem o navegador: `npx playwright install chromium` (em `app/web`). Numa máquina que já
+tem um Chromium de outra versão, aponta-se para ele: `CHROMIUM_PATH=/caminho/do/chromium npm run test:e2e`.
 No CI corre no job **Fluxo de compra (Playwright)** do `ci.yml`, em cada pull request.
 
 ## O que é verdadeiro e o que é falso
@@ -59,6 +61,27 @@ abre a página de teste `e2e/painel/`, que monta o mesmo `mountPainel` com uma a
 compilada à parte pelo `vite build` (segundo servidor no `playwright.config.js`, porta 4174). O que
 se prova é o build: em Novembro de 2026 o painel parou em produção porque o tree-shaking tirou o
 `.transition()` do d3, com todos os testes unitários verdes.
+
+## As páginas da escola (`escola.spec.js`)
+
+A parte escolar do Supabase falso está em `escolaFalsa.js`, ligada pela `lojaFalsa.js`: a oferta formativa
+(`escola_oferta_publica`), as pré-inscrições que chegam a `POST /escola/pre-inscricao` (limpas pela função verdadeira da
+Edge Function, `supabase/functions/app/preInscricao.ts`), e uma turma do ano em curso, a 7.ª A, com três alunos, uma
+encarregada com dois educandos e uma professora de Matemática que é directora de turma. As funções `escola_*` respondem
+com as formas das migrações, e as que escrevem mudam o que as leituras seguintes vêem.
+
+| Teste | O que prova |
+|---|---|
+| A oferta formativa | As classes por ciclo, as disciplinas, os cursos do II ciclo e os preços; «Pré-inscrever na 10.ª classe» abre o formulário com a classe e o curso a pedir |
+| Pré-inscrições fechadas | Nem a oferta nem o formulário as aceitam; aparece o texto da direcção |
+| Transferência para a 10.ª | O que falta é dito antes de enviar; o pedido chega com o curso, o campus, o telefone arrumado e o consentimento; «outro educando» guarda o encarregado |
+| O mesmo aluno outra vez | A recusa do servidor aparece e o formulário fica preenchido |
+| Sem sessão / conta não ligada | «Entrar» volta a «A minha escola»; quem não está ligado vê o que pedir à secretaria |
+| A encarregada | O boletim só com o trimestre publicado, as propinas e o vencido, os recibos, o horário, e o segundo educando; o aviso das propinas abre o educando e o separador certos |
+| A professora | Abre no trimestre aberto; a nota fora da escala não se grava; a nota lançada aparece na pauta; o trimestre fechado não se muda; a aula com faltas e atrasos; a falta justificada pela directora de turma |
+
+O teste da professora apanhou, ao ser escrito, a grelha de notas a abrir no 1.º trimestre (fechado) em vez do aberto: a
+turma chegava antes dos trimestres.
 
 ## Ao mudar o fluxo de compra
 

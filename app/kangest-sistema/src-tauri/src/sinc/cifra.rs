@@ -53,7 +53,7 @@ impl hkdf::KeyType for Comprimento {
 }
 
 fn falha(o_que: &str) -> AppError {
-    AppError::msg(format!("Cifra da ligação à livraria: {o_que}."))
+    AppError::msg(format!("Cifra da ligação à escola: {o_que}."))
 }
 
 pub fn sha256_hex(dados: &[u8]) -> String {

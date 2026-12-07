@@ -14,15 +14,11 @@ import DigitalLibrary from '@/components/downloads/DigitalLibrary';
 import NotificationsTab from '@/components/community/NotificationsTab';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import ColporteurProfileLink from '@/components/colportagem/ColporteurProfileLink';
 import AreaBreadcrumb from '@/components/AreaBreadcrumb';
-import ReaderLevelCard from '@/components/account/ReaderLevelCard';
-import { useReaderStatus } from '@/hooks/useReader';
 import { useSignal } from '@/hooks/useSignal';
 import { accountTopic } from '@/lib/realtimeSignals';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { adminPermissions, buildAdminNav, navAreas } from '@/lib/adminSections';
-import { ACCOUNT_VIEW_ALIASES, DEFAULT_ACCOUNT_VIEW, accountViews, colporteurHref, resolveAccountView } from '@/lib/siteAreas';
+import { ACCOUNT_VIEW_ALIASES, DEFAULT_ACCOUNT_VIEW, accountViews, resolveAccountView } from '@/lib/siteAreas';
 import ShoppingCart from '@/components/ShoppingCart';
 import CustomerOrders from '@/components/account/CustomerOrders';
 import AccountPrivacy from '@/components/account/AccountPrivacy';
@@ -61,6 +57,7 @@ import { ROLES } from '@/lib/permissions';
 import { customerOrderStage, isOrderFinished } from '@/lib/customerOrders';
 import { kwanza } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { nomeDoSite } from '@/lib/brand';
 
 const dateOnly = (value) => {
   const d = new Date(value);
@@ -157,13 +154,8 @@ const ProfilePage = () => {
   useEffect(() => {
     if (GOOGLE_PROFILE_TABS.includes(activeTab) && hasStoreScriptPolicy()) window.location.reload();
   }, [activeTab]);
-  // As outras áreas da pessoa: a de colportor (se tem ficha) e o painel (se tem permissões).
-  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed });
+  // A outra área da pessoa: o painel (se tem permissões).
   const staffAreas = canAccessAdmin ? navAreas(buildAdminNav(adminPermissions({ isAdmin, hasPermission }))) : [];
-  // O nível de leitor (Conta nova → Leitor → assíduo → de honra) e o que falta para o seguinte.
-  // Volta a pedir quando chega um sinal da conta (pagamento confirmado, aviso de nível novo).
-  const [readerTick, setReaderTick] = useState(0);
-  const reader = useReaderStatus({ refreshKey: readerTick });
 
   const tabsRef = useRef(null);
   const tabClicked = useRef(false);
@@ -248,9 +240,9 @@ const ProfilePage = () => {
             variant: 'destructive',
             title: 'Permissão negada',
             description: eAppAndroid()
-              ? 'Active as notificações em Definições → Apps → Livraria Adventista → Notificações.'
+              ? `Active as notificações em Definições → Apps → ${nomeDoSite()} → Notificações.`
               : eAppNativa()
-                ? 'Active as notificações em Definições do iPhone → Livraria Adventista → Notificações.'
+                ? `Active as notificações em Definições do iPhone → ${nomeDoSite()} → Notificações.`
                 : 'Active notificações nas definições do browser.',
           });
           setPushEnabled(false);
@@ -322,11 +314,9 @@ const ProfilePage = () => {
   }, [user?.email, fetchUserOrders]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
-  // Tempo real: uma encomenda que muda (pagamento confirmado, enviada, entregue) ou um aviso novo
-  // aparecem na hora — e com eles o nível de leitor, que sobe com o pagamento do livro.
-  useSignal(accountTopic(user?.id), ['orders', 'avisos'], (_event, _payload, signals) => {
-    if (signals.some((s) => s.event === 'orders')) loadOrders();
-    setReaderTick((n) => n + 1);
+  // Tempo real: uma encomenda que muda (pagamento confirmado, enviada, entregue) aparece na hora.
+  useSignal(accountTopic(user?.id), ['orders'], () => {
+    loadOrders();
   }, { enabled: !!user?.id, debounceMs: 500 });
 
   const summary = useMemo(() => {
@@ -503,10 +493,8 @@ const ProfilePage = () => {
               <SummaryTile icon={ShoppingBag} value={summary.active} label="em curso" hint={`${orders.length} ${orders.length === 1 ? 'encomenda' : 'encomendas'} no total`} onClick={() => openTab('orders')} />
               <SummaryTile icon={Wallet} value={summary.toPay} label="por pagar" hint={summary.toPay ? 'Pague e indique a referência' : 'Nada pendente'} tone={summary.toPay ? 'action' : 'default'} onClick={() => openTab('orders')} />
               <SummaryTile icon={Heart} value={wishlist.length} label="na lista de desejos" hint="Livros guardados para depois" onClick={() => openTab('wishlist')} />
-              <SummaryTile icon={Truck} label="Rastrear encomenda" hint="Com o número e o email" to="/track" />
+              <SummaryTile icon={Truck} label="Procurar uma encomenda" hint="Com o número e o email" to="/encomenda" />
             </div>
-            <ReaderLevelCard status={reader} className="mb-6 md:mb-8" />
-            <div className="mb-6 empty:hidden md:mb-8 [&>a]:max-w-md"><ColporteurProfileLink /></div>
 
             {/* Tabs principais */}
             {/* Tabs principais. No computador, o menu da conta à esquerda (a conta, as ferramentas
@@ -544,13 +532,10 @@ const ProfilePage = () => {
                     </TabsList>
                   </div>
                 )}
-                {(colporteur || canAccessAdmin) && (
+                {canAccessAdmin && (
                   <div className="hidden lg:block">
                     <p className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Outras áreas</p>
                     <ul className="space-y-0.5 text-sm">
-                      {colporteur && (
-                        <li><Link to={colporteurHref()} className="flex items-center gap-2 rounded-md px-2.5 py-2 font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><BookOpen className="h-4 w-4" />Área do colportor</Link></li>
-                      )}
                       {canAccessAdmin && (
                         <li>
                           <Link to="/admin" className="flex items-center gap-2 rounded-md px-2.5 py-2 font-medium text-muted-foreground hover:bg-muted hover:text-foreground">

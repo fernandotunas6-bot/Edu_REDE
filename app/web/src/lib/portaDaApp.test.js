@@ -10,25 +10,25 @@ const armazem = () => {
 };
 
 describe('veredictoDaPorta', () => {
-  it('a mesma regra da Edge Function: a equipa e o colportor activo entram', () => {
+  it('a mesma regra da Edge Function: a equipa e quem está na escola entram', () => {
     expect(veredictoDaPorta({ role: 'admin' })).toEqual({ ok: true });
-    expect(veredictoDaPorta({ role: 'manager', ficha: { status: 'suspenso' } })).toEqual({ ok: true });
-    expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'activo' } })).toEqual({ ok: true });
-    expect(veredictoDaPorta({ role: 'customer', ficha: null })).toEqual({ ok: false, codigo: 'nao_e_colportor' });
-    expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'recusado' } }).codigo).toBe('nao_e_colportor');
-    expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'em_analise' } }).codigo).toBe('candidatura');
-    expect(veredictoDaPorta({ role: 'customer', ficha: { status: 'inactivo' } }).codigo).toBe('ficha_parada');
-    expect(veredictoDaPorta().codigo).toBe('nao_e_colportor');
-    for (const codigo of ['candidatura', 'ficha_parada', 'nao_e_colportor']) expect(RAZOES_DA_PORTA[codigo].titulo).toBeTruthy();
+    expect(veredictoDaPorta({ role: 'manager' })).toEqual({ ok: true });
+    expect(veredictoDaPorta({ role: 'customer' })).toEqual({ ok: false, codigo: 'fora_da_escola' });
+    expect(veredictoDaPorta().codigo).toBe('fora_da_escola');
+    // quem está na escola entra; uma área vazia não chega
+    expect(veredictoDaPorta({ role: 'customer', escola: { aluno: { id: 'a1' } } })).toEqual({ ok: true });
+    expect(veredictoDaPorta({ role: 'customer', escola: { professor: { id: 'p1' } } })).toEqual({ ok: true });
+    expect(veredictoDaPorta({ role: 'customer', escola: { aluno: null, professor: null, educandos: [] } }).codigo).toBe('fora_da_escola');
+    expect(RAZOES_DA_PORTA.fora_da_escola.titulo).toBeTruthy();
   });
 });
 
 describe('abreSemSessao', () => {
-  it('entrar, recuperar a palavra-passe, as regras e a candidatura abrem sem sessão; a loja não', () => {
-    for (const c of ['/login', '/login/', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/colportor/candidatura', '/colportor/verificar/CPT-0007']) {
+  it('entrar, recuperar a palavra-passe e as regras abrem sem sessão; a loja não', () => {
+    for (const c of ['/login', '/login/', '/forgot-password', '/reset-password', '/privacidade', '/termos']) {
       expect(abreSemSessao(c), c).toBe(true);
     }
-    for (const c of ['/', '/shop', '/colportor', '/admin', '/profile', '/loginx', '/colportor/candidaturas-falsas']) expect(abreSemSessao(c), c).toBe(false);
+    for (const c of ['/', '/shop', '/escola', '/admin', '/profile', '/loginx', '/colportor/candidatura']) expect(abreSemSessao(c), c).toBe(false);
   });
 });
 

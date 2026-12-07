@@ -8,16 +8,18 @@ import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import HeroSlider from '@/components/HeroSlider.jsx';
-import DestaquesSemana from '@/components/DestaquesSemana.jsx';
-import CatalogShowcase from '@/components/home/CatalogShowcase.jsx';
-import DiscoveryFeed from '@/components/DiscoveryFeed.jsx';
-import { pageTitle, BRAND } from '@/lib/brand';
+import AcessoRapido from '@/components/home/AcessoRapido.jsx';
+import ANossaEscola from '@/components/home/ANossaEscola.jsx';
+import NoticiasEEventos from '@/components/home/NoticiasEEventos.jsx';
+import LojaNaInicial from '@/components/home/LojaNaInicial.jsx';
+import FaixaDasInscricoes from '@/components/home/FaixaDasInscricoes.jsx';
+import { pageTitle, BRAND, nomeDoSite } from '@/lib/brand';
 
 /**
- * Página inicial: destaques, prateleiras por tema e, a seguir, "Mais para si", que continua
- * a mostrar livros enquanto se desce. Depois dos livros vem só o rodapé (no desktop; no
- * telemóvel a barra inferior faz esse papel). As garantias de envio e a newsletter estão no
- * rodapé, por isso não se repetem aqui entre os livros.
+ * Página inicial do site da escola (Edu_REDE, Fase B), como a de um colégio: os diapositivos, o acesso rápido (A minha
+ * escola, pré-inscrição, calendário, loja), «A nossa escola», as últimas notícias com os próximos eventos, uma
+ * prateleira da loja escolar e a faixa das inscrições. A publicidade da escola (docs/PUBLICIDADE.md) tem três espaços,
+ * que só ocupam lugar quando há um anúncio para eles.
  */
 const HomePage = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -26,8 +28,8 @@ const HomePage = () => {
   return (
     <>
       <Helmet>
-        <title>{pageTitle('Livros e Histórias')}</title>
-        <meta name="description" content={`${BRAND.name} — literatura cristã adventista, educação e inspiração.`} />
+        <title>{pageTitle(BRAND.tagline)}</title>
+        <meta name="description" content={`${nomeDoSite()}: educação adventista da iniciação à 12.ª classe, com as notícias, o calendário escolar, o portal dos alunos e dos encarregados e a loja escolar.`} />
       </Helmet>
 
       <Header onCartOpen={openCart} />
@@ -35,12 +37,13 @@ const HomePage = () => {
 
       <main>
         <HeroSlider />
-        {/* a publicidade da livraria (docs/PUBLICIDADE.md): só ocupa espaço quando há um anúncio para ele */}
+        <AcessoRapido />
         <EspacoAnuncio posicao="inicio-topo" />
-        <DestaquesSemana onCartOpen={openCart} />
+        <ANossaEscola />
+        <NoticiasEEventos />
         <EspacoAnuncio posicao="inicio-meio" />
-        <CatalogShowcase onCartOpen={openCart} />
-        <DiscoveryFeed onCartOpen={openCart} />
+        <LojaNaInicial onCartOpen={openCart} />
+        <FaixaDasInscricoes />
         <EspacoAnuncio posicao="inicio-fim" />
       </main>
 

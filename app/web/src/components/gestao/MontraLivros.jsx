@@ -209,7 +209,7 @@ function QuadroLivro({ q, caixa, precos, logo }) {
           <p className="line-clamp-3 font-serif font-semibold leading-tight text-white drop-shadow-lg" style={{ fontSize: tamTitulo }}>{l.titulo}</p>
           {l.autor && <p className="text-white/75" style={{ fontSize: Math.max(tamTitulo * 0.45, 13) }}>{l.autor}</p>}
           {precos && <Preco livro={l} tamanho={Math.round(tamTitulo * 0.95)} centro={!largo} />}
-          {!baixo && <p className="text-sm text-white/60">Na livraria e em <b className="text-white/85">livrariaadventista.ao</b></p>}
+          {!baixo && <p className="text-sm text-white/60">Na loja escolar e em <b className="text-white/85">{typeof window === 'undefined' ? '' : window.location.host}</b></p>}
         </div>
       </div>
       {logo && <img src={logo} alt="" className="absolute right-4 top-3 h-7 w-auto opacity-75" />}

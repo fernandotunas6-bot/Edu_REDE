@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * O instalador do KanGest Livraria publicado no site (kangest-livraria.yml → Release → deploy-cloudflare.yml):
+ * O instalador do KanGest Escola publicado no site (kangest-escola.yml → Release → deploy-cloudflare.yml):
  * o manifesto das actualizações, em /kangest/actualizacoes/, diz a versão, o ficheiro, o SHA-256, a assinatura e se
  * leva a certificação da AGT. É o mesmo ficheiro que o programa lê para se actualizar (atualizacao.rs).
  */

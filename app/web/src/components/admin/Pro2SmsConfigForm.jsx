@@ -14,7 +14,8 @@ import pb from '@/lib/dataClient';
 const CHANNELS = [
   { key: 'otp', label: 'Códigos de confirmação do telefone', hint: 'Na conta do cliente: «Confirmar por SMS».', fallback: true },
   { key: 'orders', label: 'Passos da encomenda', hint: 'Paga, expedida e a caminho, quando o WhatsApp não foi.' },
-  { key: 'colporteurs', label: 'Avisos aos colportores', hint: 'Ofertas de entrega, quando o WhatsApp não foi. Até 2 partes.' },
+  // A colportagem saiu do site da escola: o canal fica desligado e escondido (o servidor ainda o conhece).
+  { key: 'colporteurs', oculto: true },
   { key: 'staff', label: 'Avisos urgentes à equipa', hint: 'Só os urgentes, quando o WhatsApp não foi. Até 2 partes.' },
 ];
 
@@ -101,7 +102,7 @@ export default function Pro2SmsConfigForm({ app, onSave }) {
 
       <div className="space-y-2">
         <p className="text-xs font-medium">O que vai por SMS</p>
-        {CHANNELS.map((c) => (
+        {CHANNELS.filter((c) => !c.oculto).map((c) => (
           <label key={c.key} className="flex items-start justify-between gap-3">
             <span>
               <span className="block">{c.label}</span>

@@ -4,24 +4,33 @@
 import { inStock } from '@/lib/productSort';
 
 /**
- * Categorias estratégicas para vitrine — um livro pode aparecer em várias faixas.
+ * Edu_REDE: a loja da escola (pedido do dono a 6/12), uma categoria por tipo de produto (lib/productTypes.js), pela
+ * ordem em que aparecem no menu «Loja escolar». Na montra da página inicial só aparecem as que têm produtos.
+ */
+export const LOJA_DA_ESCOLA = [
+  { id: 'uniformes', tipo: 'uniforme', title: 'Uniformes', description: 'O uniforme da escola, por tamanho', accent: '#052757' },
+  { id: 'produtos-da-escola', tipo: 'escola', title: 'Produtos da escola', description: 'Com o nome e o emblema da escola', accent: '#f9b61e' },
+  { id: 'material-escolar', tipo: 'papelaria', title: 'Material escolar', description: 'Cadernos, mochilas e papelaria', accent: '#10b981' },
+  { id: 'material-didactico', tipo: 'didatico', title: 'Material didáctico', description: 'Para aprender em casa e na sala', accent: '#8b5cf6' },
+  { id: 'comestiveis', tipo: 'alimentar', title: 'Comestíveis e lanches', description: 'Para o intervalo; levantam-se na escola', accent: '#f97316' },
+  { id: 'livros', tipo: 'livro', title: 'Livros e manuais', description: 'Manuais e livros de leitura', accent: '#f59e0b' },
+];
+
+const doTipo = (tipo) => (p) => (p?.product_type || 'livro') === tipo;
+
+/**
+ * Categorias estratégicas para vitrine — um livro pode aparecer em várias faixas. Primeiro a loja da escola (sem os
+ * livros, que já têm as faixas deles a seguir).
  */
 export const SHOWCASE_CATEGORIES = [
+  ...LOJA_DA_ESCOLA.filter((c) => c.tipo !== 'livro').map(({ tipo, ...c }) => ({ ...c, minBooks: 1, filter: doTipo(tipo) })),
   {
     id: 'catalogo',
     title: 'Catálogo Geral',
-    description: 'O acervo completo da livraria',
-    accent: '#0ea5c9',
+    description: 'O acervo completo da loja escolar',
+    accent: '#083d87',
     minBooks: 1,
     filter: (p) => (p.type?.value || '') === 'Catálogo Geral',
-  },
-  {
-    id: 'colportagem',
-    title: 'Colportagem',
-    description: 'Títulos para evangelização e saúde',
-    accent: '#8b5cf6',
-    minBooks: 1,
-    filter: (p) => (p.type?.value || '') === 'Colportagem',
   },
   {
     id: 'ellen',
@@ -59,7 +68,7 @@ export const SHOWCASE_CATEGORIES = [
     id: 'pregacao',
     title: 'Pregação & Liderança',
     description: 'Sermões, liderança e missão',
-    accent: '#0c4a6e',
+    accent: '#052757',
     minBooks: 3,
     filter: (p) => /pregação|pregacao|sermão|sermao|liderança|lideranca|líder|lider|igreja em missão|evangelismo/i.test(`${p.title || ''} ${p.subtitle || ''}`),
   },
@@ -99,6 +108,7 @@ export function categoryShopLink(cat) {
 
 /** Parâmetros da loja (/shop?...) que mostram cada categoria. */
 export const CATEGORY_SHOP_FILTERS = {
+  ...Object.fromEntries(LOJA_DA_ESCOLA.map((c) => [c.id, `tipo=${c.tipo}`])),
   ellen: 'search=Ellen',
   apocalipse: 'search=Apocalipse',
   familia: 'search=Família',

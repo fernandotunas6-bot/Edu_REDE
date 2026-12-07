@@ -5,9 +5,10 @@
 // NPT e, no 3.º, o exame), a pauta trimestral e a final, o resultado de cada aluno e o boletim.
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import { BookOpenCheck, Printer, Save } from "lucide-react";
-import { call } from "@/lib/api";
+import { call, NA_APP } from "@/lib/api";
 import { data, hojeISO } from "@/lib/format";
 import { imprimir } from "@/lib/print";
 import { useSession } from "@/store/session";
@@ -28,6 +29,15 @@ interface AlunoNotas {
   exame: number | null;
   recurso: number | null;
   cf: number | null;
+  /** as notas deste trimestre (ou o exame) vieram do site: lançou-as o professor no painel, e mudam-se lá (sinc/escola.rs) */
+  do_site: boolean;
+  exame_do_site: boolean;
+  /** o recurso foi lançado no site (migração 0088): muda-se lá */
+  recurso_do_site?: boolean;
+}
+/** De onde vêm as regras de avaliação da turma: do site (as da classe lá) ou da configuração da escola. */
+interface RegrasDaTurma {
+  do_site: boolean;
 }
 interface NotasDisciplina {
   turma: string;
@@ -36,6 +46,7 @@ interface NotasDisciplina {
   trimestre: number;
   escala_max: number;
   nota_minima: number;
+  regras?: RegrasDaTurma;
   alunos: AlunoNotas[];
 }
 interface Valor {
@@ -53,6 +64,7 @@ interface Pauta {
   escala_max: number;
   nota_minima: number;
   max_negativas: number;
+  regras?: RegrasDaTurma;
   disciplinas: { id: number; nome: string; sigla: string; exame: boolean; obrigatoria_positiva: boolean }[];
   alunos: {
     matricula_id: number;
@@ -68,6 +80,8 @@ interface Pauta {
     resultado: string | null;
     resultado_automatico: string | null;
     resultado_manual: boolean;
+    /** as disciplinas a que pode ir a recurso (com as regras do site) */
+    recurso?: number[];
   }[];
 }
 interface Boletim {
@@ -151,6 +165,20 @@ function Lancar({ turma }: { turma: Turma }) {
     enabled: !!disciplina,
   });
   useEffect(() => setEditadas({}), [disciplina, trimestre, turma.id]);
+  // as notas do site chegam com a sincronização, que avisa (sinc/mod.rs)
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void listen("escola-notas", () => qc.invalidateQueries({ predicate: (x) => String(x.queryKey[0]).startsWith("escola-notas") || String(x.queryKey[0]).startsWith("escola-pauta") })).then((f) => {
+      if (fechado) f();
+      else desligar = f;
+    });
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, [qc]);
 
   if (plano.data && !plano.data.length)
     return (
@@ -198,17 +226,22 @@ function Lancar({ turma }: { turma: Turma }) {
     }
   }
 
+  // as do site não se mudam aqui (o recurso lança-se aqui, a não ser que o professor o tenha lançado no site)
+  const doSite = (a: AlunoNotas, k: "mac" | "npp" | "npt" | "exame" | "recurso") => (k === "exame" ? a.exame_do_site : k === "recurso" ? !!a.recurso_do_site : a.do_site);
   const celula = (a: AlunoNotas, k: "mac" | "npp" | "npt" | "exame" | "recurso") => (
     <Td className="px-1">
       <Input
         aria-label={`${k.toUpperCase()} de ${a.nome}`}
         inputMode="decimal"
-        className={cn("h-8 w-16 px-2 text-right", fora(valor(a, k)) && "border-danger")}
+        className={cn("h-8 w-16 px-2 text-right", fora(valor(a, k)) && "border-danger", doSite(a, k) && "bg-sunken text-ink-2")}
         value={valor(a, k)}
+        disabled={doSite(a, k)}
+        title={doSite(a, k) ? "Veio do site: lançou-a o professor no painel, e muda-se lá." : undefined}
         onChange={(e) => mudar(a.matricula_id, k, e.target.value)}
       />
     </Td>
   );
+  const algumaDoSite = !!n?.alunos.some((a) => a.do_site || (comExame && (a.exame_do_site || a.recurso_do_site)));
   const mostrarNota = (v: number | null) => <span className={cn(v !== null && n && v < n.nota_minima && "font-semibold text-danger")}>{nota(v)}</span>;
 
   return (
@@ -234,7 +267,10 @@ function Lancar({ turma }: { turma: Turma }) {
             { id: "3", label: "3.º trimestre" },
           ]}
         />
-        <span className="text-[12.5px] text-ink-3">{n ? `Notas de 0 a ${n.escala_max}; positiva a partir de ${nota(n.nota_minima)}.` : ""}</span>
+        <span className="text-[12.5px] text-ink-3">
+          {n ? `Notas de 0 a ${n.escala_max}; positiva a partir de ${nota(n.nota_minima)}.` : ""}
+          {n?.regras?.do_site && " Regras de avaliação do site."}
+        </span>
         <Button className="ml-auto" loading={busy} disabled={!sujas} onClick={guardar}>
           <Save className="size-4" /> Guardar{sujas ? ` (${sujas})` : ""}
         </Button>
@@ -263,7 +299,14 @@ function Lancar({ turma }: { turma: Turma }) {
             {n.alunos.map((a) => (
               <tr key={a.matricula_id} className={cn("border-t border-line", editadas[a.matricula_id] && "bg-accent-50/40")}>
                 <Td className="num text-ink-3">{a.numero ?? ""}</Td>
-                <Td className="font-medium">{a.nome}</Td>
+                <Td className="font-medium">
+                  {a.nome}
+                  {(a.do_site || (comExame && (a.exame_do_site || a.recurso_do_site))) && (
+                    <Badge tone="brand" className="ml-2">
+                      Do site
+                    </Badge>
+                  )}
+                </Td>
                 {celula(a, "mac")}
                 {celula(a, "npp")}
                 {celula(a, "npt")}
@@ -278,7 +321,9 @@ function Lancar({ turma }: { turma: Turma }) {
         </Table>
       )}
       <p className="border-t border-line p-3 text-[12px] text-ink-3">
-        MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre (com os pesos da Configuração da escola). As médias recalculam-se ao guardar.
+        MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre (
+        {n?.regras?.do_site ? "com as regras de avaliação da classe no site: Plano da turma › Regras de avaliação" : "com os pesos da Configuração da escola"}). As médias recalculam-se ao guardar.
+        {algumaDoSite && " As notas marcadas «Do site» lançou-as o professor no painel do site: chegam com a sincronização e mudam-se lá."}
       </p>
     </Card>
   );
@@ -346,6 +391,7 @@ function PautaDaTurma({ turma }: { turma: Turma }) {
         {final && pd && (
           <span className="text-[12.5px] text-ink-2">
             Transitam {resumo.transitam} · não transitam {resumo.nao} · por decidir {resumo.por}
+            {pd.regras?.do_site && ` · podem ir a recurso ${pd.alunos.filter((a) => a.recurso?.length).length} · regras de avaliação do site`}
           </span>
         )}
         <div className="ml-auto flex gap-2">
