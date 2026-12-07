@@ -124,6 +124,7 @@ import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPri
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 import { ERRO_DA_PRE_INSCRICAO, limparPreInscricao } from "./preInscricao.ts";
 import { caminhoDoAviso, canaisDoAviso, cartaDoAviso, ligacaoDoAviso, smsDoAviso } from "./escolaAvisos.ts";
+import type { EncarregadoDoAviso } from "./escolaAvisos.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const db: SupabaseClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -4949,7 +4950,8 @@ async function dispatchEscolaAvisos(limit = 100) {
       .eq("id", a.id).is("enviado_em", null).select("id");
     if (!claimed?.length) continue;
     const e = enc.get(String(a.encarregado_id)) || null;
-    const plano = canaisDoAviso(e, { emailDaConta: e?.profile_id ? emailDaConta.get(String(e.profile_id)) : "", smsLigada });
+    // a linha de `encarregados` lida acima (id, nome, telefone, email, profile_id, recebe_avisos)
+    const plano = canaisDoAviso(e as EncarregadoDoAviso | null, { emailDaConta: e?.profile_id ? emailDaConta.get(String(e.profile_id)) : "", smsLigada });
     const aviso = { id: String(a.id), tipo: String(a.tipo), titulo: String(a.titulo), texto: String(a.texto), link: a.link };
     const ligacao = ligacaoDoAviso(site, aviso, !!plano.push);
     const canais: Row = {};
