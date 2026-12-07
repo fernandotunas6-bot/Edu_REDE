@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DataTable, NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { ESTADOS_DA_MATRICULA, TIPOS_DE_MATRICULA, doKanGest, nomeDaTurma, normalizar } from '@/lib/escola';
 import { alunos as lerAlunos, anularMatricula, matriculasDoAluno, matriculasDoAnoComAlunos, precosDoAno, turmasDoAno } from '@/lib/escolaApi';
+import Exportar from '@/components/escola/Exportar';
 import { MudarDeTurma, NovaMatricula } from './FichaDoAluno';
 import { DoKanGest, Numero, PedirMotivo } from './escolaUi';
 
@@ -75,6 +76,13 @@ export default function MatriculasPanel({ referencia, ano, perms, correr }) {
   const activas = lista.filter((m) => m.estado === 'activa');
   const lugares = turmas.reduce((s, t) => s + Number(t.capacidade || 0), 0);
   const turmasDaClasse = classeId ? turmas.filter((t) => t.classe_id === classeId) : turmas;
+  const filtro = [
+    classeId && porClasse.find((c) => c.id === classeId)?.nome,
+    turmaId && nomeDaTurma(turmaPorId.get(turmaId)),
+    estado ? ESTADOS_DA_MATRICULA[estado]?.label : 'Todos os estados',
+    tipo && tipoCurto(tipo),
+    busca.trim() && `procura «${busca.trim()}»`,
+  ].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-4">
@@ -127,7 +135,11 @@ export default function MatriculasPanel({ referencia, ano, perms, correr }) {
           <option value="">Todos os tipos</option>
           {Object.keys(TIPOS_DE_MATRICULA).map((k) => <option key={k} value={k}>{tipoCurto(k)}</option>)}
         </NativeSelect>
-        {pode && <Button size="sm" className="ml-auto" onClick={() => setNova(true)}><Plus className="mr-1.5 h-4 w-4" />Matricular</Button>}
+        <span className="ml-auto flex gap-2">
+          <Exportar obter={(m) => m.folhaDasMatriculas({ matriculas: visiveis, turmaPorId, ano, filtro })} nome={`Matrículas ${ano.nome}`}
+            nomeDaEscola={referencia.configuracao?.nome_da_escola} disabled={!visiveis.length} />
+          {pode && <Button size="sm" onClick={() => setNova(true)}><Plus className="mr-1.5 h-4 w-4" />Matricular</Button>}
+        </span>
       </Toolbar>
 
       {mudar && (

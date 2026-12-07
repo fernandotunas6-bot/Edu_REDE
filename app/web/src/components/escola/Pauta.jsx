@@ -5,17 +5,17 @@ import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { cn } from '@/lib/utils';
-import { SITUACOES, TURNOS, formatarNota } from '@/lib/escola';
+import { SITUACOES, TURNOS, formatarNota, siglaDaDisciplina as sigla, tituloDaPauta } from '@/lib/escola';
 import { MOTIVOS, regrasDoJson, resumoDasRegras } from '@/lib/motorDeAvaliacao';
-import { imprimirElemento } from '@/lib/imprimirElemento';
+import { PAGINAS, imprimirElemento } from '@/lib/imprimirElemento';
 import CabecalhoDaEscola from '@/components/escola/CabecalhoDaEscola';
-
-const sigla = (nome) => nome.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]/.test(p)).map((p) => p[0]).join('').toUpperCase().slice(0, 4) || nome.slice(0, 4);
+import Exportar from '@/components/escola/Exportar';
 
 /**
  * A pauta de uma turma (o que devolve escola_pauta): com trimestre, a MT de cada disciplina (MAC, NPP e NPT ao passar
  * o rato); sem trimestre, a classificação final (CF, com o recurso marcado «R») e a situação de cada aluno, com o motivo
- * e o recurso possível. Diz em baixo as regras de avaliação da classe. Imprime-se em A4 deitado.
+ * e o recurso possível. Diz em baixo as regras de avaliação da classe. Imprime-se em A4 deitado, e exporta-se para o
+ * Excel (a pauta, o detalhe por disciplina e as siglas) ou para CSV.
  */
 export default function Pauta({ pauta, nomeDaEscola = '' }) {
   const papel = useRef(null);
@@ -23,12 +23,13 @@ export default function Pauta({ pauta, nomeDaEscola = '' }) {
   const { turma, trimestre, escala, disciplinas = [], alunos = [] } = pauta;
   const minima = Number(escala?.minima ?? 10);
   const negativa = (v) => v !== null && v !== undefined && Number(v) < minima;
-  const titulo = `Pauta ${trimestre ? `do ${trimestre}.º trimestre` : 'final'} — ${turma.classe} ${turma.nome} (${turma.ano_lectivo})`;
+  const titulo = tituloDaPauta(pauta);
 
   return (
     <div>
-      <div className="mb-2 flex justify-end">
-        <Button variant="outline" size="sm" onClick={() => imprimirElemento(papel.current, { titulo, pagina: '@page { size: A4 landscape; margin: 10mm }' })}>
+      <div className="mb-2 flex justify-end gap-2">
+        <Exportar obter={(m) => m.folhasDaPauta(pauta)} nome={titulo} nomeDaEscola={nomeDaEscola} imprimir={false} />
+        <Button variant="outline" size="sm" onClick={() => imprimirElemento(papel.current, { titulo, pagina: PAGINAS.a4Deitada })}>
           <Printer className="mr-1.5 h-4 w-4" />Imprimir pauta
         </Button>
       </div>

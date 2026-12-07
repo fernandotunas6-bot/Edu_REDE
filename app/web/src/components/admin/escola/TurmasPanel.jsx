@@ -11,8 +11,10 @@ import HorarioSemanal from '@/components/escola/HorarioSemanal';
 import { DIAS_DA_SEMANA, TURNOS, disciplinasDaTurma, doKanGest, nomeDaTurma, normalizar, ordenarAnos } from '@/lib/escola';
 import {
   alunosDaTurma, apagarHorario, apagarProfessor, apagarTurma, atribuicoesDaTurma, atribuir, copiarTurmas, guardarHorario,
-  guardarProfessor, guardarTurma, horario, horariosDaTurma, planoDaClasse, professores as lerProfessores, turmasDoAno,
+  guardarProfessor, guardarTurma, horario, horariosDaTurma, matriculasDoAnoComAlunos, planoDaClasse, professores as lerProfessores,
+  turmasDoAno,
 } from '@/lib/escolaApi';
+import Exportar from '@/components/escola/Exportar';
 import { ContaDoSite } from './FichaDoAluno';
 import { CampoTelefone, DoKanGest, Separadores, Vazio } from './escolaUi';
 
@@ -51,12 +53,15 @@ export default function TurmasPanel({ referencia, ano, perms, correr }) {
             <span className="text-sm text-muted-foreground">
               {turmas.length} turmas · {turmas.reduce((s, t) => s + t.alunos, 0)} alunos · {turmas.reduce((s, t) => s + t.capacidade, 0)} lugares
             </span>
-            {podeTurmas && (
-              <span className="ml-auto flex gap-2">
-                {outrosAnos.length > 0 && <Button size="sm" variant="outline" onClick={() => setCopiar(true)}><Copy className="mr-1.5 h-4 w-4" />Copiar de outro ano</Button>}
-                <Button size="sm" onClick={() => setAberta('nova')}><Plus className="mr-1.5 h-4 w-4" />Nova turma</Button>
-              </span>
-            )}
+            <span className="ml-auto flex gap-2">
+              {/* o livro Excel leva a lista das turmas e a lista nominal de cada uma, numa folha cada */}
+              <Exportar
+                obter={async (m) => m.folhasDasTurmas({ turmas, matriculas: await matriculasDoAnoComAlunos(ano.id), ano })}
+                nome={`Turmas ${ano.nome}`} nomeDaEscola={referencia.configuracao?.nome_da_escola} disabled={!turmas.length}
+              />
+              {podeTurmas && outrosAnos.length > 0 && <Button size="sm" variant="outline" onClick={() => setCopiar(true)}><Copy className="mr-1.5 h-4 w-4" />Copiar de outro ano</Button>}
+              {podeTurmas && <Button size="sm" onClick={() => setAberta('nova')}><Plus className="mr-1.5 h-4 w-4" />Nova turma</Button>}
+            </span>
           </Toolbar>
           <DataTable head={['Turma', 'Curso', 'Sala', 'Alunos', 'Director de turma', '']} count={turmas.length} empty="Ainda não há turmas neste ano.">
             {turmas.map((t) => (
@@ -168,9 +173,9 @@ function FichaDaTurma({ turma, referencia, ano, profs, perms, correr, onMudou, o
           <DadosDaTurma turma={turma} referencia={referencia} ano={ano} profs={profs} podeEscrever={perms.escolaSecretaria || perms.escolaPedagogico}
             correr={correr} onGravada={(t) => (turma ? onMudou() : onCriada(t))} onApagada={onApagada} />
         )}
-        {turma && aba === 'alunos' && <AlunosDaTurma turma={turma} />}
+        {turma && aba === 'alunos' && <AlunosDaTurma turma={turma} ano={ano} nomeDaEscola={referencia.configuracao?.nome_da_escola} />}
         {turma && aba === 'disciplinas' && <Atribuicoes turma={turma} referencia={referencia} profs={profs} podeEscrever={perms.escolaPedagogico} correr={correr} />}
-        {turma && aba === 'horario' && <Horario turma={turma} referencia={referencia} podeEscrever={perms.escolaPedagogico} correr={correr} />}
+        {turma && aba === 'horario' && <Horario turma={turma} referencia={referencia} ano={ano} podeEscrever={perms.escolaPedagogico} correr={correr} />}
       </DialogContent>
     </Dialog>
   );
@@ -287,21 +292,27 @@ function DadosDaTurma({ turma, referencia, ano, profs, podeEscrever, correr, onG
   );
 }
 
-function AlunosDaTurma({ turma }) {
+function AlunosDaTurma({ turma, ano, nomeDaEscola }) {
   const [lista, setLista] = useState(null);
   useEffect(() => { alunosDaTurma(turma.id).then(setLista).catch(() => setLista([])); }, [turma.id]);
   if (!lista) return <Spinner />;
   return (
-    <DataTable head={['N.º', 'Nome', 'Processo', 'Matrícula']} count={lista.length} empty="Ainda não há alunos nesta turma: matricule-os em «Alunos».">
-      {lista.map((a, i) => (
-        <tr key={a.matricula_id}>
-          <td className="px-3 py-2 tabular-nums text-muted-foreground">{i + 1}</td>
-          <td className="px-3 py-2">{a.nome}</td>
-          <td className="px-3 py-2 tabular-nums">{a.numero_processo}</td>
-          <td className="px-3 py-2"><Pill tone={a.estado === 'activa' ? 'green' : 'blue'}>{a.estado === 'activa' ? 'Activa' : 'Concluída'}</Pill></td>
-        </tr>
-      ))}
-    </DataTable>
+    <>
+      <div className="mb-2 flex justify-end">
+        <Exportar obter={(m) => m.folhaDaTurma({ turma, alunos: lista, ano })} nome={`Lista ${nomeDaTurma(turma)} ${ano.nome}`}
+          nomeDaEscola={nomeDaEscola} rotulo="Lista da turma" disabled={!lista.length} />
+      </div>
+      <DataTable head={['N.º', 'Nome', 'Processo', 'Matrícula']} count={lista.length} empty="Ainda não há alunos nesta turma: matricule-os em «Alunos».">
+        {lista.map((a, i) => (
+          <tr key={a.matricula_id}>
+            <td className="px-3 py-2 tabular-nums text-muted-foreground">{i + 1}</td>
+            <td className="px-3 py-2">{a.nome}</td>
+            <td className="px-3 py-2 tabular-nums">{a.numero_processo}</td>
+            <td className="px-3 py-2"><Pill tone={a.estado === 'activa' ? 'green' : 'blue'}>{a.estado === 'activa' ? 'Activa' : 'Concluída'}</Pill></td>
+          </tr>
+        ))}
+      </DataTable>
+    </>
   );
 }
 
@@ -344,7 +355,7 @@ function Atribuicoes({ turma, referencia, profs, podeEscrever, correr }) {
   );
 }
 
-function Horario({ turma, referencia, podeEscrever, correr }) {
+function Horario({ turma, referencia, ano, podeEscrever, correr }) {
   const [discs] = useDisciplinasDaTurma(turma, referencia);
   const [linhas, setLinhas] = useState(null);
   const [vista, setVista] = useState([]);
@@ -372,6 +383,12 @@ function Horario({ turma, referencia, podeEscrever, correr }) {
 
   return (
     <div className="space-y-4">
+      {vista.length > 0 && (
+        <div className="flex justify-end">
+          <Exportar obter={(m) => m.folhaDoHorario({ turma, horario: vista, ano })} nome={`Horario ${nomeDaTurma(turma)} ${ano.nome}`}
+            nomeDaEscola={referencia.configuracao?.nome_da_escola} rotulo="Horário" />
+        </div>
+      )}
       <HorarioSemanal horario={vista} />
       {podeEscrever && (
         <>

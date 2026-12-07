@@ -41,42 +41,20 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | Cursos do ensino médio (CRUD), todas as configurações, o painel de gestão com todos os módulos e a ligação ao KanGest | feito (§17, §21) |
 | Gestão académica completa (disciplinas, matrículas, cargas horárias, professores, salas, turmas) e o motor de avaliação | feito (§18–§20) |
 | O painel da administração na demonstração, com dados reais de exemplo (turmas, alunos, notas, pagamentos, pautas com as regras angolanas, mais de 400 alunos) e um utilizador administrador | feito (§12) |
-| **Exportações e impressões** no painel da escola | **por fazer — o seguinte** (ver 3.1) |
+| Exportações (Excel e CSV) e impressões no painel da escola | feito (GESTAO-ESCOLAR.md §22) |
 | **O KanGest com as cores do site** | **por fazer** (ver 3.2) |
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
 
-O último pedido do dono, antes desta passagem, foi «Sim, continua» depois do painel da administração na demonstração:
-o próximo passo é o 3.1.
+Depois das exportações (3.1, feito), o dono pediu «Colocar e configurar o KanGest de gestão escolar para ser usado e
+baixado no site»: é o que está em curso (o KanGest Escola pronto a instalar a partir do site); a seguir, o 3.2.
 
 ## 3. O que falta, com por onde começar
 
-### 3.1 Exportações (Excel e CSV) e impressões no painel da escola
+### 3.1 Exportações (Excel e CSV) e impressões no painel da escola — feito
 
-O dono pediu «impressões, exportações» junto com os dados de exemplo. Hoje imprimem-se o **recibo** (talão de 80 mm,
-também em PDF: Tesouraria › Receber, `TesourariaPanel.jsx`), a **pauta** (`components/escola/Pauta.jsx`, «Imprimir
-pauta») e o **boletim** (`components/escola/Boletim.jsx`). Não há nenhuma exportação para Excel ou CSV na escola.
-
-O que se espera (nas vistas de `app/web/src/components/admin/escola/`):
-
-- **Alunos** (`AlunosPanel.jsx`): a lista filtrada, com o processo, a turma, o encarregado e o telefone.
-- **Matrículas** (`MatriculasPanel.jsx`): as do ano, com o tipo, a data, o desconto e o resultado.
-- **Turmas** (`TurmasPanel.jsx`): a lista de alunos de cada turma (para a chamada), em Excel e impressa.
-- **Pautas** (`NotasPanel.jsx`): a pauta do trimestre e a final em Excel, além de impressas.
-- **Tesouraria** (`TesourariaPanel.jsx`): os devedores e a caixa do dia, em Excel e impressos.
-- **Cargas horárias** e **horários** das turmas, impressos.
-
-O que já há para reutilizar, sem bibliotecas novas:
-
-- `app/web/src/painel-vendas/exportar.js`: `toCsv`, `buildXlsx` (um .xlsx escrito à mão, ZIP sem compressão, várias
-  folhas), `printReport` e `imprimirJanela`.
-- `app/web/src/lib/orderExport.js`: `csvSafeText`. Um texto começado por `= + - @` vira texto e não fórmula no Excel
-  (os nomes e as moradas vêm de pessoas).
-
-Faz sentido um `src/lib/escolaExportar.js` com as linhas de cada lista (funções puras, com testes vitest) e um botão
-«Exportar» comum (`escolaUi.jsx` tem os componentes partilhados da escola). A impressão deve levar o cabeçalho com o
-logotipo e o nome da escola, como a pauta e o recibo já fazem. Na demonstração, tudo isto se vê com os 558 alunos de
-exemplo.
+Feito: ver GESTAO-ESCOLAR.md §22 (o botão «Exportar» em Alunos, Matrículas, Turmas, Pautas, Cargas horárias, Horário
+da turma, Caixa do dia e Devedores; `lib/escolaExportar.js` e `components/escola/Exportar.jsx`).
 
 ### 3.2 O KanGest Escola com as cores do site
 

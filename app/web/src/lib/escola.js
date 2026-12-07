@@ -99,6 +99,14 @@ export const TIPOS_DE_CURSO = {
 /** As classes de um curso, por extenso: «10.ª à 12.ª classe». */
 export const classesDoCurso = (curso) => `10.ª à ${Number(curso?.classe_final) === 13 ? '13' : '12'}.ª classe`;
 
+/** A sigla de uma disciplina nas pautas: «Língua Portuguesa» → «LP», «Educação Moral e Cívica» → «EMC». */
+export const siglaDaDisciplina = (nome = '') =>
+  String(nome).split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]/.test(p)).map((p) => p[0]).join('').toUpperCase().slice(0, 4) || String(nome).slice(0, 4);
+
+/** O título de uma pauta (escola_pauta), no papel e no Excel: «Pauta do 1.º trimestre — 7.ª A (2026/2027)». */
+export const tituloDaPauta = ({ turma, trimestre }) =>
+  `Pauta ${trimestre ? `do ${trimestre}.º trimestre` : 'final'} — ${turma.classe} ${turma.nome} (${turma.ano_lectivo})`;
+
 /** Kwanzas como na tesouraria: «15 000 Kz». */
 export function kz(valor) {
   return `${Number(valor || 0).toLocaleString('pt-AO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Kz`;

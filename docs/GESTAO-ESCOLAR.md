@@ -274,6 +274,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | A gestão académica por inteiro: matrículas, salas, cargas horárias, apagar e copiar turmas (site e KanGest): ver §20 | feito, com testes |
 | O estado da escola num olhar: a configuração de cada módulo e a ligação ao KanGest: ver §21 | feito, com testes |
 | A demonstração com o painel da administração e uma escola inteira de exemplo (558 alunos, o ano anterior fechado com as regras angolanas): ver §12 | feito, com testes |
+| As exportações (Excel e CSV) e as impressões das listas do painel: alunos, matrículas, turmas, pautas, cargas horárias, horários, devedores e caixa: ver §22 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -1015,3 +1016,41 @@ Sem nada por fazer nem a ver, diz «A escola está pronta.». **Ver de novo** vo
 
 **Os testes**: `scripts/pglite/estado-da-escola.mjs` (a base) e `EstadoPanel.test.jsx` (os pontos, as ligações por
 permissão e os postos do KanGest).
+
+## 22. As exportações e as impressões
+
+Cada lista do painel da escola tem o botão **Exportar**, com três saídas:
+
+- **Excel (.xlsx)**: um livro com o título da lista, o nome da escola, os filtros e a data e a hora da exportação por
+  cima do cabeçalho; os números ficam números (somam-se no Excel), os Kz com o formato de dinheiro e os totais a
+  negrito. Quando a lista tem várias partes, cada uma vai numa folha do livro.
+- **CSV (.csv)**: só o cabeçalho e os dados da primeira folha, com «;» e a vírgula decimal (como o Excel de cá o abre),
+  para levar para outros programas. Um texto que o Excel leria como fórmula (começado por `= + - @`) vai com um
+  apóstrofo à frente: os nomes e os telefones vêm de pessoas.
+- **Imprimir**: a folha em A4 (deitada quando é larga), com o cabeçalho da escola (o logotipo, o nome dos documentos e
+  os contactos), o título, os filtros, a tabela e «Impresso em …». Cada parte começa numa página nova; o cabeçalho da
+  tabela repete-se nas páginas seguintes. Pela janela da impressão também se guarda em PDF.
+
+O que exporta cada vista (exporta-se sempre o que está no ecrã, com os filtros escolhidos):
+
+| Vista | O que sai |
+|---|---|
+| Alunos | A lista filtrada: processo, nome, sexo, nascimento, BI, turma do ano, estado, o encarregado principal com o telefone, o telefone e o email do aluno |
+| Matrículas | A lista filtrada: processo, aluno, turma, tipo, data, desconto e estado |
+| Turmas e professores | A lista das turmas (alunos, lugares, livres, director de turma, com os totais) e, no Excel, uma folha com a lista nominal de cada turma; na ficha da turma, «Lista da turma» (alunos) e «Horário» (a grelha: um tempo por linha, um dia por coluna) |
+| Notas e pautas (e «A minha escola» do professor) | A pauta do trimestre ou a final, em Excel e CSV (o papel continua a ser «Imprimir pauta»): a pauta como no papel, o detalhe por disciplina (MAC, NPP, NPT e MT; ou MFD, exame, recurso, CF e faltas) e as siglas com as regras de avaliação |
+| Cargas horárias | Quatro folhas: turmas (tempos do plano, no horário, por marcar, sem professor), disciplinas de cada turma com o professor, professores (tempos dados contra a carga máxima, quantos a mais) e salas (ocupação, turmas que não cabem) |
+| Tesouraria › Caixa do dia | Os recibos pela ordem em que entraram (hora de Angola, forma, referência, os anulados marcados), o total do dia sem os anulados e o total de cada forma |
+| Tesouraria › Devedores | A lista filtrada com o encarregado principal e o telefone (para lhe telefonar), o vencido, o total em dívida, as cobranças e desde quando, com os totais |
+
+**O código**: `app/web/src/lib/escolaExportar.js` faz as folhas de cada lista (funções puras: `folhaDosAlunos`,
+`folhaDasMatriculas`, `folhasDasTurmas`, `folhaDaTurma`, `folhaDoHorario`, `folhasDaPauta`, `folhasDasCargas`,
+`folhaDosDevedores`, `folhaDaCaixa`) e as saídas (`paraXlsx`, `paraCsv`, `descarregar`, `nomeDoFicheiro`), com o
+`buildXlsx` e o `toCsv` do painel de vendas, sem bibliotecas novas. O botão é `components/escola/Exportar.jsx`: carrega
+o módulo só quando se carrega nele (o painel não fica mais pesado), e a impressão desenha as folhas escondidas
+(`FolhasImpressas`) e manda-as para o `imprimirElemento`. O encarregado principal de cada aluno lê-se na hora com
+`encarregadosPrincipais()` (`escolaApi.js`); sem permissão para o ler, a lista sai sem ele. Os ficheiros chamam-se como
+a lista e o dia: `alunos-2026-2027-2026-12-07.xlsx`.
+
+**Os testes**: `src/lib/escolaExportar.test.js` (as folhas de cada lista, o livro Excel, o CSV e os nomes) e, de ponta
+a ponta, a professora que exporta a pauta para Excel e CSV em `e2e/escola.spec.js`.

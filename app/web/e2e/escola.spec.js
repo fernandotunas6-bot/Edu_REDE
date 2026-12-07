@@ -1,5 +1,6 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
+import fs from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 import { CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
 import { CONTA_DA_ENCARREGADA, CONTA_DA_PROFESSORA, IDS, diaEmAngola } from './escolaFalsa.js';
@@ -393,6 +394,20 @@ test.describe('a professora', () => {
     await page.getByLabel('Pauta', { exact: true }).selectOption('2');
     await expect(page.getByText('Pauta do 2.º trimestre — 7.ª classe A (2026/2027)')).toBeVisible();
     await expect(page.locator('td[title="Matemática: MAC 12 · NPP 14 · NPT 16"]')).toHaveText('14');
+
+    // A pauta vai para o Excel (a pauta, o detalhe por disciplina e as siglas) e para CSV.
+    await page.getByRole('button', { name: 'Exportar' }).click();
+    const [excel] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Excel (.xlsx)' }).click()]);
+    expect(excel.suggestedFilename()).toMatch(/^pauta-do-2-trimestre-7-classe-a-2026-2027-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const livro = fs.readFileSync(await excel.path()).toString('utf8');
+    expect(livro).toContain('<sheet name="2.º trimestre"');
+    expect(livro).toContain('<sheet name="Por disciplina"');
+    expect(livro).toContain('Bruno Mateus');
+    await page.getByRole('button', { name: 'Exportar' }).click();
+    const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV (.csv)' }).click()]);
+    const linhas = fs.readFileSync(await csv.path()).toString('utf8').split('\r\n');
+    expect(linhas[0]).toMatch(/^\uFEFFN\.º;Nome;/);
+    expect(linhas.find((l) => l.includes('Bruno Mateus'))).toMatch(/;14(;|$)/);
   });
 
   test('regista a aula com as faltas e os atrasos, e ela aparece nas últimas aulas', async ({ page, loja }) => {

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { DataTable, Pill, Spinner } from '@/components/admin/igreja/registryUi';
 import { TIPOS_DE_SALA, TURNOS } from '@/lib/escola';
 import { cargasHorarias } from '@/lib/escolaApi';
+import Exportar from '@/components/escola/Exportar';
 import { Numero, Separadores, Vazio } from './escolaUi';
 
 /** Os tempos marcados no horário contra os do plano: completo, por marcar ou a mais. */
@@ -22,7 +23,7 @@ export const acimaDoMaximo = (p) => Number(p.carga_maxima) > 0 && Number(p.atrib
  * tempos por semana do plano curricular, os já marcados no horário e as disciplinas sem professor; de cada professor,
  * os tempos que lhe foram dados contra a carga máxima; de cada sala, a ocupação e as turmas que não cabem nela.
  */
-export default function CargasPanel({ ano }) {
+export default function CargasPanel({ referencia, ano }) {
   const [aba, setAba] = useState('turmas');
   const [r, setR] = useState(null);
   const [erro, setErro] = useState('');
@@ -57,11 +58,15 @@ export default function CargasPanel({ ano }) {
         <Numero label="Professores acima do máximo" valor={acima} tom={acima ? 'red' : undefined} detalhe={`${professores.length} professores`} />
         <Numero label="Turmas que não cabem na sala" valor={naoCabem} tom={naoCabem ? 'red' : undefined} detalhe={`${salas.length} salas`} />
       </div>
-      <Separadores activo={aba} onChange={setAba} itens={[
-        { id: 'turmas', label: `Turmas (${turmas.length})` },
-        { id: 'professores', label: `Professores (${professores.length})` },
-        { id: 'salas', label: `Salas (${salas.length})` },
-      ]} />
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <Separadores className="mb-0 flex-1" activo={aba} onChange={setAba} itens={[
+          { id: 'turmas', label: `Turmas (${turmas.length})` },
+          { id: 'professores', label: `Professores (${professores.length})` },
+          { id: 'salas', label: `Salas (${salas.length})` },
+        ]} />
+        <Exportar obter={(m) => m.folhasDasCargas({ turmas, professores, salas, ano })} nome={`Cargas horarias ${ano.nome}`}
+          nomeDaEscola={referencia?.configuracao?.nome_da_escola} className="mb-2" />
+      </div>
 
       {aba === 'turmas' && (turmas.length ? (
         <DataTable head={['Turma', 'Curso', 'Alunos', 'Tempos do plano', 'No horário', 'Sem professor']}>

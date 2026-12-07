@@ -5,7 +5,8 @@ import { Plus, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable, NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { ESTADOS_DO_ALUNO, nomeDaTurma, normalizar } from '@/lib/escola';
-import { alunos as lerAlunos, matriculasDoAno, turmasDoAno } from '@/lib/escolaApi';
+import { encarregadosPrincipais, alunos as lerAlunos, matriculasDoAno, turmasDoAno } from '@/lib/escolaApi';
+import Exportar from '@/components/escola/Exportar';
 import FichaDoAluno from './FichaDoAluno';
 
 /**
@@ -50,6 +51,17 @@ export default function AlunosPanel({ referencia, ano, perms, correr }) {
   if (erro) return <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">{erro}</p>;
   if (!lista) return <Spinner />;
 
+  // a lista exportada é a do ecrã (com os filtros), com o encarregado principal de cada aluno
+  const exportar = async (m) => {
+    const encarregados = await encarregadosPrincipais().catch(() => ({}));
+    const filtro = [
+      estado ? ESTADOS_DO_ALUNO[estado]?.label : 'Todos os estados',
+      turmaId === '-' ? `Sem matrícula em ${ano.nome}` : turmaId && nomeDaTurma(turmaPorId.get(turmaId)),
+      busca.trim() && `procura «${busca.trim()}»`,
+    ].filter(Boolean).join(' · ');
+    return m.folhaDosAlunos({ alunos: visiveis, matriculas, turmaPorId, encarregados, ano, filtro });
+  };
+
   return (
     <div>
       <Toolbar>
@@ -63,9 +75,12 @@ export default function AlunosPanel({ referencia, ano, perms, correr }) {
           <option value="-">Sem matrícula em {ano.nome}</option>
           {turmas.map((t) => <option key={t.id} value={t.id}>{nomeDaTurma(t)}</option>)}
         </NativeSelect>
-        {perms.escolaSecretaria && (
-          <Button size="sm" className="ml-auto" onClick={() => setAberto('novo')}><Plus className="mr-1.5 h-4 w-4" />Novo aluno</Button>
-        )}
+        <span className="ml-auto flex gap-2">
+          <Exportar obter={exportar} nome={`Alunos ${ano.nome}`} nomeDaEscola={referencia.configuracao?.nome_da_escola} disabled={!visiveis.length} />
+          {perms.escolaSecretaria && (
+            <Button size="sm" onClick={() => setAberto('novo')}><Plus className="mr-1.5 h-4 w-4" />Novo aluno</Button>
+          )}
+        </span>
       </Toolbar>
 
       <DataTable head={['Processo', 'Nome', `Turma em ${ano.nome}`, 'Estado', '']} count={visiveis.length} empty={lista.length ? 'Nenhum aluno com estes filtros.' : 'Ainda não há alunos. Comece por «Novo aluno».'}>

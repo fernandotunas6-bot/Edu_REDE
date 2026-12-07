@@ -13,10 +13,11 @@ import {
   normalizar, repartirPagamento, resumoDaDivida, totaisDaCaixa,
 } from '@/lib/escola';
 import {
-  alunos as lerAlunos, anularPagamento, aplicarMultas, cobrancasDoAluno, cobrancasEmDivida, guardarPreco, isentarCobranca,
-  lancarCobranca, precosDoAno, recibosDoAluno, recibosDoDia, registarPagamento,
+  alunos as lerAlunos, anularPagamento, aplicarMultas, cobrancasDoAluno, cobrancasEmDivida, encarregadosPrincipais, guardarPreco,
+  isentarCobranca, lancarCobranca, precosDoAno, recibosDoAluno, recibosDoDia, registarPagamento,
 } from '@/lib/escolaApi';
 import { PAGINAS, imprimirElemento } from '@/lib/imprimirElemento';
+import Exportar from '@/components/escola/Exportar';
 import { DoKanGest, Numero, PedirMotivo, Separadores, Vazio } from './escolaUi';
 
 /**
@@ -35,7 +36,7 @@ export default function TesourariaPanel({ referencia, ano, perms, correr }) {
       ]} />
       {aba === 'receber' && <Receber referencia={referencia} alunoId={alunoId} setAlunoId={setAlunoId} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
       {aba === 'caixa' && <Caixa referencia={referencia} perms={perms} correr={correr} nomeDaEscola={nomeDaEscola} />}
-      {aba === 'devedores' && <Devedores onAbrir={(id) => { setAlunoId(id); setAba('receber'); }} />}
+      {aba === 'devedores' && <Devedores nomeDaEscola={nomeDaEscola} onAbrir={(id) => { setAlunoId(id); setAba('receber'); }} />}
       {aba === 'precos' && <Precos referencia={referencia} ano={ano} perms={perms} correr={correr} />}
     </div>
   );
@@ -350,6 +351,8 @@ function Caixa({ referencia, perms, correr, nomeDaEscola }) {
     <div className="space-y-4">
       <Toolbar>
         <Input type="date" value={dia} max={hojeEmAngola()} onChange={(e) => setDia(e.target.value)} className="w-44" aria-label="Dia" />
+        <Exportar obter={(m) => m.folhaDaCaixa({ recibos: lista, dia })} nome={`Caixa ${dia}`} nomeDaEscola={nomeDaEscola}
+          disabled={!lista?.length} className="ml-auto" />
       </Toolbar>
       {!lista ? <Spinner /> : (
         <>
@@ -388,7 +391,7 @@ function Caixa({ referencia, perms, correr, nomeDaEscola }) {
   );
 }
 
-function Devedores({ onAbrir }) {
+function Devedores({ nomeDaEscola, onAbrir }) {
   const [linhas, setLinhas] = useState(null);
   const [busca, setBusca] = useState('');
   const [soVencidas, setSoVencidas] = useState(true);
@@ -421,6 +424,11 @@ function Devedores({ onAbrir }) {
           <Checkbox checked={soVencidas} onCheckedChange={(v) => setSoVencidas(!!v)} />Só com dívida vencida
         </label>
         <span className="ml-auto text-sm">Vencido: <strong className="text-red-600 dark:text-red-400">{kz(totalVencido)}</strong></span>
+        {/* com o encarregado principal de cada aluno, para a tesouraria lhe telefonar */}
+        <Exportar
+          obter={async (m) => m.folhaDosDevedores({ devedores: porAluno, encarregados: await encarregadosPrincipais().catch(() => ({})), soVencidas, hoje: hojeEmAngola() })}
+          nome="Devedores" nomeDaEscola={nomeDaEscola} disabled={!porAluno.length}
+        />
       </Toolbar>
       <DataTable head={['Aluno', 'Processo', 'Vencido', 'Total em dívida', 'Desde', '']} count={porAluno.length} empty="Ninguém em dívida.">
         {porAluno.map((a) => (

@@ -292,6 +292,21 @@ export async function encarregadosDoAluno(alunoId) {
   return linhas.map((l) => ({ ...l.encarregado, parentesco: l.parentesco, principal: l.principal }));
 }
 
+/**
+ * O encarregado principal de cada aluno (ou o primeiro, se nenhum for o principal), para as listas exportadas:
+ * { [aluno_id]: { nome, telefone, email, parentesco } }.
+ */
+export async function encarregadosPrincipais() {
+  const linhas = await todas(() => supabase.from('aluno_encarregados')
+    .select('aluno_id, parentesco, principal, encarregado:encarregados(nome, telefone, email)')
+    .order('aluno_id').order('encarregado_id'));
+  const out = {};
+  for (const l of linhas) {
+    if (l.encarregado && (!out[l.aluno_id] || l.principal)) out[l.aluno_id] = { ...l.encarregado, parentesco: l.parentesco };
+  }
+  return out;
+}
+
 /** Cria ou actualiza o encarregado e liga-o ao aluno. */
 export async function guardarEncarregado(alunoId, e) {
   // recebe_avisos só vem de uma ficha já gravada (migração 20261206150000_escola_avisos); a nova fica com o da base (sim)
@@ -329,7 +344,7 @@ export async function matriculasDoAluno(alunoId) {
 /** Os alunos de uma turma (as matrículas não anuladas), por ordem alfabética. */
 export async function alunosDaTurma(turmaId) {
   const linhas = await todas(() => supabase.from('matriculas')
-    .select('id, estado, aluno:alunos(id, nome, numero_processo)').eq('turma_id', turmaId).neq('estado', 'anulada'));
+    .select('id, estado, aluno:alunos(id, nome, numero_processo, sexo, data_nascimento)').eq('turma_id', turmaId).neq('estado', 'anulada'));
   return linhas
     .map((m) => ({ matricula_id: m.id, estado: m.estado, ...m.aluno }))
     .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt'));
@@ -345,7 +360,7 @@ export async function matriculasDoAno(anoId) {
 /** Todas as matrículas de um ano (também as anuladas), com o aluno: a vista «Matrículas». */
 export async function matriculasDoAnoComAlunos(anoId) {
   return todas(() => supabase.from('matriculas')
-    .select('id, aluno_id, turma_id, estado, tipo, data, desconto_percentagem, resultado, kangest_id, aluno:alunos(id, nome, numero_processo, kangest_id)')
+    .select('id, aluno_id, turma_id, estado, tipo, data, desconto_percentagem, resultado, kangest_id, aluno:alunos(id, nome, numero_processo, kangest_id, sexo, data_nascimento)')
     .eq('ano_lectivo_id', anoId).order('data', { ascending: false }));
 }
 
