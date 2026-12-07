@@ -273,6 +273,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | Os cursos, as regras de avaliação e o recurso do site no KanGest: ver §19 | feito, com testes |
 | A gestão académica por inteiro: matrículas, salas, cargas horárias, apagar e copiar turmas (site e KanGest): ver §20 | feito, com testes |
 | O estado da escola num olhar: a configuração de cada módulo e a ligação ao KanGest: ver §21 | feito, com testes |
+| A demonstração com o painel da administração e uma escola inteira de exemplo (558 alunos, o ano anterior fechado com as regras angolanas): ver §12 | feito, com testes |
 
 ## 8. O KanGest na escola
 
@@ -591,14 +592,51 @@ Para ver o site antes de haver o projecto Supabase da escola há uma **demonstra
 a loja falsa dos testes de ponta a ponta (`app/web/e2e/lojaFalsa.js` e `escolaFalsa.js`) a responder no próprio
 navegador, em vez do Supabase (`app/web/demo/`). Tem produtos de exemplo de todas as secções da loja da escola
 (`demo/produtos.js`), a oferta formativa, as pré-inscrições e «A minha escola». Uma barra no canto deixa ver o site como
-visitante, como encarregada de educação (Joana Kiala, com dois educandos) ou como professora (Marta Chissola, 7.ª A).
-Os dados são inventados e ficam no navegador: as encomendas duram enquanto o separador estiver aberto, e nada chega a
-nenhum servidor. A demonstração não aparece nas pesquisas (`noindex`).
+visitante, como encarregada de educação (Joana Kiala, com dois educandos), como professora (Marta Chissola, 7.ª A) ou
+como a **administração** da escola (Helena Sacatepe, `administracao@demonstracao.invalid`, papel `admin`, com as quatro
+áreas da gestão escolar e as configurações). Os dados são inventados e ficam no navegador: as encomendas duram enquanto
+o separador estiver aberto, e nada chega a nenhum servidor. A demonstração não aparece nas pesquisas (`noindex`).
+
+### O painel da administração, com uma escola inteira
+
+A conta da administração abre o painel em Escola › Gestão escolar › Estado e configuração, sobre uma escola de exemplo
+inteira: o Colégio Adventista do Huambo com **558 alunos matriculados** em 2026/2027 (22 turmas, da Iniciação à 13.ª
+classe, com os cursos de Ciências Físicas e Biológicas, Ciências Económicas e Jurídicas e Informática), 30 professores,
+20 salas, os horários, as cargas horárias, os preços, as propinas com pagamentos em dia e em atraso (e as multas), os
+recibos, as notas do 1.º trimestre (fechado e publicado) e parte das do 2.º, as aulas e as faltas dos últimos dias,
+dois pedidos de justificação, avisos aos encarregados, pré-inscrições do site e dois postos do KanGest. O ano anterior,
+2025/2026, está fechado com as **regras angolanas** do motor de avaliação (§18): as notas dos três trimestres, os
+exames da 6.ª, 9.ª, 12.ª e 13.ª classes, os exames de recurso e o fecho de cada turma, com quem transitou, quem não
+transitou, os finalistas e as transferências. O estado da escola (§21) mostra o que falta de propósito: uma turma sem
+director, duas sem horário, um professor acima da carga máxima.
+
+Aí as tabelas e as funções da escola respondem numa **base de dados verdadeira que corre no navegador**: o Postgres em
+WebAssembly (PGlite 0.2.17, carregado do jsDelivr só nesta conta) com as migrações reais (as mesmas regras RLS e as
+mesmas funções `escola_*` do Supabase) e um instantâneo dos dados. Tudo o que o painel faz funciona: matricular,
+receber pagamentos e imprimir o recibo, lançar notas, ver e imprimir pautas, fechar trimestres. A base fica guardada no
+IndexedDB do navegador entre visitas; o botão **Recomeçar** da barra repõe a escola de exemplo tal como veio. A primeira
+abertura leva uns segundos (o aviso no topo mostra o progresso); as seguintes, um segundo ou dois. Só um separador de
+cada vez usa a base.
+
+- `demo/escola/dados.sql`: a escola de exemplo, gerada com as funções da escola (matricular, registar o pagamento,
+  lançar notas e exames, fechar as turmas…), com um gerador de números fixo: sai sempre igual.
+- `scripts/pglite/demonstracao.mjs`: corre as migrações e o `dados.sql` (uns 25 segundos), confere a escola, tira o
+  instantâneo (`demo/escola/instantaneo.js`: o conteúdo das tabelas que o `dados.sql` mudou, em texto do COPY, e as
+  sequências), repõe-no numa base nova e confere que ficou igual, e faz os pedidos do painel com a API verdadeira
+  (`src/lib/escolaApi.js`) e o supabase-js pelo PostgREST pequeno da demonstração (`demo/escola/postgrest.js`):
+  leituras, escritas, erros e as regras RLS (71 verificações). Com uma pasta de saída, escreve os dois ficheiros que o
+  build publica: `migracoes.sql.gz` (0,6 MB) e `dados.json.gz` (1,7 MB).
+- `demo/escola/base.js`: no navegador, abre a base (da primeira vez, corre as migrações e repõe o instantâneo, em poucos
+  segundos), e responde aos pedidos do supabase-js como a conta que entrou.
+- `demo/ligar.js`: na conta da administração, manda para a base as tabelas da gestão escolar e as funções `escola_*`;
+  as notícias, os eventos e as funções do site público continuam na escola falsa, como para os visitantes.
 
 Publicada em **https://edu-rede-demonstracao.valentinocanguele.workers.dev**, um Worker da conta Cloudflare
 (`demo/worker.mjs`). Também se pode publicar no Pages. Para a refazer:
 
 ```bash
+# A escola de exemplo (uma vez, e sempre que mudarem as migrações ou o dados.sql; precisa do PGlite, ver base.mjs):
+PGLITE_MODULE=… node scripts/pglite/demonstracao.mjs supabase/migrations app/web/demo/escola/gerado
 cd app/web
 VITE_SUPABASE_URL=https://supabase.e2e.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demonstracao \
   npx vite build --config demo/vite.config.js          # → dist/demo
@@ -606,8 +644,10 @@ VITE_SUPABASE_URL=https://supabase.e2e.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_
 # Num Worker: node demo/worker.mjs ../../dist/demo <saída> <lista de ficheiros>, e o PUT do worker.js (ver o ficheiro).
 ```
 
-O build da demonstração recusa outro Supabase que não o falso (`demo/vite.config.js`), e vai para `dist/demo`, à
-parte do `dist/app/web` que o deploy do site publica.
+O build da demonstração recusa outro Supabase que não o falso (`demo/vite.config.js`) e pára se faltar a escola de
+exemplo (`demo/escola/gerado/`, fora do git); vai para `dist/demo`, à parte do `dist/app/web` que o deploy do site
+publica. Os dois ficheiros da escola vão para `/assets` com a versão no nome: uma escola de exemplo nova começa, nos
+navegadores, numa base nova (e as antigas apagam-se).
 
 ## 13. A Preceptoria: os alunos por igreja
 

@@ -6,7 +6,12 @@
 // Supabase falso responde a loja falsa; o resto segue para a rede.
 //
 // Os dados são de exemplo e vivem na memória da página: recarregar a página começa de novo. Uma barra no canto diz
-// que é uma demonstração e deixa ver o site como visitante, como encarregada de educação ou como professora.
+// que é uma demonstração e deixa ver o site como visitante, como encarregada de educação, como professora ou como a
+// administração da escola.
+//
+// A administração abre o painel de gestão escolar com uma escola inteira de exemplo (mais de 400 alunos, turmas,
+// notas, pautas, pagamentos): aí, as tabelas e as funções da escola respondem numa base de dados verdadeira que corre
+// no navegador (escola/base.js, com as migrações reais) e fica guardada entre visitas; «Recomeçar» repõe-na.
 import './buffer.js';
 import { LojaFalsa, SUPABASE_FALSO, livro } from '../e2e/lojaFalsa.js';
 import { CONTA_DA_ENCARREGADA, CONTA_DA_PROFESSORA } from '../e2e/escolaFalsa.js';
@@ -18,6 +23,12 @@ const CHAVE_DO_PERFIL = 'livraria_profile';
 const CONTAS = {
   encarregada: { ...CONTA_DA_ENCARREGADA, email: 'encarregada@demonstracao.invalid' },
   professora: { ...CONTA_DA_PROFESSORA, email: 'professora@demonstracao.invalid' },
+  // A administração da escola: o painel inteiro (as quatro áreas da gestão escolar, o site, as configurações), sobre a
+  // escola de exemplo (escola/dados.sql cria a mesma conta).
+  administracao: {
+    id: '00000000-0000-4000-8000-000000009010', name: 'Helena Sacatepe', email: 'administracao@demonstracao.invalid', role: 'admin',
+    permissions: { escola_direccao: true, escola_secretaria: true, escola_pedagogico: true, escola_tesouraria: true, manage_settings: true },
+  },
 };
 
 const loja = new LojaFalsa();
@@ -67,11 +78,13 @@ function guardarEstado() {
 }
 
 // A conta com que se entrou na demonstração (a barra guarda-a como o «Entrar» guardaria).
+let contaActual = null;
 try {
   const perfil = JSON.parse(localStorage.getItem(CHAVE_DO_PERFIL) || 'null');
-  const conta = Object.values(CONTAS).find((c) => c.id === perfil?.id);
-  if (conta) loja.perfis.push({ ...conta });
+  contaActual = Object.values(CONTAS).find((c) => c.id === perfil?.id) || null;
+  if (contaActual) loja.perfis.push({ ...contaActual });
 } catch { /* sem conta */ }
+const naBaseDaEscola = contaActual?.id === CONTAS.administracao.id;
 
 // A loja falsa liga-se a um «contexto» do Playwright: aqui o contexto só guarda quem responde (de imediato: o
 // `ligar` chama o `route` antes de esperar por ele).
@@ -83,6 +96,8 @@ const VAZIAS = {
   'GET /announcements': { announcements: [] },
   'GET /slides': { slides: [] },
   'GET /faqs': { faqs: [] },
+  // o «Precisa de atenção» das lojas e dos postos do KanGest no Início: nada a ver
+  'GET /admin/inicio/lojas': {},
 };
 
 const fetchDaRede = globalThis.fetch.bind(globalThis);
@@ -116,11 +131,99 @@ async function respostaDaLoja(pedido) {
   });
 }
 
+// A base da escola (só na conta da administração): as tabelas da gestão escolar e as funções escola_*. As notícias, os
+// eventos e o que o site mostra a toda a gente continuam na escola falsa, como para os visitantes.
+const TABELAS_DA_ESCOLA = new Set([
+  'anos_lectivos', 'trimestres', 'classes', 'disciplinas', 'cursos', 'plano_curricular', 'professores', 'salas', 'turmas',
+  'atribuicoes', 'horarios', 'alunos', 'encarregados', 'aluno_encarregados', 'precos', 'matriculas', 'cobrancas',
+  'pagamentos_escolares', 'pagamento_cobrancas', 'notas', 'exames', 'recursos', 'aulas', 'presencas', 'escola_justificacoes',
+  'escola_pre_inscricoes', 'escola_avisos', 'escola_configuracoes', 'physical_stores',
+]);
+const FUNCOES_DO_SITE = new Set(['escola_oferta_publica', 'escola_noticias_publicas', 'escola_noticia', 'escola_calendario_publico']);
+
+function vaiParaABase(url) {
+  if (!naBaseDaEscola) return false;
+  const m = url.pathname.match(/^\/rest\/v1\/(rpc\/)?([a-z0-9_]+)$/);
+  if (!m) return false;
+  return m[1] ? m[2].startsWith('escola_') && !FUNCOES_DO_SITE.has(m[2]) : TABELAS_DA_ESCOLA.has(m[2]);
+}
+
+async function respostaDaBase(pedido, url) {
+  const { responderNaBase } = await import('./escola/base.js');
+  const headers = {};
+  pedido.headers.forEach((v, k) => { headers[k.toLowerCase()] = v; });
+  const body = ['GET', 'HEAD'].includes(pedido.method) ? '' : await pedido.text();
+  try {
+    const r = await responderNaBase({ method: pedido.method, path: url.pathname, params: url.searchParams, headers, body }, contaActual, aviso.progresso);
+    const semCorpo = r.status === 204 || r.status === 304 || pedido.method === 'HEAD';
+    return new Response(semCorpo ? null : r.body, { status: r.status, headers: r.headers });
+  } catch (e) {
+    aviso.erro(e);
+    return new Response(JSON.stringify({ code: 'DEMO1', message: `A base de dados da demonstração não abriu: ${e.message}`, details: null, hint: null }),
+      { status: 503, headers: { 'content-type': 'application/json' } });
+  }
+}
+
 globalThis.fetch = function fetchDaDemonstracao(entrada, opcoes) {
   const pedido = new Request(entrada, opcoes);
-  if (new URL(pedido.url).origin !== SUPABASE_FALSO) return fetchDaRede(entrada, opcoes);
+  const url = new URL(pedido.url);
+  if (url.origin !== SUPABASE_FALSO) return fetchDaRede(entrada, opcoes);
+  if (vaiParaABase(url)) return respostaDaBase(pedido, url);
   return respostaDaLoja(pedido).finally(() => { if (pedido.method !== 'GET') guardarEstado(); });
 };
+
+// O aviso da base da escola enquanto se prepara (a primeira vez leva uns segundos) ou se não abrir.
+const aviso = (() => {
+  let el = null;
+  let fim = null;
+  const caixa = () => {
+    if (el) return el;
+    el = document.createElement('div');
+    el.setAttribute('role', 'status');
+    el.dataset.demonstracaoBase = '';
+    el.style.cssText = [
+      'position:fixed', 'top:12px', 'left:50%', 'transform:translateX(-50%)', 'z-index:2147483001', 'width:min(420px,calc(100vw - 24px))',
+      'padding:12px 16px', 'border-radius:14px', 'background:#052757', 'color:#fff', 'font:500 13px/1.4 system-ui,sans-serif',
+      'box-shadow:0 10px 30px rgba(0,0,0,.3)',
+    ].join(';');
+    document.body.append(el);
+    return el;
+  };
+  return {
+    progresso({ texto, fraccao }) {
+      if (!document.body) return;
+      clearTimeout(fim);
+      const c = caixa();
+      const pct = Math.round(Math.min(1, Math.max(0, fraccao)) * 100);
+      c.innerHTML = '';
+      const t = document.createElement('div');
+      t.textContent = pct >= 100 ? 'A base de dados da escola está pronta.' : `${texto} ${pct}%`;
+      const nota = document.createElement('div');
+      nota.style.cssText = 'opacity:.75;font-size:12px;margin-top:2px';
+      nota.textContent = 'Escola de exemplo da demonstração: só da primeira vez demora.';
+      const barraP = document.createElement('div');
+      barraP.style.cssText = 'height:6px;border-radius:999px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden';
+      const enchido = document.createElement('div');
+      enchido.style.cssText = `height:100%;width:${pct}%;background:#f5a623;transition:width .2s`;
+      barraP.append(enchido);
+      c.append(t, nota, barraP);
+      if (pct >= 100) fim = setTimeout(() => { el?.remove(); el = null; }, 1200);
+    },
+    erro(e) {
+      if (!document.body) return;
+      clearTimeout(fim);
+      const c = caixa();
+      c.style.background = '#8a1c1c';
+      c.textContent = `A base de dados da demonstração não abriu: ${e.message || e}`;
+      const tentar = document.createElement('button');
+      tentar.type = 'button';
+      tentar.textContent = 'Tentar de novo';
+      tentar.style.cssText = 'display:block;margin-top:8px;border:0;border-radius:999px;padding:4px 12px;font:600 12px system-ui;cursor:pointer';
+      tentar.addEventListener('click', () => location.reload());
+      c.append(tentar);
+    },
+  };
+})();
 
 // O canal em tempo real do Supabase não tem para onde ligar: fica «a ligar», calado, em vez de falhar e tentar outra
 // vez sem fim (com erros na consola a cada tentativa).
@@ -162,7 +265,7 @@ function verComo(qual) {
     }));
     localStorage.setItem(CHAVE_DO_PERFIL, JSON.stringify({ ...conta, collectionName: 'users', collectionId: 'users', verified: true }));
   }
-  location.assign(conta ? '/escola' : '/');
+  location.assign(!conta ? '/' : qual === 'administracao' ? '/admin?tab=escola&vista=estado' : '/escola');
 }
 
 function barra() {
@@ -193,7 +296,7 @@ function barra() {
   const escolha = document.createElement('select');
   escolha.id = 'demonstracao-conta';
   escolha.style.cssText = 'border:0;border-radius:999px;padding:4px 8px;font:600 12px system-ui,sans-serif;color:#052757;background:#fff;max-width:52vw';
-  for (const [valor, texto] of [['visitante', 'Visitante'], ['encarregada', 'Encarregada (Joana Kiala)'], ['professora', 'Professora (Marta Chissola)']]) {
+  for (const [valor, texto] of [['visitante', 'Visitante'], ['encarregada', 'Encarregada (Joana Kiala)'], ['professora', 'Professora (Marta Chissola)'], ['administracao', 'Administração (painel de gestão)']]) {
     const o = document.createElement('option');
     o.value = valor;
     o.textContent = texto;
@@ -201,6 +304,19 @@ function barra() {
     escolha.append(o);
   }
   escolha.addEventListener('change', () => verComo(escolha.value));
+  // Na administração: repor a escola de exemplo tal como veio (o que se mudou no painel fica guardado até lá).
+  const recomecar = document.createElement('button');
+  recomecar.type = 'button';
+  recomecar.textContent = 'Recomeçar';
+  recomecar.title = 'Repor a escola de exemplo tal como veio';
+  recomecar.style.cssText = 'border:1px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer;padding:3px 10px';
+  recomecar.addEventListener('click', async () => {
+    if (!confirm('Repor a escola de exemplo tal como veio? O que mudou no painel perde-se.')) return;
+    recomecar.disabled = true;
+    const { recomecar: apagar } = await import('./escola/base.js');
+    await apagar();
+    location.reload();
+  });
   const recolher = document.createElement('button');
   recolher.type = 'button';
   recolher.textContent = '×';
@@ -212,13 +328,14 @@ function barra() {
     rotulo.hidden = !aberta;
     escolha.hidden = !aberta;
     recolher.hidden = !aberta;
+    recomecar.hidden = !aberta || !naBaseDaEscola;
     el.style.padding = aberta ? '6px 8px 6px 12px' : '6px 10px';
     // Recolhida no telemóvel, é uma aba encostada à margem.
     el.style.borderRadius = estreito && !aberta ? '0 999px 999px 0' : '999px';
   };
   abrir.addEventListener('click', () => mostrar(true));
   recolher.addEventListener('click', () => mostrar(false));
-  el.append(abrir, rotulo, escolha, recolher);
+  el.append(abrir, rotulo, escolha, recomecar, recolher);
   mostrar(!estreito);
   document.body.append(el);
 

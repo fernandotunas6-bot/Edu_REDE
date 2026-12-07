@@ -1,5 +1,7 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import configDoSite from '../vite.config.js';
@@ -12,7 +14,24 @@ import { imagensDosProdutos } from './produtos.js';
 //     npx vite build --config demo/vite.config.js
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 
-function demonstracao() {
+// A escola de exemplo do painel da administração (escola/base.js): as migrações e o instantâneo dos dados, gerados à
+// parte (precisam do PGlite, que não é dependência do projecto) e publicados em /assets com a versão no nome.
+const GERADO = path.resolve(aqui, 'escola/gerado');
+function escolaDeExemplo() {
+  const ficheiros = ['migracoes.sql.gz', 'dados.json.gz'].map((f) => path.join(GERADO, f));
+  if (!ficheiros.every((f) => existsSync(f))) {
+    throw new Error(`demonstração: falta a escola de exemplo em ${GERADO}. Gera-se (uns 40 segundos) com
+  PGLITE_MODULE=… node scripts/pglite/demonstracao.mjs supabase/migrations app/web/demo/escola/gerado`);
+  }
+  const [migracoes, dados] = ficheiros.map((f) => readFileSync(f));
+  const versao = createHash('sha256').update(migracoes).update(dados).digest('hex').slice(0, 12);
+  return {
+    versao,
+    ficheiros: [[`assets/demonstracao-migracoes-${versao}.sql.gz`, migracoes], [`assets/demonstracao-dados-${versao}.json.gz`, dados]],
+  };
+}
+
+function demonstracao(escola) {
   return {
     name: 'edu-rede-demonstracao',
     transformIndexHtml: {
@@ -31,6 +50,7 @@ function demonstracao() {
       for (const [ficheiro, svg] of imagensDosProdutos()) {
         this.emitFile({ type: 'asset', fileName: `demo/produtos/${ficheiro}`, source: svg });
       }
+      for (const [ficheiro, conteudo] of escola.ficheiros) this.emitFile({ type: 'asset', fileName: ficheiro, source: conteudo });
     },
   };
 }
@@ -40,10 +60,16 @@ export default async (env) => {
   if (!String(process.env.VITE_SUPABASE_URL || '').endsWith('.invalid')) {
     throw new Error('demonstração: o build tem de usar o Supabase falso (VITE_SUPABASE_URL=https://supabase.e2e.invalid).');
   }
+  const escola = escolaDeExemplo();
+  const [[migracoes], [dados]] = escola.ficheiros;
   return {
     ...base,
     root: path.resolve(aqui, '..'),
-    plugins: [...base.plugins, demonstracao()],
+    plugins: [...base.plugins, demonstracao(escola)],
+    define: {
+      ...base.define,
+      __ESCOLA_DA_DEMONSTRACAO__: JSON.stringify({ versao: escola.versao, migracoes: `/${migracoes}`, dados: `/${dados}` }),
+    },
     build: { ...base.build, outDir: path.resolve(aqui, '../../../dist/demo'), emptyOutDir: true },
   };
 };
