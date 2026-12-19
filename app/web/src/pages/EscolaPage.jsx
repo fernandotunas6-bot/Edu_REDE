@@ -12,6 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Turmas from '@/components/escola/Turmas';
 import Alunos from '@/components/escola/Alunos';
+import Disciplinas from '@/components/escola/Disciplinas';
+import MinhasTurmas from '@/components/escola/MinhasTurmas';
 import { listarAnosLectivos, listarTurmas } from '@/lib/academicoApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useEscola } from '@/hooks/useEscola';
@@ -23,7 +25,9 @@ import {
 
 const NOVO = { email: '', papel: 'professor', permissoes: {} };
 
-// Quem vê os alunos: as mesmas permissões de private.ve_alunos_da_escola.
+// Quem tem o separador dos alunos. A escola inteira abre-se a gerir_alunos, gerir_turmas, ver_pautas e
+// gerir_propinas; com lancar_notas ou gerir_assiduidade, a RLS só devolve os alunos das turmas que a
+// pessoa lecciona ou dirige (migração disciplinas_e_leccionacao).
 const VEEM_ALUNOS = ['gerir_alunos', 'gerir_turmas', 'lancar_notas', 'ver_pautas', 'gerir_assiduidade', 'gerir_propinas'];
 
 /** Os anos lectivos e as turmas do ano escolhido (o corrente, por omissão). */
@@ -161,7 +165,7 @@ function ListaDeMembros({ membros, euDireccao, onMudou }) {
 
 export default function EscolaPage() {
   const navigate = useNavigate();
-  const { ready, isAuthed } = useAuth();
+  const { ready, isAuthed, user } = useAuth();
   const { escola, estado, pode } = useEscola();
   const [membros, setMembros] = useState({ escolaId: null, lista: [], erro: '' });
   const [versao, setVersao] = useState(0);
@@ -169,6 +173,9 @@ export default function EscolaPage() {
   const gereMembros = pode('gerir_membros');
   const euDireccao = !!escola?.papeis?.includes('direccao');
   const veAlunos = VEEM_ALUNOS.some((k) => pode(k));
+  const lecciona = !!escola?.papeis?.some((p) => p === 'professor' || p === 'direccao');
+  // Só a equipa: encarregados e alunos não vêem o separador das disciplinas.
+  const daEquipa = !!escola?.papeis?.some((p) => !['encarregado', 'aluno'].includes(p));
   const academico = useAcademico(escola?.id, versao);
 
   useEffect(() => {
@@ -222,7 +229,9 @@ export default function EscolaPage() {
               <Tabs defaultValue={veAlunos ? 'alunos' : 'turmas'} className="space-y-4">
                 <TabsList>
                   {veAlunos && <TabsTrigger value="alunos">Alunos</TabsTrigger>}
+                  {lecciona && <TabsTrigger value="minhas">As minhas turmas</TabsTrigger>}
                   <TabsTrigger value="turmas">Turmas</TabsTrigger>
+                  {daEquipa && <TabsTrigger value="disciplinas">Disciplinas</TabsTrigger>}
                   {gereMembros && <TabsTrigger value="membros">Membros</TabsTrigger>}
                 </TabsList>
                 {veAlunos && (
@@ -235,6 +244,17 @@ export default function EscolaPage() {
                   <Turmas escolaId={escola.id} anos={academico.anos} anoId={academico.anoId} onAno={academico.escolherAno}
                     turmas={academico.turmas} podeGerir={pode('gerir_turmas')} onMudou={recarregar} />
                 </TabsContent>
+                {lecciona && (
+                  <TabsContent value="minhas">
+                    <MinhasTurmas escolaId={escola.id} userId={user?.id} anoId={academico.anoId} versao={versao} />
+                  </TabsContent>
+                )}
+                {daEquipa && (
+                  <TabsContent value="disciplinas">
+                    <Disciplinas escolaId={escola.id} anoId={academico.anoId} turmas={academico.turmas}
+                      podeGerir={pode('gerir_turmas')} versao={versao} onMudou={recarregar} />
+                  </TabsContent>
+                )}
                 {gereMembros && (
                   <TabsContent value="membros" className="space-y-3">
                     <NovoMembro escola={escola} euDireccao={euDireccao} onAdicionado={recarregar} />

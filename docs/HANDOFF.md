@@ -88,8 +88,23 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   `.htaccess` levam o CSP (restrito ao projecto do `.env`), o HSTS, o HTTPS obrigatório e o fallback
   da SPA; um asset em falta continua a dar 404. Antes de publicar: aplicar as migrações ao SGA e
   pôr no `.env` o URL e a chave publishable do SGA.
-- **A seguir:** disciplinas e atribuição professor ↔ turma ↔ disciplina (estreitando aí os
-  professores às suas turmas), depois notas e pautas.
+- **Disciplinas e leccionação (feito):** migração `20261219180000_disciplinas_e_leccionacao.sql`:
+  - `disciplinas` (nome único por escola, sem contar maiúsculas) e `turma_disciplinas` (disciplina
+    na turma, professor e carga horária). Lêem todos os membros; mudam com `gerir_turmas`.
+  - O professor e o director de turma têm de ser da equipa activa da mesma escola; um gatilho
+    recusa outra pessoa, mesmo ao servidor.
+  - **Professores estreitados às suas turmas:** `lancar_notas` e `gerir_assiduidade` deixaram de
+    abrir os alunos da escola inteira. A escola inteira fica para `gerir_alunos`, `gerir_turmas`,
+    `ver_pautas` e `gerir_propinas`. Quem lecciona na turma ou a dirige
+    (`private.lecciona_turma`) vê os alunos com matrícula activa nela, as matrículas da turma e os
+    encarregados desses alunos.
+  - `public.professores_da_escola(escola)`: a lista para atribuir, só a quem tem `gerir_turmas`.
+  - Ecrã `/escola`: separador «Disciplinas» (criar, desactivar, apagar; por turma, acrescentar
+    disciplinas e escolher o professor e a carga) e «As minhas turmas» para quem lecciona.
+  - Cenário `disciplinas.mjs`: 41 verificações; abrir a regra dos professores ou o gatilho faz
+    falhar 7 e 4.
+- **A seguir:** notas e pautas (períodos/trimestres, avaliações por disciplina e turma, lançadas
+  só por quem lecciona; pauta da turma e boletim do aluno para a família).
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

@@ -111,7 +111,9 @@ await raises('a secretaria sem gerir_turmas não cria turmas',
   () => asUser(secA, `insert into public.turmas (escola_id, ano_lectivo_id, nome, classe) values ($1, $2, '7.ª B', '7.ª')`, [A.id, anoA.id]), /row-level security/);
 await raises('nem matricula',
   () => asUser(secA, `insert into public.matriculas (escola_id, aluno_id, turma_id, ano_lectivo_id, estado) values ($1, $2, $3, $4, 'anulada')`, [A.id, rui.id, turmaA.id, anoA.id]), /row-level security/);
-check('o professor (lancar_notas) vê os alunos e as matrículas', (await asUser(profA, `select id from public.alunos`)).length >= 2 && (await asUser(profA, `select id from public.matriculas`)).length >= 2);
+// Sem turmas atribuídas, `lancar_notas` não abre os alunos (migração disciplinas_e_leccionacao: os
+// professores vêem só os das suas turmas; o cenário disciplinas.mjs prova o resto).
+check('o professor (lancar_notas) sem turmas não vê os alunos', (await asUser(profA, `select id from public.alunos`)).length === 0 && (await asUser(profA, `select id from public.matriculas`)).length === 0);
 await raises('o professor não cria alunos', () => asUser(profA, `insert into public.alunos (escola_id, nome) values ($1, 'X')`, [A.id]), /row-level security/);
 check('o professor não muda alunos (zero linhas)', (await asUser(profA, `update public.alunos set nome = 'X' where id = $1 returning id`, [rui.id])).length === 0);
 check('a tesouraria só com confirmar_pagamentos não vê os alunos', (await asUser(tesA, `select id from public.alunos`)).length === 0);
