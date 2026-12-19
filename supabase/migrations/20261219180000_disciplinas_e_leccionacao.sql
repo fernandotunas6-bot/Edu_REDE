@@ -57,7 +57,8 @@ create table if not exists public.turma_disciplinas (
   updated_at timestamptz not null default now(),
   foreign key (turma_id, escola_id) references public.turmas (id, escola_id) on delete cascade,
   foreign key (disciplina_id, escola_id) references public.disciplinas (id, escola_id) on delete cascade,
-  unique (turma_id, disciplina_id)
+  unique (turma_id, disciplina_id),
+  unique (id, escola_id)
 );
 create index if not exists turma_disciplinas_escola_idx on public.turma_disciplinas (escola_id);
 create index if not exists turma_disciplinas_turma_idx on public.turma_disciplinas (turma_id, escola_id);

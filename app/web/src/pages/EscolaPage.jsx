@@ -14,6 +14,7 @@ import Turmas from '@/components/escola/Turmas';
 import Alunos from '@/components/escola/Alunos';
 import Disciplinas from '@/components/escola/Disciplinas';
 import MinhasTurmas from '@/components/escola/MinhasTurmas';
+import Notas from '@/components/escola/Notas';
 import { listarAnosLectivos, listarTurmas } from '@/lib/academicoApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useEscola } from '@/hooks/useEscola';
@@ -177,6 +178,8 @@ export default function EscolaPage() {
   // Só a equipa: encarregados e alunos não vêem o separador das disciplinas.
   const daEquipa = !!escola?.papeis?.some((p) => !['encarregado', 'aluno'].includes(p));
   const academico = useAcademico(escola?.id, versao);
+  const vePautas = pode('ver_pautas') || pode('gerir_turmas');
+  const mostraNotas = lecciona || vePautas || academico.turmas.some((t) => t.director_turma && t.director_turma === user?.id);
 
   useEffect(() => {
     if (access === 'login') navigate('/login', { state: { from: '/escola' } });
@@ -230,6 +233,7 @@ export default function EscolaPage() {
                 <TabsList>
                   {veAlunos && <TabsTrigger value="alunos">Alunos</TabsTrigger>}
                   {lecciona && <TabsTrigger value="minhas">As minhas turmas</TabsTrigger>}
+                  {mostraNotas && <TabsTrigger value="notas">Notas</TabsTrigger>}
                   <TabsTrigger value="turmas">Turmas</TabsTrigger>
                   {daEquipa && <TabsTrigger value="disciplinas">Disciplinas</TabsTrigger>}
                   {gereMembros && <TabsTrigger value="membros">Membros</TabsTrigger>}
@@ -238,6 +242,12 @@ export default function EscolaPage() {
                   <TabsContent value="alunos">
                     <Alunos escolaId={escola.id} anoId={academico.anoId} turmas={academico.turmas}
                       podeGerirAlunos={pode('gerir_alunos')} podeMatricular={pode('gerir_turmas')} versao={versao} onMudou={recarregar} />
+                  </TabsContent>
+                )}
+                {mostraNotas && (
+                  <TabsContent value="notas">
+                    <Notas escolaId={escola.id} userId={user?.id} anoId={academico.anoId} turmas={academico.turmas}
+                      podeGerirTurmas={pode('gerir_turmas')} vePautas={vePautas} euDireccao={euDireccao} temLancarNotas={pode('lancar_notas')} />
                   </TabsContent>
                 )}
                 <TabsContent value="turmas">

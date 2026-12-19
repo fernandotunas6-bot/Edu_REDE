@@ -25,6 +25,12 @@ const disc = {
   mudarLeccionacao: vi.fn().mockResolvedValue({}), juntarDisciplinaATurma: vi.fn().mockResolvedValue({}),
 };
 vi.mock('@/lib/disciplinasApi', async (orig) => ({ ...(await orig()), ...disc }));
+const notas = {
+  listarPeriodos: vi.fn().mockResolvedValue([]), criarTrimestres: vi.fn().mockResolvedValue([]), fecharPeriodo: vi.fn().mockResolvedValue({}),
+  alunosDaTurma: vi.fn().mockResolvedValue([]), listarAvaliacoes: vi.fn().mockResolvedValue([]), listarNotas: vi.fn().mockResolvedValue([]),
+  guardarNotas: vi.fn().mockResolvedValue({ gravadas: 1, apagadas: 0 }), criarAvaliacao: vi.fn().mockResolvedValue({}),
+};
+vi.mock('@/lib/notasApi', async (orig) => ({ ...(await orig()), ...notas }));
 
 const { default: EscolaPage } = await import('./EscolaPage');
 
@@ -40,6 +46,7 @@ afterEach(() => {
   act(() => root?.unmount()); host?.remove(); vi.clearAllMocks();
   acad.listarAnosLectivos.mockResolvedValue([]); acad.listarTurmas.mockResolvedValue([]); acad.listarAlunos.mockResolvedValue([]);
   for (const f of ['listarDisciplinas', 'listarLeccionacao', 'listarProfessores', 'minhasDisciplinas']) disc[f].mockResolvedValue([]);
+  for (const f of ['listarPeriodos', 'alunosDaTurma', 'listarAvaliacoes', 'listarNotas']) notas[f].mockResolvedValue([]);
 });
 
 /** Abre um separador do Radix (responde a mousedown, não a click). */
@@ -76,7 +83,7 @@ describe('A minha escola', () => {
     ]);
     api.listarMembros.mockResolvedValue([]);
     await montar();
-    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Turmas', 'Disciplinas', 'Membros']);
+    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas', 'Membros']);
     expect(acad.listarTurmas).toHaveBeenCalledWith('a', 'y1');
     expect(host.querySelector('form[aria-label="Novo aluno"]')).not.toBeNull();
     expect(host.querySelector('[data-aluno="Ana"]').textContent).toContain('Matriculado em 7.ª A');
@@ -119,7 +126,7 @@ describe('A minha escola', () => {
     await montar();
     expect(host.querySelector('[data-escola-nome]').textContent).toBe('Escola A');
     expect(host.textContent).toContain('O seu papel: Professor');
-    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Turmas', 'Disciplinas']);
+    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas']);
     // não cria alunos
     expect(host.querySelector('form[aria-label="Novo aluno"]')).toBeNull();
     expect(host.querySelector('[aria-label="Membros da escola"]')).toBeNull();
@@ -187,6 +194,85 @@ describe('A minha escola', () => {
     expect(host.querySelector('select[aria-label="Professor de Matemática"]')).toBeNull();
     expect(host.querySelector('[data-leccionacao="Matemática"]').textContent).toContain('5 tempos');
     expect(disc.listarProfessores).not.toHaveBeenCalled();
+  });
+
+  it('o professor lança as notas da sua disciplina e vê a média; não vê a pauta da turma', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['professor'], permissoes: ['lancar_notas'] }, ['lancar_notas']);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarTurmas.mockResolvedValue([{ id: 't1', nome: '7.ª A', ano_lectivo_id: 'y1', director_turma: 'outro', matriculas: [] }]);
+    notas.listarPeriodos.mockResolvedValue([{ id: 'p1', nome: '1.º Trimestre', ordem: 1, fechado: false }]);
+    disc.listarLeccionacao.mockResolvedValue([
+      { id: 'l1', turma_id: 't1', professor_id: 'u1', disciplinas: { nome: 'Matemática' }, turmas: { nome: '7.ª A' } },
+      { id: 'l2', turma_id: 't1', professor_id: 'u9', disciplinas: { nome: 'Português' }, turmas: { nome: '7.ª A' } },
+    ]);
+    notas.alunosDaTurma.mockResolvedValue([{ id: 'a1', nome: 'Ana', numero_na_turma: 1 }, { id: 'a2', nome: 'Rui', numero_na_turma: 2 }]);
+    notas.listarAvaliacoes.mockResolvedValue([
+      { id: 'v1', nome: '1.º teste', tipo: 'teste', peso: 1, escala: 20, turma_disciplina_id: 'l1' },
+      { id: 'v2', nome: '2.º teste', tipo: 'teste', peso: 3, escala: 20, turma_disciplina_id: 'l1' },
+    ]);
+    notas.listarNotas.mockResolvedValue([
+      { avaliacao_id: 'v1', aluno_id: 'a1', valor: 12 }, { avaliacao_id: 'v2', aluno_id: 'a1', valor: 16 },
+      { avaliacao_id: 'v1', aluno_id: 'a2', valor: null, falta: true },
+    ]);
+    await montar();
+    await abrir('Notas');
+    // Só a sua disciplina na lista, e sem o botão da pauta (não dirige a turma).
+    expect([...host.querySelectorAll('select[aria-label="Turma e disciplina"] option')].map((o) => o.textContent)).toEqual(['7.ª A · Matemática']);
+    expect(host.querySelector('[aria-label="Ver"]')).toBeNull();
+    expect(notas.listarAvaliacoes).toHaveBeenCalledWith('a', { leccionacaoIds: ['l1'], periodoId: 'p1' });
+    expect(host.querySelector('[data-aluno-nota="Ana"] [data-media]').textContent).toBe('15');
+    expect(host.querySelector('[data-aluno-nota="Rui"] [data-media]').textContent).toBe('—');
+    expect(host.querySelector('input[aria-label="1.º teste de Rui"]').value).toBe('F');
+    const input = host.querySelector('input[aria-label="2.º teste de Rui"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    await act(async () => { setter.call(input, '25'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    const botao = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Guardar notas');
+    expect(botao.disabled).toBe(true);
+    await act(async () => { setter.call(input, '13,5'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(botao.disabled).toBe(false);
+    await act(async () => botao.click());
+    expect(notas.guardarNotas).toHaveBeenCalledWith('a', expect.objectContaining({ id: 'v2' }), { a2: '13,5' }, expect.any(Array));
+  });
+
+  it('com o período fechado, nada se edita', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['professor'], permissoes: ['lancar_notas'] }, ['lancar_notas']);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    notas.listarPeriodos.mockResolvedValue([{ id: 'p1', nome: '1.º Trimestre', ordem: 1, fechado: true }]);
+    disc.listarLeccionacao.mockResolvedValue([{ id: 'l1', turma_id: 't1', professor_id: 'u1', disciplinas: { nome: 'Matemática' }, turmas: { nome: '7.ª A' } }]);
+    notas.alunosDaTurma.mockResolvedValue([{ id: 'a1', nome: 'Ana' }]);
+    notas.listarAvaliacoes.mockResolvedValue([{ id: 'v1', nome: '1.º teste', tipo: 'teste', peso: 1, escala: 20 }]);
+    notas.listarNotas.mockResolvedValue([{ avaliacao_id: 'v1', aluno_id: 'a1', valor: 9 }]);
+    await montar();
+    await abrir('Notas');
+    expect(host.textContent).toContain('Fechado: as notas já não mudam');
+    expect(host.querySelector('form[aria-label="Nova avaliação"]')).toBeNull();
+    expect(host.querySelector('input[aria-label="1.º teste de Ana"]')).toBeNull();
+    expect(host.querySelector('[data-aluno-nota="Ana"]').textContent).toContain('9');
+  });
+
+  it('a direcção cria os trimestres e vê a pauta da turma com as médias', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['direccao'], permissoes: ['gerir_turmas'] }, ['gerir_turmas']);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarTurmas.mockResolvedValue([{ id: 't1', nome: '7.ª A', ano_lectivo_id: 'y1', matriculas: [] }]);
+    await montar();
+    await abrir('Notas');
+    const criar = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Criar os três trimestres');
+    notas.listarPeriodos.mockResolvedValue([{ id: 'p1', nome: '1.º Trimestre', ordem: 1, fechado: false }]);
+    disc.listarLeccionacao.mockResolvedValue([
+      { id: 'l1', turma_id: 't1', professor_id: 'u9', disciplinas: { nome: 'Matemática', sigla: 'MAT' }, turmas: { nome: '7.ª A' } },
+      { id: 'l2', turma_id: 't1', professor_id: 'u8', disciplinas: { nome: 'Português', sigla: 'LP' }, turmas: { nome: '7.ª A' } },
+    ]);
+    await act(async () => criar.click());
+    expect(notas.criarTrimestres).toHaveBeenCalledWith('a', 'y1');
+    notas.alunosDaTurma.mockResolvedValue([{ id: 'a1', nome: 'Ana' }]);
+    notas.listarAvaliacoes.mockResolvedValue([
+      { id: 'v1', turma_disciplina_id: 'l1', peso: 1, escala: 20 }, { id: 'v2', turma_disciplina_id: 'l2', peso: 1, escala: 10 },
+    ]);
+    notas.listarNotas.mockResolvedValue([{ avaliacao_id: 'v1', aluno_id: 'a1', valor: 8 }, { avaliacao_id: 'v2', aluno_id: 'a1', valor: 7 }]);
+    const pauta = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Pauta da turma');
+    await act(async () => pauta.click());
+    const linha = host.querySelector('[data-pauta="Ana"]');
+    expect([...linha.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['Ana', '8', '14', '11', '1']);
   });
 
   it('a secretaria vê os membros; não pode pôr ninguém na direcção nem mexer nela, e só dá o que tem', async () => {

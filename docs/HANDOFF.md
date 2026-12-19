@@ -103,8 +103,27 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
     disciplinas e escolher o professor e a carga) e «As minhas turmas» para quem lecciona.
   - Cenário `disciplinas.mjs`: 41 verificações; abrir a regra dos professores ou o gatilho faz
     falhar 7 e 4.
-- **A seguir:** notas e pautas (períodos/trimestres, avaliações por disciplina e turma, lançadas
-  só por quem lecciona; pauta da turma e boletim do aluno para a família).
+- **Notas e pautas (feito):** migração `20261219200000_notas_e_pautas.sql`:
+  - `periodos` (trimestres do ano lectivo; `fechado` trava as notas), `avaliacoes` (disciplina na
+    turma, período, tipo, peso, escala 10/20/100, `publicada`), `notas` (valor ou falta, uma por
+    aluno e avaliação) e `notas_historico` (cada mudança ou remoção, escrito só pelo gatilho).
+  - Lança quem tem `lancar_notas` e lecciona aquela disciplina naquela turma, ou a direcção. Vê o
+    professor da disciplina, o director de turma (a turma toda), `ver_pautas`/`gerir_turmas` (a
+    escola toda) e a família só das avaliações publicadas e só do seu aluno.
+  - Período fechado: ninguém lança, muda ou apaga (só o servidor e a administração); a direcção
+    reabre. Uma avaliação com notas não desaparece em cascata (tirar a disciplina da turma, apagar
+    o período): apaga-se ela primeiro, e cada nota apagada fica no histórico.
+  - A nota não passa a escala e só a leva quem esteve matriculado na turma (mesmo para o servidor).
+    `turma_disciplinas` ganhou `unique (id, escola_id)` para a chave composta das avaliações.
+  - Ecrã: separador «Notas» com os períodos (criar os três trimestres, fechar/reabrir), a grelha
+    alunos × avaliações (F = falta, média ponderada em 0–20, negativas a vermelho; publicar às
+    famílias) e a «Pauta da turma» (média por disciplina, geral e número de negativas) para a
+    direcção, `ver_pautas` e o director de turma. As médias calculam-se no site sobre as notas que
+    a RLS deixa ver (`lib/notasApi.js`).
+  - Cenário `notas.mjs`: 60 verificações; abrir a vista da família, o período fechado ou a regra
+    de quem lança faz falhar 5, 9 e um erro.
+- **A seguir:** o boletim do aluno no portal da família (encarregado e aluno: notas publicadas e
+  médias por período), depois assiduidade (faltas por aula/dia, justificações) e comunicados.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 
