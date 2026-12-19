@@ -42,8 +42,8 @@ export function PessoasBloqueadas() {
   );
 }
 
-/** Nome do ficheiro: os-meus-dados-livraria-2026-11-08.json */
-export const exportFileName = (date = new Date()) => `os-meus-dados-livraria-${date.toISOString().slice(0, 10)}.json`;
+/** Nome do ficheiro: os-meus-dados-2026-11-08.json */
+export const exportFileName = (date = new Date()) => `os-meus-dados-${date.toISOString().slice(0, 10)}.json`;
 
 function saveJson(data, name) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

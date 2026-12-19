@@ -36,7 +36,7 @@ const CORS = {
   'access-control-expose-headers': 'Content-Range, Retry-After, X-Request-Id',
 };
 
-/** Um produto do catálogo, com os campos que o site lê; por omissão é um livro (os testes passam `product_type`). */
+/** Um produto da loja da escola, com os campos que o site lê; por omissão é um manual (os testes passam `product_type`). */
 export const livro = (campos) => ({
   author: '', description: '', genre: 'Geral', stock: 10, active: true, featured: false,
   product_type: 'livro', versions: [], collection_id: null, cover: '', cover_image: '',
@@ -47,17 +47,17 @@ export const livro = (campos) => ({
 
 const CATALOGO = () => [
   livro({
-    id: 'livro-caminho', book_code: 'LIV-001', title: 'O Caminho a Cristo', author: 'Ellen G. White',
-    genre: 'Vida Cristã', price: 4500, stock: 8, featured: true,
-    description: '<p>Um clássico sobre o encontro com Jesus.</p>',
+    id: 'manual-matematica', book_code: 'LIV-001', title: 'Manual de Matemática 7.ª classe', author: 'Texto Editores',
+    genre: 'Manuais escolares', price: 4500, stock: 8, featured: true,
+    description: '<p>O manual adoptado pela escola para a 7.ª classe.</p>',
   }),
   livro({
-    id: 'livro-conflito', book_code: 'LIV-002', title: 'O Grande Conflito', author: 'Ellen G. White',
-    genre: 'Profecia', price: 12000, stock: 3,
+    id: 'bata-do-colegio', book_code: 'UNI-001', title: 'Bata branca do colégio', product_type: 'uniforme',
+    genre: 'Uniformes', price: 12000, stock: 3,
   }),
   livro({
-    id: 'livro-raro', book_code: 'LIV-003', title: 'Atlas Bíblico Ilustrado', author: 'Vários',
-    genre: 'Estudo', price: 9000, stock: 1,
+    id: 'caderno-de-desenho', book_code: 'MAT-001', title: 'Caderno de desenho A3', product_type: 'papelaria',
+    genre: 'Material escolar', price: 9000, stock: 1,
   }),
 ];
 

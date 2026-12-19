@@ -52,8 +52,8 @@ const porta = (page) => page.locator('[data-porta-da-app]');
 
 /** Na página de um livro, «Comprar Agora» abre o carrinho (como no fluxo de compra). */
 async function abrirLivro(page) {
-  await page.goto('/product/livro-caminho');
-  await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
+  await page.goto('/product/manual-matematica');
+  await expect(page.getByRole('heading', { level: 1, name: 'Manual de Matemática 7.ª classe' })).toBeVisible();
   // A conta da equipa passa a porta sem ir à rede; até lá, a porta mostra «A confirmar a sua conta…».
   await expect(porta(page)).toHaveCount(0);
 }
@@ -66,7 +66,7 @@ test.describe('dentro do app Android, sem sessão', () => {
 
   test('a porta cobre o site e leva a entrar; a entrada abre por baixo dela', async ({ page, loja }) => {
     void loja;
-    await page.goto('/product/livro-caminho');
+    await page.goto('/product/manual-matematica');
     const boasVindas = page.getByRole('dialog', { name: 'A app da escola' });
     await expect(boasVindas).toBeVisible();
     await expect(boasVindas.getByRole('link', { name: /colportor/i })).toHaveCount(0);
@@ -83,7 +83,7 @@ test.describe('dentro do app Android, sem sessão', () => {
 
   test('um cliente que entra na app vê porque não pode usá-la', async ({ page, loja }) => {
     await loja.entrarComo(page, CONTA_DE_CLIENTE);
-    await page.goto('/product/livro-caminho');
+    await page.goto('/product/manual-matematica');
     await expect(page.getByRole('dialog', { name: 'Esta conta ainda não está na escola' })).toBeVisible();
     await expect(page.locator('[data-porta-razao="fora_da_escola"]')).toBeVisible();
   });

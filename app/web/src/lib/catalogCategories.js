@@ -16,7 +16,7 @@ export const LOJA_DA_ESCOLA = [
   { id: 'livros', tipo: 'livro', title: 'Livros e manuais', description: 'Manuais e livros de leitura', accent: '#f59e0b' },
 ];
 
-const doTipo = (tipo) => (p) => (p?.product_type || 'livro') === tipo;
+const doTipo = (tipo) => (p) => (p?.product_type || 'escola') === tipo;
 
 /**
  * Categorias estratégicas para vitrine — um livro pode aparecer em várias faixas. Primeiro a loja da escola (sem os

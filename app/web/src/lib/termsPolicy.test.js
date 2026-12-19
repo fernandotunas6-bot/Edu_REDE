@@ -51,11 +51,13 @@ describe('termsSections', () => {
     expect(section('avaliacoes')).toMatch(/avaliações dos produtos são públicas/);
   });
 
-  it('as edições digitais têm regras próprias e o prazo de 30 dias fica nos impressos', () => {
-    expect(section('digital')).toMatch(/quando a encomenda inteira estiver paga/);
-    expect(section('digital')).toMatch(/fecha com o reembolso total/);
-    expect(termsSections().find((s) => s.id === 'devolucoes').title).toMatch(/impressos/);
-    expect(flat(termsSections())).not.toMatch(/não vendemos produtos digitais/i);
+  it('fala da loja da escola, sem as edições digitais nem os livros da Livraria', () => {
+    const ids = termsSections().map((s) => s.id);
+    expect(ids).not.toContain('digital');
+    expect(ids).toContain('produtos');
+    expect(flat(termsSections())).not.toMatch(/edi[çc][õo]es digitais|biblioteca|livros impressos/i);
+    expect(section('produtos')).toMatch(/uniformes, material escolar/);
+    expect(section('devolucoes')).toMatch(/comestíveis não se devolvem/);
   });
 
   it('cada secção tem identificador único e as ligações internas existem', () => {

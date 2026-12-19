@@ -12,18 +12,17 @@
 // Os identificadores vão no endereço; não mudar os existentes (há ligações nos emails, nos
 // avisos e na política de privacidade).
 
-import { Bell, Heart, LayoutDashboard, Library, Lock, Settings, ShoppingBag, Users } from 'lucide-react';
+import { Bell, Heart, LayoutDashboard, Lock, Settings, ShoppingBag, Users } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
 export const ACCOUNT_VIEWS = [
   { id: 'orders', label: 'Encomendas', icon: ShoppingBag, description: 'As suas encomendas, o estado de cada uma, pagar, cancelar e os recibos.' },
-  { id: 'wishlist', label: 'Lista de desejos', icon: Heart, description: 'Os livros que guardou para mais tarde.' },
-  { id: 'biblioteca', label: 'Biblioteca', icon: Library, description: 'Os seus livros digitais: abrem quando o pagamento estiver confirmado.' },
+  { id: 'wishlist', label: 'Lista de desejos', icon: Heart, description: 'Os produtos da loja da escola que guardou para mais tarde.' },
   { id: 'notifications', label: 'Notificações', icon: Bell, description: 'Os avisos da escola e da loja, e o que quer receber.' },
   { id: 'settings', label: 'Dados pessoais', icon: Settings, description: 'O nome, o telefone e a fotografia.' },
   { id: 'security', label: 'Segurança e privacidade', icon: Lock, description: 'A palavra-passe, a verificação em dois passos, as sessões e os seus dados.' },
-  { id: 'workspace', label: 'Google Workspace', icon: LayoutDashboard, staff: true, allowed: (c) => c.canAccessAdmin, description: 'Drive, Docs e Sheets da loja.' },
+  { id: 'workspace', label: 'Google Workspace', icon: LayoutDashboard, staff: true, allowed: (c) => c.canAccessAdmin, description: 'Drive, Docs e Sheets da escola.' },
   { id: 'crm', label: 'CRM Contactos', icon: Users, staff: true, allowed: (c) => c.canManageContacts, description: 'Contactos e campanhas.' },
 ];
 
@@ -32,8 +31,11 @@ export const DEFAULT_ACCOUNT_VIEW = 'orders';
 /** As vistas da conta que esta pessoa pode abrir. */
 export const accountViews = (ctx = {}) => ACCOUNT_VIEWS.filter((v) => !v.allowed || v.allowed(ctx));
 
-/** Endereços antigos que continuam a abrir a vista certa (há ligações em emails e avisos). */
-export const ACCOUNT_VIEW_ALIASES = { pdfs: 'biblioteca' };
+/**
+ * Endereços antigos que continuam a abrir uma vista (há ligações em emails e avisos). A biblioteca dos livros digitais
+ * era da Livraria e saiu (docs/PASSAGEM-EDU-REDE.md 3.5): as ligações para ela abrem as encomendas.
+ */
+export const ACCOUNT_VIEW_ALIASES = { pdfs: 'orders', biblioteca: 'orders' };
 
 /** A vista pedida, se existir e a pessoa a puder abrir; senão as encomendas. */
 export function resolveAccountView(requested, ctx = {}) {

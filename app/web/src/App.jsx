@@ -386,10 +386,10 @@ function App() {
               <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
               <Route path="/painel" element={<Navigate to="/admin" replace />} />
               <Route path="/painel-admin" element={<Navigate to="/admin" replace />} />
-              <Route path="/painel-vendas.html" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
-              <Route path="/painel-vendas" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
-              <Route path="/painel-vendas-huambo.html" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
-              <Route path="/painel-vendas-huambo" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
+              <Route path="/painel-vendas.html" element={<Navigate to="/admin" replace />} />
+              <Route path="/painel-vendas" element={<Navigate to="/admin" replace />} />
+              <Route path="/painel-vendas-huambo.html" element={<Navigate to="/admin" replace />} />
+              <Route path="/painel-vendas-huambo" element={<Navigate to="/admin" replace />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

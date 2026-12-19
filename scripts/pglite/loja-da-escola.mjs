@@ -43,7 +43,8 @@ check('o comestível tem o prefixo ALI- e a sua contagem', sumo.book_code === 'A
 check('o produto da escola tem o prefixo ESC-', agenda.book_code === 'ESC-001', agenda);
 check('o livro continua com LIV-', livro.book_code.startsWith('LIV-'), livro);
 check('o comestível e o produto da escola ficam sem editora nem idioma', sumo.publisher === '' && agenda.publisher === '' && sumo.language === '', [sumo, agenda]);
-check('o livro continua com a editora e o idioma por omissão', livro.publisher === 'Livraria Adventista' && livro.language === 'Português', livro);
+// Desde 20261219090000_tipo_de_produto_da_escola nenhum produto tem editora por omissão; o livro fica com o idioma.
+check('o livro fica com o idioma por omissão e sem editora', livro.publisher === '' && livro.language === 'Português', livro);
 const comEditora = await novo('Caderno com editora', 'papelaria', { publisher: 'Papelaria do Huambo' });
 check('uma editora escrita fica, em qualquer tipo', comEditora.publisher === 'Papelaria do Huambo', comEditora);
 

@@ -16,8 +16,8 @@ const test = base.extend({
   loja: async ({ context }, entregar) => {
     const loja = new LojaFalsa();
     loja.livros.push({
-      ...loja.livro('livro-conflito'),
-      id: 'livro-digital', book_code: 'LIV-010', title: 'Mensagens Escolhidas', price: 6000, stock: 5,
+      ...loja.livro('bata-do-colegio'),
+      id: 'livro-digital', book_code: 'LIV-010', product_type: 'livro', title: 'Manual de Inglês 8.ª classe', price: 6000, stock: 5,
       versions: [{ label: 'Impresso', price: 6000 }, { label: 'Edição digital', format: 'PDF', price: 2500, digital: true }],
     });
     await loja.ligar(context);
@@ -38,7 +38,7 @@ test.describe('no site', () => {
   test('a edição digital vende-se e não há botão da Apple', async ({ page, loja }) => {
     void loja;
     await page.goto('/product/livro-digital');
-    await expect(page.getByRole('heading', { level: 1, name: 'Mensagens Escolhidas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Manual de Inglês 8.ª classe' })).toBeVisible();
     await expect(edicoes(page).getByRole('button', { name: 'Edição digital' })).toBeVisible();
 
     await page.goto('/login');
@@ -55,7 +55,7 @@ test.describe('dentro do app iOS', () => {
   test('só se vende o impresso (regra 3.1.1 da App Store)', async ({ page, loja }) => {
     void loja;
     await page.goto('/product/livro-digital');
-    await expect(page.getByRole('heading', { level: 1, name: 'Mensagens Escolhidas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Manual de Inglês 8.ª classe' })).toBeVisible();
     // Com uma edição só, não há escolha: fica o impresso, à venda.
     await expect(page.getByRole('button', { name: 'Edição digital' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Comprar Agora' })).toBeEnabled();

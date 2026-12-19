@@ -9,7 +9,7 @@ import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
 import {
-  Search, Package, MapPin, CheckCircle2, Circle, Loader2, Phone, Users, Calendar, User, XCircle, Library,
+  Search, Package, MapPin, CheckCircle2, Circle, Loader2, Phone, Users, Calendar, User, XCircle,
 } from 'lucide-react';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
 import { customerOrderStage } from '@/lib/customerOrders';
@@ -37,9 +37,9 @@ const PICKUP_LABELS = { ready: 'Pronta para levantar', delivered: 'Levantada' };
 // recebi". O primeiro passo diz o mesmo que a conta do cliente (lib/customerOrders.js).
 const CUSTOMER_LABELS = { received: 'Registada' };
 const toPickupStep = (status) => (['shipped', 'in_transit', 'out_for_delivery'].includes(status) ? 'ready' : status);
-// Edição digital (migração edicoes_digitais): sem envio. Paga, está na biblioteca.
+// Edição digital (migração edicoes_digitais, da Livraria): sem envio. Só as encomendas antigas a têm.
 const DIGITAL_STEPS = ['received', 'paid', 'delivered'];
-const DIGITAL_LABELS = { paid: 'Pagamento confirmado', delivered: 'Na biblioteca' };
+const DIGITAL_LABELS = { paid: 'Pagamento confirmado', delivered: 'Concluída' };
 const toDigitalStep = (order) => (order?.delivery_status === 'delivered' ? 'delivered'
   : ['awaiting_confirmation', 'partially_paid'].includes(order?.payment_status) ? 'paid' : 'received');
 
@@ -280,12 +280,9 @@ export default function EncomendaPage() {
                       </div>
                     )}
                     {isDigital ? (
+                      // As edições digitais eram da Livraria (docs/PASSAGEM-EDU-REDE.md 3.5): só uma encomenda antiga as tem.
                       <div className="sm:col-span-2 flex items-start gap-2 text-muted-foreground" data-rastreio="digital">
-                        <Library className="h-4 w-4 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
-                        <p>
-                          Edição digital, sem envio: abre na biblioteca da sua conta quando o pagamento for confirmado.{' '}
-                          <Link to="/profile?tab=biblioteca" className="font-medium text-primary hover:underline">Abrir a biblioteca</Link>
-                        </p>
+                        <p>Sem envio nem levantamento.</p>
                       </div>
                     ) : (
                     <div className="sm:col-span-2 flex items-start gap-2 text-muted-foreground">

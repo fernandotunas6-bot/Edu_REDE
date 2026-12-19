@@ -189,14 +189,14 @@ describe('groupByType', () => {
     produto('livro-1', { product_type: 'livro', title: 'B' }),
     produto('tshirt', { product_type: 'vestuario' }),
     produto('livro-2', { product_type: 'livro', title: 'A' }),
-    produto('biblia', { product_type: 'biblia' }),
+    produto('caderno', { product_type: 'papelaria' }),
   ];
 
   it('agrupa pela ordem dos tipos, e ordena dentro de cada grupo', () => {
     const grupos = groupByType(misto, 'title');
-    expect(grupos.map((g) => g.value)).toEqual(['livro', 'biblia', 'vestuario']);
-    expect(grupos[0].label).toBe('Livros');
-    expect(grupos[0].products.map((p) => p.title)).toEqual(['A', 'B']);
+    expect(grupos.map((g) => g.value)).toEqual(['papelaria', 'livro', 'vestuario']);
+    expect(grupos[1].label).toBe('Manuais e livros de leitura');
+    expect(grupos[1].products.map((p) => p.title)).toEqual(['A', 'B']);
   });
 
   it('não agrupa quando há um tipo só: um título "Livros" sobre livros não diz nada', () => {
@@ -207,8 +207,8 @@ describe('groupByType', () => {
     expect(canGroupByType([])).toBe(false);
   });
 
-  it('um produto sem tipo conta como livro (é o que a base de dados assume)', () => {
-    const grupos = groupByType([produto('sem-tipo'), produto('t', { product_type: 'vestuario' })], 'title');
-    expect(grupos.find((g) => g.value === 'livro').products.map((p) => p.id)).toEqual(['sem-tipo']);
+  it('um produto sem tipo (ou de um tipo da Livraria que saiu) conta como produto da escola, como a base de dados assume', () => {
+    const grupos = groupByType([produto('sem-tipo'), produto('biblia', { product_type: 'biblia' }), produto('t', { product_type: 'vestuario' })], 'title');
+    expect(grupos.find((g) => g.value === 'escola').products.map((p) => p.id)).toEqual(['biblia', 'sem-tipo']);
   });
 });

@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, FileText, GraduationCap } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, ShieldCheck, FileText, GraduationCap } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -587,14 +587,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   tabIndex={mobileOpen ? 0 : -1}
                 >
                   <Bell className="h-4 w-4 text-dourado" /> Notificações
-                </Link>
-                <Link
-                  to="/profile?tab=biblioteca"
-                  onClick={closeMobile}
-                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                  tabIndex={mobileOpen ? 0 : -1}
-                >
-                  <Library className="h-4 w-4 text-dourado" /> A minha biblioteca
                 </Link>
                 {temAreaNaEscola(areaNaEscola) && (
                   <Link

@@ -9,7 +9,7 @@
  *   - Source Serif 4: os títulos. Uma serifa sóbria, de pouco contraste, que acompanha o texto
  *     sem chamar a atenção (a anterior, mais decorativa, está proibida em fontes.test.js).
  * Mais nenhum. As mesmas pilhas estão em index.css (@theme: --font-sans e --font-serif, que dão as
- * classes font-sans e font-serif do Tailwind) e em painel-vendas/painel.css (--font e --serif).
+ * classes font-sans e font-serif do Tailwind).
  *
  * Fora das páginas (canvas dos vídeos e das imagens, janelas de impressão) a fonte não vem
  * sozinha: o canvas desenha com a de recurso se a Inter ainda não carregou, e uma janela nova não

@@ -79,16 +79,16 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
   // 1. O catálogo mostra o livro; tocar no cartão abre a visualização rápida, e dela vai-se
   // à página do livro.
   await page.goto('/shop');
-  await page.getByRole('link', { name: /^O Caminho a Cristo/ }).first().click();
+  await page.getByRole('link', { name: /^Manual de Matemática 7.ª classe/ }).first().click();
   await page.getByRole('link', { name: 'Ver Página Completa' }).click();
-  await expect(page).toHaveURL(/\/product\/livro-caminho/);
-  await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
+  await expect(page).toHaveURL(/\/product\/manual-matematica/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Manual de Matemática 7.ª classe' })).toBeVisible();
 
   // 2. Dois exemplares para o carrinho.
   await page.getByRole('button', { name: 'Aumentar quantidade' }).click();
   await page.getByRole('button', { name: 'Comprar Agora' }).click();
   const c = carrinho(page);
-  await expect(c.getByRole('heading', { name: 'O Caminho a Cristo' })).toBeVisible();
+  await expect(c.getByRole('heading', { name: 'Manual de Matemática 7.ª classe' })).toBeVisible();
   await expect(c.getByText('2 itens')).toBeVisible();
 
   // 3. Dados de entrega e pagamento. O total já traz os portes (2 × 4500 + 1500).
@@ -106,7 +106,7 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
   await expect(page).toHaveURL(/\/success\?/);
   expect(loja.pedidosCheckout).toHaveLength(1);
   expect(loja.pedidosCheckout[0]).toMatchObject({
-    items: [{ variant_id: 'livro-caminho-default', quantity: 2 }],
+    items: [{ variant_id: 'manual-matematica-default', quantity: 2 }],
     customerName: CLIENTE.nome,
     customerEmail: CLIENTE.email,
     phone: '+244 923 456 789',
@@ -123,7 +123,7 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
   expect(loja.pedidosCheckout[0].idempotencyKey).toMatch(/^[A-Za-z0-9-]{16,64}$/);
   const [encomenda] = loja.encomendas;
   expect(encomenda.total).toBe(10500);
-  expect(loja.livro('livro-caminho').stock).toBe(6);
+  expect(loja.livro('manual-matematica').stock).toBe(6);
 
   // 5. A página de sucesso mostra a encomenda, e o carrinho ficou vazio.
   await expect(page.getByRole('heading', { level: 1, name: 'Compra Confirmada!' })).toBeVisible();
@@ -160,7 +160,7 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
 });
 
 test('o que falta é dito junto de cada campo, e nada segue para o servidor', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByRole('button', { name: /Confirmar Compra/ }).click();
@@ -179,11 +179,11 @@ test('o que falta é dito junto de cada campo, e nada segue para o servidor', as
 
   expect(loja.pedidosCheckout).toHaveLength(0);
   expect(loja.encomendas).toHaveLength(0);
-  await expect(page).toHaveURL(/\/product\/livro-caminho/);
+  await expect(page).toHaveURL(/\/product\/manual-matematica/);
 });
 
 test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no balcão', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-conflito');
+  await comprarLivro(page, 'bata-do-colegio');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByRole('radio', { name: /Levantamento na loja/ }).click();
@@ -249,7 +249,7 @@ test('loja da escola: o lanche levanta-se na escola, e o carrinho só oferece o 
 });
 
 test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -285,7 +285,7 @@ test('a localização partilhada no checkout chega ao servidor, com a precisão'
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -8.9167, longitude: 13.1833, accuracy: 12 });
 
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -302,7 +302,7 @@ test('a localização partilhada no checkout chega ao servidor, com a precisão'
 });
 
 test('o stock acabou entretanto: o servidor recusa, a razão aparece e o carrinho fica', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-raro');
+  await comprarLivro(page, 'caderno-de-desenho');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -311,19 +311,19 @@ test('o stock acabou entretanto: o servidor recusa, a razão aparece e o carrinh
 
   // Outro cliente leva o último exemplar depois de o carrinho ter confirmado o stock e antes
   // de o servidor gravar a encomenda: é o servidor que diz não.
-  loja.antesDoCheckout = () => { loja.livro('livro-raro').stock = 0; };
+  loja.antesDoCheckout = () => { loja.livro('caderno-de-desenho').stock = 0; };
 
   await c.getByRole('button', { name: /Confirmar Compra/ }).click();
-  await expect(page.getByText('Stock insuficiente para: Atlas Bíblico Ilustrado').first()).toBeVisible();
+  await expect(page.getByText('Stock insuficiente para: Caderno de desenho A3').first()).toBeVisible();
   expect(loja.encomendas).toHaveLength(0);
   // Fica onde estava, com o que escreveu: pode corrigir e tentar outra vez.
-  await expect(page).toHaveURL(/\/product\/livro-raro/);
+  await expect(page).toHaveURL(/\/product\/caderno-de-desenho/);
   await expect(c.getByLabel('Nome completo *')).toHaveValue(CLIENTE.nome);
   await expect(c.getByRole('button', { name: /Confirmar Compra/ })).toBeEnabled();
 });
 
 test('a rede cai depois de o servidor gravar: tentar outra vez não cria segunda encomenda', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -341,12 +341,12 @@ test('a rede cai depois de o servidor gravar: tentar outra vez não cria segunda
   expect(loja.pedidosCheckout).toHaveLength(2);
   expect(loja.pedidosCheckout[1].idempotencyKey).toBe(loja.pedidosCheckout[0].idempotencyKey);
   expect(loja.encomendas).toHaveLength(1);
-  expect(loja.livro('livro-caminho').stock).toBe(7);
+  expect(loja.livro('manual-matematica').stock).toBe(7);
   await expect(page.getByText(loja.encomendas[0].order_number)).toBeVisible();
 });
 
 test('carregar duas vezes em "Confirmar" faz uma encomenda só', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -360,7 +360,7 @@ test('carregar duas vezes em "Confirmar" faz uma encomenda só', async ({ page, 
 });
 
 test('«A sua encomenda» não abre com o email de outra pessoa', async ({ page, loja }) => {
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
@@ -390,7 +390,7 @@ test('«A sua encomenda» não abre com o email de outra pessoa', async ({ page,
 test('entrega: o checkout diz de que loja é a compra, pela província escolhida', async ({ page, loja }) => {
   loja.lojas.find((l) => l.id === 'loja-luanda').service_provinces = ['Luanda', 'Bengo'];
   loja.lojas.find((l) => l.id === 'loja-huambo').service_provinces = ['Huambo', 'Bié'];
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
 
@@ -407,35 +407,35 @@ test('entrega: o checkout diz de que loja é a compra, pela província escolhida
 test('página do livro: as lojas que o têm, com as províncias que servem', async ({ page, loja }) => {
   loja.lojas.find((l) => l.id === 'loja-huambo').service_provinces = ['Huambo', 'Bié'];
   loja.disponibilidade.push(
-    { store_id: 'loja-huambo', book_id: 'livro-caminho', available: true },
-    { store_id: 'loja-luanda', book_id: 'livro-caminho', available: false },
+    { store_id: 'loja-huambo', book_id: 'manual-matematica', available: true },
+    { store_id: 'loja-luanda', book_id: 'manual-matematica', available: false },
   );
-  await page.goto('/product/livro-caminho');
-  await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
+  await page.goto('/product/manual-matematica');
+  await expect(page.getByRole('heading', { level: 1, name: 'Manual de Matemática 7.ª classe' })).toBeVisible();
   const linha = page.getByText('Disponível nas lojas:').locator('xpath=..');
   await expect(linha).toContainText('Loja do Huambo (Huambo e Bié).');
   // «Não temos» nunca aparece ao cliente.
   await expect(linha).not.toContainText('Luanda');
 
   // Um livro que nenhuma loja marcou fica com a linha de sempre.
-  await page.goto('/product/livro-conflito');
-  await expect(page.getByRole('heading', { level: 1, name: 'O Grande Conflito' })).toBeVisible();
+  await page.goto('/product/bata-do-colegio');
+  await expect(page.getByRole('heading', { level: 1, name: 'Bata branca do colégio' })).toBeVisible();
   await expect(page.getByText('Levantamento nos campus,', { exact: true })).toBeVisible();
   await expect(page.getByText('Disponível nas lojas:')).toHaveCount(0);
 });
 
 test('levantamento: a loja que disse «não temos» não se escolhe, e diz o que falta', async ({ page, loja }) => {
   loja.disponibilidade.push(
-    { store_id: 'loja-luanda', book_id: 'livro-caminho', available: false },
-    { store_id: 'loja-huambo', book_id: 'livro-caminho', available: true },
+    { store_id: 'loja-luanda', book_id: 'manual-matematica', available: false },
+    { store_id: 'loja-huambo', book_id: 'manual-matematica', available: true },
   );
-  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'manual-matematica');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
   await c.getByRole('radio', { name: /Levantamento na loja/ }).click();
 
   await expect(c.getByRole('radio', { name: /Loja de Luanda/ })).toBeDisabled();
-  await expect(c.getByText('Não tem: O Caminho a Cristo')).toBeVisible();
+  await expect(c.getByText('Não tem: Manual de Matemática 7.ª classe')).toBeVisible();
   await expect(c.getByRole('radio', { name: /Loja do Huambo/ })).toBeEnabled();
   await expect(c.getByText('Tem todos os livros')).toBeVisible();
 

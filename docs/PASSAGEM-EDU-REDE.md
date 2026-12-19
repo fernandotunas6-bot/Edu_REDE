@@ -46,7 +46,7 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | O KanGest com as cores do site | feito (GESTAO-ESCOLAR.md §6, «As cores do site») |
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
-| **Tirar o resto da Livraria** (fica a loja da escola simples) | **em curso** (ver 3.5): o 1.º corte está feito |
+| **Tirar o resto da Livraria** (fica a loja da escola simples) | **feito** no site e no painel (ver 3.5: os dois cortes); fica o código adormecido das edições digitais |
 | **KanGest Escola sem a loja** (fica a tesouraria) | **por fazer** (ver 3.5) |
 | **Biblioteca escolar** e **secretaria virtual** | **por fazer** (ver 3.5) |
 | **Acabamento visual premium e rapidez** | **por fazer** (ver 3.5) |
@@ -128,12 +128,33 @@ ambientes académicos, buscando funções existentes, tornar rápido e dinâmico
 - O `d3` e o `d3-transition` ficaram no `app/web/package.json` sem uso: o `npm uninstall` mexia noutras partes do
   `package-lock.json` (o `@capacitor`), por isso ficou para quando se actualizarem as dependências.
 
-**A seguir (2.º corte):** os produtos deixam de ser livros. Tirar de `lib/productTypes.js` os tipos de livraria
-(`livro`, `biblia`, `revista`, `musica`; ver se o dono quer manter `vestuario` e `desbravadores`) e, com eles, o que só
-serve livros: a edição digital (a «Biblioteca» da conta, `components/downloads/`, os emails e as notificações com
-`/profile?tab=biblioteca`), o ISBN, o autor, a editora e as páginas na ficha do produto e no formulário, as sugestões
-de livros e os textos de livraria que restem. Os testes `e2e/compra.spec.js` usam livros como exemplo e têm de passar
-a produtos da escola.
+**2.º corte, feito:**
+
+- **Os tipos de produto** (`lib/productTypes.js`): saíram as bíblias e hinários, as lições e revistas e a música. O
+  `livro` ficou, como «Manual escolar / Livro de leitura» (com o autor, o ISBN e as edições, que servem aos manuais);
+  ficam também o produto da escola, o uniforme, o material escolar, o didáctico, o comestível, o vestuário e os
+  Desbravadores. Um tipo que não se conhece mostra-se como «Produto da escola».
+- **A base de dados** (`20261219090000_tipo_de_produto_da_escola`, ensaio `scripts/pglite/tipo-de-produto-da-escola.mjs`):
+  um produto sem tipo é um produto da escola; nenhum produto ganha editora por omissão (o manual fica com a língua
+  «Português»); **o catálogo da Livraria que as migrações antigas trazem (294 produtos: os livros da Editora, as
+  bíblias, os hinários, as lições, os artigos da igreja e dos Desbravadores, o catálogo do KiGest) fica inactivo**, sem
+  se apagar (as encomendas, o stock e a produção apontam para ele; o painel pode reactivar um a um); e nenhum produto
+  ou variante fica com edição digital. A base continua a aceitar os tipos antigos, para o histórico.
+- **A edição digital saiu** de onde se via: a «Biblioteca» da conta (as ligações `?tab=biblioteca` e `?tab=pdfs` abrem
+  as encomendas), «A minha biblioteca» no menu, os PDFs na ficha do produto, a edição digital no formulário do produto
+  (gravar um produto antigo tira-a), a secção dos termos e a ligação na página da encomenda. Foram com ela o
+  `components/downloads/`, o `lib/digitalLibrary.js`, o `lib/downloads.js` e o `lib/downloadsApi.js`.
+- **Os termos** falam da loja da escola (uniformes, material, manuais, comestíveis; os comestíveis não se devolvem,
+  salvo estragados ou fora do prazo). O ficheiro «Os meus dados» deixou de ter «livraria» no nome. O que restava do
+  painel de vendas (`painel-vendas/*.html` e `.css`) saiu; os endereços antigos levam ao `/admin`.
+- **Os testes de ponta a ponta** compram produtos da escola (o manual de Matemática, a bata do colégio, o caderno de
+  desenho) em vez dos livros da Livraria.
+
+**Fica para uma limpeza à parte:** o código das edições digitais no carrinho, no checkout, no `lib/digitalEditions.js`,
+na Edge Function (`digitalBooks.ts`) e na base (`private.item_digital`) ficou adormecido: nenhum produto pode voltar a
+ser digital, por isso não aparece a ninguém. Sai com os seus testes (e o `e2e/app-ios.spec.js`, que prova a regra da
+App Store para as edições digitais). As chaves do `localStorage` com «livraria» no nome ficam: mudá-las apagava as
+preferências guardadas de quem já usa o site.
 
 ### 3.6 Pontas soltas conhecidas
 

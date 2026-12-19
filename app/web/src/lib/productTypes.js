@@ -10,8 +10,11 @@
  * `soNaEscola` (Edu_REDE): levanta-se na escola, sem entrega ao domicílio (os comestíveis). O servidor confirma
  * (supabase/functions/app/checkoutRules.ts, `TIPOS_SO_NA_ESCOLA`).
  *
- * Edu_REDE: a loja da escola vem primeiro (a ordem é a dos grupos na loja e a das listas do painel): os produtos da
- * escola, os uniformes, o material escolar e didáctico e os comestíveis; depois os livros e o resto.
+ * Edu_REDE: só a loja da escola (a ordem é a dos grupos na loja e a das listas do painel): os produtos da escola, os
+ * uniformes, o material escolar e didáctico, os comestíveis, os manuais e livros de leitura, o vestuário e os
+ * Desbravadores. Os tipos da Livraria e da igreja (bíblia, revista, música) saíram; a base de dados ainda os aceita, e
+ * um produto antigo de um deles lê-se como «Produto da escola», que é também o tipo por omissão (migração
+ * tipo_de_produto_da_escola).
  */
 export const PRODUCT_TYPES = [
   { value: 'escola', label: 'Produto da escola', plural: 'Produtos da escola', prefix: 'ESC' },
@@ -19,17 +22,14 @@ export const PRODUCT_TYPES = [
   { value: 'papelaria', label: 'Material escolar / Papelaria', plural: 'Material escolar e papelaria', prefix: 'MAT' },
   { value: 'didatico', label: 'Material didáctico', plural: 'Materiais didácticos', prefix: 'DID' },
   { value: 'alimentar', label: 'Comestível / Lanche', plural: 'Comestíveis e lanches', prefix: 'ALI', soNaEscola: true },
-  { value: 'livro', label: 'Livro', plural: 'Livros', prefix: 'LIV', isBook: true },
-  { value: 'biblia', label: 'Bíblia / Hinário', plural: 'Bíblias e hinários', prefix: 'BIB', isBook: true },
-  { value: 'revista', label: 'Lição / Revista', plural: 'Lições e revistas', prefix: 'REV', isBook: true },
+  { value: 'livro', label: 'Manual escolar / Livro de leitura', plural: 'Manuais e livros de leitura', prefix: 'LIV', isBook: true },
   { value: 'vestuario', label: 'T-shirt / Vestuário', plural: 'T-shirts e vestuário', prefix: 'VES', sized: true },
-  { value: 'musica', label: 'Música / Multimédia', plural: 'Música e multimédia', prefix: 'MUS' },
   { value: 'desbravadores', label: 'Desbravadores', plural: 'Materiais dos Desbravadores', prefix: 'DBV', sized: true },
 ];
 
 const BY_VALUE = Object.fromEntries(PRODUCT_TYPES.map((t) => [t.value, t]));
 
-export const productType = (value) => BY_VALUE[value] || BY_VALUE.livro;
+export const productType = (value) => BY_VALUE[value] || BY_VALUE.escola;
 export const productTypeLabel = (value) => productType(value).label;
 export const isBookType = (value) => !!productType(value).isBook;
 /** Levanta-se na escola, sem entrega ao domicílio (Edu_REDE: os comestíveis). */

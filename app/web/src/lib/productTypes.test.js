@@ -26,10 +26,12 @@ describe('productTypes', () => {
     for (const p of prefixes) expect(p).toMatch(/^[A-Z]{3}$/);
   });
 
-  it('tipo desconhecido conta como livro', () => {
-    expect(productTypeLabel('xyz')).toBe('Livro');
+  it('tipo desconhecido (ou da Livraria, que saiu) conta como produto da escola', () => {
+    expect(productTypeLabel('xyz')).toBe('Produto da escola');
+    expect(productTypeLabel('biblia')).toBe('Produto da escola');
     expect(isBookType('uniforme')).toBe(false);
-    expect(isBookType(undefined)).toBe(true);
+    expect(isBookType('livro')).toBe(true);
+    expect(isBookType(undefined)).toBe(false);
   });
 });
 
@@ -47,28 +49,28 @@ describe('cartVariantLabel e cartItemTitle', () => {
 });
 
 describe('variantNames', () => {
-  it('tamanhos na roupa, edições nos livros, opções no resto', () => {
+  it('tamanhos na roupa, edições nos manuais, opções no resto', () => {
     expect(variantNames('uniforme').one).toBe('Tamanho');
     expect(variantNames('vestuario').many).toBe('Tamanhos');
     expect(variantNames('desbravadores').one).toBe('Tamanho');
     expect(variantNames('livro').one).toBe('Edição');
-    expect(variantNames('biblia').many).toBe('Edições');
+    expect(variantNames('livro').many).toBe('Edições');
     expect(variantNames('papelaria').one).toBe('Opção');
-    expect(variantNames(undefined).one).toBe('Edição');
+    expect(variantNames(undefined).one).toBe('Opção');
     expect(variantNames('uniforme').soldOut).toMatch(/tamanho esgotou/);
     expect(variantNames('livro').ask).toBe('escolha a edição');
   });
 
-  it('cores quando todas as variantes são cores (a mesma bíblia em várias capas)', () => {
+  it('cores quando todas as variantes são cores (o mesmo manual em várias capas)', () => {
     const cores = [{ label: 'Capa azul', tipo: 'cor' }, { label: 'Capa rosa', tipo: 'cor' }];
-    expect(variantNames('biblia', cores).one).toBe('Cor');
-    expect(variantNames('biblia', cores).many).toBe('Cores');
-    expect(variantNames('biblia', cores).ask).toBe('escolha a cor');
-    expect(variantNames('biblia', cores).soldOut).toMatch(/cor esgotou/);
+    expect(variantNames('livro', cores).one).toBe('Cor');
+    expect(variantNames('livro', cores).many).toBe('Cores');
+    expect(variantNames('livro', cores).ask).toBe('escolha a cor');
+    expect(variantNames('livro', cores).soldOut).toMatch(/cor esgotou/);
     // basta uma que não seja cor para voltar ao nome do tipo
-    expect(variantNames('biblia', [...cores, { label: 'Digital' }]).one).toBe('Edição');
+    expect(variantNames('livro', [...cores, { label: 'Digital' }]).one).toBe('Edição');
     expect(variantNames('uniforme', [{ label: 'M' }]).one).toBe('Tamanho');
-    expect(variantNames('biblia', []).one).toBe('Edição');
+    expect(variantNames('livro', []).one).toBe('Edição');
   });
 });
 
@@ -101,7 +103,7 @@ describe('loja da escola', () => {
     expect(looksLikeProductCode('esc-12')).toBe(true);
   });
 
-  it('a loja da escola vem primeiro, os livros a seguir', () => {
+  it('a loja da escola: primeiro os produtos da escola, os uniformes, o material e os comestíveis, e os manuais a seguir', () => {
     expect(PRODUCT_TYPES.slice(0, 6).map((t) => t.value)).toEqual(['escola', 'uniforme', 'papelaria', 'didatico', 'alimentar', 'livro']);
     expect(productTypeLabel('alimentar')).toBe('Comestível / Lanche');
     expect(isBookType('alimentar')).toBe(false);
