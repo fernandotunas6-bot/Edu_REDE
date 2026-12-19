@@ -38,8 +38,8 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   publicar num subdomínio de portal-siga.com (DNS na Hostinger; `@` e `www` já servem outro site).
   **Decidido:** a base de dados de produção é a do **SGA**; não se cria outro projecto Supabase.
   O SGA está noutra conta Supabase, que estas sessões não alcançam: é preciso ligar o conector dessa
-  conta (claude.ai → Conectores) e abrir uma sessão nova. **Por responder:** o nome do subdomínio
-  (proposto `rede.portal-siga.com`). Sem as duas coisas não se publica.
+  conta (claude.ai → Conectores) e abrir uma sessão nova. Subdomínio **confirmado pelo dono:**
+  `rede.portal-siga.com`. Sem o SGA ligado não se publica.
 - **A minha escola (feito):** página `/escola` (menu da conta e cartões do início). Mostra a escola da
   sessão e o papel; a quem tem `gerir_membros`, a lista dos membros (nome, email, papel,
   permissões), acrescentar pelo email, activar/desactivar e retirar. Quem não é da direcção não vê
@@ -76,8 +76,18 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   existe noutra escola. Uma turma ou um ano lectivo com matrículas activas já não se apaga (antes,
   a cascata levava as matrículas); apagar a escola inteira (administração) continua em cascata.
   Cenário `alunos.mjs`: 62 verificações.
-- **Mensagem do dono (2026-12-19, tarde):** «Sim continua» — continuar o trabalho. Fica por
-  confirmar se o «sim» é também para o subdomínio `rede.portal-siga.com`.
+- **Mensagem do dono (2026-12-19, tarde):** «Sim continua» — continuar o trabalho. Depois: «Sim,
+  usa rede.portal-siga.com».
+- **Subdomínio criado (2026-12-19):** `rede.portal-siga.com` no Hostinger, como subdomínio do site
+  portal-siga.com (alojamento partilhado, pasta `public_html/rede`). O site principal não mudou.
+  Ainda vazio: nada foi publicado.
+- **Publicação no Hostinger (pronta, por correr):** `npm run deploy:rede` (scripts/deploy-hostinger.sh)
+  recusa um `.env` com a base da Livraria e corre a verificação e o build. Depois gera os `.htaccess`
+  (scripts/htaccess-hostinger.mjs) e faz `dist/rede-hostinger.zip`; com `-- --enviar` envia pela CLI
+  do Hostinger e confirma as respostas 200 e o CSP. O LiteSpeed não lê `_headers`/`_redirects`: os
+  `.htaccess` levam o CSP (restrito ao projecto do `.env`), o HSTS, o HTTPS obrigatório e o fallback
+  da SPA; um asset em falta continua a dar 404. Antes de publicar: aplicar as migrações ao SGA e
+  pôr no `.env` o URL e a chave publishable do SGA.
 - **A seguir:** disciplinas e atribuição professor ↔ turma ↔ disciplina (estreitando aí os
   professores às suas turmas), depois notas e pautas.
 
