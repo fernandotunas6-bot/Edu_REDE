@@ -11,6 +11,7 @@ export const TIPOS_DE_AVISO = {
   propina_vencida: { label: 'Propina em atraso', tom: 'amber' },
   notas_publicadas: { label: 'Notas publicadas', tom: 'green' },
   faltas: { label: 'Faltas', tom: 'red' },
+  trabalho_em_atraso: { label: 'Trabalho por entregar', tom: 'amber' },
 };
 
 const ERROS_DA_SMS = {

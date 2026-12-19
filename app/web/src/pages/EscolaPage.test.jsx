@@ -31,6 +31,8 @@ const api = {
   responderJustificacao: vi.fn(),
   osMeusAvisos: vi.fn(),
   pedidosDeJustificacao: vi.fn(),
+  salaDaTurma: vi.fn(),
+  trabalhosPendentes: vi.fn(),
 };
 // O que a escola publica no site (o cartão «Da escola» do resumo).
 const site = { noticiasPublicas: vi.fn(), calendarioPublico: vi.fn() };
@@ -127,6 +129,8 @@ beforeEach(() => {
   api.portalDoAluno.mockResolvedValue(PORTAL);
   api.horario.mockResolvedValue([]);
   api.pedidosDeJustificacao.mockResolvedValue([]);
+  api.salaDaTurma.mockResolvedValue({ turma_id: 't1', pode_publicar: [], alunos: [], publicacoes: [] });
+  api.trabalhosPendentes.mockResolvedValue([]);
   toast.mockReset();
   auth = { ready: true, isAuthed: false, user: null };
 });
@@ -346,6 +350,10 @@ describe('A minha escola', () => {
     await mount();
 
     expect(texto()).toContain('7.ª Classe A · Matemática');
+    // A turma abre na sala de aula; as notas estão no separador ao lado.
+    expect(separador('Sala de aula').getAttribute('aria-selected')).toBe('true');
+    expect(api.salaDaTurma).toHaveBeenCalledWith('t1', null);
+    await clicar(separador('Lançar notas'));
     expect(api.notasLancadas).toHaveBeenCalledWith('t1', 'd1', 1);
     // a MT da Rita já vem calculada (15+14+16)/3 = 15
     expect(texto()).toContain('15');
@@ -376,7 +384,7 @@ describe('A minha escola', () => {
     api.atribuicoesDaTurma.mockResolvedValue([{ disciplina_id: 'd1', disciplina: { id: 'd1', nome: 'Matemática' }, professor: null }]);
     api.alunosDaTurma.mockResolvedValue([{ matricula_id: 'm1', estado: 'activa', id: 'a1', nome: 'Pedro Ngola', numero_processo: '1' }]);
     api.notasLancadas.mockResolvedValue({});
-    await mount();
+    await mount('/escola?turma=t1&aba=notas');
 
     const el = document.querySelector('input[aria-label="MAC de Pedro Ngola"]');
     const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;

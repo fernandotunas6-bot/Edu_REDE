@@ -11,18 +11,19 @@ import ResumoDoAluno from './ResumoDoAluno';
 import FaltasDoAluno from './FaltasDoAluno';
 import PercursoDoAluno from './PercursoDoAluno';
 import ProfessoresDoAluno from './ProfessoresDoAluno';
+import SalaDeAula from '@/components/escola/sala/SalaDeAula';
 
 /** Os separadores que precisam do que devolve escola_portal (os outros lêem o seu bocado sozinhos). */
 const PRECISAM_DO_PORTAL = new Set(['resumo', 'faltas', 'percurso', 'professores']);
 
 /**
  * O portal do aluno em «A minha escola» (Fase C, como o portal da família do PowerSchool): o resumo do que pede
- * atenção, o boletim, a assiduidade com os pedidos de justificação, as propinas, o horário, o percurso na escola e os
+ * atenção, a sala de aula da turma (Fase D: os trabalhos para entregar, os materiais e os avisos), o boletim, a assiduidade com os pedidos de justificação, as propinas, o horário, o percurso na escola e os
  * professores. Serve o aluno e o encarregado; os avisos da escola abrem /escola?aluno=…&aba=… no separador certo.
  */
 export default function PortalDoAluno({ aluno, educando = false, abaInicial = '' }) {
   const m = aluno.matricula;
-  const possivel = (id) => ABAS_DO_ALUNO.includes(id) && (m || (id !== 'horario' && id !== 'professores'));
+  const possivel = (id) => ABAS_DO_ALUNO.includes(id) && (m || !['horario', 'professores', 'sala'].includes(id));
   const [aba, setAba] = useState(possivel(abaInicial) ? abaInicial : 'resumo');
   const [portal, setPortal] = useState(null);
   const [erro, setErro] = useState('');
@@ -43,6 +44,8 @@ export default function PortalDoAluno({ aluno, educando = false, abaInicial = ''
     conteudo = erro ? <Erro>{erro}</Erro> : <Carregando />;
   } else if (aba === 'resumo') {
     conteudo = <ResumoDoAluno portal={portal} onAba={setAba} onMudou={ler} />;
+  } else if (aba === 'sala' && m) {
+    conteudo = <SalaDeAula turmaId={m.turma_id} alunoId={aluno.id} />;
   } else if (aba === 'notas') {
     conteudo = m ? <NotasDoAluno matriculaId={m.id} /> : <p className="text-sm text-muted-foreground">Ainda não há matrícula este ano.</p>;
   } else if (aba === 'faltas') {
@@ -74,6 +77,7 @@ export default function PortalDoAluno({ aluno, educando = false, abaInicial = ''
       </div>
       <Separadores activo={aba} onChange={setAba} itens={[
         { id: 'resumo', label: 'Resumo' },
+        m && { id: 'sala', label: 'Sala de aula' },
         { id: 'notas', label: 'Notas' },
         { id: 'faltas', label: 'Faltas' },
         { id: 'propinas', label: 'Propinas' },

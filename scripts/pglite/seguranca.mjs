@@ -80,6 +80,9 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // escondida e o nome desta, o que o carrinho já mostra das lojas; nada de clientes nem de encomendas.
 // As funções escola_* (20261205100000_gestao_escolar) verificam com private.escola_exigir, private.escola_tem ou
 // private.escola_turma_visivel, que chamam has_permission e auth.uid().
+// As da sala de aula (20261219100000_escola_sala_de_aula) verificam também com private.sala_pode_publicar (o professor
+// da disciplina ou a área pedagógica), private.escola_aluno_meu (o aluno ou o encarregado), private.escola_equipa e
+// private.escola_professor_da_turma, que chamam as mesmas (auth.uid, has_permission).
 // escola_kangest_activo (20261206090000): só diz sim ou não (há um KanGest a mandar na escola), para os ecrãs da
 // secretaria esconderem o que lá não se faz; nada de alunos nem de postos.
 // escola_oferta_publica (20261206120000): a página pública da oferta formativa e do formulário de pré-inscrição; as
@@ -94,7 +97,7 @@ const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.escola_(exigir|tem|turma_visivel)|current_user)'
+    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.escola_(exigir|tem|turma_visivel|aluno_meu|equipa|professor_da_turma)|private\\.sala_pode_publicar|current_user)'
   order by 1`)).map((r) => r.proname).filter((n) => !PUBLICAS.includes(n));
 check('nenhuma função do servidor fica aberta sem verificação', abertas.length === 0, abertas);
 

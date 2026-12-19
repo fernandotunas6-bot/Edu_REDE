@@ -538,7 +538,7 @@ export async function avisosAosEncarregados({ dias = 30 } = {}) {
     .order('criado', { ascending: false }));
 }
 
-/** A direcção prepara já os avisos de hoje: 'propinas' ou 'faltas'. Devolve quantos ficaram por enviar. */
+/** A direcção prepara já os avisos de hoje: 'propinas', 'faltas' ou 'trabalhos'. Devolve quantos ficaram por enviar. */
 export const gerarAvisos = (tipo) => rpc('escola_gerar_avisos', { p_tipo: tipo });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -547,3 +547,76 @@ export const gerarAvisos = (tipo) => rpc('escola_gerar_avisos', { p_tipo: tipo }
 
 /** O que está configurado e o que falta em cada módulo, e a ligação ao KanGest (sem ano: o activo). */
 export const estadoDaEscola = (anoId = null) => rpc('escola_estado', { p_ano: anoId || null });
+
+// ---------------------------------------------------------------------------------------------------------------
+// A sala de aula (Fase D, migração 20261219100000_escola_sala_de_aula)
+// ---------------------------------------------------------------------------------------------------------------
+
+const BUCKET_DA_SALA = 'sala-de-aula';
+
+/**
+ * A sala de uma turma: { turma_id, pode_publicar: [disciplina_id], alunos, publicacoes: […] }. Com o aluno (o próprio
+ * ou o encarregado), cada trabalho traz a entrega dele; ao professor, as contas das entregas.
+ */
+export const salaDaTurma = (turmaId, alunoId = null) => rpc('escola_sala', { p_turma: turmaId, p_aluno: alunoId || null });
+
+/** Publica (sem id) ou altera um trabalho, um material ou um aviso. Devolve o id. */
+export const publicarNaSala = ({ id = null, turmaId, disciplinaId, tipo, titulo, texto = '', anexos = [], prazo = null, pontos = null, fixada = false }) =>
+  rpc('escola_sala_publicar', {
+    p_id: id, p_turma: turmaId, p_disciplina: disciplinaId, p_tipo: tipo, p_titulo: titulo, p_texto: texto,
+    p_anexos: anexos, p_prazo: tipo === 'trabalho' ? prazo : null, p_pontos: tipo === 'trabalho' && pontos ? Number(pontos) : null,
+    p_fixada: !!fixada,
+  });
+
+export const arquivarNaSala = (id, arquivada = true) => rpc('escola_sala_arquivar', { p_id: id, p_arquivada: arquivada });
+
+/** Apaga uma publicação sem entregas e tira do Storage os ficheiros do professor que ela tinha. */
+export async function apagarDaSala(id) {
+  const caminhos = await rpc('escola_sala_apagar', { p_id: id });
+  if (caminhos?.length) await supabase.storage.from(BUCKET_DA_SALA).remove(caminhos).catch(() => null);
+  return caminhos || [];
+}
+
+/** O aluno (ou o encarregado) guarda a resposta em rascunho (entregar falso) ou entrega-a. Devolve a entrega. */
+export const entregarNaSala = ({ publicacaoId, alunoId, texto = '', anexos = [], entregar = true }) =>
+  rpc('escola_sala_entregar', { p_publicacao: publicacaoId, p_aluno: alunoId, p_texto: texto, p_anexos: anexos, p_entregar: entregar });
+
+/** O professor corrige (nota até aos pontos e comentário) ou pede para refazer (com o comentário a dizer o quê). */
+export const corrigirNaSala = ({ publicacaoId, matriculaId, nota = null, comentario = '', refazer = false }) =>
+  rpc('escola_sala_corrigir', {
+    p_publicacao: publicacaoId, p_matricula: matriculaId,
+    p_nota: nota === '' || nota === null || nota === undefined ? null : Number(String(nota).replace(',', '.')),
+    p_comentario: comentario, p_refazer: refazer,
+  });
+
+/** As entregas de um trabalho, aluno a aluno (também os que não entregaram). */
+export const entregasDoTrabalho = (publicacaoId) => rpc('escola_sala_entregas', { p_publicacao: publicacaoId });
+
+/** Os trabalhos por entregar de um aluno, para o resumo do portal. */
+export const trabalhosPendentes = (alunoId) => rpc('escola_sala_pendentes', { p_aluno: alunoId });
+
+/** Envia um ficheiro para a sala (o caminho diz de quem é: lib/salaDeAula.js#caminhoDoFicheiro). */
+export async function enviarFicheiroDaSala(caminho, ficheiro, tipo) {
+  const { error } = await supabase.storage.from(BUCKET_DA_SALA).upload(caminho, ficheiro, {
+    contentType: tipo || ficheiro.type || undefined,
+    upsert: false,
+  });
+  if (error) {
+    const recusado = /row-level security|unauthorized|403/i.test(error.message || '');
+    throw new Error(recusado ? 'Sem permissão para enviar ficheiros para esta turma.' : error.message || 'Não foi possível enviar o ficheiro.');
+  }
+  return caminho;
+}
+
+/** Tira da sala ficheiros que já não servem (um anexo retirado antes de gravar). Não falha. */
+export async function tirarFicheirosDaSala(caminhos = []) {
+  if (!caminhos.length) return;
+  await supabase.storage.from(BUCKET_DA_SALA).remove(caminhos).catch(() => null);
+}
+
+/** Uma ligação temporária (1 hora) para abrir um ficheiro da sala: o bucket é privado. */
+export async function abrirFicheiroDaSala(caminho) {
+  const { data, error } = await supabase.storage.from(BUCKET_DA_SALA).createSignedUrl(caminho, 3600);
+  if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o ficheiro (sem acesso, ou já não existe).');
+  return data.signedUrl;
+}

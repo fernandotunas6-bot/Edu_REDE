@@ -170,11 +170,14 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
     pre_inscricoes_texto: cfg.pre_inscricoes_texto || '', oferta_mostrar_precos: !!cfg.oferta_mostrar_precos,
     avisos_propinas: cfg.avisos_propinas ?? true, avisos_propinas_dias: cfg.avisos_propinas_dias ?? 3,
     avisos_notas: cfg.avisos_notas ?? true, avisos_faltas: cfg.avisos_faltas ?? true, avisos_sms: !!cfg.avisos_sms,
+    avisos_trabalhos: cfg.avisos_trabalhos ?? true,
   });
   // sem a migração 20261206120000 as colunas do site não existem: a secção não aparece nem se grava
   const comSite = 'pre_inscricoes_abertas' in cfg;
   // o mesmo para os avisos aos encarregados (migração 20261206150000)
   const comAvisos = 'avisos_propinas' in cfg;
+  // e para os avisos dos trabalhos da sala de aula (migração 20261219100000)
+  const comSala = 'avisos_trabalhos' in cfg;
   const marcar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.checked }));
   const anosFuturos = ordenarAnos(anos).filter((a) => a.activo || a.fim >= hojeEmAngola());
   const mudar = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -194,6 +197,7 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
             avisos_propinas: f.avisos_propinas, avisos_propinas_dias: Math.min(15, Math.max(1, Number(f.avisos_propinas_dias) || 3)),
             avisos_notas: f.avisos_notas, avisos_faltas: f.avisos_faltas, avisos_sms: f.avisos_sms,
           } : {}),
+          ...(comSala ? { avisos_trabalhos: f.avisos_trabalhos } : {}),
         };
         if (await correr(() => guardarConfiguracao(linha), 'Definições gravadas')) onMudou();
       }}
@@ -250,6 +254,12 @@ function Definicoes({ cfg, anos, pode, correr, onMudou }) {
             <input type="checkbox" className="mt-0.5" checked={f.avisos_faltas} onChange={marcar('avisos_faltas')} />
             <span><strong>Faltas.</strong> Às 17 h 30, as faltas por justificar do dia. A todos os encarregados.</span>
           </label>
+          {comSala && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={f.avisos_trabalhos} onChange={marcar('avisos_trabalhos')} />
+              <span><strong>Trabalhos por entregar.</strong> Quando um trabalho da sala de aula passa do prazo sem entrega, uma vez. A todos os encarregados.</span>
+            </label>
+          )}
           <label className="flex items-start gap-2 text-sm sm:col-span-2">
             <input type="checkbox" className="mt-0.5" checked={f.avisos_sms} onChange={marcar('avisos_sms')} />
             <span>

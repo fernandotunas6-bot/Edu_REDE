@@ -1,7 +1,7 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarX2, Wallet } from 'lucide-react';
+import { CalendarX2, ClipboardList, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable, NativeSelect, Pill, SearchBox, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { normalizar } from '@/lib/escola';
@@ -19,6 +19,7 @@ function resumoDasDefinicoes(cfg) {
     cfg.avisos_propinas && `propinas (${cfg.avisos_propinas_dias} ${cfg.avisos_propinas_dias === 1 ? 'dia' : 'dias'} antes e no dia seguinte ao vencimento)`,
     cfg.avisos_notas && 'notas publicadas',
     cfg.avisos_faltas && 'faltas do dia',
+    cfg.avisos_trabalhos && 'trabalhos da sala de aula fora do prazo',
   ].filter(Boolean);
   if (!ligados.length) return 'A escola não envia avisos: estão todos desligados em «Ano lectivo › Definições da escola».';
   return `A escola avisa: ${ligados.join(', ')}. Por email, push e no sino do site${cfg.avisos_sms ? ', e por SMS' : ' (a SMS está desligada)'}.`;
@@ -92,6 +93,9 @@ export default function AvisosPanel({ referencia, perms, correr }) {
           <div className="ml-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => preparar('propinas')}><Wallet className="mr-1.5 h-4 w-4" />Preparar já: propinas</Button>
             <Button variant="outline" size="sm" onClick={() => preparar('faltas')}><CalendarX2 className="mr-1.5 h-4 w-4" />Preparar já: faltas de hoje</Button>
+            {'avisos_trabalhos' in (referencia.configuracao || {}) && (
+              <Button variant="outline" size="sm" onClick={() => preparar('trabalhos')}><ClipboardList className="mr-1.5 h-4 w-4" />Preparar já: trabalhos fora do prazo</Button>
+            )}
           </div>
         )}
       </Toolbar>

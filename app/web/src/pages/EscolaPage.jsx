@@ -17,6 +17,7 @@ import RegistoDeAula from '@/components/escola/RegistoDeAula';
 import { useDisciplinas } from '@/components/escola/useDisciplinas';
 import PortalDoAluno from '@/components/escola/portal/PortalDoAluno';
 import { Carregando, Erro, HorarioDaTurma } from '@/components/escola/portal/partes';
+import SalaDeAula from '@/components/escola/sala/SalaDeAula';
 import { pageTitle } from '@/lib/brand';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -30,10 +31,12 @@ import { cn } from '@/lib/utils';
 
 /**
  * «A minha escola» (/escola). O aluno e o encarregado têm o portal do aluno (Fase C, como o portal da família do
- * PowerSchool): o resumo, as notas publicadas, as faltas com os pedidos de justificação, as propinas e os recibos, o
- * horário, o percurso e os professores. O professor lança as notas e regista as aulas das suas turmas; o director de
- * turma vê a pauta, justifica faltas e responde aos pedidos dos encarregados. A equipa da escola trabalha no painel.
- * As regras estão na base de dados (migrações gestao_escolar e portal_da_familia).
+ * PowerSchool): o resumo, a sala de aula (Fase D, como o Google Classroom: os trabalhos, os materiais e os avisos da
+ * turma, com as entregas), as notas publicadas, as faltas com os pedidos de justificação, as propinas e os recibos, o
+ * horário, o percurso e os professores. O professor publica na sala e corrige as entregas, lança as notas e regista as
+ * aulas das suas turmas; o director de turma vê a pauta, justifica faltas e responde aos pedidos dos encarregados. A
+ * equipa da escola trabalha no painel. As regras estão na base de dados (migrações gestao_escolar, portal_da_familia
+ * e escola_sala_de_aula).
  */
 export default function EscolaPage() {
   const { ready, isAuthed } = useAuth();
@@ -64,7 +67,7 @@ export default function EscolaPage() {
     for (const e of area.educandos || []) out.push({ id: `aluno:${e.id}`, label: e.nome.split(' ')[0], detalhe: turmaDe(e), aluno: e, educando: true });
     return out;
   }, [area]);
-  // Os avisos da escola abrem /escola?aluno=…&aba=propinas|notas|faltas (o educando certo, no separador certo) e, ao
+  // Os avisos da escola abrem /escola?aluno=…&aba=propinas|notas|faltas|sala (o educando certo, no separador certo) e, ao
   // director de turma, /escola?turma=…&aba=faltas (os pedidos de justificação dessa turma).
   const [params] = useSearchParams();
   const alunoPedido = params.get('aluno') || '';
@@ -98,8 +101,8 @@ export default function EscolaPage() {
           Depois disso, aqui vê:
         </p>
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Encarregados e alunos: as notas de cada trimestre (quando a escola as publica), as faltas, as propinas, os recibos e o horário.</li>
-          <li>Professores: as suas turmas, lançar MAC, NPP e NPT, registar as aulas e as faltas.</li>
+          <li>Encarregados e alunos: a sala de aula (trabalhos, materiais e avisos da turma), as notas de cada trimestre (quando a escola as publica), as faltas, as propinas, os recibos e o horário.</li>
+          <li>Professores: as suas turmas, publicar e corrigir trabalhos na sala de aula, lançar MAC, NPP e NPT, registar as aulas e as faltas.</li>
         </ul>
         {equipa && <Button asChild variant="outline" className="mt-4"><Link to="/admin?tab=escola"><LayoutDashboard className="mr-2 h-4 w-4" />Abrir a gestão escolar no painel</Link></Button>}
       </div>
@@ -165,7 +168,7 @@ function Perfis({ perfis, quem, onEscolher }) {
   );
 }
 
-/** O professor: as suas turmas e disciplinas; em cada uma, lançar notas, registar aulas e ver a pauta. */
+/** O professor: as suas turmas e disciplinas; em cada uma, a sala de aula, lançar notas, registar aulas e ver a pauta. */
 export function AreaDoProfessor({ professor, ano, turmaPedida = '', abaPedida = '' }) {
   const aulas = professor.aulas || [];
   const direccao = professor.direccao_de_turma || [];
@@ -206,7 +209,9 @@ function TurmaDoProfessor({ turmaId, disciplinaId, director, abaInicial = '' }) 
   const [turma, setTurma] = useState(null);
   const [tris, setTris] = useState([]);
   const [erro, setErro] = useState('');
-  const [aba, setAba] = useState(abaInicial === 'faltas' && director ? 'faltas' : disciplinaId ? 'notas' : 'pauta');
+  const [aba, setAba] = useState(abaInicial === 'faltas' && director ? 'faltas'
+    : ['sala', 'notas', 'aula', 'pauta', 'horario'].includes(abaInicial) && (disciplinaId || !['notas', 'aula'].includes(abaInicial)) ? abaInicial
+      : disciplinaId ? 'sala' : 'pauta');
   useEffect(() => {
     // A turma e os trimestres chegam juntos: a grelha escolhe o trimestre aberto quando aparece, e com a turma sozinha
     // aparecia sem trimestres e ficava no 1.º (fechado a meio do ano).
@@ -223,12 +228,14 @@ function TurmaDoProfessor({ turmaId, disciplinaId, director, abaInicial = '' }) 
   return (
     <div>
       <Separadores activo={aba} onChange={setAba} itens={[
+        { id: 'sala', label: 'Sala de aula' },
         disciplinaId && { id: 'notas', label: 'Lançar notas' },
         disciplinaId && { id: 'aula', label: 'Registar aula' },
         { id: 'pauta', label: 'Pauta' },
         director && { id: 'faltas', label: 'Faltas da turma' },
         { id: 'horario', label: 'Horário' },
       ]} />
+      {aba === 'sala' && <SalaDoProfessor turma={turma} disciplinaId={disciplinaId} />}
       {aba === 'notas' && disciplinaId && <NotasDoProfessor turma={turma} disciplinaId={disciplinaId} trimestres={tris} />}
       {aba === 'aula' && disciplinaId && <AulaDoProfessor turma={turma} disciplinaId={disciplinaId} />}
       {aba === 'pauta' && <PautaDoProfessor turmaId={turma.id} />}
@@ -236,6 +243,13 @@ function TurmaDoProfessor({ turmaId, disciplinaId, director, abaInicial = '' }) 
       {aba === 'horario' && <HorarioDaTurma turmaId={turma.id} />}
     </div>
   );
+}
+
+/** A sala de aula da turma, aberta na disciplina do professor (o director de turma sem disciplina vê a turma toda). */
+function SalaDoProfessor({ turma, disciplinaId }) {
+  const discs = useDisciplinas(turma);
+  if (!discs) return <Carregando />;
+  return <SalaDeAula turmaId={turma.id} disciplinaId={disciplinaId} disciplinasDaTurma={discs} />;
 }
 
 /** A disciplina do professor nesta turma (o nome vem da atribuição): `undefined` enquanto lê, null se já não é dele. */

@@ -1,7 +1,7 @@
 # Passagem de trabalho — Edu_REDE (Gestão Escolar)
 
-Estado a **7 de Dezembro de 2026**. Ponto de partida para o próximo agente ou pessoa que continue este projecto. O
-documento de fundo é o [GESTAO-ESCOLAR.md](GESTAO-ESCOLAR.md) (21 secções; a tabela das fases está no §7). O
+Estado a **19 de Dezembro de 2026**. Ponto de partida para o próximo agente ou pessoa que continue este projecto. O
+documento de fundo é o [GESTAO-ESCOLAR.md](GESTAO-ESCOLAR.md) (23 secções; a tabela das fases está no §7). O
 [HANDOFF.md](HANDOFF.md) é a passagem antiga da Livraria, de onde este repositório veio.
 
 ## 1. Onde está o trabalho
@@ -44,7 +44,7 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | Exportações (Excel e CSV) e impressões no painel da escola | feito (GESTAO-ESCOLAR.md §22) |
 | **O KanGest Escola para usar e descarregar do site** | **o código está pronto; falta o dono** (as definições do GitHub, do Supabase e da Cloudflare, e juntar ao main): [KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md) |
 | O KanGest com as cores do site | feito (GESTAO-ESCOLAR.md §6, «As cores do site») |
-| **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
+| **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **feito** (ver 3.3 e GESTAO-ESCOLAR §23) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
 | **Tirar o resto da Livraria** (fica a loja da escola simples) | **feito** no site e no painel (ver 3.5: os dois cortes); fica o código adormecido das edições digitais |
 | **KanGest Escola sem a loja** (fica a tesouraria) | **feito** (ver 3.5 e GESTAO-ESCOLAR §8): no modo escola, sem POS, stock nem loja online; com a **caixa da escola** (quem pagou a matrícula, o que falta receber, «Receber») |
@@ -83,14 +83,17 @@ O que se pede: um jogo «As cores do site», que o KanGest recebe na sincroniza�
 escola, §8) e aplica, mudando sozinho quando o site mudar. O dono pode continuar a escolher outro jogo. Testes: `cargo
 test` do serviço de aparência, `tsc` e o ensaio PGlite da rota que dá as cores ao posto.
 
-### 3.3 Fase D — a sala de aula (como o Google Classroom)
+### 3.3 Fase D — a sala de aula (como o Google Classroom) — feito
 
-Ainda sem desenho. O dono quer: os professores publicam **trabalhos de casa** e **materiais** por turma e disciplina,
-os alunos **entregam** e o professor **corrige e dá nota**, tudo em «A minha escola» (o portal da família, §16, já tem
-o aluno, a turma e os professores). Por omissão: tabelas novas numa migração `escola_sala_de_aula`, com RLS (o
-professor da atribuição escreve, os alunos da turma e os encarregados lêem), ficheiros no Storage (o bucket `media`,
-como as outras secções), avisos aos encarregados (§10) quando um trabalho sai ou passa do prazo, e a nota do trabalho
-fora das notas oficiais (MAC/NPP/NPT), a menos que o dono diga outra coisa.
+Feito: ver GESTAO-ESCOLAR.md §23. Em «A minha escola», o separador **Sala de aula** (o primeiro do professor em cada
+turma, o segundo do aluno): trabalhos com prazo e nota, materiais e avisos, com anexos; as entregas (rascunho, entregue,
+com atraso, anular), a correcção com nota e comentário e o «refazer»; o alerta e o cartão «Trabalhos por entregar» no
+Resumo; o sino quando sai ou é corrigido um trabalho; e o aviso «Trabalho por entregar» (§10) quando passa o prazo.
+
+Decisões tomadas por omissão (o dono pode mudar): a nota do trabalho **fica fora das notas oficiais** (MAC, NPP, NPT);
+os ficheiros vão para um bucket **privado** novo, `sala-de-aula` (não o `media`, que é público: são trabalhos de
+alunos), com ligações assinadas; publicam o professor da disciplina, a área pedagógica e a direcção. O KanGest não tem
+sala de aula (é da secretaria e da tesouraria).
 
 ### 3.4 Fase E — comunicação (como o ClassDojo)
 
@@ -180,11 +183,11 @@ Em `app/web`:
 
 ```bash
 npx eslint src e2e playwright.config.js demo                                      # 0 problemas
-npx vitest run                                                                     # 2848 testes
-CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off --reporter=line   # 133 passam, 3 saltados
+npx vitest run                                                                     # 2625 testes
+CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off --reporter=line   # 105 passam, 1 saltado
 ```
 
-Os ensaios da base de dados (as migrações reais no PGlite, 73 ensaios em `scripts/pglite/`):
+Os ensaios da base de dados (as migrações reais no PGlite, 75 ensaios em `scripts/pglite/`):
 
 ```bash
 npm i --prefix /tmp/pglite @electric-sql/pglite@0.2.17                            # uma vez; não é dependência
@@ -201,6 +204,11 @@ comm -13 ../../scripts/ficheiros-sem-uso.base.txt /tmp/soltos.txt               
 
 O KanGest Escola (em `app/kangest-sistema`): `npx tsc --noEmit` e, em `src-tauri`, `cargo clippy --all-targets -- -D
 warnings` e `cargo test --lib`.
+
+A Edge Function (em `supabase/functions/app`): `deno check --node-modules-dir=auto index.ts`. Cuidado: o `deno check`
+reescreve o `deno.lock` (aqui e na raiz) e as ligações de `node_modules/.bin` da raiz, que passam a apontar para
+`node_modules/.deno/…` (o Playwright deixa então de correr, com «did not expect test.describe()»). Depois dele:
+`git checkout -- deno.lock` nas duas pastas, e voltar a apontar as ligações que mudaram para `../<pacote>/…`.
 
 Publicar a demonstração (docs/GESTAO-ESCOLAR.md §12): `PGLITE_MODULE=… CLOUDFLARE_ACCOUNT_ID=… bash
 app/web/demo/publicar.sh`. O ID da conta vê-se no painel da Cloudflare ou em `GET /client/v4/accounts`.

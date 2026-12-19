@@ -272,7 +272,7 @@ predefinição do KanGest e os scripts próprios. Falta isto:
 | Preceptoria: os alunos por igreja: ver §13 | feito, com testes |
 | B. Site de colégio: página inicial, menu, notícias e calendário: ver §15 | feito, com testes |
 | C. Portal da família (como o PowerSchool) em «A minha escola»: ver §16 | feito, com testes |
-| D. Sala de aula (como o Google Classroom): trabalhos, materiais e entregas | por fazer |
+| D. Sala de aula (como o Google Classroom): trabalhos, materiais, entregas e correcção: ver §23 | feito, com testes |
 | E. Comunicação (como o ClassDojo): mensagens e avisos da turma | por fazer |
 | Cursos do ensino médio, por inteiro (criar, mudar, apagar, no site e no KanGest): ver §17 | feito, com testes |
 | Motor de avaliação: as regras de cada classe, o exame de recurso, o limite de faltas e o simulador: ver §18 | feito, com testes |
@@ -536,6 +536,7 @@ A migração [`20261206150000_escola_avisos`](../supabase/migrations/20261206150
 | Propina em atraso | Às 8 h do dia seguinte ao vencimento, uma vez; só as que venceram na última semana | Ao encarregado principal; sem principal marcado, a todos |
 | Notas publicadas | Quando a direcção publica o trimestre, a cada aluno com notas nele, com as negativas («Negativas: Matemática (8).») | A todos os encarregados |
 | Faltas | Às 17 h 30, as faltas por justificar do dia, uma mensagem por aluno com as disciplinas. Olha também os dois dias antes, para as aulas registadas no dia seguinte | A todos os encarregados |
+| Trabalho por entregar | De hora a hora, uma vez, quando um trabalho da sala de aula passa do prazo sem entrega (§23) | A todos os encarregados |
 
 - Só alunos activos, e só encarregados com «Recebe os avisos da escola» (na ficha do aluno › Encarregados; sim por
   omissão).
@@ -564,7 +565,7 @@ sair em 3 dias fica dado por perdido. Os avisos ficam 13 meses.
 - **Gestão escolar › Avisos** (toda a equipa da escola): os avisos dos últimos 30 dias, com o texto, o aluno, o
   encarregado e o estado: por enviar, enviado (e por onde: email, SMS, push, sino) ou não saiu (e porquê). «Não saiu»
   quer dizer que a família não tem email, conta nem SMS: a secretaria tem de ligar.
-- A direcção pode **preparar já** os avisos de hoje (propinas ou faltas) sem esperar pelo agendador
+- A direcção pode **preparar já** os avisos de hoje (propinas, faltas ou trabalhos) sem esperar pelo agendador
   (`escola_gerar_avisos`).
 
 ### Para funcionar
@@ -1078,3 +1079,75 @@ a lista e o dia: `alunos-2026-2027-2026-12-07.xlsx`.
 
 **Os testes**: `src/lib/escolaExportar.test.js` (as folhas de cada lista, o livro Excel, o CSV e os nomes) e, de ponta
 a ponta, a professora que exporta a pauta para Excel e CSV em `e2e/escola.spec.js`.
+
+## 23. A sala de aula
+
+Em «A minha escola», cada turma tem uma **sala de aula**, como o Google Classroom: os professores publicam trabalhos,
+materiais e avisos; os alunos (e os encarregados, pela conta deles) entregam; o professor corrige, dá a nota e pede para
+refazer. É o primeiro separador do professor em cada turma, e o segundo do aluno, logo a seguir ao Resumo.
+
+**O que se publica**:
+
+- **Trabalho**: tem instruções, um prazo de entrega (opcional) e, se o professor quiser, uma nota de 1 a 100 pontos (20
+  por omissão). A nota do trabalho **não entra nas notas oficiais** (MAC, NPP, NPT): serve para o professor acompanhar a
+  turma e decidir a MAC.
+- **Material**: um texto com anexos para estudar (fichas, resumos, a ligação de um vídeo).
+- **Aviso**: um recado à turma («Tragam a régua e o compasso na quarta-feira»).
+
+Cada publicação leva até 10 anexos, ficheiros de até 25 MB (PDF, Word, Excel, PowerPoint, OpenDocument, imagens,
+áudio e vídeo MP4) ou ligações. Pode-se fixar no topo, alterar, arquivar (sai da sala, fica no «Arquivo») e apagar
+(só sem entregas: um trabalho com entregas arquiva-se).
+
+**Quem pode**: publica o professor da disciplina na turma, ou a área pedagógica e a direcção em qualquer turma. Lê
+quem vê a turma (os alunos dela, os encarregados, os professores da turma e a equipa da escola). Entrega o aluno (ou o
+encarregado) com a matrícula activa na turma. Vê uma entrega o próprio aluno, os encarregados, os professores da turma
+e a equipa.
+
+**A entrega**: o aluno escreve a resposta e junta ficheiros (vão logo para a pasta dele), guarda como **rascunho** ou
+**entrega**. Depois do prazo ainda se entrega, mas fica marcado **com atraso**. Pode **anular a entrega** até ser
+corrigida. Na correcção o professor dá a nota (de 0 aos pontos do trabalho, com uma casa decimal, «17,5») e um
+comentário, ou **pede para refazer** (com um comentário a dizer o quê): a entrega volta ao aluno e a nota sai.
+
+**Os estados de uma entrega**: por entregar, atrasado (passou o prazo sem entregar), rascunho, entregue, entregue com
+atraso, a refazer e corrigido.
+
+**O que o professor vê**: os trabalhos em curso, as entregas por corrigir e os alunos da turma; em cada trabalho,
+«12 de 30 entregaram · 4 por corrigir · 1 com atraso», e, ao abrir, a lista da turma com os filtros Por corrigir,
+Corrigidos e Sem entrega. A correcção faz-se na própria linha do aluno.
+
+**O que a família vê**: no Resumo, o alerta «N trabalhos por entregar (x atrasados, y a refazer).» e o cartão
+«Trabalhos por entregar» com os prazos (os que passaram do prazo há mais de 30 dias deixam de aparecer); na sala, os
+trabalhos por entregar, atrasados e corrigidos, a nota e o comentário do professor.
+
+**Os avisos**:
+
+- **No sino**, logo: aos alunos da turma (e aos encarregados com «Recebe os avisos da escola») quando sai um trabalho,
+  um material ou um aviso («Trabalho novo · Matemática», com o prazo); e ao aluno e aos encarregados quando o trabalho é
+  corrigido («Trabalho corrigido · Matemática»: «17,5 em 20») ou devolvido para refazer.
+- **Trabalho por entregar** (o aviso do §10, por email, push, sino e SMS): uma vez, quando um trabalho passa do prazo
+  sem entrega, a todos os encarregados do aluno. O agendador `escola-avisos-trabalhos` corre de hora a hora (aos 47
+  minutos) e olha os prazos dos últimos dois dias. Liga-se e desliga-se em Ano lectivo › Definições da escola › Avisos
+  aos encarregados («Trabalhos por entregar»); em Gestão escolar › Avisos, a direcção pode **preparar já** os de hoje.
+
+**Os ficheiros**: o bucket privado `sala-de-aula` do Storage (não o `media`, que é público): cada ficheiro abre com uma
+ligação assinada que dura uma hora. Os do professor vão para `<turma>/professor/`, os de cada aluno para
+`<turma>/alunos/<aluno>/`; as regras do Storage dizem quem escreve e quem lê em cada pasta, e a base de dados só aceita
+anexos dessa pasta (sem subpastas nem `..`). Os nomes dos ficheiros ficam sem acentos, com um prefixo único.
+
+**Na base de dados** (migração `20261219100000_escola_sala_de_aula`): as tabelas `sala_publicacoes` e `sala_entregas`
+(só leitura pelas regras RLS; escreve-se pelas funções), e as funções `escola_sala` (a sala de uma turma, com as
+contas do professor ou a entrega do aluno), `escola_sala_publicar`, `escola_sala_arquivar`, `escola_sala_apagar`
+(devolve os ficheiros a apagar do Storage), `escola_sala_entregar`, `escola_sala_corrigir`, `escola_sala_entregas`
+(a lista da turma de um trabalho) e `escola_sala_pendentes` (os trabalhos por entregar de um aluno). O aviso
+`trabalho_em_atraso` entra na lista dos avisos da escola (`escola_avisos`, `escola_configuracoes.avisos_trabalhos`,
+`escola_gerar_avisos('trabalhos')`).
+
+**No site**: `components/escola/sala/` (`SalaDeAula.jsx`, `PublicarNaSala.jsx`, `EntregaDoAluno.jsx`,
+`EntregasDoTrabalho.jsx`, `AnexosDaSala.jsx`), `lib/salaDeAula.js` (os prazos, os estados, as contas e os nomes dos
+ficheiros, em funções puras) e as funções da sala em `lib/escolaApi.js`. Na demonstração, os ficheiros enviados ficam
+na memória do separador e abrem-se; os anexos de exemplo abrem uma página a dizer que são de exemplo.
+
+**Os testes**: `scripts/pglite/sala-de-aula.mjs` (121 verificações: quem publica, entrega e corrige, os prazos, as
+notas até aos pontos, os anexos, as regras do Storage, os avisos e o agendador), `src/lib/salaDeAula.test.js` e, de
+ponta a ponta, `e2e/sala-de-aula.spec.js` (a encarregada entrega e anula, a professora corrige, publica com um anexo,
+arquiva e apaga).

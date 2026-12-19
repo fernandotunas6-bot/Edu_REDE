@@ -144,6 +144,8 @@ export class LojaFalsa {
     this.pedidosParaFora = [];
     /** Rotas da API pedidas e que a loja falsa não conhece. */
     this.rotasDesconhecidas = [];
+    /** O que se enviou para o Storage e o que se apagou (a sala de aula): { accao, bucket, caminho }. */
+    this.ficheiros = [];
     /** O que o site mandou para POST /telemetria (erros e Core Web Vitals). */
     this.telemetria = [];
     /** Avarias a aplicar ao próximo checkout: 'resposta-perdida' (grava e a rede cai). */
@@ -249,6 +251,7 @@ export class LojaFalsa {
     });
 
     if (url.pathname.startsWith('/storage/')) {
+      if (metodo !== 'GET' && metodo !== 'HEAD') return this.#storage(metodo, url, request, json);
       return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PIXEL });
     }
     if (url.pathname.startsWith('/rest/v1/')) return this.#rest(request, url, json);
@@ -259,6 +262,30 @@ export class LojaFalsa {
     }
     // Auth, realtime e o resto: quem compra sem conta não precisa de nenhum deles.
     return json({}, 200);
+  }
+
+  /**
+   * O Storage a escrever (o que a sala de aula usa): enviar um ficheiro (POST /object/<bucket>/<caminho>), pedir uma
+   * ligação assinada (POST /object/sign/<bucket>/<caminho>) e apagar (DELETE /object/<bucket>, { prefixes }). Os
+   * enviados e os apagados ficam em `ficheiros` para os testes verem; ler (GET) devolve sempre o pixel.
+   */
+  #storage(metodo, url, request, json) {
+    const caminho = decodeURIComponent(url.pathname.replace(/^\/storage\/v1\/object\//, ''));
+    if (metodo === 'POST' && caminho.startsWith('sign/')) {
+      return json({ signedURL: `/object/sign/${caminho.slice(5)}?token=e2e` });
+    }
+    if (metodo === 'POST' || metodo === 'PUT') {
+      const [bucket, ...resto] = caminho.split('/');
+      this.ficheiros.push({ accao: 'enviado', bucket, caminho: resto.join('/') });
+      return json({ Id: `ficheiro-${this.ficheiros.length}`, Key: caminho });
+    }
+    if (metodo === 'DELETE') {
+      let corpo = {};
+      try { corpo = request.postDataJSON() || {}; } catch { /* sem corpo */ }
+      for (const c of corpo.prefixes || []) this.ficheiros.push({ accao: 'apagado', bucket: caminho, caminho: c });
+      return json([]);
+    }
+    return json({});
   }
 
   #rest(request, url, json) {

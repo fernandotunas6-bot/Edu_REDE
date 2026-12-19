@@ -1,8 +1,9 @@
 // Edu_REDE — Gestão Escolar (adaptação do sistema da Livraria Editora Adventista, de Valentino Canguele).
 
 // Os avisos aos encarregados (migração 20261206150000_escola_avisos, docs/GESTAO-ESCOLAR.md §10). A base de dados
-// escreve-os (propina a vencer ou em atraso, notas publicadas, faltas) e já os pôs no sino de quem tem conta; aqui
-// decide-se por onde seguem e escreve-se cada mensagem. O envio (POST /cron/escola-avisos) está em index.ts.
+// escreve-os (propina a vencer ou em atraso, notas publicadas, faltas, trabalho da sala de aula fora do prazo) e já
+// os pôs no sino de quem tem conta; aqui decide-se por onde seguem e escreve-se cada mensagem. O envio
+// (POST /cron/escola-avisos) está em index.ts.
 
 import type { Brand, EmailDoc, SafeSymbol, Tone } from "./emails.ts";
 import type { Letter } from "./emailTemplates.ts";
@@ -65,6 +66,7 @@ const ASPECTO: Record<string, { symbol: SafeSymbol; tone: Tone }> = {
   propina_vencida: { symbol: "!", tone: "warning" },
   notas_publicadas: { symbol: "★", tone: "success" },
   faltas: { symbol: "⚑", tone: "warning" },
+  trabalho_em_atraso: { symbol: "◷", tone: "warning" },
 };
 
 const primeiroNome = (nome: unknown) => String(nome || "").trim().split(/\s+/)[0] || "";

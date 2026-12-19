@@ -5,9 +5,10 @@
  * dos avisos, sobre o que devolve escola_portal (migração 20261209090000_portal_da_familia).
  */
 import { emFalta, kz, resumoDaDivida } from '@/lib/escola';
+import { textoDosPendentes } from '@/lib/salaDeAula';
 
 /** Os separadores do aluno, pela ordem em que aparecem. `notas` é o que os avisos das notas abrem. */
-export const ABAS_DO_ALUNO = ['resumo', 'notas', 'faltas', 'propinas', 'horario', 'percurso', 'professores'];
+export const ABAS_DO_ALUNO = ['resumo', 'sala', 'notas', 'faltas', 'propinas', 'horario', 'percurso', 'professores'];
 
 export const ESTADOS_DO_PEDIDO = {
   pendente: { label: 'À espera de resposta', tone: 'amber' },
@@ -54,10 +55,11 @@ export function proximoVencimento(cobrancas = [], hoje) {
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /**
- * O que pede atenção, para o topo do resumo: as propinas vencidas, as faltas por justificar e os pedidos à espera.
- * Cada alerta diz o separador onde se resolve. `cobrancas` pode faltar (ainda a ler).
+ * O que pede atenção, para o topo do resumo: as propinas vencidas, as faltas por justificar, os pedidos à espera e os
+ * trabalhos da sala por entregar. Cada alerta diz o separador onde se resolve. `cobrancas` e `trabalhos` podem faltar
+ * (ainda a ler).
  */
-export function alertasDoAluno({ portal, cobrancas = null, hoje }) {
+export function alertasDoAluno({ portal, cobrancas = null, hoje, trabalhos = null }) {
   const out = [];
   if (cobrancas) {
     const { vencido } = resumoDaDivida(cobrancas, hoje);
@@ -79,6 +81,10 @@ export function alertasDoAluno({ portal, cobrancas = null, hoje }) {
       aba: 'faltas',
       texto: `${plural(pendentes, 'pedido de justificação', 'pedidos de justificação')} à espera do director de turma.`,
     });
+  }
+  // Os trabalhos da sala de aula por entregar (escola_sala_pendentes): vermelho se algum já passou do prazo.
+  if (trabalhos?.length) {
+    out.push({ tom: trabalhos.some((t) => t.atrasado) ? 'red' : 'blue', aba: 'sala', texto: textoDosPendentes(trabalhos) });
   }
   return out;
 }

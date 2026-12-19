@@ -35,8 +35,8 @@ describe('contarAvisos', () => {
 });
 
 describe('TIPOS_DE_AVISO e quandoDoAviso', () => {
-  it('os quatro tipos da base de dados', () => {
-    expect(Object.keys(TIPOS_DE_AVISO)).toEqual(['propina_a_vencer', 'propina_vencida', 'notas_publicadas', 'faltas']);
+  it('os cinco tipos da base de dados', () => {
+    expect(Object.keys(TIPOS_DE_AVISO)).toEqual(['propina_a_vencer', 'propina_vencida', 'notas_publicadas', 'faltas', 'trabalho_em_atraso']);
   });
 
   it('a hora é a de Luanda', () => {

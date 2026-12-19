@@ -9,7 +9,8 @@ site muda lá: a edição digital fora de venda e o botão «Continuar com a App
 (o `window.androidBridge` e a ponte `nativePromise`, que regista as chamadas) e prova a conversa do puxar para actualizar:
 com o carrinho aberto o site diz ao app que puxar é só deslizar, e o gesto que chega não recarrega. `app-download.spec.js`
 prova a página `/app`. `escola.spec.js` faz as páginas da escola: a oferta formativa, a pré-inscrição e «A minha
-escola», da encarregada de educação e da professora (ver «As páginas da escola», mais abaixo). Corre em dois tamanhos,
+escola», da encarregada de educação e da professora (ver «As páginas da escola», mais abaixo); `sala-de-aula.spec.js`, a
+sala de aula de «A minha escola» (ver «A sala de aula»). Corre em dois tamanhos,
 computador e telemóvel (`playwright.config.js`).
 
 ```bash
@@ -75,6 +76,19 @@ com as formas das migrações, e as que escrevem mudam o que as leituras seguint
 
 O teste da professora apanhou, ao ser escrito, a grelha de notas a abrir no 1.º trimestre (fechado) em vez do aberto: a
 turma chegava antes dos trimestres.
+
+## A sala de aula (`sala-de-aula.spec.js`)
+
+A sala da 7.ª A em `escolaFalsa.js`: um trabalho de Matemática da professora, com prazo daqui a três dias, 20 pontos e
+uma ficha em PDF (o Bruno já entregou); um material de Língua Portuguesa fixado, com a ligação de um vídeo; e um aviso.
+As funções `escola_sala*` respondem como as da migração. O Storage falso (`lojaFalsa.js`) regista em `ficheiros` o que
+se envia e o que se apaga, e dá as ligações assinadas.
+
+| Teste | O que prova |
+|---|---|
+| Entregar e corrigir | O Resumo da Ana avisa do trabalho e leva à sala; o anexo abre numa ligação assinada; a encarregada responde com uma fotografia (vai para a pasta da Ana) e entrega; a professora vê «2 de 3 entregaram», corrige com 17,5 e um comentário, e a nota aparece do lado da família |
+| Rascunho e anular | O rascunho guarda-se sem entregar; entregar e anular a entrega voltam a deixá-lo por entregar |
+| Publicar, arquivar e apagar | A professora publica um trabalho com prazo, pontos e um anexo; arquiva o aviso (vai para o «Arquivo») e apaga o trabalho novo, com o anexo tirado do Storage |
 
 ## Ao mudar o fluxo de compra
 

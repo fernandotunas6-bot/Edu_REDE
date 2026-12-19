@@ -8,7 +8,7 @@ import { CONTA_DA_ENCARREGADA, CONTA_DA_PROFESSORA, IDS, diaEmAngola } from './e
 // As páginas da escola de ponta a ponta, no build de produção: a oferta formativa e a pré-inscrição (sem conta), e
 // «A minha escola» da encarregada (o portal do aluno: o resumo, as notas, as faltas com os pedidos de justificação, as
 // propinas, o horário, o percurso e os professores) e da professora (lançar notas, registar a aula, a pauta, as faltas
-// da turma e a resposta aos pedidos). A escola do outro lado é a de escolaFalsa.js; as regras a sério estão provadas contra as
+// da turma e a resposta aos pedidos). A sala de aula tem os seus em sala-de-aula.spec.js. A escola do outro lado é a de escolaFalsa.js; as regras a sério estão provadas contra as
 // migrações em scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de
 // dados espera.
 
@@ -205,13 +205,14 @@ test.describe('a encarregada de educação', () => {
     await expect(page.getByText('Processo 2024-0012 · 7.ª classe A · 2026/2027 · Mãe')).toBeVisible();
     await expect(page.getByText('Direcção de turma: Marta Chissola')).toBeVisible();
 
-    // O resumo: o que pede atenção primeiro (a propina vencida, a falta por justificar, o pedido à espera) e os números
-    // do ano (8 aulas, 2 faltas: 75 % de presença).
+    // O resumo: o que pede atenção primeiro (a propina vencida, a falta por justificar, o pedido à espera, o trabalho da
+    // sala de aula por entregar) e os números do ano (8 aulas, 2 faltas: 75 % de presença).
     await expect(page.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('list', { name: 'Pede atenção' }).getByRole('button')).toHaveText([
       /20\s000 Kz em propinas já venceram\./,
       '1 falta por justificar. Se houve motivo, peça a justificação.',
       '1 pedido de justificação à espera do director de turma.',
+      '1 trabalho por entregar.',
     ]);
     await expect(page.getByText('75 %')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Da escola', exact: true })).toContainText('Regresso às aulas');
@@ -357,7 +358,10 @@ test.describe('a professora', () => {
   });
 
   test('lança as notas do trimestre aberto, e a pauta mostra-as', async ({ page, loja }) => {
-    await expect(page.getByRole('tab')).toHaveText(['Lançar notas', 'Registar aula', 'Pauta', 'Faltas da turma', 'Horário']);
+    // Abre na sala de aula (sala-de-aula.spec.js); as notas estão no separador seguinte.
+    await expect(page.getByRole('tab')).toHaveText(['Sala de aula', 'Lançar notas', 'Registar aula', 'Pauta', 'Faltas da turma', 'Horário']);
+    await expect(page.getByRole('tab', { name: 'Sala de aula' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Lançar notas' }).click();
     // O 1.º trimestre está fechado: abre no 2.º, com o que já lá estava.
     await expect(page.getByLabel('Período')).toHaveValue('2');
     await expect(page.getByLabel('MAC de Ana Kiala')).toHaveValue('12');

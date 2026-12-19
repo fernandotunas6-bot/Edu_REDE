@@ -5,9 +5,10 @@
 // Uma escola em memória por teste: a oferta formativa (escola_oferta_publica), as pré-inscrições que chegam à Edge
 // Function, e uma turma do ano em curso (7.ª A) com três alunos, uma encarregada com dois educandos e uma professora
 // que dá Matemática e é directora de turma. As funções escola_* respondem com as formas que as migrações devolvem
-// (20261205100000_gestao_escolar, 20261206120000_escola_pre_inscricoes, 20261209090000_portal_da_familia), e as que
-// escrevem mudam o que as leituras seguintes vêem: a nota lançada aparece na pauta, a aula registada nas últimas aulas,
-// a falta justificada na lista, o pedido de justificação no portal da encarregada e nas faltas da directora de turma.
+// (20261205100000_gestao_escolar, 20261206120000_escola_pre_inscricoes, 20261209090000_portal_da_familia,
+// 20261219100000_escola_sala_de_aula), e as que escrevem mudam o que as leituras seguintes vêem: a nota lançada aparece
+// na pauta, a aula registada nas últimas aulas, a falta justificada na lista, o pedido de justificação no portal da
+// encarregada e nas faltas da directora de turma, o trabalho publicado na sala da Ana e a entrega dela nas da professora.
 //
 // As regras a sério (permissões, RLS, médias, trimestres fechados) estão testadas contra as migrações reais em
 // scripts/pglite/. Aqui prova-se que os ecrãs se ligam e que o que sai do navegador é o que a base de dados espera.
@@ -34,6 +35,8 @@ export const IDS = {
   /** A matrícula da Ana no ano passado (6.ª classe, 2025/2026): o percurso do portal. */
   mAnaPassado: uuid(85),
   aulaDeOntem: uuid(91), aulaDeAnteontem: uuid(92), aulaDaSemana: uuid(93),
+  /** O trabalho de Matemática da 7.ª A na sala de aula. */
+  trabalhoDeMat: uuid(1101),
 };
 
 const NOMES = {
@@ -203,6 +206,32 @@ export class EscolaFalsa {
       { id: uuid(401), aluno_id: IDS.ana, recibo: 'RE-2026-00031', recebido_em: `${diaEmAngola(-48)}T10:00:00Z`, metodo: 'multicaixa', valor: 30000, anulado: false, linhas: [{ valor: 30000, cobranca: { descricao: 'Propina de Outubro' } }] },
       { id: uuid(402), aluno_id: IDS.ana, recibo: 'RE-2026-00057', recebido_em: `${diaEmAngola(-15)}T10:00:00Z`, metodo: 'numerario', valor: 10000, anulado: false, linhas: [{ valor: 10000, cobranca: { descricao: 'Propina de Novembro' } }] },
     ];
+    // A sala de aula da 7.ª A (20261219100000_escola_sala_de_aula): um trabalho de Matemática da professora (o Bruno já
+    // entregou, a Ana não), um material de Língua Portuguesa do Domingos (fixado) e um aviso.
+    const publicacao = (id, o) => ({
+      id, turma_id: IDS.turma7A, texto: '', anexos: [], prazo: null, pontos: null, fixada: false, arquivada: false,
+      criado: `${diaEmAngola(o.dias ?? -1)}T08:00:00.000Z`, actualizado: `${diaEmAngola(o.dias ?? -1)}T08:00:00.000Z`, ...o,
+    });
+    this.publicacoes = [
+      publicacao(IDS.trabalhoDeMat, {
+        tipo: 'trabalho', disciplina_id: IDS.mat, professor_id: IDS.marta, titulo: 'Fracções: exercícios 1 a 10 da página 42',
+        texto: 'Resolva no caderno, fotografe e entregue aqui.', prazo: `${diaEmAngola(3)}T17:00:00.000Z`, pontos: 20, dias: -1,
+        anexos: [{ nome: 'Ficha de fracções.pdf', caminho: `${IDS.turma7A}/professor/0001-ficha-de-fraccoes.pdf`, tamanho: 184320, tipo: 'application/pdf' }],
+      }),
+      publicacao(uuid(1102), {
+        tipo: 'material', disciplina_id: IDS.lp, professor_id: IDS.domingos, titulo: 'Resumo: os sinais de pontuação', fixada: true, dias: -3,
+        texto: 'Para estudar para a prova.', anexos: [{ nome: 'Vídeo da aula', url: 'https://exemplo.invalid/pontuacao' }],
+      }),
+      publicacao(uuid(1103), {
+        tipo: 'aviso', disciplina_id: IDS.mat, professor_id: IDS.marta, titulo: 'Tragam a régua e o compasso na quarta-feira', dias: -2,
+      }),
+    ];
+    this.entregas = [{
+      id: uuid(1201), publicacao_id: IDS.trabalhoDeMat, matricula_id: IDS.mBruno, aluno_id: IDS.bruno, texto: 'As respostas estão na fotografia.',
+      anexos: [{ nome: 'resposta.jpg', caminho: `${IDS.turma7A}/alunos/${IDS.bruno}/0002-resposta.jpg`, tamanho: 912000, tipo: 'image/jpeg' }],
+      entregue_em: `${diaEmAngola(0)}T07:30:00.000Z`, nota: null, comentario: '', corrigido_em: null, refazer: false,
+      actualizado: `${diaEmAngola(0)}T07:30:00.000Z`,
+    }];
     this.horarios = {
       [IDS.turma7A]: [
         { dia_semana: 1, inicio: '07:00', fim: '07:45', sala: '12', disciplina: 'Matemática', professor: 'Marta Chissola' },
@@ -411,6 +440,14 @@ export class EscolaFalsa {
       case 'escola_pedir_justificacao': return this.#pedirJustificacao(args, conta);
       case 'escola_responder_justificacao': return this.#responderJustificacao(args, conta);
       case 'escola_os_meus_avisos': return this.#osMeusAvisos(args, conta);
+      case 'escola_sala': return this.#sala(args, conta);
+      case 'escola_sala_publicar': return this.#salaPublicar(args, conta);
+      case 'escola_sala_arquivar': return this.#salaArquivar(args, conta);
+      case 'escola_sala_apagar': return this.#salaApagar(args, conta);
+      case 'escola_sala_entregar': return this.#salaEntregar(args, conta);
+      case 'escola_sala_corrigir': return this.#salaCorrigir(args, conta);
+      case 'escola_sala_entregas': return this.#salaEntregas(args, conta);
+      case 'escola_sala_pendentes': return this.#salaPendentes(args, conta);
       default: return null;
     }
   }
@@ -654,5 +691,175 @@ export class EscolaFalsa {
     const j = this.justificacoes.find((x) => x.aula_id === p_aula && x.matricula_id === p_matricula && x.estado === 'pendente');
     if (j) Object.assign(j, { estado: 'aceite', respondido_por: conta.id, respondido_em: new Date().toISOString() });
     return { status: 200, corpo: null };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // A sala de aula (20261219100000_escola_sala_de_aula)
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** A encarregada vê a Ana e o Pedro; a professora, a 7.ª A. */
+  #veAluno(alunoId, conta) {
+    return conta?.id === CONTA_DA_ENCARREGADA.id && [IDS.ana, IDS.pedro].includes(alunoId);
+  }
+
+  #entregaJson(e, prazo) {
+    if (!e) return null;
+    return {
+      ...e,
+      atrasada: !!(e.entregue_em && prazo && e.entregue_em > prazo),
+      estado: e.corrigido_em ? 'corrigido' : e.entregue_em ? 'entregue' : e.refazer ? 'refazer' : 'rascunho',
+    };
+  }
+
+  #sala({ p_turma: turmaId, p_aluno: alunoId = null }, conta) {
+    const daProfessora = this.#daProfessora(turmaId, conta);
+    const doAluno = alunoId && this.#veAluno(alunoId, conta) && this.#matriculaActual(alunoId)?.turma_id === turmaId;
+    if (!daProfessora && !doAluno) return erro('Sem acesso a esta turma.', 403, '42501');
+    const matricula = alunoId ? this.matriculas.find((m) => m.aluno_id === alunoId && m.turma_id === turmaId) : null;
+    const nomes = { [IDS.marta]: 'Marta Chissola', [IDS.domingos]: 'Domingos Sapalo' };
+    const activas = this.matriculas.filter((m) => m.turma_id === turmaId && m.estado === 'activa');
+    const publicacoes = this.publicacoes.filter((p) => p.turma_id === turmaId)
+      .sort((a, b) => Number(b.fixada) - Number(a.fixada) || b.criado.localeCompare(a.criado))
+      .map((p) => {
+        const daqui = this.entregas.filter((e) => e.publicacao_id === p.id);
+        return {
+          ...p, disciplina: NOMES[p.disciplina_id], professor: nomes[p.professor_id] || null,
+          entrega: matricula && p.tipo === 'trabalho' ? this.#entregaJson(daqui.find((e) => e.matricula_id === matricula.id), p.prazo) : null,
+          contas: daProfessora && p.tipo === 'trabalho' ? {
+            entregues: daqui.filter((e) => e.entregue_em || e.corrigido_em).length,
+            por_corrigir: daqui.filter((e) => e.entregue_em && !e.corrigido_em).length,
+            corrigidas: daqui.filter((e) => e.corrigido_em).length,
+            atrasadas: daqui.filter((e) => e.entregue_em && p.prazo && e.entregue_em > p.prazo).length,
+          } : null,
+        };
+      });
+    return {
+      status: 200,
+      corpo: { turma_id: turmaId, pode_publicar: daProfessora ? [IDS.mat] : [], alunos: daProfessora ? activas.length : null, publicacoes },
+    };
+  }
+
+  #salaPublicar({ p_id: id, p_turma: turmaId, p_disciplina: disciplinaId, p_tipo: tipo, p_titulo, p_texto, p_anexos, p_prazo, p_pontos, p_fixada }, conta) {
+    const existente = id ? this.publicacoes.find((p) => p.id === id) : null;
+    if (id && !existente) return erro('Esta publicação já não existe.', 404, 'P0002');
+    const turma = existente?.turma_id || turmaId;
+    const disciplina = existente?.disciplina_id || disciplinaId;
+    if (!this.#daProfessora(turma, conta) || disciplina !== IDS.mat) return erro('Só o professor desta disciplina nesta turma publica aqui.', 403, '42501');
+    if (!['trabalho', 'material', 'aviso'].includes(tipo)) return erro('Escolha se é um trabalho, um material ou um aviso.');
+    const titulo = texto(p_titulo, 200);
+    if (!titulo) return erro('Escreva o título.');
+    const trabalho = tipo === 'trabalho';
+    if (trabalho && p_pontos !== null && p_pontos !== undefined && (p_pontos < 1 || p_pontos > 100)) return erro('Os pontos do trabalho vão de 1 a 100.');
+    const anexos = (p_anexos || []).map((a) => (a.url ? { nome: a.nome || a.url, url: a.url } : { nome: a.nome, caminho: a.caminho, tamanho: a.tamanho || 0, tipo: a.tipo || '' }));
+    if (anexos.some((a) => a.caminho && !a.caminho.startsWith(`${turma}/professor/`))) return erro('Este ficheiro não é desta turma.', 403, '42501');
+    const agora = new Date().toISOString();
+    const campos = {
+      tipo, titulo, texto: texto(p_texto, 8000), anexos, prazo: trabalho ? p_prazo || null : null,
+      pontos: trabalho ? p_pontos ?? null : null, fixada: !!p_fixada, actualizado: agora,
+    };
+    if (existente) {
+      Object.assign(existente, campos);
+      return { status: 200, corpo: existente.id };
+    }
+    if (campos.prazo && campos.prazo < agora) return erro('O prazo já passou: escolha uma data futura.');
+    const nova = { id: uuid(1150 + this.publicacoes.length), turma_id: turma, disciplina_id: disciplina, professor_id: IDS.marta, arquivada: false, criado: agora, ...campos };
+    this.publicacoes.push(nova);
+    return { status: 200, corpo: nova.id };
+  }
+
+  #salaArquivar({ p_id: id, p_arquivada: arquivada = true }, conta) {
+    const p = this.publicacoes.find((x) => x.id === id);
+    if (!p) return erro('Esta publicação já não existe.', 404, 'P0002');
+    if (!this.#daProfessora(p.turma_id, conta) || p.disciplina_id !== IDS.mat) return erro('Só o professor desta disciplina nesta turma mexe nesta publicação.', 403, '42501');
+    p.arquivada = !!arquivada;
+    return { status: 200, corpo: null };
+  }
+
+  #salaApagar({ p_id: id }, conta) {
+    const i = this.publicacoes.findIndex((x) => x.id === id);
+    if (i < 0) return erro('Esta publicação já não existe.', 404, 'P0002');
+    const p = this.publicacoes[i];
+    if (!this.#daProfessora(p.turma_id, conta) || p.disciplina_id !== IDS.mat) return erro('Só o professor desta disciplina nesta turma mexe nesta publicação.', 403, '42501');
+    if (this.entregas.some((e) => e.publicacao_id === id && (e.entregue_em || e.corrigido_em))) return erro('Este trabalho já tem entregas: arquive-o em vez de o apagar.', 409, '23503');
+    this.publicacoes.splice(i, 1);
+    this.entregas = this.entregas.filter((e) => e.publicacao_id !== id);
+    return { status: 200, corpo: p.anexos.filter((a) => a.caminho).map((a) => a.caminho) };
+  }
+
+  #salaEntregar({ p_publicacao: id, p_aluno: alunoId, p_texto, p_anexos, p_entregar: entregar = true }, conta) {
+    const p = this.publicacoes.find((x) => x.id === id);
+    if (!p) return erro('Este trabalho já não existe.', 404, 'P0002');
+    if (!this.#veAluno(alunoId, conta)) return erro('Só o aluno ou o encarregado entrega este trabalho.', 403, '42501');
+    if (p.tipo !== 'trabalho') return erro('Isto não é um trabalho: não tem entrega.');
+    if (p.arquivada) return erro('Este trabalho foi arquivado: já não recebe entregas.');
+    const m = this.matriculas.find((x) => x.aluno_id === alunoId && x.turma_id === p.turma_id && x.estado === 'activa');
+    if (!m) return erro('O aluno já não está matriculado nesta turma.', 403, '42501');
+    const t = texto(p_texto, 8000);
+    const anexos = (p_anexos || []).map((a) => (a.url ? { nome: a.nome || a.url, url: a.url } : { nome: a.nome, caminho: a.caminho, tamanho: a.tamanho || 0, tipo: a.tipo || '' }));
+    if (anexos.some((a) => a.caminho && !a.caminho.startsWith(`${p.turma_id}/alunos/${alunoId}/`))) return erro('Este ficheiro não é desta turma.', 403, '42501');
+    if (entregar && !t && !anexos.length) return erro('Escreva a resposta ou junte um ficheiro antes de entregar.');
+    let e = this.entregas.find((x) => x.publicacao_id === id && x.matricula_id === m.id);
+    if (e?.corrigido_em) return erro('Este trabalho já foi corrigido: fale com o professor para o refazer.');
+    const agora = new Date().toISOString();
+    if (!e) {
+      e = { id: uuid(1250 + this.entregas.length), publicacao_id: id, matricula_id: m.id, aluno_id: alunoId, nota: null, comentario: '', corrigido_em: null, refazer: false };
+      this.entregas.push(e);
+    }
+    Object.assign(e, { texto: t, anexos, entregue_em: entregar ? agora : null, refazer: entregar ? false : e.refazer, actualizado: agora });
+    return { status: 200, corpo: this.#entregaJson(e, p.prazo) };
+  }
+
+  #salaCorrigir({ p_publicacao: id, p_matricula: matriculaId, p_nota: nota = null, p_comentario, p_refazer: refazer = false }, conta) {
+    const p = this.publicacoes.find((x) => x.id === id);
+    if (!p) return erro('Este trabalho já não existe.', 404, 'P0002');
+    if (!this.#daProfessora(p.turma_id, conta) || p.disciplina_id !== IDS.mat) return erro('Só o professor desta disciplina nesta turma corrige este trabalho.', 403, '42501');
+    const m = this.matriculas.find((x) => x.id === matriculaId && x.turma_id === p.turma_id);
+    if (!m) return erro('Este aluno não é desta turma.');
+    const comentario = texto(p_comentario, 2000);
+    if (refazer && !comentario) return erro('Diga ao aluno o que há a refazer.');
+    if (!refazer && p.pontos && (nota === null || nota < 0 || nota > p.pontos)) return erro(`A nota vai de 0 a ${p.pontos}.`);
+    if (!refazer && !p.pontos && nota !== null) return erro('Este trabalho não tem pontos: corrija só com o comentário.');
+    const agora = new Date().toISOString();
+    let e = this.entregas.find((x) => x.publicacao_id === id && x.matricula_id === m.id);
+    if (!e) {
+      e = { id: uuid(1250 + this.entregas.length), publicacao_id: id, matricula_id: m.id, aluno_id: m.aluno_id, texto: '', anexos: [], entregue_em: null };
+      this.entregas.push(e);
+    }
+    if (refazer) Object.assign(e, { entregue_em: null, nota: null, corrigido_em: null, comentario, refazer: true, actualizado: agora });
+    else Object.assign(e, { nota: nota === null ? null : Math.round(nota * 10) / 10, comentario, corrigido_em: agora, refazer: false, actualizado: agora });
+    return { status: 200, corpo: this.#entregaJson(e, p.prazo) };
+  }
+
+  #salaEntregas({ p_publicacao: id }, conta) {
+    const p = this.publicacoes.find((x) => x.id === id);
+    if (!p) return erro('Este trabalho já não existe.', 404, 'P0002');
+    if (!this.#daProfessora(p.turma_id, conta)) return erro('Só os professores da turma vêem as entregas.', 403, '42501');
+    const linhas = this.matriculas.filter((m) => m.turma_id === p.turma_id && m.estado === 'activa')
+      .sort((a, b) => a.aluno.nome.localeCompare(b.aluno.nome, 'pt'))
+      .map((m) => ({
+        matricula_id: m.id, aluno_id: m.aluno_id, nome: m.aluno.nome, numero_processo: m.aluno.numero_processo,
+        entrega: this.#entregaJson(this.entregas.find((e) => e.publicacao_id === id && e.matricula_id === m.id), p.prazo),
+      }));
+    return { status: 200, corpo: linhas };
+  }
+
+  #salaPendentes({ p_aluno: alunoId }, conta) {
+    if (!this.#veAluno(alunoId, conta)) return erro('Sem acesso a este aluno.', 403, '42501');
+    const m = this.matriculas.find((x) => x.aluno_id === alunoId && x.estado === 'activa');
+    if (!m) return { status: 200, corpo: [] };
+    const agora = new Date().toISOString();
+    const corpo = this.publicacoes
+      .filter((p) => p.turma_id === m.turma_id && p.tipo === 'trabalho' && !p.arquivada)
+      .filter((p) => {
+        const e = this.entregas.find((x) => x.publicacao_id === p.id && x.matricula_id === m.id);
+        return !e || (!e.entregue_em && !e.corrigido_em);
+      })
+      .sort((a, b) => String(a.prazo || '9').localeCompare(String(b.prazo || '9')))
+      .map((p) => ({
+        id: p.id, titulo: p.titulo, disciplina: NOMES[p.disciplina_id], prazo: p.prazo, pontos: p.pontos,
+        atrasado: !!(p.prazo && p.prazo < agora),
+        refazer: !!this.entregas.find((x) => x.publicacao_id === p.id && x.matricula_id === m.id)?.refazer,
+      }));
+    return { status: 200, corpo };
   }
 }

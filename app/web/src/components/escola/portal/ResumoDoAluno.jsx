@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, BellRing, CalendarDays, ChevronRight, Clock, Info, Megaphone } from 'lucide-react';
+import { AlertTriangle, BellRing, CalendarDays, ChevronRight, ClipboardList, Clock, Info, Megaphone } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Numero } from '@/components/admin/escola/escolaUi';
 import { useToast } from '@/hooks/use-toast';
 import { SITUACOES, hojeEmAngola, kz, resumoDaDivida } from '@/lib/escola';
-import { cobrancasDoAluno, horario as lerHorario, osMeusAvisos } from '@/lib/escolaApi';
+import { cobrancasDoAluno, horario as lerHorario, osMeusAvisos, trabalhosPendentes } from '@/lib/escolaApi';
 import { alertasDoAluno, aulasDoDia, faltasPorJustificar, media, proximoVencimento, taxaDePresenca } from '@/lib/portalDaFamilia';
+import { prazoDoTrabalho } from '@/lib/salaDeAula';
 import { calendarioPublico, dataCurta, noticiasPublicas, proximosEventos, quandoEEvento, somarDias } from '@/lib/siteDaEscola';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +23,7 @@ function Cartao({ titulo, icone: Icone, children, accao }) {
   return (
     <section className="rounded-2xl border border-border p-4" aria-label={titulo}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-semibold"><Icone className="h-4 w-4 text-primary" aria-hidden="true" />{titulo}</h3>
+        <h3 className="flex items-center gap-2 text-base font-semibold"><Icone className="h-4 w-4 text-primary" aria-hidden="true" />{titulo}</h3>
         {accao}
       </div>
       {children}
@@ -40,6 +41,7 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
   const m = portal.matricula;
   const [cobrancas, setCobrancas] = useState(null);
   const [horario, setHorario] = useState(null);
+  const [trabalhos, setTrabalhos] = useState(null);
   const [daEscola, setDaEscola] = useState({ comunicados: [], eventos: [] });
   const [aMudar, setAMudar] = useState(false);
 
@@ -48,6 +50,9 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
     cobrancasDoAluno(portal.aluno.id).then((c) => vivo && setCobrancas(c)).catch(() => vivo && setCobrancas([]));
     if (m?.turma_id) lerHorario(m.turma_id).then((h) => vivo && setHorario(h)).catch(() => vivo && setHorario([]));
     else setHorario([]);
+    // Os trabalhos da sala de aula por entregar (Fase D). Sem a migração da sala, o resumo vive na mesma.
+    if (m?.turma_id) trabalhosPendentes(portal.aluno.id).then((t) => vivo && setTrabalhos(t || [])).catch(() => vivo && setTrabalhos([]));
+    else setTrabalhos([]);
     // O que a escola publica no site (Fase B): os comunicados e os próximos eventos. Sem eles, o resumo vive na mesma.
     Promise.all([
       noticiasPublicas({ limite: 3, categoria: 'comunicado' }).catch(() => []),
@@ -63,7 +68,7 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
   const proxima = cobrancas ? proximoVencimento(cobrancas, hoje) : null;
   const actual = portal.percurso?.find((p) => p.actual);
   const situacao = SITUACOES[actual?.resultado?.situacao];
-  const alertas = alertasDoAluno({ portal, cobrancas, hoje });
+  const alertas = alertasDoAluno({ portal, cobrancas, hoje, trabalhos });
   const aulas = horario ? aulasDoDia(horario, hoje) : [];
 
   const mudarAvisos = async (recebe) => {
@@ -130,6 +135,27 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
           )}
         </Cartao>
 
+        {trabalhos?.length > 0 && (
+          <Cartao titulo="Trabalhos por entregar" icone={ClipboardList}
+            accao={<button type="button" onClick={() => onAba('sala')} className="text-sm font-medium text-primary hover:underline">Sala de aula</button>}>
+            <ul className="divide-y divide-border">
+              {trabalhos.slice(0, 4).map((t) => {
+                const prazo = prazoDoTrabalho(t.prazo);
+                return (
+                  <li key={t.id} className="py-1.5 text-sm">
+                    <button type="button" onClick={() => onAba('sala')} className="w-full text-left hover:underline">
+                      <span className="font-medium">{t.titulo}</span> <span className="text-muted-foreground">· {t.disciplina}</span>
+                    </button>
+                    <span className={cn('block text-xs', prazo.passou ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground')}>
+                      {t.refazer ? 'A refazer · ' : ''}{prazo.texto}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Cartao>
+        )}
+
         <Cartao titulo="Da escola" icone={Megaphone}
           accao={<Link to="/calendario" className="text-sm font-medium text-primary hover:underline">Calendário</Link>}>
           {!daEscola.comunicados.length && !daEscola.eventos.length ? (
@@ -157,7 +183,7 @@ export default function ResumoDoAluno({ portal, onAba, onMudou }) {
         <Cartao titulo="Os avisos da escola" icone={BellRing}>
           <div className="flex items-start justify-between gap-4">
             <label htmlFor="recebe-avisos" className="text-sm text-muted-foreground">
-              <span className="block font-medium text-foreground">Receber os avisos das propinas, das notas e das faltas</span>
+              <span className="block font-medium text-foreground">Receber os avisos das propinas, das notas, das faltas e dos trabalhos</span>
               Por email, na notificação do telemóvel e no sino do site (e por SMS, se a escola as tiver ligadas).
             </label>
             <Switch id="recebe-avisos" checked={!!portal.avisos.recebe} disabled={aMudar} onCheckedChange={mudarAvisos} />

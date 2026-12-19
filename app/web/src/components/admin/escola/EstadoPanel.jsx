@@ -38,7 +38,7 @@ export function itensDoEstado(e, agora = Date.now()) {
   const pr = e.professores;
   const kg = e.kangest || { postos: [] };
   const manda = kg.postos.find((p) => p.manda_escola);
-  const avisos = [cfg.avisos_propinas && 'propinas', cfg.avisos_notas && 'notas', cfg.avisos_faltas && 'faltas'].filter(Boolean);
+  const avisos = [cfg.avisos_propinas && 'propinas', cfg.avisos_notas && 'notas', cfg.avisos_faltas && 'faltas', cfg.avisos_trabalhos && 'trabalhos'].filter(Boolean);
 
   const anoLectivo = !ano
     ? { estado: 'falta', detalhe: e.anos ? 'Nenhum ano está activo: active o ano em curso.' : 'Crie o primeiro ano lectivo.' }

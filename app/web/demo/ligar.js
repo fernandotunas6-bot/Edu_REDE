@@ -72,6 +72,7 @@ function guardarEstado() {
       encomendas: loja.encomendas, sequencia: loja.sequencia, stock: Object.fromEntries(loja.livros.map((l) => [l.id, l.stock])),
       escola: {
         aulas: loja.escola.aulas, notas: loja.escola.notas, justificacoes: loja.escola.justificacoes, recebeAvisos: loja.escola.recebeAvisos,
+        publicacoes: loja.escola.publicacoes, entregas: loja.escola.entregas,
       },
     }));
   } catch { /* sem espaço: fica só na memória */ }
@@ -164,11 +165,72 @@ async function respostaDaBase(pedido, url) {
   }
 }
 
+// Os ficheiros da sala de aula. O Supabase falso não guarda nada e a ligação «assinada» que a página abre numa janela
+// nova é dele (não existe na rede): o que se envia fica na memória deste separador e a janela recebe-o daqui; os
+// anexos de exemplo, que não existem, abrem uma página a dizê-lo.
+const PASTA_DOS_FICHEIROS = '/storage/v1/object/';
+const ficheirosEnviados = new Map();
+async function guardarFicheiro(pedido, url) {
+  const caminho = decodeURIComponent(url.pathname.slice(PASTA_DOS_FICHEIROS.length));
+  try {
+    const formulario = (pedido.headers.get('content-type') || '').includes('multipart/form-data') ? await pedido.clone().formData() : null;
+    const ficheiro = formulario ? [...formulario.values()].find((v) => v instanceof Blob) : await pedido.clone().blob();
+    // Um texto sem o charset abria com os acentos trocados.
+    const texto = ficheiro?.type.startsWith('text/') && !/charset/i.test(ficheiro.type);
+    if (ficheiro) ficheirosEnviados.set(caminho, texto ? new Blob([ficheiro], { type: `${ficheiro.type};charset=utf-8` }) : ficheiro);
+  } catch { /* fica sem o ficheiro: abre a página de exemplo */ }
+}
+function enderecoParaAJanela(endereco) {
+  let url;
+  try { url = new URL(endereco, location.href); } catch { return endereco; }
+  if (url.origin !== SUPABASE_FALSO || !url.pathname.startsWith(`${PASTA_DOS_FICHEIROS}sign/`)) return endereco;
+  const caminho = decodeURIComponent(url.pathname.slice(`${PASTA_DOS_FICHEIROS}sign/`.length));
+  const ficheiro = ficheirosEnviados.get(caminho);
+  if (ficheiro) return URL.createObjectURL(ficheiro);
+  const caminhoSemPasta = caminho.slice(caminho.indexOf('/') + 1);
+  const anexo = [...loja.escola.publicacoes, ...loja.escola.entregas].flatMap((p) => p.anexos || []).find((a) => a.caminho === caminhoSemPasta);
+  const nome = anexo?.nome || caminho.split('/').pop();
+  const escapar = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const pagina = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapar(nome)}</title>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#1e293b">
+<h1 style="font-size:1.25rem">${escapar(nome)}</h1>
+<p>Este anexo é um exemplo da demonstração: o ficheiro não existe. Os ficheiros que juntar a um trabalho ou a uma
+resposta abrem-se a sério enquanto este separador estiver aberto.</p></body>`;
+  return URL.createObjectURL(new Blob([pagina], { type: 'text/html' }));
+}
+// A janela vazia que a sala abre no clique (window.open('', '_blank')) e para onde manda depois a ligação: só a mudança
+// de endereço passa pela troca; o resto (fechar, escrever, imprimir) vai direito à janela.
+const abrirJanela = window.open.bind(window);
+window.open = function abrirNaDemonstracao(endereco, ...resto) {
+  const janela = abrirJanela(endereco, ...resto);
+  if (!janela || endereco) return janela;
+  const localizacao = {
+    get href() { return janela.location.href; },
+    set href(u) { janela.location.href = enderecoParaAJanela(u); },
+    assign: (u) => janela.location.assign(enderecoParaAJanela(u)),
+    replace: (u) => janela.location.replace(enderecoParaAJanela(u)),
+  };
+  return new Proxy(janela, {
+    get(alvo, nome) {
+      if (nome === 'location') return localizacao;
+      const v = Reflect.get(alvo, nome);
+      return typeof v === 'function' ? v.bind(alvo) : v;
+    },
+    set(alvo, nome, v) {
+      if (nome === 'location') { alvo.location.href = enderecoParaAJanela(String(v)); return true; }
+      return Reflect.set(alvo, nome, v);
+    },
+  });
+};
+
 globalThis.fetch = function fetchDaDemonstracao(entrada, opcoes) {
   const pedido = new Request(entrada, opcoes);
   const url = new URL(pedido.url);
   if (url.origin !== SUPABASE_FALSO) return fetchDaRede(entrada, opcoes);
   if (vaiParaABase(url)) return respostaDaBase(pedido, url);
+  if (['POST', 'PUT'].includes(pedido.method) && url.pathname.startsWith(PASTA_DOS_FICHEIROS) && !url.pathname.startsWith(`${PASTA_DOS_FICHEIROS}sign/`)) {
+    return guardarFicheiro(pedido, url).then(() => respostaDaLoja(pedido));
+  }
   return respostaDaLoja(pedido).finally(() => { if (pedido.method !== 'GET') guardarEstado(); });
 };
 

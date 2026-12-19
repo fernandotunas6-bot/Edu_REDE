@@ -52,7 +52,8 @@ const [cfg0] = await q(`select avisos_propinas, avisos_propinas_dias, avisos_not
 check('por omissão: propinas (3 dias), notas e faltas; SMS desligada', cfg0.avisos_propinas && cfg0.avisos_propinas_dias === 3
   && cfg0.avisos_notas && cfg0.avisos_faltas && !cfg0.avisos_sms, cfg0);
 const jobs = (await q(`select jobname, command from cron.job where jobname like 'escola-avisos%'`)).map((j) => j.jobname).sort();
-check('três tarefas no agendador', jobs.join() === 'escola-avisos,escola-avisos-faltas,escola-avisos-propinas', jobs);
+// A quarta, a dos trabalhos fora do prazo, chega com a sala de aula (20261219100000_escola_sala_de_aula).
+check('quatro tarefas no agendador', jobs.join() === 'escola-avisos,escola-avisos-faltas,escola-avisos-propinas,escola-avisos-trabalhos', jobs);
 
 // Referência: um ano, a 7.ª A com LP e MAT, os preços.
 const [ano] = await q(`insert into public.anos_lectivos (nome, inicio, fim, activo) values ('2026/2027', '2026-09-01', '2027-07-31', true) returning id`);
