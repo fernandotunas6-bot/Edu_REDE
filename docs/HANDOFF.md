@@ -29,8 +29,17 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   - Se os professores vêem os colegas da escola (hoje só quem tem `gerir_membros` vê os membros).
   - A base de dados: este trabalho foi feito sem acesso ao projecto do SGA; a migração só foi
     aplicada em PGlite.
-- **A seguir:** o selector da escola no site e no painel (com `minhas_escolas()`), o ecrã dos
-  membros da escola, e depois os módulos (alunos, turmas e matrículas) já com `escola_id`.
+- **Escola da sessão (feito):** `EscolaProvider` / `useEscola()` (`app/web/src/hooks/useEscola.jsx`)
+  carrega `minhas_escolas()` e escolhe a escola: a última usada (guardada no navegador como simples
+  preferência, `rede-escola`), se ainda for da pessoa, ou a primeira. Expõe `escola`, `escolas`,
+  `estado`, `escolher(id)` e `pode(chave)`. `SeletorDeEscola` aparece no perfil (nome da escola, ou
+  uma lista a quem pertence a mais de uma).
+- **Pedido do dono (2026-12-19):** continuar mesmo na ausência dele até estar pronto para produção, e
+  publicar num subdomínio de portal-siga.com (DNS na Hostinger; `@` e `www` já servem outro site).
+  Por responder: o nome do subdomínio (proposto `rede.portal-siga.com`) e a base de dados de
+  produção (o SGA, ou um projecto Supabase novo; nunca a da Livraria). Sem isso não se publica.
+- **A seguir:** o ecrã dos membros da escola no painel, e depois os módulos (alunos, turmas e
+  matrículas) já com `escola_id`.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

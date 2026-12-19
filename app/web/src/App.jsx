@@ -5,6 +5,7 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { ThemeProvider } from '@/hooks/useTheme';
 import { Navigate, Route, Routes, BrowserRouter as Router, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from '@/hooks/useAuth';
+import { EscolaProvider } from '@/hooks/useEscola';
 import { AuthDialogProvider } from '@/hooks/useAuthDialog';
 import { SiteSettingsProvider, useSiteSettings } from '@/hooks/useSiteSettings';
 import { IntegrationsProvider } from '@/hooks/useIntegrations';
@@ -285,6 +286,7 @@ function App() {
     <SiteSettingsProvider>
     <IntegrationsProvider>
     <AuthProvider>
+    <EscolaProvider>
       <Router>
         <AuthDialogProvider>
         <ScrollToTop />
@@ -353,6 +355,7 @@ function App() {
         </ExtrasSemDerrubarAPagina>
         </AuthDialogProvider>
       </Router>
+    </EscolaProvider>
     </AuthProvider>
     </IntegrationsProvider>
     </SiteSettingsProvider>

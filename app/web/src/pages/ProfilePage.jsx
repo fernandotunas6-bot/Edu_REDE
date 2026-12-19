@@ -8,6 +8,7 @@ import { m as motion } from 'framer-motion';
 import { Mail, Shield, LogOut, Loader2, ChevronRight, LayoutDashboard, Bell, Copy, Check, BadgeCheck } from 'lucide-react';
 import { toast as notify } from 'sonner';
 import NotificationsTab from '@/components/community/NotificationsTab';
+import SeletorDeEscola from '@/components/SeletorDeEscola';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AreaBreadcrumb from '@/components/AreaBreadcrumb';
@@ -347,6 +348,7 @@ const ProfilePage = () => {
                   <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">{user?.email}</span>
                   </p>
+                  <SeletorDeEscola className="mt-1.5 max-w-sm text-muted-foreground" />
                 </div>
                 <div className={cn('flex gap-2', canAccessAdmin ? 'w-full sm:w-auto' : 'ml-auto')}>
                   {canAccessAdmin && (
