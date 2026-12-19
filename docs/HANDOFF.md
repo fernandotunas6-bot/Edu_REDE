@@ -2,6 +2,36 @@
 
 Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto.
 
+## REDE: base do multi-tenant — escolas, membros e permissões por escola (2026-12-19, ramo `claude/cool-volta-5k7d55`)
+
+- **Pedido do dono:** começar a gestão escolar pela base do multi-tenant: a tabela das escolas, a
+  ligação de cada utilizador às suas escolas e as permissões por escola.
+- **Migração** `20261219090000_escolas_multi_tenant`, **por aplicar** (vai no merge):
+  - `public.escolas` (o tenant): nome, `slug`, NIF, província, município, contactos, logótipo, `activa`.
+  - `public.escola_membros`: uma pessoa numa escola, com papel (`direccao`, `secretaria`,
+    `tesouraria`, `professor`, `encarregado`, `aluno`) e as permissões dessa escola em jsonb
+    booleano, de uma lista fechada de 11 chaves (`private.chaves_permissoes_escola()`; a mesma em
+    `app/web/src/lib/permissoesEscola.js`, com teste que compara as duas).
+  - Funções: `private.e_membro_da_escola`, `private.e_direccao`, `private.pode_na_escola(escola, chave)`
+    e `private.permissoes_contidas`; `public.minhas_escolas()` para o site escolher a escola da sessão.
+- **Regras:** a escola vem sempre da sessão (pertença em `escola_membros`), nunca de um valor do
+  cliente. A direcção tem todas as permissões da sua escola e nenhuma noutra; os outros papéis só as
+  ligadas; encarregados e alunos nenhuma (o acesso deles virá da ligação aos alunos). Quem gere os
+  membros não toca na direcção nem dá permissões que não tem. Só a administração da rede
+  (`profiles.role = 'admin'`) cria, apaga, activa ou muda o endereço de uma escola. Escola ou
+  pertença desactivada fecha o acesso. Com factor MFA verificado, só em aal2.
+- **Testes:** `scripts/pglite/escolas.mjs` (61 verificações, duas escolas). Confirmado que o cenário
+  falha quando se estraga a política de leitura ou a de criação de membros.
+- **Por decidir:**
+  - MFA obrigatório para a equipa das escolas. Não se usou `private.mfa_satisfied()` porque aplica
+    o prazo da política da equipa da plataforma, que fecharia as escolas a todos os professores sem
+    MFA.
+  - Se os professores vêem os colegas da escola (hoje só quem tem `gerir_membros` vê os membros).
+  - A base de dados: este trabalho foi feito sem acesso ao projecto do SGA; a migração só foi
+    aplicada em PGlite.
+- **A seguir:** o selector da escola no site e no painel (com `minhas_escolas()`), o ecrã dos
+  membros da escola, e depois os módulos (alunos, turmas e matrículas) já com `escola_id`.
+
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 
 - **Pedido do dono:** saber para onde vai uma venda de Catumbela, quantos colportores tem cada
