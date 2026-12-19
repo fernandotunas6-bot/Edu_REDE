@@ -183,5 +183,33 @@ await asUser(dirA, `update public.escola_membros set activo = false where user_i
 check('o professor desactivado deixa de ver a escola e de lançar notas',
   (await escolasDe(profA)).length === 0 && !(await pode(profA, A.id, 'lancar_notas')));
 
+// 12. Os membros da escola, com nome e email, e acrescentar pelo email (migração membros_da_escola) -------
+const listaA = await asUser(dirA, `select email, papel from public.membros_da_escola($1)`, [A.id]);
+check('a direcção de A vê os membros de A com o email', listaA.length >= 5 && listaA.some((m) => m.email === 'secretaria@escola-a.ao'), listaA);
+check('a direcção de A não vê os membros de B', (await asUser(dirA, `select * from public.membros_da_escola($1)`, [B.id])).length === 0);
+check('o professor (sem gerir_membros) não vê a lista', (await asUser(profB, `select * from public.membros_da_escola($1)`, [B.id])).length === 0);
+await raises('o anónimo não chama membros_da_escola', () => asAnon(`select * from public.membros_da_escola($1)`, [A.id]), /permission denied/);
+
+const conta = await user('Nova.Professora@Exemplo.ao');
+const [novoId] = await asUser(secA, `select public.adicionar_membro_por_email($1, ' nova.professora@exemplo.ao ', 'professor', '{"gerir_alunos": true}') as id`, [A.id]);
+check('a secretaria acrescenta pelo email (sem olhar a maiúsculas nem espaços)',
+  (await q(`select user_id, criado_por from public.escola_membros where id = $1`, [novoId.id]))[0]?.user_id === conta);
+await raises('o email sem conta não cria ninguém',
+  () => asUser(secA, `select public.adicionar_membro_por_email($1, 'nao-existe@exemplo.ao', 'professor', '{}')`, [A.id]), /criar conta primeiro/);
+await raises('a secretaria não põe ninguém na direcção pelo email',
+  () => asUser(secA, `select public.adicionar_membro_por_email($1, 'nova.professora@exemplo.ao', 'direccao', '{}')`, [A.id]), /Só a direcção/);
+await raises('a secretaria não dá pelo email o que não tem',
+  () => asUser(secA, `select public.adicionar_membro_por_email($1, 'nova.professora@exemplo.ao', 'tesouraria', '{"ver_financas": true}')`, [A.id]), /não tem/);
+await raises('a direcção de A não acrescenta ninguém à escola B',
+  () => asUser(dirA, `select public.adicionar_membro_por_email($1, 'nova.professora@exemplo.ao', 'professor', '{}')`, [B.id]), /Sem permissão/);
+await raises('quem não gere membros não procura emails',
+  () => asUser(ninguem, `select public.adicionar_membro_por_email($1, 'direccao@escola-a.ao', 'aluno', '{}')`, [A.id]), /Sem permissão/);
+await raises('uma permissão inventada não passa pela função',
+  () => asUser(dirA, `select public.adicionar_membro_por_email($1, 'nova.professora@exemplo.ao', 'professor', '{"manage_users": true}')`, [A.id]), /check constraint/);
+await asUser(dirA, `update public.escola_membros set activo = false where id = $1`, [novoId.id]);
+const [denovo] = await asUser(secA, `select public.adicionar_membro_por_email($1, 'nova.professora@exemplo.ao', 'professor', '{}') as id`, [A.id]);
+check('acrescentar outra vez reactiva a mesma pertença',
+  denovo.id === novoId.id && (await q(`select activo from public.escola_membros where id = $1`, [novoId.id]))[0].activo === true);
+
 console.log(`escolas: ${ok} verificações passaram, ${fail} falharam`);
 if (fail) process.exit(1);

@@ -1,0 +1,200 @@
+// REDE — «A minha escola»: a escola da sessão e, para quem gere os membros, quem lá pertence.
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { School, UserPlus, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import Header from '@/components/Header.jsx';
+import Footer from '@/components/Footer.jsx';
+import SeletorDeEscola from '@/components/SeletorDeEscola';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/hooks/useAuth';
+import { useEscola } from '@/hooks/useEscola';
+import { sessionDecision } from '@/lib/authSession';
+import { PAPEIS_ESCOLA, PERMISSOES_ESCOLA, permissoesDoPapel } from '@/lib/permissoesEscola';
+import {
+  actualizarMembro, adicionarMembro, listarMembros, mensagemDeErro, retirarMembro, validarNovoMembro,
+} from '@/lib/escolaMembrosApi';
+
+const NOVO = { email: '', papel: 'professor', permissoes: {} };
+
+function NovoMembro({ escola, euDireccao, onAdicionado }) {
+  const [form, setForm] = useState(NOVO);
+  const [aEnviar, setAEnviar] = useState(false);
+  const [erro, setErro] = useState('');
+  const papeis = Object.entries(PAPEIS_ESCOLA).filter(([k]) => euDireccao || k !== 'direccao');
+  const papel = PAPEIS_ESCOLA[form.papel];
+  // Quem não é da direcção só pode dar as permissões que tem.
+  const disponiveis = Object.entries(PERMISSOES_ESCOLA).filter(([k]) => euDireccao || escola.permissoes.includes(k));
+
+  const enviar = async (e) => {
+    e.preventDefault();
+    const invalido = validarNovoMembro(form);
+    if (invalido) { setErro(invalido); return; }
+    setErro('');
+    setAEnviar(true);
+    try {
+      await adicionarMembro({ escolaId: escola.id, ...form });
+      toast.success('Membro acrescentado.');
+      setForm(NOVO);
+      onAdicionado();
+    } catch (err) {
+      setErro(mensagemDeErro(err));
+    } finally {
+      setAEnviar(false);
+    }
+  };
+
+  return (
+    <form onSubmit={enviar} className="space-y-3 rounded-xl border bg-background p-4" aria-label="Acrescentar membro">
+      <h3 className="flex items-center gap-2 font-semibold"><UserPlus className="h-4 w-4" aria-hidden="true" /> Acrescentar membro</h3>
+      <p className="text-sm text-muted-foreground">A pessoa tem de ter criado conta no site. Escreva o email com que entra.</p>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <Input type="email" placeholder="email@exemplo.ao" aria-label="Email" value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <select aria-label="Papel" className="rounded-md border border-input bg-background px-2 py-2 text-sm" value={form.papel}
+          onChange={(e) => setForm({ ...form, papel: e.target.value, permissoes: {} })}>
+          {papeis.map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+        </select>
+      </div>
+      {papel?.gestao && !papel.todas && (
+        <fieldset className="grid gap-2 sm:grid-cols-2">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Permissões</legend>
+          {disponiveis.map(([k, p]) => (
+            <label key={k} className="flex items-start gap-2 text-sm">
+              <Switch checked={!!form.permissoes[k]} aria-label={p.label}
+                onCheckedChange={(v) => setForm({ ...form, permissoes: { ...form.permissoes, [k]: v } })} />
+              <span>{p.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {papel?.todas && <p className="text-sm text-muted-foreground">A direcção tem todas as permissões desta escola.</p>}
+      {!papel?.gestao && <p className="text-sm text-muted-foreground">Encarregados e alunos não têm permissões de gestão.</p>}
+      {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+      <Button type="submit" disabled={aEnviar}>{aEnviar ? 'A acrescentar…' : 'Acrescentar'}</Button>
+    </form>
+  );
+}
+
+function ListaDeMembros({ membros, euDireccao, onMudou }) {
+  const mudar = async (fn, ok) => {
+    try { await fn(); toast.success(ok); onMudou(); } catch (err) { toast.error(mensagemDeErro(err)); }
+  };
+  if (!membros.length) return <p className="text-sm text-muted-foreground">Ainda não há membros.</p>;
+  return (
+    <ul className="divide-y rounded-xl border bg-background" aria-label="Membros da escola">
+      {membros.map((m) => {
+        const intocavel = m.papel === 'direccao' && !euDireccao;
+        const perms = permissoesDoPapel(m.papel, m.permissoes);
+        return (
+          <li key={m.id} className="flex flex-wrap items-center gap-3 p-3" data-membro={m.email}>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{m.nome || m.email}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {m.email} · {PAPEIS_ESCOLA[m.papel]?.label || m.papel}
+                {!m.activo && ' · desactivado'}
+              </p>
+              {PAPEIS_ESCOLA[m.papel]?.gestao && !PAPEIS_ESCOLA[m.papel]?.todas && (
+                <p className="text-xs text-muted-foreground">
+                  {perms.length ? perms.map((k) => PERMISSOES_ESCOLA[k].label).join(', ') : 'Sem permissões'}
+                </p>
+              )}
+            </div>
+            {!intocavel && (
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline"
+                  onClick={() => mudar(() => actualizarMembro(m.id, { activo: !m.activo }), m.activo ? 'Membro desactivado.' : 'Membro activado.')}>
+                  {m.activo ? 'Desactivar' : 'Activar'}
+                </Button>
+                <Button size="sm" variant="ghost" className="text-destructive"
+                  onClick={() => { if (window.confirm(`Retirar ${m.nome || m.email} desta escola?`)) mudar(() => retirarMembro(m.id), 'Membro retirado.'); }}>
+                  Retirar
+                </Button>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function EscolaPage() {
+  const navigate = useNavigate();
+  const { ready, isAuthed } = useAuth();
+  const { escola, estado, pode } = useEscola();
+  const [membros, setMembros] = useState({ escolaId: null, lista: [], erro: '' });
+  const [versao, setVersao] = useState(0);
+  const access = sessionDecision({ ready, isAuthed });
+  const gereMembros = pode('gerir_membros');
+  const euDireccao = !!escola?.papeis?.includes('direccao');
+
+  useEffect(() => {
+    if (access === 'login') navigate('/login', { state: { from: '/escola' } });
+  }, [access, navigate]);
+
+  useEffect(() => {
+    if (!escola?.id || !gereMembros) return undefined;
+    let vivo = true;
+    listarMembros(escola.id)
+      .then((lista) => { if (vivo) setMembros({ escolaId: escola.id, lista, erro: '' }); })
+      .catch((err) => { if (vivo) setMembros({ escolaId: escola.id, lista: [], erro: mensagemDeErro(err) }); });
+    return () => { vivo = false; };
+  }, [escola?.id, gereMembros, versao]);
+
+  const recarregar = useCallback(() => setVersao((v) => v + 1), []);
+  const listaDaEscola = membros.escolaId === escola?.id ? membros : { lista: [], erro: '' };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header pinned />
+      <main className="flex-1 bg-muted/20">
+        <div className="container-custom max-w-3xl py-6 md:py-10 space-y-6">
+          <div className="flex items-center gap-3">
+            <School className="h-7 w-7 text-primary" aria-hidden="true" />
+            <h1 className="text-2xl font-bold">A minha escola</h1>
+          </div>
+
+          {estado === 'a-carregar' && <p className="text-muted-foreground" aria-busy="true">A carregar…</p>}
+          {estado === 'erro' && <p role="alert" className="text-destructive">Não foi possível carregar as suas escolas. Tente outra vez.</p>}
+          {estado === 'sem-escola' && (
+            <div className="rounded-xl border bg-background p-5">
+              <p className="font-medium">Ainda não pertence a nenhuma escola.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Peça à secretaria ou à direcção da sua escola que o acrescente, com o email desta conta.
+                {' '}<Link className="underline" to="/contact">Precisa de ajuda?</Link>
+              </p>
+            </div>
+          )}
+
+          {estado === 'pronta' && escola && (
+            <>
+              <div className="rounded-xl border bg-background p-5 space-y-2">
+                <p className="text-lg font-semibold" data-escola-nome>{escola.nome}</p>
+                <SeletorDeEscola className="text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  O seu papel: {escola.papeis.map((p) => PAPEIS_ESCOLA[p]?.label || p).join(', ')}
+                </p>
+              </div>
+
+              {gereMembros && (
+                <section className="space-y-3" aria-labelledby="membros-titulo">
+                  <h2 id="membros-titulo" className="flex items-center gap-2 text-lg font-semibold">
+                    <Users className="h-5 w-5" aria-hidden="true" /> Membros
+                  </h2>
+                  <NovoMembro escola={escola} euDireccao={euDireccao} onAdicionado={recarregar} />
+                  {listaDaEscola.erro
+                    ? <p role="alert" className="text-sm text-destructive">{listaDaEscola.erro}</p>
+                    : <ListaDeMembros membros={listaDaEscola.lista} euDireccao={euDireccao} onMudou={recarregar} />}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

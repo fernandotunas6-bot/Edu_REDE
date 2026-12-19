@@ -14,7 +14,7 @@ const PORTAIS = [
 /** Os três portais e, para a equipa da escola, o painel. Cada cartão leva à conta (ou à entrada). */
 export default function PortaisDaRede() {
   const { isAuthed, canAccessAdmin } = useAuth();
-  const destino = isAuthed ? '/profile' : '/login';
+  const destino = isAuthed ? '/escola' : '/login';
 
   return (
     <section aria-labelledby="portais-titulo" className="container-custom py-12 md:py-16">
@@ -28,7 +28,7 @@ export default function PortaisDaRede() {
           <li key={id}>
             <Link
               to={destino}
-              state={isAuthed ? undefined : { from: '/profile' }}
+              state={isAuthed ? undefined : { from: '/escola' }}
               className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-5 transition-colors hover:border-marca/40"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-marca/10 text-primary">

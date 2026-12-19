@@ -36,10 +36,20 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   uma lista a quem pertence a mais de uma).
 - **Pedido do dono (2026-12-19):** continuar mesmo na ausência dele até estar pronto para produção, e
   publicar num subdomínio de portal-siga.com (DNS na Hostinger; `@` e `www` já servem outro site).
-  Por responder: o nome do subdomínio (proposto `rede.portal-siga.com`) e a base de dados de
-  produção (o SGA, ou um projecto Supabase novo; nunca a da Livraria). Sem isso não se publica.
-- **A seguir:** o ecrã dos membros da escola no painel, e depois os módulos (alunos, turmas e
-  matrículas) já com `escola_id`.
+  **Decidido:** a base de dados de produção é a do **SGA**; não se cria outro projecto Supabase.
+  O SGA está noutra conta Supabase, que estas sessões não alcançam: é preciso ligar o conector dessa
+  conta (claude.ai → Conectores) e abrir uma sessão nova. **Por responder:** o nome do subdomínio
+  (proposto `rede.portal-siga.com`). Sem as duas coisas não se publica.
+- **A minha escola (feito):** página `/escola` (menu da conta e cartões do início). Mostra a escola da
+  sessão e o papel; a quem tem `gerir_membros`, a lista dos membros (nome, email, papel,
+  permissões), acrescentar pelo email, activar/desactivar e retirar. Quem não é da direcção não vê
+  a direcção como opção, não lhe toca e só oferece as permissões que tem. Migração
+  `20261219100000_membros_da_escola`, **por aplicar**: `public.membros_da_escola(escola)` e
+  `public.adicionar_membro_por_email(...)`, com as mesmas regras da RLS (12 verificações novas em
+  `scripts/pglite/escolas.mjs`, 73 ao todo). O `seguranca.mjs` passou a reconhecer
+  `private.pode_na_escola`, `e_direccao` e `e_membro_da_escola` como verificação.
+- **A seguir:** o módulo de alunos, encarregados, anos lectivos, turmas e matrículas, já com
+  `escola_id`, RLS por `private.pode_na_escola` e cenário PGlite com duas escolas.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

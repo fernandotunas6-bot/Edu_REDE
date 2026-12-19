@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Church } from 'lucide-react';
+import { User, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Church, School } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -119,6 +119,11 @@ export function UserMenu({ compact = false, className }) {
           <DropdownMenuItem asChild>
             <Link to="/profile" className="cursor-pointer">
               <User className="mr-2" /> Minha Conta
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/escola" className="cursor-pointer">
+              <School className="mr-2" /> A minha escola
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

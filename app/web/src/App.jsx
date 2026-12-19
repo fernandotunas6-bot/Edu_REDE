@@ -36,6 +36,7 @@ const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
 const AboutPage = lazy(() => import('@/pages/AboutPage.jsx'));
 const ContactPage = lazy(() => import('@/pages/ContactPage.jsx'));
 const FAQPage = lazy(() => import('@/pages/FAQPage.jsx'));
+const EscolaPage = lazy(() => import('@/pages/EscolaPage.jsx'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage.jsx'));
 const CommunityPage = lazy(() => import('@/pages/CommunityPage.jsx'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
@@ -328,6 +329,7 @@ function App() {
               <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/escola" element={<EscolaPage />} />
               <Route path="/perfil" element={<Navigate to="/profile" replace />} />
 
               {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
