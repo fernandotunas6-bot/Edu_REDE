@@ -65,9 +65,9 @@ describe('AdminShell', () => {
     const el = await mount(shell());
     const groups = el.querySelector('nav[aria-label="Grupos do painel"]');
     expect(groups).not.toBeNull();
-    expect(groups.textContent).toContain('Catálogo');
-    expect(groups.querySelector('[aria-current="true"]').textContent).toContain('Vendas');
-    const sections = el.querySelector('nav[aria-label="Secções de Vendas"]');
+    expect(groups.textContent).toContain('Loja da escola');
+    expect(groups.querySelector('[aria-current="true"]').textContent).toContain('Encomendas');
+    const sections = el.querySelector('nav[aria-label="Secções de Encomendas"]');
     expect(sections.querySelector('[aria-current="page"]').textContent).toContain('Encomendas');
     expect(el.querySelector('h1').textContent).toBe('Encomendas');
     expect(el.textContent).toContain('Conteúdo da secção');
@@ -79,10 +79,9 @@ describe('AdminShell', () => {
     const el = await mount(shell({ layout: 'sidebar', active: 'books' }));
     const side = el.querySelector('nav[aria-label="Secções do painel"]');
     expect(side).not.toBeNull();
-    // 27 + Disponibilidade nas lojas (lojas_donas_dos_dados) + Todas as livrarias + Imagens dos vídeos + Painel de Gestão
-    // + Ligação ao KanGest + Gestão escolar (Edu_REDE) − Coleções, Comunidade, Colportagem e Registo da Igreja (Fase A)
-    // + Preceptoria + Site da escola (Fase B).
-    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(34);
+    // 34 − as partes da Livraria que saíram depois da Fase A: Disponibilidade nas lojas, Materiais (PDF), Produção,
+    // Acompanhamento, Equipas e alertas, Painel de Gestão, Todos os campus, Vendas por loja e Imagens dos vídeos.
+    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(25);
     expect(side.querySelector('[aria-current="page"]').textContent).toContain('Produtos');
     expect(side.textContent).toContain('4');
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
@@ -92,7 +91,7 @@ describe('AdminShell', () => {
     mobile = true;
     const el = await mount(shell({ active: 'books' }));
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
-    expect(el.querySelector('nav[aria-label="Secções de Catálogo"]')).not.toBeNull();
+    expect(el.querySelector('nav[aria-label="Secções de Loja da escola"]')).not.toBeNull();
     expect(el.querySelector('[data-sidebar="trigger"]')).not.toBeNull();
   });
 
@@ -111,7 +110,7 @@ describe('AdminTabsNav', () => {
     const el = await mount(<AdminTabsNav nav={nav} active="slides" onNavigate={onNavigate} />);
     // muda para outro grupo e volta
     await act(async () => root.render(<MemoryRouter><AdminTabsNav nav={nav} active="orders" onNavigate={onNavigate} /></MemoryRouter>));
-    const catalogo = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Catálogo'));
+    const catalogo = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Loja da escola'));
     act(() => catalogo.click());
     expect(onNavigate).toHaveBeenLastCalledWith('slides');
     const sistema = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Sistema'));
@@ -121,7 +120,7 @@ describe('AdminTabsNav', () => {
 
   it('o grupo mostra a soma dos números das suas secções', async () => {
     const el = await mount(<AdminTabsNav nav={nav} active="inicio" onNavigate={() => {}} />);
-    const vendas = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Vendas'));
+    const vendas = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Encomendas'));
     expect(vendas.textContent).toContain('4');
   });
 });

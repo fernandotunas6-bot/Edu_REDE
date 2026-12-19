@@ -58,28 +58,19 @@ const AppsTab = lazy(() => import('@/components/admin/AppsTab'));
 const SecurityLogTab = lazy(() => import('@/components/admin/SecurityLogTab'));
 const PaymentsReportTab = lazy(() => import('@/components/admin/PaymentsReportTab'));
 const StoresTab = lazy(() => import('@/components/admin/StoresTab'));
-const StoreStockTab = lazy(() => import('@/components/admin/StoreStockTab'));
-const DownloadsTab = lazy(() => import('@/components/admin/DownloadsTab'));
 const NoticesTab = lazy(() => import('@/components/admin/NoticesTab'));
 const ReleasesTab = lazy(() => import('@/components/admin/ReleasesTab'));
 const SiteHealthTab = lazy(() => import('@/components/admin/SiteHealthTab'));
 const ContactsManager = lazy(() => import('@/components/ContactsManager'));
 const SupportCenter = lazy(() => import('@/components/SupportCenter'));
-const VendasHuamboTab = lazy(() => import('@/components/admin/VendasHuamboTab'));
-const RelatoriosLojasTab = lazy(() => import('@/components/admin/RelatoriosLojasTab'));
-const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage'));
 const PaginaEncomenda = lazy(() => import('@/components/admin/encomenda/PaginaEncomenda'));
 const KanGestTab = lazy(() => import('@/components/admin/KanGestTab'));
 const KanGestDocumentos = lazy(() => import('@/components/admin/KanGestDocumentos'));
 const KanGestFichas = lazy(() => import('@/components/admin/KanGestFichas'));
-const ImagensVideosTab = lazy(() => import('@/components/admin/ImagensVideosTab'));
-const OrderWatchPanel = lazy(() => import('@/components/admin/OrderWatchPanel'));
-const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
 const StaffAlertBar = lazy(() => import('@/components/admin/StaffAlertBar'));
 const EscolaTab = lazy(() => import('@/components/admin/escola/EscolaTab'));
 const PreceptoriaTab = lazy(() => import('@/components/admin/preceptoria/PreceptoriaTab'));
 const SiteDaEscolaTab = lazy(() => import('@/components/admin/siteEscola/SiteDaEscolaTab'));
-const ProducaoTab = lazy(() => import('@/components/admin/producao/ProducaoTab'));
 const FuncionariosTab = lazy(() => import('@/components/admin/funcionarios/FuncionariosTab'));
 const FinanceTab = lazy(() => import('@/components/admin/FinanceTab'));
 
@@ -190,8 +181,8 @@ const AdminPage = () => {
   const canManageSettings = perms.settings;
   // Os documentos e os fechos do KanGest: quem vê os relatórios de vendas, todas as lojas; o gerente de uma loja, a sua
   // (a mesma regra das rotas GET /admin/kangest/documentos). As fichas do balcão: quem as gere, ou o gerente da loja.
-  const canSeeKanGestDocs = perms.salesReports || perms.storeDashboard;
-  const canSeeKanGestFichas = perms.settings || perms.users || perms.catalog || perms.storeDashboard;
+  const canSeeKanGestDocs = perms.reports;
+  const canSeeKanGestFichas = perms.settings || perms.users || perms.catalog;
   const canManageUsers = perms.users;
   const canManagePayments = perms.payments;
   // Confirmar dinheiro é separado de gerir os métodos (IBAN, links): migração pagamentos_registados.
@@ -746,20 +737,6 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {(canManageCatalog || perms.storeStock) && (
-              <AdminSection active={activeTab} value="disponibilidade">
-                <Suspense fallback={spinner}>
-                  <StoreStockTab />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="downloads">
-                <Suspense fallback={spinner}>
-                  <DownloadsTab books={books} />
-                </Suspense>
-              </AdminSection>
-            )}
             {isAdmin && (
               <AdminSection active={activeTab} value="apps">
                 <Suspense fallback={spinner}>
@@ -806,15 +783,8 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {/* Produção da Editora, funcionários e saídas de dinheiro (migrações funcionarios, producao
-                e saidas): as mesmas regras de lib/adminSections.js. */}
-            {(perms.production || perms.finance) && (
-              <AdminSection active={activeTab} value="producao">
-                <Suspense fallback={spinner}>
-                  <ProducaoTab />
-                </Suspense>
-              </AdminSection>
-            )}
+            {/* Funcionários e saídas de dinheiro (migrações funcionarios e saidas): as mesmas regras de
+                lib/adminSections.js. */}
             {(perms.staff || perms.finance) && (
               <AdminSection active={activeTab} value="funcionarios">
                 <Suspense fallback={spinner}>
@@ -826,48 +796,6 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="financas">
                 <Suspense fallback={spinner}>
                   <FinanceTab />
-                </Suspense>
-              </AdminSection>
-            )}
-            {(canManageUsers || canManageOrders) && (
-              <AdminSection active={activeTab} value="equipas">
-                <Suspense fallback={spinner}>
-                  <OpsTeamsPanel canEdit={canManageUsers} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageOrders && (
-              <AdminSection active={activeTab} value="acompanhamento">
-                <Suspense fallback={spinner}>
-                  <OrderWatchPanel onOpenOrder={(ref) => openOrders({ search: ref })} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="painel-gestao">
-                <Suspense fallback={spinner}>
-                  <PainelGestaoPage embutido />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="relatorios-lojas">
-                <Suspense fallback={spinner}>
-                  <RelatoriosLojasTab onOpenStore={() => goToSection('vendas-huambo')} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="imagens-videos">
-                <Suspense fallback={spinner}>
-                  <ImagensVideosTab />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="vendas-huambo">
-                <Suspense fallback={spinner}>
-                  <VendasHuamboTab />
                 </Suspense>
               </AdminSection>
             )}

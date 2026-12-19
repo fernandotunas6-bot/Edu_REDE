@@ -20,7 +20,7 @@ afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 
 describe('permissões por área', () => {
   it('arrumadas pela ordem das áreas do painel', () => {
-    expect(permissionsByArea().map((g) => g.label)).toEqual(['Catálogo', 'Editora', 'Vendas', 'Relatórios', 'Clientes', 'Pessoal', 'Escola', 'Sistema']);
+    expect(permissionsByArea().map((g) => g.label)).toEqual(['Loja da escola', 'Encomendas', 'Relatórios', 'Clientes', 'Pessoal', 'Escola', 'Sistema']);
   });
 
   it('cada permissão diz o que abre, calculado do registo das secções', () => {

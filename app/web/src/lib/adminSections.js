@@ -15,12 +15,12 @@
 // avisos, nos emails e noutras páginas do site.
 
 import {
-  Activity, ArrowLeftRight, BookMarked, Calculator, Layers, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, BarChart3, Bell, Brush, Building2, CalendarClock,
-  Church, ClipboardCheck, ClipboardList, Clock, CreditCard, DoorOpen, Factory, FileDown, FileUp, HandCoins, IdCard, Image, KeyRound, LayoutDashboard, LayoutTemplate, Mail,
+  Activity, ArrowLeftRight, BookMarked, Calculator, Layers, CalendarCheck, CalendarDays, GraduationCap, Newspaper, NotebookPen, School, Banknote, Bell, Brush, Building2,
+  Church, ClipboardCheck, ClipboardList, Clock, CreditCard, DoorOpen, FileUp, HandCoins, IdCard, Image, LayoutDashboard, LayoutTemplate, Mail,
   ListChecks, Map as MapIcon, Megaphone, UserRound,
-  MessageCircle, MessageSquare, PackageCheck, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
-  Rocket, Settings, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Store, TrendingUp, Truck, UserCheck,
-  UserCog, UserPlus, Users, UsersRound, Wallet,
+  MessageCircle, MessageSquare, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText,
+  Rocket, Settings, ShieldCheck, ShoppingBag, Smartphone, Sparkles, Store, Truck, UserCheck,
+  UserCog, UserPlus, Users, Wallet,
 } from 'lucide-react';
 
 export const DEFAULT_SECTION = 'inicio';
@@ -28,10 +28,9 @@ export const DEFAULT_SECTION = 'inicio';
 /** Grupos, pela ordem em que aparecem. O Início fica sozinho, antes dos grupos. */
 export const ADMIN_GROUPS = [
   { id: 'inicio', label: '', sections: ['inicio'] },
-  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'slides', 'publicidade', 'downloads'] },
-  { id: 'producao', label: 'Editora', sections: ['producao'] },
-  { id: 'vendas', label: 'Vendas', sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
-  { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
+  { id: 'catalogo', label: 'Loja da escola', sections: ['books', 'slides', 'publicidade'] },
+  { id: 'vendas', label: 'Encomendas', sections: ['orders', 'payments', 'stores'] },
+  { id: 'relatorios', label: 'Relatórios', sections: ['documentos-kangest', 'pagamentos-caixa', 'financas'] },
   { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'fichas-kangest'] },
   { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
   { id: 'escola', label: 'Escola', sections: ['escola', 'site-escola', 'preceptoria'] },
@@ -63,14 +62,6 @@ export const ADMIN_SECTIONS = {
     description: 'Livros, Bíblias, revistas, uniformes, t-shirts e materiais: tudo gerido aqui.',
     allowed: (p) => p.catalog,
   },
-  // Migração lojas_donas_dos_dados: «temos / não temos» por loja. Quem gere o catálogo marca qualquer
-  // loja; quem tem «Stock da loja», só a da sua ficha de funcionário.
-  disponibilidade: {
-    label: 'Disponibilidade nas lojas', title: 'Disponibilidade nas lojas', icon: PackageCheck,
-    keywords: 'stock loja lojas temos nao temos existencias prateleira lubango catumbela huambo levantamento',
-    description: 'Cada loja marca os produtos que tem. O site mostra em que lojas está cada produto.',
-    allowed: (p) => p.catalog || p.storeStock,
-  },
   slides: {
     label: 'Slider', title: 'Slider da página inicial e da loja', icon: Image,
     keywords: 'banner banners carrossel destaque pagina inicial',
@@ -84,45 +75,11 @@ export const ADMIN_SECTIONS = {
     description: 'Os anúncios da escola nos espaços do site: modelos prontos, estilos de cores, datas e cliques.',
     allowed: (p) => p.marketing,
   },
-  downloads: {
-    label: 'Materiais (PDF)', title: 'Materiais e livros digitais', icon: FileDown,
-    keywords: 'pdf ficheiros materiais descarregar gratis livros digitais ebook edicao digital',
-    description: 'PDFs gratuitos para todos, ou livros digitais que abrem a quem comprou e pagou. Aparecem em /materiais, na ficha do produto e na biblioteca de cada cliente.',
-    allowed: (p) => p.catalog,
-    views: [
-      { id: 'materiais', label: 'Materiais', icon: FileDown, keywords: 'carregar publicar ficheiro capa', description: 'Os PDFs: carregar, publicar, gratuitos ou ligados a um produto ou à sua edição digital.' },
-      { id: 'acessos', label: 'Acessos e pagamentos', icon: KeyRound, keywords: 'compradores biblioteca bloquear desbloquear confirmar pagamento abrir', description: 'Quem comprou cada livro digital, o pagamento e o acesso: abre com o pagamento confirmado; bloquear e desbloquear.' },
-    ],
-  },
-  producao: {
-    label: 'Produção', title: 'Produção da Editora', icon: Factory,
-    keywords: 'editora grafica impressao tiragem reimpressao revisao paginacao capa ordens etapas fornecedores custos',
-    description: 'Cada título em produção: as etapas, quem é responsável e os prazos, os custos e os fornecedores. Ao concluir, a tiragem entra no stock.',
-    allowed: (p) => p.production || p.finance,
-    views: [
-      { id: 'ordens', label: 'Ordens', icon: ClipboardList, keywords: 'tiragens titulos novos reimpressoes concluir cancelar', description: 'As ordens de produção: planeadas, em curso, concluídas e canceladas.' },
-      { id: 'etapas', label: 'Etapas e prazos', icon: CalendarClock, keywords: 'responsaveis atrasadas prazos tarefas', description: 'O que falta fazer em todas as ordens, por responsável e prazo, com as atrasadas primeiro.' },
-      { id: 'fornecedores', label: 'Fornecedores', icon: Building2, keywords: 'graficas papel design transporte nif iban contactos', description: 'Gráficas, papel, design, revisão e transporte: contactos, NIF e IBAN.' },
-      { id: 'contas', label: 'Contas e pagamentos', icon: HandCoins, keywords: 'dividas saldos pagar fornecedores anular', description: 'O que se deve a cada fornecedor e os pagamentos feitos. Só as finanças registam pagamentos.' },
-    ],
-  },
   orders: {
     label: 'Encomendas', title: 'Encomendas', icon: ShoppingBag,
     keywords: 'pedidos vendas compras encomenda entregas recibos',
     description: 'Todas as encomendas: estado, pagamento, entrega, seguimento e recibos.',
     allowed: (p) => p.orders,
-  },
-  acompanhamento: {
-    label: 'Acompanhamento', title: 'Acompanhamento das encomendas', icon: Siren,
-    keywords: 'atrasos vigilancia prazos assumir alertas',
-    description: 'Encomendas por assumir, cada passo, os atrasos e os problemas dos clientes. Verificado de 10 em 10 minutos.',
-    allowed: (p) => p.orders,
-  },
-  equipas: {
-    label: 'Equipas e alertas', title: 'Equipas e alertas', icon: UsersRound,
-    keywords: 'turnos responsaveis escalada alertas avisos',
-    description: 'Quem recebe cada encomenda e cada alerta, quem tem de assumir, e a quem sobe quando ninguém responde a tempo.',
-    allowed: (p) => p.users || p.orders,
   },
   payments: {
     label: 'Métodos de pagamento', title: 'Métodos de pagamento', icon: CreditCard,
@@ -131,34 +88,10 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.payments,
   },
   stores: {
-    label: 'Lojas', title: 'Lojas físicas', icon: Store,
-    keywords: 'balcao levantamento moradas mapa',
-    description: 'Aparecem em /lojas, no rodapé, no menu e no levantamento das encomendas.',
+    label: 'Campus', title: 'Campus da escola', icon: Store,
+    keywords: 'campus escolas moradas mapa levantamento secretaria salas postos lojas',
+    description: 'Os campus da escola: as salas e os postos do KanGest ficam num campus, e as encomendas da loja da escola levantam-se lá.',
     allowed: (p) => p.settings,
-  },
-  // As vendas de todas as livrarias ao vivo, a meta do mês e o modo TV (docs/PAINEL-GESTAO.md); também em
-  // gestao.<domínio do site>. O gerente de uma loja vê só a sua (view_store_dashboard).
-  'painel-gestao': {
-    label: 'Painel de Gestão', title: 'Painel de Gestão — vendas ao vivo', icon: Activity,
-    keywords: 'ao vivo tempo real bolsa meta mes objectivo objetivo tv televisao ecra fita vendas hoje projeccao gerente',
-    description: 'As vendas dos campus e da loja online a acontecer: hoje, o mês, a meta e quanto falta, cada loja, os mais vendidos e o modo TV.',
-    allowed: (p) => p.salesReports || p.storeDashboard,
-    readOnly: (p) => !p.salesReportsEdit,
-  },
-  // O relatório conjunto: todas as livrarias num só sítio (consolidado-ui.js, docs/RELATORIOS.md).
-  'relatorios-lojas': {
-    label: 'Todos os campus', title: 'Relatório conjunto dos campus', icon: Building2,
-    keywords: 'conjunto consolidado rede todas lojas estatisticas video ranking comparativo meses por registar',
-    description: 'As vendas de todas as lojas num só sítio: totais da rede, ranking, cada loja e cada mês, vídeo e exportações. Os números lançam-se à mão ou a partir das vendas do sistema.',
-    allowed: (p) => p.salesReports,
-    readOnly: (p) => !p.salesReportsEdit,
-  },
-  'vendas-huambo': {
-    label: 'Vendas por loja', title: 'Vendas por loja', icon: BarChart3,
-    keywords: 'faturacao facturacao relatorio vendas lojas',
-    description: 'O painel de cada loja: os 12 meses, a comparação com o ano anterior, a projecção, a apresentação e o vídeo.',
-    allowed: (p) => p.salesReports,
-    readOnly: (p) => !p.salesReportsEdit,
   },
   // As facturas, os recibos e as notas do KanGest, como o KanGest os imprime (KanGestDocumentos.jsx, migração
   // 20261128100000). A mesma regra das dívidas: quem vê os relatórios de vendas (os nomes dos clientes decifram-se).
@@ -167,13 +100,13 @@ export const ADMIN_SECTIONS = {
     keywords: 'recibos facturas faturas talao talão segunda via reimprimir notas de credito balcao nif documentos kangest kigest fecho z dividas credito tesouraria dinheiro',
     description: 'Os documentos de cada loja como saíram da impressora (o talão ou o A4) e a 2.ª via, os fechos de caixa, as dívidas e o dinheiro.',
     // como o resto do painel: quem vê os relatórios, todas as lojas; o gerente de uma loja, só a sua
-    allowed: (p) => p.salesReports || p.storeDashboard,
+    allowed: (p) => p.reports,
     views: [
       { id: 'documentos', label: 'Documentos', icon: ReceiptText, keywords: 'talao a4 segunda via nif cliente', description: 'Cada documento como saiu da impressora, e a 2.ª via.' },
       { id: 'fechos', label: 'Fechos de caixa', icon: Wallet, keywords: 'fecho z relatorio completo gaveta diferenca', description: 'O Z de cada posto, com o relatório completo em A4.' },
       { id: 'dividas', label: 'Dívidas', icon: HandCoins, keywords: 'credito por receber vencidas clientes', description: 'O que falta receber: as facturas a crédito do balcão e as encomendas do site.' },
       // a tesouraria: quem lê os pagamentos (private.can_read_payments) ou o gerente da loja
-      { id: 'dinheiro', label: 'Dinheiro', icon: Banknote, keywords: 'tesouraria entradas saidas centro de custo saldo', description: 'As entradas e as saídas da tesouraria do KanGest, por loja e por centro de custo.', allowed: (p) => p.orders || p.confirmPayments || p.storeDashboard },
+      { id: 'dinheiro', label: 'Dinheiro', icon: Banknote, keywords: 'tesouraria entradas saidas centro de custo saldo', description: 'As entradas e as saídas da tesouraria do KanGest, por loja e por centro de custo.', allowed: (p) => p.orders || p.confirmPayments },
     ],
   },
   // As fichas que o KanGest de cada loja manda (KanGestFichas.jsx, migração 20261127160000): quem as gere no site vê
@@ -182,23 +115,11 @@ export const ADMIN_SECTIONS = {
     label: 'Fichas do balcão', title: 'Fichas do balcão (KanGest)', icon: IdCard,
     keywords: 'clientes do balcao fornecedores artigos utilizadores kangest kigest fichas contactos dividas loja',
     description: 'Os clientes, os fornecedores, os artigos e os utilizadores do KanGest de cada loja, como estão no programa.',
-    allowed: (p) => p.settings || p.users || p.catalog || p.storeDashboard,
+    allowed: (p) => p.settings || p.users || p.catalog,
     views: [
-      { id: 'clientes', label: 'Clientes e fornecedores', icon: Users, keywords: 'contactos nif dividas documentos', description: 'Cada cliente e fornecedor do balcão, os contactos e os documentos.', allowed: (p) => p.settings || p.users || p.storeDashboard },
-      { id: 'artigos', label: 'Artigos', icon: PackageSearch, keywords: 'referencia codigo de barras precos stock familia', description: 'A ficha completa de cada artigo do KanGest.', allowed: (p) => p.settings || p.catalog || p.storeDashboard },
-      { id: 'utilizadores', label: 'Utilizadores', icon: UserCog, keywords: 'operadores perfis caixa gestor', description: 'Quem trabalha em cada KanGest, o perfil e a loja.', allowed: (p) => p.settings || p.storeDashboard },
-    ],
-  },
-  // As imagens e os mais vendidos dos vídeos dos relatórios (ImagensVideosTab.jsx, docs/RELATORIOS.md).
-  'imagens-videos': {
-    label: 'Imagens dos vídeos', title: 'Imagens e mais vendidos dos vídeos', icon: Image,
-    keywords: 'biblioteca imagens fotografias paisagens natureza livros capas mais vendidos destaque videos',
-    description: 'As fotografias que os vídeos dos relatórios usam de fundo e os mais vendidos de cada loja lançados à mão (as vendas do balcão).',
-    allowed: (p) => p.salesReports || p.catalog,
-    readOnly: (p) => !p.salesReportsEdit && !p.catalog,
-    views: [
-      { id: 'imagens', label: 'Biblioteca de imagens', icon: Image, keywords: 'fotografias paisagens natureza enviar fundo', description: 'Paisagens, livros e lojas para o fundo dos vídeos.' },
-      { id: 'mais-vendidos', label: 'Mais vendidos', icon: TrendingUp, keywords: 'destaque produto balcao kigest top', description: 'Os mais vendidos de cada loja, por mês ou no ano, lançados à mão.', allowed: (p) => p.salesReports },
+      { id: 'clientes', label: 'Clientes e fornecedores', icon: Users, keywords: 'contactos nif dividas documentos', description: 'Cada cliente e fornecedor do balcão, os contactos e os documentos.', allowed: (p) => p.settings || p.users },
+      { id: 'artigos', label: 'Artigos', icon: PackageSearch, keywords: 'referencia codigo de barras precos stock familia', description: 'A ficha completa de cada artigo do KanGest.', allowed: (p) => p.settings || p.catalog },
+      { id: 'utilizadores', label: 'Utilizadores', icon: UserCog, keywords: 'operadores perfis caixa gestor', description: 'Quem trabalha em cada KanGest, o perfil e a loja.', allowed: (p) => p.settings },
     ],
   },
   'pagamentos-caixa': {
@@ -375,23 +296,14 @@ export function adminPermissions({ isAdmin = false, hasPermission = () => false 
   return {
     isAdmin: !!isAdmin,
     catalog: has('manage_catalog'),
-    // Só o «temos / não temos» da sua loja (migração lojas_donas_dos_dados).
-    storeStock: has('manage_store_stock'),
     orders: has('manage_orders'),
     settings: has('manage_settings'),
     users: has('manage_users'),
     payments: has('manage_payments'),
     confirmPayments: has('confirm_payments'),
-    // A facturação (vendas por loja, caixa, números do mês): separada das encomendas.
+    // Os relatórios (os documentos do KanGest, o caixa, os números do mês): separados das encomendas.
     reports: has('view_reports'),
-    // Os relatórios de vendas (Vendas por loja e Todas as livrarias): quem vê a facturação ou quem
-    // lança os números do mês («Editar relatórios de vendas», que não abre o caixa).
-    salesReports: has('view_reports') || has('edit_reports'),
-    salesReportsEdit: has('edit_reports'),
-    // O Painel de Gestão só da sua loja (o gerente de uma livraria).
-    storeDashboard: has('view_store_dashboard'),
     marketing: has('manage_marketing'),
-    production: has('manage_production'),
     staff: has('manage_staff'),
     finance: has('manage_finance'),
     // A Gestão Escolar

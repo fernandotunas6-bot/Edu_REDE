@@ -38,7 +38,7 @@ describe('staffShortcuts', () => {
     const contactos = staffShortcuts(perms(['manage_marketing']));
     expect(contactos[0].to).toBe(`/admin?tab=${contactos[0].id}`);
     const loja = staffShortcuts(perms(['manage_orders', 'manage_catalog']), 4).map((s) => s.id);
-    expect(loja).toEqual(['orders', 'books', 'support', 'acompanhamento']);
+    expect(loja).toEqual(['orders', 'books', 'support', 'slides']);
   });
 
   it('ninguém sem ser administrador vê atalhos para as Integrações', () => {

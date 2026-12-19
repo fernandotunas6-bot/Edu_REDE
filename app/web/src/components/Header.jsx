@@ -42,8 +42,7 @@ const NAV_LINKS = [
   { to: '/pre-inscricao', label: 'Pré-inscrição' },
   { to: '/shop', label: 'Loja escolar' },
   { to: '/about', label: 'A escola' },
-  { to: '/lojas', label: 'Campus' },
-  { to: '/materiais', label: 'Materiais' },
+  { to: '/campus', label: 'Campus' },
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];

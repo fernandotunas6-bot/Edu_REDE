@@ -51,7 +51,7 @@ const PAGE_NAMES = {
   '/comunidade': 'Comunidade',
   '/faq': 'Perguntas frequentes',
   '/contact': 'Contactos',
-  '/lojas': 'Lojas',
+  '/campus': 'Campus',
   '/about': 'Sobre',
   '/admin': 'Painel',
 };

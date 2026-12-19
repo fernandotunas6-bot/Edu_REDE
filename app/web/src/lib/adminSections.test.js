@@ -26,7 +26,7 @@ describe('registo das secções', () => {
   });
 
   it('mantém os identificadores que as ligações do site já usam', () => {
-    for (const id of ['books', 'orders', 'acompanhamento', 'vendas-huambo', 'seguranca', 'support', 'escola', 'preceptoria', 'pagamentos-caixa']) {
+    for (const id of ['books', 'orders', 'stores', 'seguranca', 'support', 'escola', 'preceptoria', 'pagamentos-caixa']) {
       expect(ADMIN_SECTIONS[id], id).toBeTruthy();
     }
   });
@@ -138,14 +138,9 @@ describe('searchSections', () => {
     expect(searchSections(nav, 'igrejas').map((i) => i.id)).toEqual(['preceptoria']);
     expect(searchSections(nav, 'PERMISSOES').map((i) => i.id)).toEqual(expect.arrayContaining(['users', 'seguranca']));
     // o grupo "Relatórios"
-    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas']);
-    // o painel ao vivo, pelas palavras de quem o procura
-    expect(searchSections(nav, 'ao vivo').map((i) => i.id)).toEqual(['painel-gestao']);
-    // a biblioteca de imagens dos vídeos
-    expect(searchSections(nav, 'paisagens').map((i) => i.id)).toEqual(['imagens-videos']);
-    // o relatório conjunto encontra-se pelas palavras de quem o procura
-    expect(searchSections(nav, 'consolidado').map((i) => i.id)).toEqual(['relatorios-lojas']);
-    expect(searchSections(nav, 'todas as lojas').map((i) => i.id)).toEqual(['relatorios-lojas']);
+    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['documentos-kangest', 'pagamentos-caixa', 'financas']);
+    // os campus encontram-se também pelo nome antigo (as lojas físicas)
+    expect(searchSections(nav, 'campus').map((i) => i.id)).toContain('stores');
     // os recibos e a 2.ª via dos documentos do KanGest
     expect(searchSections(nav, 'segunda via').map((i) => i.id)).toEqual(['documentos-kangest']);
   });
@@ -153,7 +148,7 @@ describe('searchSections', () => {
   it('entende as palavras que as pessoas usam para a mesma coisa', () => {
     expect(searchSections(nav, 'iban').map((i) => i.id)).toEqual(['payments']);
     // e o programa de facturação das livrarias (Ligação ao KanGest)
-    expect(searchSections(nav, 'faturação').map((i) => i.id)).toEqual(['vendas-huambo', 'kangest']);
+    expect(searchSections(nav, 'faturação').map((i) => i.id)).toEqual(['kangest']);
     expect(searchSections(nav, 'senha').map((i) => i.id)).toEqual(['users']);
     expect(searchSections(nav, 'banner').map((i) => i.id)).toEqual(['slides', 'notices']);
   });
@@ -261,16 +256,13 @@ describe('permissões arrumadas pelas áreas do painel', () => {
 
   it('o que cada permissão abre sai do registo das secções', () => {
     const labels = (key) => sectionsOpenedBy(key).map((s) => s.id);
-    expect(labels('manage_catalog')).toEqual(['books', 'disponibilidade', 'slides', 'downloads', 'imagens-videos', 'fichas-kangest']);
-    // «Stock da loja» abre só a disponibilidade (migração lojas_donas_dos_dados).
-    expect(labels('manage_store_stock')).toEqual(['disponibilidade']);
+    expect(labels('manage_catalog')).toEqual(['books', 'slides', 'fichas-kangest']);
     expect(labels('manage_marketing')).toEqual(['publicidade', 'contacts', 'site-escola', 'notices']);
     expect(labels('manage_settings')).toEqual(['stores', 'fichas-kangest', 'settings', 'notices', 'versoes', 'saude', 'kangest']);
     expect(labels('manage_settings')).not.toContain('apps');
-    // Produção, funcionários e finanças (migrações funcionarios, producao e saidas).
-    expect(labels('manage_production')).toEqual(['producao']);
+    // Funcionários e finanças (migrações funcionarios e saidas).
     expect(labels('manage_staff')).toEqual(['funcionarios']);
-    expect(labels('manage_finance')).toEqual(['producao', 'financas', 'funcionarios']);
+    expect(labels('manage_finance')).toEqual(['financas', 'funcionarios']);
     expect(sectionsOpenedBy('manage_finance').find((s) => s.id === 'funcionarios').readOnly).toBe(true);
     expect(labels('escola_preceptoria')).toEqual(['preceptoria']);
     expect(labels('manage_church_registry')).toEqual(['preceptoria']);
@@ -288,35 +280,25 @@ describe('permissões arrumadas pelas áreas do painel', () => {
     expect(permissionsOfAccount({ role: 'admin' }).isAdmin).toBe(true);
     expect(Object.values(permissionsOfAccount({ role: 'member', permissions: { manage_orders: true } })).some(Boolean)).toBe(false);
     // Os relatórios de dinheiro já não vêm com as encomendas (precisam de «Ver relatórios»).
-    expect(navAreas(buildAdminNav(gestor))).toEqual(['Vendas', 'Clientes']);
+    expect(navAreas(buildAdminNav(gestor))).toEqual(['Encomendas', 'Clientes']);
     const comRelatorios = permissionsOfAccount({ role: 'manager', permissions: { manage_orders: true, view_reports: true } });
-    expect(navAreas(buildAdminNav(comRelatorios))).toEqual(['Vendas', 'Relatórios', 'Clientes']);
+    expect(navAreas(buildAdminNav(comRelatorios))).toEqual(['Encomendas', 'Relatórios', 'Clientes']);
   });
 });
 
 describe('relatórios de vendas: ver e editar', () => {
-  it('«Editar relatórios de vendas» abre os dois painéis de vendas e as imagens dos vídeos, sem o caixa nem as finanças', () => {
-    const ids = sectionsOpenedBy('edit_reports').map((x) => x.id);
-    expect(ids).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos']);
-    expect(sectionsOpenedBy('edit_reports').every((x) => x.readOnly === false)).toBe(true);
+  it('«Ver relatórios» abre os documentos do KanGest e o caixa', () => {
+    expect(sectionsOpenedBy('view_reports').map((x) => x.id)).toEqual(['documentos-kangest', 'pagamentos-caixa']);
   });
 
-  it('«Ver relatórios» abre os painéis de vendas só de leitura, e o caixa', () => {
-    const v = sectionsOpenedBy('view_reports');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa']);
-    expect(v.find((x) => x.id === 'imagens-videos').readOnly).toBe(true);
-    expect(v.find((x) => x.id === 'relatorios-lojas').readOnly).toBe(true);
-    expect(v.find((x) => x.id === 'vendas-huambo').readOnly).toBe(true);
+  it('as permissões da Livraria (stock por loja, produção, Painel de Gestão, relatórios de vendas) já não abrem nada', () => {
+    for (const k of ['manage_store_stock', 'manage_production', 'view_store_dashboard', 'edit_reports']) {
+      expect(PERMISSIONS[k], k).toBeUndefined();
+      expect(sectionsOpenedBy(k), k).toEqual([]);
+    }
   });
 
-  it('«Painel da sua loja» abre o Painel de Gestão, de leitura, e os documentos e as fichas do KanGest da sua loja', () => {
-    const v = sectionsOpenedBy('view_store_dashboard');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'documentos-kangest', 'fichas-kangest']);
-    expect(v[0].readOnly).toBe(true);
-  });
-
-  it('o administrador vê e edita', () => {
-    const p = adminPermissions({ isAdmin: true });
-    expect(p.salesReports && p.salesReportsEdit).toBe(true);
+  it('o administrador vê os relatórios', () => {
+    expect(adminPermissions({ isAdmin: true }).reports).toBe(true);
   });
 });

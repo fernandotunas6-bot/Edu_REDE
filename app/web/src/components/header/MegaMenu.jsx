@@ -221,12 +221,12 @@ export default function MegaMenu() {
       id: 'escola',
       label: 'A escola',
       to: '/about',
-      activo: ['/about', '/oferta-formativa', '/pre-inscricao', '/lojas', '/materiais', '/faq', '/contact'],
+      activo: ['/about', '/oferta-formativa', '/pre-inscricao', '/campus', '/faq', '/contact'],
       panel: (
         <PanelLayout
           heading="Conheça a escola"
           lead="Quem somos, o que ensinamos e como se faz a inscrição"
-          footerLink={<SeeAll to="/lojas" label="Ver os campus" onNavigate={close} />}
+          footerLink={<SeeAll to="/campus" label="Ver os campus" onNavigate={close} />}
           aside={(
             <ShortcutList
               title="Informação"
@@ -235,8 +235,7 @@ export default function MegaMenu() {
                 { to: '/about', label: 'Sobre a escola', description: 'A missão, os valores e a equipa', icon: Info },
                 { to: '/oferta-formativa', label: 'Oferta formativa', description: 'Classes, cursos e disciplinas', icon: GraduationCap },
                 { to: '/pre-inscricao', label: 'Pré-inscrição', description: 'Inscrever um novo aluno', icon: ClipboardList },
-                { to: '/lojas', label: 'Campus', description: 'Moradas, horários e mapa', icon: MapPin },
-                { to: '/materiais', label: 'Materiais', description: 'Para descarregar', icon: BookOpen },
+                { to: '/campus', label: 'Campus', description: 'Moradas, horários e mapa', icon: MapPin },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
                 { to: '/contact', label: 'Contacto', icon: Mail },
                 ...(whatsapp ? [{ href: `https://wa.me/${whatsapp}`, label: 'WhatsApp', description: settings.whatsapp || settings.contact_phone, icon: MessageCircle }] : []),

@@ -48,7 +48,7 @@ export default function OfertaFormativaPage() {
               ) : (
                 <Button asChild size="lg"><Link to="/contact">Falar com a secretaria</Link></Button>
               )}
-              <Button asChild size="lg" variant="outline"><Link to="/lojas"><MapPin className="mr-2 h-5 w-5" />Onde estamos</Link></Button>
+              <Button asChild size="lg" variant="outline"><Link to="/campus"><MapPin className="mr-2 h-5 w-5" />Onde estamos</Link></Button>
             </div>
             {blocos.length > 0 && (
               <nav aria-label="Ciclos" className="mt-6 flex flex-wrap gap-2 text-sm">

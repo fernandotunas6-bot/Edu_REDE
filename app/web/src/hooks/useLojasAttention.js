@@ -9,11 +9,11 @@ import { kangestInicioLojas } from '@/api/PlatformApi';
 const VAZIO = Object.freeze([]);
 
 /**
- * O que precisa de atenção nas lojas (os postos do KanGest, os fechos, as dívidas), para o Início. Só para quem gere as
- * configurações, vê os relatórios ou é gerente de uma loja; volta a ler de 5 em 5 minutos.
+ * O que precisa de atenção nos postos do KanGest (os fechos, as dívidas), para o Início. Só para quem gere as
+ * configurações ou vê os relatórios; volta a ler de 5 em 5 minutos.
  */
 export function useLojasAttention(perms, { enabled = true } = {}) {
-  const on = enabled && !!(perms?.settings || perms?.salesReports || perms?.storeDashboard);
+  const on = enabled && !!(perms?.settings || perms?.reports);
   const [dados, setDados] = useState(null);
   const carregar = useCallback(async () => {
     setDados(await kangestInicioLojas());

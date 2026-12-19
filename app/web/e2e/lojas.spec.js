@@ -20,7 +20,7 @@ const test = base.extend({
 
 test('as fotografias da loja abrem em grande, com legenda e setas', async ({ page, loja }) => {
   void loja;
-  await page.goto('/lojas');
+  await page.goto('/campus');
   await page.getByRole('button', { name: /Loja do Huambo/ }).click();
 
   const galeria = page.getByRole('list', { name: 'Fotografias: Loja do Huambo' });

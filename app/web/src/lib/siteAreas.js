@@ -46,8 +46,8 @@ export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '
 // As secções do painel por ordem de uso no dia-a-dia, para os atalhos fora do painel (o menu
 // "Gestão" do cabeçalho, o menu do telemóvel e o perfil). Só as que a pessoa pode abrir.
 const SHORTCUT_ORDER = [
-  'escola', 'preceptoria', 'orders', 'books', 'support', 'acompanhamento', 'pagamentos-caixa', 'contacts',
-  'slides', 'publicidade', 'downloads', 'relatorios-lojas', 'vendas-huambo', 'users', 'equipas', 'payments', 'stores',
+  'escola', 'preceptoria', 'orders', 'books', 'support', 'pagamentos-caixa', 'contacts',
+  'slides', 'publicidade', 'users', 'payments', 'stores',
   'settings', 'notices', 'versoes', 'apps', 'seguranca',
 ];
 

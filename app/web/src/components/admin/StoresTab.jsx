@@ -356,7 +356,7 @@ export default function StoresTab() {
     <div className="space-y-6">
       {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <a href="/lojas" target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver a página /lojas</a>
+        <a href="/campus" target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver a página /campus</a>
         <Button className="btn-primary shrink-0" onClick={openCreate} type="button">
           <Plus className="h-4 w-4 mr-2" /> Nova loja
         </Button>

@@ -38,7 +38,7 @@ const DEFAULT_FOOTER_COLUMNS = [
       { label: 'Oferta formativa', url: '/oferta-formativa', internal: true },
       { label: 'Pré-inscrição', url: '/pre-inscricao', internal: true },
       { label: 'Sobre a escola', url: '/about', internal: true },
-      { label: 'Campus e horários', url: '/lojas', internal: true },
+      { label: 'Campus e horários', url: '/campus', internal: true },
       { label: 'Perguntas frequentes', url: '/faq', internal: true },
       { label: 'Falar connosco', url: '/contact', internal: true },
       { label: 'Descarregar a app', url: '/app', internal: true },
@@ -50,7 +50,7 @@ const DEFAULT_FOOTER_COLUMNS = [
       { label: 'Toda a loja', url: '/shop', internal: true },
       { label: 'Uniformes', url: '/shop?tipo=uniforme', internal: true },
       { label: 'Material escolar', url: '/shop?tipo=papelaria', internal: true },
-      { label: 'Levantamento na escola', url: '/lojas', internal: true },
+      { label: 'Levantamento na escola', url: '/campus', internal: true },
     ],
   },
   {
@@ -413,7 +413,7 @@ const Footer = () => {
             <h4 className="font-semibold text-lg mb-6 text-background flex items-center gap-2">
               <MapPin className="h-5 w-5 text-dourado" />
               Os nossos campus
-              <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-dourado hover:underline">Ver todas com mapa</Link>
+              <Link to="/campus" className="-my-1.5 ml-auto inline-block py-1.5 text-xs font-normal text-dourado hover:underline">Ver todas com mapa</Link>
             </h4>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Object.entries(storesByProvince).map(([province, list]) => (

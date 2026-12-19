@@ -420,7 +420,7 @@ test('página do livro: as lojas que o têm, com as províncias que servem', asy
   // Um livro que nenhuma loja marcou fica com a linha de sempre.
   await page.goto('/product/livro-conflito');
   await expect(page.getByRole('heading', { level: 1, name: 'O Grande Conflito' })).toBeVisible();
-  await expect(page.getByText('Levantamento nas lojas,', { exact: true })).toBeVisible();
+  await expect(page.getByText('Levantamento nos campus,', { exact: true })).toBeVisible();
   await expect(page.getByText('Disponível nas lojas:')).toHaveCount(0);
 });
 

@@ -151,7 +151,7 @@ describe('buildSearchSuggestions', () => {
 describe('a pesquisa de tudo do site (27/11)', () => {
   it('encontra as páginas pelas palavras com que se procuram', () => {
     expect(searchSitePages('rastrear').map((p) => p.rota)).toContain('/encomenda');
-    expect(searchSitePages('huambo').map((p) => p.rota)).toEqual(['/lojas']);
+    expect(searchSitePages('huambo').map((p) => p.rota)).toEqual(['/campus']);
     expect(searchSitePages('autenticador').map((p) => p.rota)).toEqual(['/profile']);
     expect(searchSitePages('x')).toEqual([]);
   });
@@ -175,6 +175,6 @@ describe('a pesquisa de tudo do site (27/11)', () => {
     const s = buildSearchSuggestions(catalogo, 'saude');
     expect(s.some((x) => x.tipo === 'genero' && x.texto === 'Saúde & Estilo de Vida')).toBe(true);
     const lojas = buildSearchSuggestions(catalogo, 'lojas');
-    expect(lojas[lojas.length - 1]).toEqual({ tipo: 'pagina', texto: 'Campus e horários', rota: '/lojas' });
+    expect(lojas[lojas.length - 1]).toEqual({ tipo: 'pagina', texto: 'Campus e horários', rota: '/campus' });
   });
 });

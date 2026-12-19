@@ -15,7 +15,7 @@ const PATH_LABELS = {
   '/contact': 'contacto',
   '/faq': 'perguntas frequentes',
   '/shipping-returns': 'envios e devoluções',
-  '/lojas': 'lojas',
+  '/campus': 'campus',
   '/profile': 'a sua conta',
   '/login': 'entrar',
 };

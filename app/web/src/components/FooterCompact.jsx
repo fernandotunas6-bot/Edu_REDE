@@ -92,7 +92,7 @@ export default function FooterCompact() {
             <CalendarDays className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Calendário
           </Link>
-          <Link to="/lojas" className={atalho}>
+          <Link to="/campus" className={atalho}>
             <MapPin className="h-4 w-4 shrink-0 text-dourado" aria-hidden="true" />
             Campus
           </Link>

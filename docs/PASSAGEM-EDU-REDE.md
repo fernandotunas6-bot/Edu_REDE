@@ -46,6 +46,10 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | O KanGest com as cores do site | feito (GESTAO-ESCOLAR.md §6, «As cores do site») |
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
+| **Tirar o resto da Livraria** (fica a loja da escola simples) | **em curso** (ver 3.5): o 1.º corte está feito |
+| **KanGest Escola sem a loja** (fica a tesouraria) | **por fazer** (ver 3.5) |
+| **Biblioteca escolar** e **secretaria virtual** | **por fazer** (ver 3.5) |
+| **Acabamento visual premium e rapidez** | **por fazer** (ver 3.5) |
 
 Depois das exportações (3.1, feito), o dono pediu «Colocar e configurar o KanGest de gestão escolar para ser usado e
 baixado no site». O código já estava pronto; o que falta é do dono e está em
@@ -94,7 +98,44 @@ Também sem desenho: **mensagens** entre a escola, o director de turma e os enca
 mural por turma). Os avisos aos encarregados (§10) já têm os canais (SMS, email, push) e as preferências de cada
 encarregado (`recebe_avisos`); a caixa de mensagens segura que vem da Livraria (`secureInboxApi.js`) pode servir de base.
 
-### 3.5 Pontas soltas conhecidas
+### 3.5 O pedido de 19/12: tirar a Livraria, ambientes académicos, visual premium
+
+O dono pediu: «caprichar nos detalhes visuais de forma premium, removendo tudo sobre loja e livraria, adicionando
+ambientes académicos, buscando funções existentes, tornar rápido e dinâmico». As decisões do dono:
+
+- **A loja da escola fica**, simples (uniformes, material escolar, comestíveis); sai o resto da Livraria.
+- **Ambientes académicos, os quatro:** a sala de aula (Fase D, 3.3), a comunicação da turma (Fase E, 3.4), a
+  **biblioteca escolar** (acervo, pesquisa, empréstimos e devoluções; aproveitar o que der do catálogo) e a
+  **secretaria virtual** (declarações, certificados, 2.ª via do cartão, com o pedido acompanhado).
+- **No KanGest Escola sai a loja** (a loja online e a venda de produtos); fica a tesouraria (propinas e recibos). Não
+  se mexe em `licenca.rs`.
+
+**1.º corte, feito:**
+
+- **Do painel saíram:** a disponibilidade nas lojas, os materiais e livros digitais (PDF), a produção da Editora, o
+  acompanhamento e as equipas das encomendas, o Painel de Gestão das vendas (também `gestao.<domínio>` e `/gestao`, que
+  levam ao `/admin`), os relatórios de vendas por loja, o de todos os campus e as imagens dos vídeos. Com eles foram o
+  `src/painel-vendas/` (menos o `exportar.js`, das exportações da escola), o `src/components/gestao/` e o
+  `scripts/relatorios/`.
+- **Os grupos do menu:** «Loja da escola» (produtos, slider, publicidade), «Encomendas» (encomendas, pagamentos,
+  campus), «Relatórios» (documentos do KanGest, caixa, entradas e saídas).
+- **As permissões** `manage_store_stock`, `manage_production`, `view_store_dashboard` e `edit_reports` passaram a
+  `CHAVES_RETIRADAS` (`lib/permissions.js`): o servidor ainda as conhece, mas o painel já não as mostra nem dá.
+- **O Início:** sem as vendas de hoje nem a produção; os avisos das finanças são só os salários
+  (`lib/editoraAttention.js`).
+- **Do site saíram** `/sugestoes` e `/para-si` (levam a `/shop`) e `/materiais` (leva a `/`). A página das lojas
+  ficou: é a dos **campus**, em `/campus` (o `/lojas` leva lá), com os textos da escola; no painel, «Campus».
+- O `d3` e o `d3-transition` ficaram no `app/web/package.json` sem uso: o `npm uninstall` mexia noutras partes do
+  `package-lock.json` (o `@capacitor`), por isso ficou para quando se actualizarem as dependências.
+
+**A seguir (2.º corte):** os produtos deixam de ser livros. Tirar de `lib/productTypes.js` os tipos de livraria
+(`livro`, `biblia`, `revista`, `musica`; ver se o dono quer manter `vestuario` e `desbravadores`) e, com eles, o que só
+serve livros: a edição digital (a «Biblioteca» da conta, `components/downloads/`, os emails e as notificações com
+`/profile?tab=biblioteca`), o ISBN, o autor, a editora e as páginas na ficha do produto e no formulário, as sugestões
+de livros e os textos de livraria que restem. Os testes `e2e/compra.spec.js` usam livros como exemplo e têm de passar
+a produtos da escola.
+
+### 3.6 Pontas soltas conhecidas
 
 - **A demonstração tem a data de 7/12/2026:** as aulas dos «últimos dias», as dívidas e os avisos envelhecem.
   Republicar (`app/web/demo/publicar.sh`, com `PGLITE_MODULE`) gera a escola de novo com a data desse dia.

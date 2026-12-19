@@ -35,14 +35,13 @@ const ShopPage = lazy(() => import('@/pages/ShopPage.jsx'));
 // Lazy-loaded pages to optimize initial bundle size & load speed
 const CategoryPage = lazy(() => import('@/pages/CategoryPage.jsx'));
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage.jsx'));
-const AboutPage = lazy(() => import('@/pages/AboutPage.jsx'));
 const StoresPage = lazy(() => import('@/pages/StoresPage.jsx'));
+const AboutPage = lazy(() => import('@/pages/AboutPage.jsx'));
 const ContactPage = lazy(() => import('@/pages/ContactPage.jsx'));
 const FAQPage = lazy(() => import('@/pages/FAQPage.jsx'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage.jsx'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
 const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
-const MaterialsPage = lazy(() => import('@/pages/MaterialsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage.jsx'));
@@ -51,11 +50,9 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage.jsx'));
 // encomenda» da Livraria, sem o seguimento da entrega no mapa)
 const EncomendaPage = lazy(() => import('@/pages/EncomendaPage.jsx'));
 const AdminPage = lazy(() => import('@/pages/AdminPage.jsx'));
-const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage.jsx'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage.jsx'));
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage.jsx'));
 const NewsletterConfirmPage = lazy(() => import('@/pages/NewsletterConfirmPage.jsx'));
-const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage.jsx'));
 const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
 // «A minha escola»: alunos, encarregados e professores (migração gestao_escolar)
 const EscolaPage = lazy(() => import('@/pages/EscolaPage.jsx'));
@@ -301,11 +298,11 @@ function App() {
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Em gestao.<domínio do site> a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
+              {/* Edu_REDE: o Painel de Gestão das vendas saiu; gestao.<domínio do site> e /gestao levam ao painel. */}
               {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
                   No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
-              <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />
-              <Route path="/gestao" element={<StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate>} />
+              <Route path="/" element={EM_GESTAO ? <Navigate to="/admin" replace /> : <HomePage />} />
+              <Route path="/gestao" element={<Navigate to="/admin" replace />} />
 
               <Route path="/shop" element={<ShopPage />} />
               <Route path="/loja" element={<Navigate to="/shop" replace />} />
@@ -321,7 +318,9 @@ function App() {
               <Route path="/product/:id" element={<ProductDetailPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/sobre" element={<Navigate to="/about" replace />} />
-              <Route path="/lojas" element={<StoresPage />} />
+              {/* Os campus da escola (as antigas lojas físicas): moradas, horários, mapa e levantamento da loja da escola. */}
+              <Route path="/campus" element={<StoresPage />} />
+              <Route path="/lojas" element={<Navigate to="/campus" replace />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/contacto" element={<Navigate to="/contact" replace />} />
               <Route path="/faq" element={<FAQPage />} />
@@ -335,7 +334,7 @@ function App() {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/encomenda" element={<EncomendaPage />} />
               <Route path="/track" element={<EncomendaAliasRedirect />} />
-              <Route path="/sugestoes" element={<SuggestionsPage />} />
+              <Route path="/sugestoes" element={<Navigate to="/shop" replace />} />
               <Route path="/comunidade/*" element={<Navigate to="/" replace />} />
               <Route path="/privacidade" element={<PrivacyPage />} />
               <Route path="/privacy" element={<Navigate to="/privacidade" replace />} />
@@ -343,7 +342,7 @@ function App() {
               <Route path="/termos" element={<TermsPage />} />
               <Route path="/terms" element={<Navigate to="/termos" replace />} />
               <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
-              <Route path="/materiais" element={<MaterialsPage />} />
+              <Route path="/materiais" element={<Navigate to="/" replace />} />
               <Route path="/novidades" element={<NovidadesPage />} />
               <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
               <Route path="/app" element={<AppDownloadPage />} />
@@ -351,7 +350,7 @@ function App() {
               <Route path="/download" element={<Navigate to="/app" replace />} />
               <Route path="/aplicacao" element={<Navigate to="/app" replace />} />
               <Route path="/confirmar-encomenda" element={<OrderFeedbackPage />} />
-              <Route path="/para-si" element={<Navigate to="/sugestoes" replace />} />
+              <Route path="/para-si" element={<Navigate to="/shop" replace />} />
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
