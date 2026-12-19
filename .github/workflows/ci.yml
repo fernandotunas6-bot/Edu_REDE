@@ -122,12 +122,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Instalar o PGlite
-        run: npm install --prefix "$RUNNER_TEMP/pglite" --no-audit --no-fund @electric-sql/pglite@0.2.17
+      # O supabase-js é para o demonstracao.mjs (o painel com a API verdadeira), na versão do package-lock.json.
+      - name: Instalar o PGlite e o supabase-js
+        run: npm install --prefix "$RUNNER_TEMP/pglite" --no-audit --no-fund @electric-sql/pglite@0.2.17 @supabase/supabase-js@2.119.2
 
       - name: Correr os cenários
         run: |
           export PGLITE_MODULE="$RUNNER_TEMP/pglite/node_modules/@electric-sql/pglite/dist/index.js"
+          export SUPABASE_JS_MODULE="$RUNNER_TEMP/pglite/node_modules/@supabase/supabase-js/dist/index.mjs"
           falhou=""
           for f in scripts/pglite/*.mjs; do
             nome=$(basename "$f" .mjs)

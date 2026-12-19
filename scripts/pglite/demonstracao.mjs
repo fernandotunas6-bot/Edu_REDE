@@ -12,15 +12,19 @@
 //
 //   PGLITE_MODULE=… node scripts/pglite/demonstracao.mjs supabase/migrations [app/web/demo/escola/gerado]
 //
+// O supabase-js vem do node_modules do projecto. Onde não há (o CI corre os ensaios sem o npm ci), SUPABASE_JS_MODULE
+// diz onde está, como o PGLITE_MODULE: o caminho do dist/index.mjs do @supabase/supabase-js instalado à parte.
+//
 // Instruções em base.mjs e em docs/GESTAO-ESCOLAR.md §12.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { register } from 'node:module';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { createClient } from '@supabase/supabase-js';
 import { BASE_SQL, freshDb, migrationFiles, migrationSql } from './base.mjs';
 import { SEPARADOR, assinaturas, exportar, importar } from '../../app/web/demo/escola/instantaneo.js';
 import { lerCatalogo, responder } from '../../app/web/demo/escola/postgrest.js';
+
+const { createClient } = await import(process.env.SUPABASE_JS_MODULE || '@supabase/supabase-js');
 
 const [dir, saida] = process.argv.slice(2);
 const DADOS = new URL('../../app/web/demo/escola/dados.sql', import.meta.url);
