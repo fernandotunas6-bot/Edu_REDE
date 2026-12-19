@@ -61,9 +61,9 @@ export function FloatingScrollTop({
           exit={{ opacity: 0, scale: 0.8, y: 10 }}
           onClick={scrollToTop}
           className={cn(
-            'flex items-center gap-2 pl-4 pr-3.5 py-3.5 bg-primary hover:bg-[#0c90b0] text-white rounded-full',
-            'shadow-[0_4px_20px_rgba(14,165,201,0.4)] hover:shadow-[0_6px_24px_rgba(14,165,201,0.5)]',
-            'transition-all border border-[#22d3ee]/30 focus:outline-hidden focus:ring-2 focus:ring-marca focus:ring-offset-2 group',
+            'flex items-center gap-2 pl-4 pr-3.5 py-3.5 bg-primary hover:bg-primary/90 text-white rounded-full',
+            'shadow-[0_4px_20px_rgba(0,68,124,0.4)] hover:shadow-[0_6px_24px_rgba(0,68,124,0.5)]',
+            'transition-all border border-dourado/30 focus:outline-hidden focus:ring-2 focus:ring-marca focus:ring-offset-2 group',
             positionClass,
             className,
           )}

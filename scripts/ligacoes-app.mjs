@@ -24,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** O bundle ID do app iOS e o pacote do Android (app/mobile/capacitor.config.json). */
-export const BUNDLE_ID = 'ao.livrariaadventista.app';
+export const BUNDLE_ID = 'ao.edurede.escola';
 
 /** O Team ID da Apple: 10 letras maiúsculas e algarismos. */
 export const teamIdValido = (teamId) => /^[A-Z0-9]{10}$/.test(String(teamId || '').trim());

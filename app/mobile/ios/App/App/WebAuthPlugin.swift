@@ -6,7 +6,7 @@ import Capacitor
 ///
 /// A Google recusa o login dentro de um WKWebView. O site (app/web/src/lib/nativeAuth.js) pede o
 /// endereço de login ao Supabase e chama `WebAuth.start({ url, scheme })`; a folha do sistema abre,
-/// a pessoa entra, e o Supabase devolve-a a `ao.livrariaadventista.app://auth/callback`. A folha
+/// a pessoa entra, e o Supabase devolve-a a `ao.edurede.escola://auth/callback`. A folha
 /// fecha-se sozinha e o endereço de regresso volta ao site, que cria a sessão. Sem perguntas
 /// «Abrir no app?» pelo caminho, que a folha do Safari (plugin Browser) faria.
 ///

@@ -11,7 +11,7 @@ describe('ligacaoDaApp', () => {
     expect(ligacaoDaApp(` ${APK} `)).toBe(APK);
     expect(ligacaoDaApp('https://apps.apple.com/ao/app/livraria-adventista/id1234567890')).toContain('apps.apple.com');
     for (const ma of ['', null, undefined, 'livraria.apk', 'http://exemplo.ao/app.apk', 'javascript:alert(1)', 'https://a b.ao/x',
-      'https://utilizador:senha@exemplo.ao/app.apk', 'ao.livrariaadventista.app://auth', `https://exemplo.ao/${'a'.repeat(500)}`]) {
+      'https://utilizador:senha@exemplo.ao/app.apk', 'ao.edurede.escola://auth', `https://exemplo.ao/${'a'.repeat(500)}`]) {
       expect(ligacaoDaApp(ma), String(ma)).toBe('');
     }
   });
@@ -19,7 +19,7 @@ describe('ligacaoDaApp', () => {
 
 describe('tipoDeLigacao', () => {
   it('distingue as lojas, o TestFlight e o APK', () => {
-    expect(tipoDeLigacao('https://play.google.com/store/apps/details?id=ao.livrariaadventista.app')).toBe('play');
+    expect(tipoDeLigacao('https://play.google.com/store/apps/details?id=ao.edurede.escola')).toBe('play');
     expect(tipoDeLigacao(APK)).toBe('apk');
     expect(tipoDeLigacao('https://exemplo.ao/app/Livraria.APK?v=2')).toBe('apk');
     expect(tipoDeLigacao('https://apps.apple.com/ao/app/livraria-adventista/id1234567890')).toBe('appstore');
@@ -51,7 +51,7 @@ describe('appsParaDescarregar', () => {
 
   it('o botão diz para onde leva', () => {
     const apps = appsParaDescarregar({ app_android_url: APK, app_ios_url: 'https://testflight.apple.com/join/AbCd1234' });
-    // A app Android é só para os colportores e para a equipa: não se oferece ao público, qualquer que seja a ligação.
+    // A app Android é da escola e da equipa: não se oferece ao público, qualquer que seja a ligação.
     expect(apps.android).toBeNull();
     expect(apps.ios).toEqual({
       url: 'https://testflight.apple.com/join/AbCd1234', tipo: 'testflight', linhas: ['Experimentar no', 'TestFlight'], botao: 'Experimentar no TestFlight',

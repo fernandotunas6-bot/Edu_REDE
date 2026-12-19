@@ -73,7 +73,7 @@ export default function NewsletterConfirmPage() {
             ) : (
               <>
                 <MailCheck className="mx-auto h-11 w-11 text-primary" aria-hidden />
-                <h1 className="mt-4 text-xl font-bold">Receber as novidades da livraria?</h1>
+                <h1 className="mt-4 text-xl font-bold">Receber as novidades da escola?</h1>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Lançamentos, promoções e eventos, neste email. Pode deixar de os receber quando quiser, com um clique no
                   fundo de cada mensagem.

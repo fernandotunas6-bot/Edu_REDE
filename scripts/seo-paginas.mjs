@@ -14,7 +14,16 @@
  * assim dizia à Google que a loja era lá.
  */
 export const SOURCE_URL = 'https://livrariaadventista.ao';
-export const SITE_NAME = 'Livraria Adventista';
+/** O nome de omissão que vem no index.html do repositório (Edu_REDE: o da escola por configurar). */
+export const NOME_POR_OMISSAO = 'Colégio Adventista do Huambo';
+/**
+ * O nome do site nas páginas geradas: o do painel (Configurações → Nome da escola), que o
+ * pós-build lê das definições públicas e passa a usarNomeDoSite; sem resposta, o de omissão.
+ */
+export let SITE_NAME = NOME_POR_OMISSAO;
+export function usarNomeDoSite(nome) {
+  SITE_NAME = String(nome ?? '').replace(/\s+/g, ' ').trim() || NOME_POR_OMISSAO;
+}
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
@@ -45,7 +54,7 @@ export function plainSummary(html, max = 160) {
  * bater, é preferível rebentar aqui (o pós-build avisa e não gera páginas) do que publicar
  * páginas com a etiqueta genérica da loja.
  */
-export function renderSharePage(indexHtml, { title, description, image, url, type = 'website', imageAlt = '' }) {
+export function renderSharePage(indexHtml, { title, description, image, url, type = 'website', imageAlt = '', cartaoGrande = false }) {
   let html = indexHtml;
   const set = (pattern, replacement, label) => {
     const matches = html.match(pattern);
@@ -55,7 +64,7 @@ export function renderSharePage(indexHtml, { title, description, image, url, typ
   const t = escapeHtml(title);
   const d = escapeHtml(description);
   const u = escapeHtml(url);
-  set(/<title>[^<]*<\/title>/g, `<title>${t} — ${SITE_NAME}</title>`, '<title>');
+  set(/<title>[^<]*<\/title>/g, `<title>${t} — ${escapeHtml(SITE_NAME)}</title>`, '<title>');
   set(/<meta name="description" content="[^"]*" \/>/g, `<meta name="description" content="${d}" />`, 'description');
   set(/<link rel="canonical" href="[^"]*" \/>/g, `<link rel="canonical" href="${u}" />`, 'canonical');
   set(/<meta property="og:type" content="[^"]*" \/>/g, `<meta property="og:type" content="${escapeHtml(type)}" />`, 'og:type');
@@ -73,10 +82,17 @@ export function renderSharePage(indexHtml, { title, description, image, url, typ
     set(/\s*<meta property="og:image:width" content="[^"]*" \/>/g, '', 'og:image:width');
     set(/\s*<meta property="og:image:height" content="[^"]*" \/>/g, '', 'og:image:height');
     set(/<meta property="og:image:alt" content="[^"]*" \/>/g, `<meta property="og:image:alt" content="${escapeHtml(imageAlt || title)}" />`, 'og:image:alt');
-    // Capa vertical: o cartão grande do X cortava-a ao meio.
-    set(/<meta name="twitter:card" content="[^"]*" \/>/g, '<meta name="twitter:card" content="summary" />', 'twitter:card');
+    // Capa vertical: o cartão grande do X cortava-a ao meio. A fotografia de uma notícia é
+    // deitada (cartaoGrande) e fica com o cartão grande.
+    set(/<meta name="twitter:card" content="[^"]*" \/>/g, `<meta name="twitter:card" content="${cartaoGrande ? 'summary_large_image' : 'summary'}" />`, 'twitter:card');
   }
   return html;
+}
+
+/** Descrição de partilha de uma notícia do site da escola: o resumo, ou uma frase com o nome da escola. */
+export function noticiaShareDescription(noticia) {
+  const resumo = plainSummary(noticia?.resumo);
+  return resumo || `${String(noticia?.titulo || 'Notícia').trim()}. Uma notícia de ${SITE_NAME}.`;
 }
 
 /** Descrição de partilha de um livro: a sinopse, ou uma frase com o autor quando não há. */
@@ -85,8 +101,8 @@ export function bookShareDescription(book) {
   if (summary) return summary;
   const author = String(book?.author || '').trim();
   return author
-    ? `${book.title}, de ${author}. À venda na ${SITE_NAME}, com entrega em Angola e levantamento nas lojas.`
-    : `${book?.title || 'Livro'}. À venda na ${SITE_NAME}, com entrega em Angola e levantamento nas lojas.`;
+    ? `${book.title}, de ${author}. À venda na loja escolar (${SITE_NAME}), com entrega em Angola e levantamento na escola.`
+    : `${book?.title || 'Livro'}. À venda na loja escolar (${SITE_NAME}), com entrega em Angola e levantamento na escola.`;
 }
 
 /**
@@ -103,23 +119,24 @@ export function bookShareDescription(book) {
  * de cada uma tem de estar no `public/sitemap.xml` — há um teste para isso.
  */
 export const FIXED_PAGES = [
-  { path: '/shop', title: 'Loja', description: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.' },
-  { path: '/colecoes', title: 'Coleções', description: `Os livros da ${SITE_NAME} organizados em colecções.` },
-  { path: '/lojas', title: 'Lojas físicas', description: 'Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.' },
-  { path: '/about', title: 'Sobre Nós', description: `Conheça a ${SITE_NAME} — a nossa missão de difundir literatura cristã e educacional.` },
-  { path: '/contact', title: 'Contacto', description: `Entre em contacto com a ${SITE_NAME}. Estamos aqui para ajudar.` },
-  { path: '/faq', title: 'FAQ', description: 'Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.' },
+  { path: '/shop', title: 'Loja escolar', description: 'Os manuais, os livros de leitura, os uniformes e o material escolar, com pagamento seguro e entrega ou levantamento na escola.' },
+  { path: '/noticias', title: 'Notícias', get description() { return `As notícias, os comunicados e as conquistas de ${SITE_NAME}.`; } },
+  { path: '/calendario', title: 'Calendário escolar', get description() { return `O calendário escolar de ${SITE_NAME}: o ano lectivo, os trimestres, as provas, as reuniões, os feriados, as férias e os eventos.`; } },
+  { path: '/oferta-formativa', title: 'Oferta formativa', get description() { return `${SITE_NAME}: as classes, os cursos e as disciplinas, do primário ao secundário.`; } },
+  { path: '/pre-inscricao', title: 'Pré-inscrição', get description() { return `${SITE_NAME}: pré-inscreva o seu educando online, e a secretaria contacta-o.`; } },
+  { path: '/lojas', title: 'Campus', get description() { return `${SITE_NAME}: moradas, horários, contactos e mapa dos campus.`; } },
+  { path: '/about', title: 'Sobre a escola', get description() { return `${SITE_NAME}: uma educação com valores cristãos, que edifica e transforma.`; } },
+  { path: '/contact', title: 'Contacto', get description() { return `${SITE_NAME}: fale com a secretaria sobre matrículas, propinas, horários e tudo o resto.`; } },
+  { path: '/faq', title: 'Perguntas frequentes', description: 'Perguntas frequentes sobre matrículas, propinas, «A minha escola» e a loja escolar.' },
   { path: '/materiais', title: 'Materiais para descarregar', description: 'Revistas, lições e folhetos em PDF para descarregar.' },
-  { path: '/app', title: 'Descarregar a app', description: 'A app da Livraria Adventista para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel.' },
-  { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },
-  { path: '/shipping-returns', title: 'Envios e Devoluções', description: 'Prazos de entrega, custos de envio em Angola e como devolver um livro.' },
-  { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na loja, na comunidade de leitores e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },
+  { path: '/app', title: 'Descarregar a app', get description() { return `${SITE_NAME}: a app para Android e para iPhone, com os avisos das encomendas, a sua conta e a loja no telemóvel.`; } },
+  { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na escola, na loja e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },
   // A mesma descrição da TermsPage.jsx, como na privacidade: a página estática (a que o Google
   // e as aplicações de mensagens lêem) e a do site dizem o mesmo.
-  { path: '/termos', title: 'Termos e condições', description: 'As regras da loja online: conta, encomendas, pagamentos, entregas, devoluções, edições digitais, comunidade e as responsabilidades de cada parte.' },
+  { path: '/termos', title: 'Termos e condições', description: 'As regras do site da escola e da loja: conta, encomendas, pagamentos, entregas, devoluções, edições digitais e as responsabilidades de cada parte.' },
 ];
 
-/** Nome do ficheiro de uma página fixa no build: `/shipping-returns` → `shipping-returns.html`. */
+/** Nome do ficheiro de uma página fixa no build: `/oferta-formativa` → `oferta-formativa.html`. */
 export function fixedPageFile(pagePath) {
   const name = String(pagePath || '').replace(/^\/+|\/+$/g, '');
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`página fixa com caminho inválido: ${pagePath}`);

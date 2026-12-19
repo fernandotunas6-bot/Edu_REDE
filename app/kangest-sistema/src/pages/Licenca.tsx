@@ -245,7 +245,7 @@ export default function Licenca() {
 
       {daLivraria ? (
         <Card className="mt-6 p-6">
-          <div className="mb-1 flex items-center gap-2 font-semibold"><BadgeCheck className="size-4 text-brand" /> KanGest Livraria</div>
+          <div className="mb-1 flex items-center gap-2 font-semibold"><BadgeCheck className="size-4 text-brand" /> KanGest Escola</div>
           <p className="text-[13.5px] text-ink-2">
             Esta edição é só da Livraria Editora Adventista. Para a empresa da livraria não há licença a pedir, a pagar nem a renovar, e este
             KanGest não fala com o servidor de licenças: a equipa e os dados da loja ficam na base da livraria.

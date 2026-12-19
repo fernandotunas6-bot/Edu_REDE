@@ -10,6 +10,7 @@ import { call } from "@/lib/api";
 import { kz, parseKz, toInputKz } from "@/lib/format";
 import { BlocoCarregando, Button, Card, Field, Input, Select } from "@/components/ui";
 import type { ConfigEscola } from "./comum";
+import { EscolaNoSite } from "./NoSite";
 
 function Seccao({ titulo, texto, children }: { titulo: string; texto?: string; children: ReactNode }) {
   return (
@@ -66,7 +67,9 @@ export function Configuracao() {
   }
 
   return (
-    <form onSubmit={guardar} className="space-y-4">
+    <div className="space-y-4">
+      <EscolaNoSite />
+      <form onSubmit={guardar} className="space-y-4">
       <Seccao titulo="Propinas e multas por atraso" texto="A propina de cada mês vence no dia-limite. Passado ele (e a tolerância), a propina por pagar leva a multa: uma factura à parte ao encarregado. Ao ligar a multa, só contam as propinas que vencem a partir de hoje.">
         <Field label="Dia-limite do pagamento" hint="De 1 a 28">
           <Input inputMode="numeric" {...num("dia_limite")} />
@@ -162,6 +165,7 @@ export function Configuracao() {
       <div className="flex justify-end">
         <Button loading={busy}>Guardar a configuração</Button>
       </div>
-    </form>
+      </form>
+    </div>
   );
 }

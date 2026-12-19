@@ -94,7 +94,7 @@ function Navegador() {
                 id="navegador-endereco"
                 value={texto}
                 onChange={(x) => setTexto(x.target.value)}
-                placeholder="Endereço (livrariaadventista.ao) ou o que quer pesquisar"
+                placeholder="Endereço (ex.: o site da escola) ou o que quer pesquisar"
                 aria-label="Endereço ou pesquisa"
                 className="pl-9"
                 autoFocus

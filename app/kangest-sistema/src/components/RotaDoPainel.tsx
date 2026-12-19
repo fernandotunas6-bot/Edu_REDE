@@ -9,7 +9,7 @@ import { useAjuda } from "@/components/Ajuda";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { call } from "@/lib/api";
 import { perguntaDoPainel, rotaInterna } from "@/lib/ligacoesInternas";
-import { abrirNoSite } from "@/lib/site";
+import { abrirNoSite, SITE_DA_ESCOLA } from "@/lib/site";
 
 /**
  * `/painel?tab=…`: um endereço do painel do site aberto dentro do KanGest (lib/ligacoesInternas.ts). Chega pelas
@@ -34,7 +34,7 @@ export function RotaDoPainel() {
   });
   if (destino && "rota" in destino) return <Navigate to={destino.rota} replace />;
   if (ajuda) return <Navigate to="/" replace />;
-  const site = estado.data?.ligacao?.site_url || "https://livrariaadventista.ao";
+  const site = estado.data?.ligacao?.site_url || SITE_DA_ESCOLA;
   return (
     <>
       <PageHeader title="Este ecrã é só do painel do site" subtitle="A ligação veio do painel, de uma secção que o KanGest ainda não tem" />

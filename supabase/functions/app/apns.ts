@@ -19,8 +19,9 @@
  * Sem nada de Deno nem de Supabase: testado no `npm test` (apns.test.ts).
  */
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 export const APNS_PREFIX = "apns:";
-export const APNS_TOPIC_PADRAO = "ao.livrariaadventista.app";
+export const APNS_TOPIC_PADRAO = "ao.edurede.escola";
 
 export type ApnsConfig = {
   keyId: string;
@@ -67,7 +68,7 @@ export function apnsConfig(env: (name: string) => string | undefined): ApnsConfi
 export function apnsPayload(payload: PushPayload) {
   return {
     aps: {
-      alert: { title: String(payload.title || "Livraria Adventista").slice(0, 120), body: String(payload.body || "").slice(0, 400) },
+      alert: { title: String(payload.title || DEFAULT_SITE_NAME).slice(0, 120), body: String(payload.body || "").slice(0, 400) },
       sound: "default",
       ...(payload.tag ? { "thread-id": String(payload.tag).slice(0, 64) } : {}),
       ...(Number.isInteger(payload.badge) && (payload.badge as number) >= 0 ? { badge: Math.min(payload.badge as number, 999) } : {}),

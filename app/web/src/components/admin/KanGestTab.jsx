@@ -46,7 +46,7 @@ function Passo({ feito, children }) {
 }
 
 /**
- * Ligação ao KanGest (docs/KANGEST.md). Em cima, o KanGest Livraria: o instalador para descarregar e os postos. Em
+ * Ligação ao KanGest (docs/KANGEST.md). Em cima, o KanGest Escola: o instalador para descarregar e os postos. Em
  * baixo, fechada, a ligação antiga pela API de cada KanGest, desligada desde 2026-11-24: se está activa, as ligações e
  * as lojas de cada uma, quantos livros estão ligados por referência, a fila dos documentos (NE, FR, anulações, notas de
  * crédito) e os erros, e sincronizar já.
@@ -122,7 +122,7 @@ export default function KanGestTab() {
 
   return (
     <div className="space-y-6">
-      {/* O KanGest Livraria: o instalador e os postos (docs/KANGEST.md, «A edição da livraria»). */}
+      {/* O KanGest Escola: o instalador e os postos (docs/KANGEST.md, «A edição da livraria»). */}
       <Suspense fallback={null}>
         <KanGestDescarregar />
         <KanGestPostos lojas={lojas} />
@@ -132,7 +132,7 @@ export default function KanGestTab() {
       </Suspense>
 
       {/*
-        Os documentos das encomendas online (NE, FR, NC, anulações): a fila é a mesma para os postos do KanGest Livraria
+        Os documentos das encomendas online (NE, FR, NC, anulações): a fila é a mesma para os postos do KanGest Escola
         (que os emitem pela ligação, docs/KANGEST-SINCRONIZACAO.md §11) e para a ligação antiga. Só aparece quando há
         alguma coisa na fila.
       */}
@@ -178,7 +178,7 @@ export default function KanGestTab() {
           <div className="space-y-6 border-t p-4">
             <p className="text-sm text-muted-foreground">
               O site chamava a API de cada KanGest por um túnel de entrada em cada loja. Nunca chegou a funcionar em produção e está
-              desligada, sem agendador. O KanGest Livraria liga-se pelos postos, acima: é ele que chama o site, sem túnel. Fica aqui só
+              desligada, sem agendador. O KanGest Escola liga-se pelos postos, acima: é ele que chama o site, sem túnel. Fica aqui só
               para consulta (<code>docs/KANGEST.md</code>).
             </p>
             {!estado ? <p className="text-sm text-muted-foreground">A ler o estado da ligação…</p> : (

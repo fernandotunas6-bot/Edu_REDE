@@ -49,7 +49,6 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import OrdersReportSection from '@/components/admin/OrdersReportSection';
 import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
 
-const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
 const SlidesTab = lazy(() => import('@/components/admin/SlidesTab'));
 const PublicidadeTab = lazy(() => import('@/components/admin/publicidade/PublicidadeTab'));
 const SettingsTab = lazy(() => import('@/components/admin/SettingsTab'));
@@ -59,28 +58,19 @@ const AppsTab = lazy(() => import('@/components/admin/AppsTab'));
 const SecurityLogTab = lazy(() => import('@/components/admin/SecurityLogTab'));
 const PaymentsReportTab = lazy(() => import('@/components/admin/PaymentsReportTab'));
 const StoresTab = lazy(() => import('@/components/admin/StoresTab'));
-const StoreStockTab = lazy(() => import('@/components/admin/StoreStockTab'));
-const CommunityTab = lazy(() => import('@/components/admin/CommunityTab'));
-const DownloadsTab = lazy(() => import('@/components/admin/DownloadsTab'));
 const NoticesTab = lazy(() => import('@/components/admin/NoticesTab'));
 const ReleasesTab = lazy(() => import('@/components/admin/ReleasesTab'));
 const SiteHealthTab = lazy(() => import('@/components/admin/SiteHealthTab'));
 const ContactsManager = lazy(() => import('@/components/ContactsManager'));
 const SupportCenter = lazy(() => import('@/components/SupportCenter'));
-const VendasHuamboTab = lazy(() => import('@/components/admin/VendasHuamboTab'));
-const RelatoriosLojasTab = lazy(() => import('@/components/admin/RelatoriosLojasTab'));
-const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage'));
 const PaginaEncomenda = lazy(() => import('@/components/admin/encomenda/PaginaEncomenda'));
 const KanGestTab = lazy(() => import('@/components/admin/KanGestTab'));
 const KanGestDocumentos = lazy(() => import('@/components/admin/KanGestDocumentos'));
 const KanGestFichas = lazy(() => import('@/components/admin/KanGestFichas'));
-const ImagensVideosTab = lazy(() => import('@/components/admin/ImagensVideosTab'));
-const OrderWatchPanel = lazy(() => import('@/components/admin/OrderWatchPanel'));
-const OpsTeamsPanel = lazy(() => import('@/components/admin/OpsTeamsPanel'));
 const StaffAlertBar = lazy(() => import('@/components/admin/StaffAlertBar'));
-const ChurchRegistryTab = lazy(() => import('@/components/admin/igreja/ChurchRegistryTab'));
-const ColportagemTab = lazy(() => import('@/components/admin/colportagem/ColportagemTab'));
-const ProducaoTab = lazy(() => import('@/components/admin/producao/ProducaoTab'));
+const EscolaTab = lazy(() => import('@/components/admin/escola/EscolaTab'));
+const PreceptoriaTab = lazy(() => import('@/components/admin/preceptoria/PreceptoriaTab'));
+const SiteDaEscolaTab = lazy(() => import('@/components/admin/siteEscola/SiteDaEscolaTab'));
 const FuncionariosTab = lazy(() => import('@/components/admin/funcionarios/FuncionariosTab'));
 const FinanceTab = lazy(() => import('@/components/admin/FinanceTab'));
 
@@ -191,16 +181,13 @@ const AdminPage = () => {
   const canManageSettings = perms.settings;
   // Os documentos e os fechos do KanGest: quem vê os relatórios de vendas, todas as lojas; o gerente de uma loja, a sua
   // (a mesma regra das rotas GET /admin/kangest/documentos). As fichas do balcão: quem as gere, ou o gerente da loja.
-  const canSeeKanGestDocs = perms.salesReports || perms.storeDashboard;
-  const canSeeKanGestFichas = perms.settings || perms.users || perms.catalog || perms.storeDashboard;
+  const canSeeKanGestDocs = perms.reports;
+  const canSeeKanGestFichas = perms.settings || perms.users || perms.catalog;
   const canManageUsers = perms.users;
   const canManagePayments = perms.payments;
   // Confirmar dinheiro é separado de gerir os métodos (IBAN, links): migração pagamentos_registados.
   const canConfirmPayments = perms.confirmPayments;
   const canManageMarketing = perms.marketing;
-  // Quem gere colportores também precisa de ver as igrejas e os pastores (só leitura).
-  const canSeeChurchRegistry = perms.churchRegistry;
-  const canManageColporteurs = perms.colporteurs;
   // Separadores no topo ou barra lateral: escolha de cada pessoa, neste aparelho.
   const { layout, setLayout, sidebarOpen, setSidebarOpen } = useAdminLayout(user?.id);
   // O cargo de quem está no painel (Caixa, Atendimento…), no menu da conta.
@@ -571,12 +558,12 @@ const AdminPage = () => {
   // ligam directamente a uma. Sem secção, ou sem acesso a ela, abre o Início.
   const activeTab = resolveSection(nav, searchParams.get('tab'));
   const currentSection = nav.flatMap((g) => g.items).find((i) => i.id === activeTab);
-  // A vista da secção (Colportagem › Contas) fica em `vista`: /admin?tab=colportagem&vista=contas.
+  // A vista da secção (Escola › Tesouraria) fica em `vista`: /admin?tab=escola&vista=tesouraria.
   // Sem vista, ou sem acesso a ela, a de omissão. `viewExplicit`: estava no endereço.
   const requestedView = searchParams.get('vista');
   const activeView = resolveView(currentSection, requestedView);
   const viewExplicit = !!findView(currentSection, requestedView);
-  // A última vista aberta em cada secção, nesta visita: voltar à Colportagem volta às Contas.
+  // A última vista aberta em cada secção, nesta visita: voltar à Escola volta à Tesouraria.
   const lastViews = useRef({});
   if (activeView && viewExplicit) lastViews.current[activeTab] = activeView;
   const attentionCount = canManageOrders ? pendingCount + awaitingPaymentCount : 0;
@@ -750,27 +737,6 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {(canManageCatalog || perms.storeStock) && (
-              <AdminSection active={activeTab} value="disponibilidade">
-                <Suspense fallback={spinner}>
-                  <StoreStockTab />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="downloads">
-                <Suspense fallback={spinner}>
-                  <DownloadsTab books={books} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="community">
-                <Suspense fallback={spinner}>
-                  <CommunityTab />
-                </Suspense>
-              </AdminSection>
-            )}
             {isAdmin && (
               <AdminSection active={activeTab} value="apps">
                 <Suspense fallback={spinner}>
@@ -792,29 +758,33 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {canManageColporteurs && (
-              <AdminSection active={activeTab} value="colportagem">
+            {/* Gestão escolar (migração gestao_escolar, docs/GESTAO-ESCOLAR.md): secretaria, tesouraria, área
+                pedagógica e direcção, com as mesmas regras de lib/adminSections.js. */}
+            {(perms.escolaSecretaria || perms.escolaTesouraria || perms.escolaPedagogico || perms.escolaDireccao) && (
+              <AdminSection active={activeTab} value="escola">
                 <Suspense fallback={spinner}>
-                  <ColportagemTab />
+                  <EscolaTab />
                 </Suspense>
               </AdminSection>
             )}
-            {canSeeChurchRegistry && (
-              <AdminSection active={activeTab} value="igreja">
+            {/* O site da escola (migração 20261208090000_site_do_colegio): as notícias e o calendário escolar. */}
+            {perms.siteDaEscola && (
+              <AdminSection active={activeTab} value="site-escola">
                 <Suspense fallback={spinner}>
-                  <ChurchRegistryTab />
+                  <SiteDaEscolaTab />
                 </Suspense>
               </AdminSection>
             )}
-            {/* Produção da Editora, funcionários e saídas de dinheiro (migrações funcionarios, producao
-                e saidas): as mesmas regras de lib/adminSections.js. */}
-            {(perms.production || perms.finance) && (
-              <AdminSection active={activeTab} value="producao">
+            {/* A Preceptoria (migração 20261207100000_escola_preceptoria): os alunos por igreja e o registo das igrejas. */}
+            {perms.churchRegistry && (
+              <AdminSection active={activeTab} value="preceptoria">
                 <Suspense fallback={spinner}>
-                  <ProducaoTab />
+                  <PreceptoriaTab />
                 </Suspense>
               </AdminSection>
             )}
+            {/* Funcionários e saídas de dinheiro (migrações funcionarios e saidas): as mesmas regras de
+                lib/adminSections.js. */}
             {(perms.staff || perms.finance) && (
               <AdminSection active={activeTab} value="funcionarios">
                 <Suspense fallback={spinner}>
@@ -829,48 +799,6 @@ const AdminPage = () => {
                 </Suspense>
               </AdminSection>
             )}
-            {(canManageUsers || canManageOrders) && (
-              <AdminSection active={activeTab} value="equipas">
-                <Suspense fallback={spinner}>
-                  <OpsTeamsPanel canEdit={canManageUsers} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageOrders && (
-              <AdminSection active={activeTab} value="acompanhamento">
-                <Suspense fallback={spinner}>
-                  <OrderWatchPanel onOpenOrder={(ref) => openOrders({ search: ref })} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="painel-gestao">
-                <Suspense fallback={spinner}>
-                  <PainelGestaoPage embutido />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="relatorios-lojas">
-                <Suspense fallback={spinner}>
-                  <RelatoriosLojasTab onOpenStore={() => goToSection('vendas-huambo')} />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="imagens-videos">
-                <Suspense fallback={spinner}>
-                  <ImagensVideosTab />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canAccessAdmin && (
-              <AdminSection active={activeTab} value="vendas-huambo">
-                <Suspense fallback={spinner}>
-                  <VendasHuamboTab />
-                </Suspense>
-              </AdminSection>
-            )}
             {canSeeKanGestDocs && (
               <AdminSection active={activeTab} value="documentos-kangest">
                 <Suspense fallback={spinner}>
@@ -882,13 +810,6 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="fichas-kangest">
                 <Suspense fallback={spinner}>
                   <KanGestFichas />
-                </Suspense>
-              </AdminSection>
-            )}
-            {canManageCatalog && (
-              <AdminSection active={activeTab} value="collections">
-                <Suspense fallback={spinner}>
-                  <CollectionsTab books={books} onBooksChange={loadAll} />
                 </Suspense>
               </AdminSection>
             )}

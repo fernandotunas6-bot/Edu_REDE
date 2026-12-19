@@ -4,13 +4,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { fetchSiteSettings } from '@/api/PlatformApi';
 import { DAY_MS, readCache, writeCache } from '@/lib/localCache';
-import { BRAND } from '@/lib/brand';
+import { BRAND, CORES_DO_LOGOTIPO, definirLogoDoSite, definirNomeDoSite, nomeDoSite } from '@/lib/brand';
 import { withCacheBust } from '@/lib/imageUrl';
 import { applyShopTheme } from '@/lib/shopTheme';
 
 const THEME_DEFAULTS = {
-  primary_color: '#0ea5c9',
-  pwa_theme_color: '#0c4a6e',
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   ui_glass_enabled: true,
   ui_glass_opacity: 0.72,
   shop_bg_mode: 'image',
@@ -26,8 +27,10 @@ const CACHE_MAX_AGE = 7 * DAY_MS;
 
 function applyHead(data) {
   if (typeof document === 'undefined' || !data) return;
-  if (data.favicon_url) {
-    const favHref = withCacheBust(data.favicon_url, data.assets_version);
+  // sem favicon no painel, o emblema da escola (se houver) faz de favicon
+  const favicon = data.favicon_url || data.emblema_url;
+  if (favicon) {
+    const favHref = withCacheBust(favicon, data.assets_version);
     let link = document.querySelector("link[rel='icon']");
     if (!link) {
       link = document.createElement('link');
@@ -48,13 +51,19 @@ function applyHead(data) {
 }
 
 export function SiteSettingsProvider({ children }) {
-  const [cached] = useState(() => readCache(CACHE_KEY, CACHE_MAX_AGE));
+  const [cached] = useState(() => {
+    const guardadas = readCache(CACHE_KEY, CACHE_MAX_AGE);
+    definirNomeDoSite(guardadas?.site_name);
+    definirLogoDoSite(guardadas?.logo_url ? withCacheBust(guardadas.logo_url, guardadas.assets_version) : '');
+    return guardadas;
+  });
   const [settings, setSettings] = useState(() => ({
     ...BRAND,
     ...THEME_DEFAULTS,
     site_name: BRAND.name,
     logo_url: '',
     favicon_url: '',
+    emblema_url: '',
     assets_version: '',
     shipping_free_threshold: 20000,
     shipping_cost: 1500,
@@ -86,7 +95,18 @@ export function SiteSettingsProvider({ children }) {
       // resposta do /settings chega muitas vezes depois: escrever por cima deixava a FAQ, a
       // loja, os contactos… com "Livraria Adventista" no separador, no histórico e na Google
       // (medido pela auditoria visual: só escapava quem carregava mais devagar do que ela).
-      if (data.site_name && document.title === BRAND.name) document.title = data.site_name;
+      //
+      // Edu_REDE: o nome é o do painel. As páginas que já puseram «Título — <nome antigo>»
+      // passam a ter o nome novo, e os títulos seguintes (pageTitle) já saem com ele.
+      const anterior = nomeDoSite();
+      definirNomeDoSite(data.site_name);
+      definirLogoDoSite(data.logo_url ? withCacheBust(data.logo_url, data.assets_version) : '');
+      const novo = nomeDoSite();
+      if (novo !== anterior) {
+        const titulo = document.title;
+        if (titulo === BRAND.name || titulo === anterior) document.title = novo;
+        else if (titulo.endsWith(` — ${anterior}`)) document.title = `${titulo.slice(0, -anterior.length)}${novo}`;
+      }
     } catch {
       // Sem resposta: fica a cópia guardada (se havia) ou as de omissão.
       setSettings((prev) => ({ ...THEME_DEFAULTS, ...prev }));
@@ -105,3 +125,4 @@ export function SiteSettingsProvider({ children }) {
 }
 
 export const useSiteSettings = () => useContext(SiteSettingsContext);
+

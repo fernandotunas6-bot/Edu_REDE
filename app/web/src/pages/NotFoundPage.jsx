@@ -4,17 +4,17 @@
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Home, MessageCircle, Truck } from 'lucide-react';
+import { GraduationCap, Home, MessageCircle, ShoppingBag } from 'lucide-react';
 import { pageTitle } from '@/lib/brand';
 
 // Quem chega aqui veio quase sempre de um link antigo ou partilhado. Antes só havia "Voltar ao
 // Início", e o separador dizia apenas "Livraria Adventista": não se percebia que a página não
 // existia nem para onde ir. `noindex` para os motores de busca não guardarem o endereço errado.
 const CAMINHOS = [
-  { to: '/shop', label: 'Ver o catálogo', description: 'Livros, Bíblias, materiais e mais', icon: BookOpen },
-  { to: '/track', label: 'Rastrear encomenda', description: 'Com o número e o email da compra', icon: Truck },
-  { to: '/contact', label: 'Falar connosco', description: 'Telefone, email e lojas', icon: MessageCircle },
-  { to: '/', label: 'Página inicial', description: 'Novidades e destaques', icon: Home },
+  { to: '/', label: 'Página inicial', description: 'Notícias e destaques da escola', icon: Home },
+  { to: '/oferta-formativa', label: 'Oferta formativa', description: 'Classes, cursos e pré-inscrição', icon: GraduationCap },
+  { to: '/shop', label: 'Loja da escola', description: 'Uniformes, material escolar e lanches', icon: ShoppingBag },
+  { to: '/contact', label: 'Falar connosco', description: 'Secretaria, telefone e campus', icon: MessageCircle },
 ];
 
 export default function NotFoundPage() {

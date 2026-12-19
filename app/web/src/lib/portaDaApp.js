@@ -1,7 +1,8 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 /**
- * A porta da app Android e iOS: a app é só para os colportores e para a equipa da livraria (pedido do dono, 3/12).
+ * A porta da app Android e iOS: a app é dos alunos, dos encarregados e dos professores da escola (Edu_REDE) e da
+ * equipa.
  * Quem não entrou vê as boas-vindas e entra; quem entrou com outra conta vê porque não pode usar a app. O site no
  * navegador fica como sempre, para toda a gente.
  *
@@ -9,46 +10,36 @@
  * Aqui só se fecha o ecrã: os dados continuam protegidos pela base de dados, como no site.
  */
 
-/** As páginas que abrem sem sessão dentro da app: entrar, recuperar a palavra-passe, as regras e a candidatura. */
+import { temAreaNaEscola } from './escola';
+
+/** As páginas que abrem sem sessão dentro da app: entrar, recuperar a palavra-passe e as regras. */
 const SEM_SESSAO = [
   /^\/login(\/|$)/, /^\/forgot-password(\/|$)/, /^\/reset-password(\/|$)/,
   /^\/privacidade(\/|$)/, /^\/privacy(\/|$)/, /^\/politica-de-privacidade(\/|$)/,
   /^\/termos(\/|$)/, /^\/terms(\/|$)/, /^\/termos-e-condicoes(\/|$)/,
-  /^\/colportor\/candidatura(\/|$)/, /^\/colportor\/verificar(\/|$)/,
 ];
 export const abreSemSessao = (pathname = '/') => SEM_SESSAO.some((re) => re.test(pathname || '/'));
 
 /**
- * Esta conta pode usar a app? A equipa (admin, gestor) e o colportor com a ficha activa, sim.
- * `ficha`: a de colporteur_me (ou null). Devolve { ok: true } ou { ok: false, codigo }.
+ * Esta conta pode usar a app? A equipa (admin, gestor) e quem está na escola, sim.
+ * `escola`: a de escola_minha_area (ou null). Devolve { ok: true } ou { ok: false, codigo }.
  */
-export function veredictoDaPorta({ role, ficha } = {}) {
+export function veredictoDaPorta({ role, escola } = {}) {
   if (role === 'admin' || role === 'manager') return { ok: true };
-  const estado = ficha?.status;
-  if (estado === 'activo') return { ok: true };
-  if (estado === 'candidatura' || estado === 'em_analise') return { ok: false, codigo: 'candidatura' };
-  if (estado === 'suspenso' || estado === 'inactivo') return { ok: false, codigo: 'ficha_parada' };
-  return { ok: false, codigo: 'nao_e_colportor' };
+  if (temAreaNaEscola(escola)) return { ok: true };
+  return { ok: false, codigo: 'fora_da_escola' };
 }
 
 /** O que a porta diz a quem não passa: título e texto, por razão. */
 export const RAZOES_DA_PORTA = {
-  candidatura: {
-    titulo: 'A sua candidatura está em análise',
-    texto: 'A app abre quando a livraria aprovar a sua candidatura a colportor. Receberá um aviso.',
-  },
-  ficha_parada: {
-    titulo: 'A sua ficha de colportor não está activa',
-    texto: 'Fale com a livraria ou com o líder da sua missão para a reactivar. Depois, a app abre outra vez.',
-  },
-  nao_e_colportor: {
-    titulo: 'Esta app é para os colportores e para a equipa',
-    texto: 'Para comprar livros, use o site da livraria no navegador: a loja, as encomendas e a sua conta estão lá.',
+  fora_da_escola: {
+    titulo: 'Esta conta ainda não está na escola',
+    texto: 'A app é dos alunos, dos encarregados, dos professores e da equipa. Peça à secretaria que ligue a sua conta ao aluno, ao seu educando ou à sua ficha de professor. A loja da escola está no site, no navegador.',
   },
 };
 
-// A última resposta «pode» fica neste aparelho durante 30 dias: o colportor trabalha sem Internet, e a porta não o
-// pode fechar só por falta de rede. Volta a confirmar-se em cada arranque com rede.
+// A última resposta «pode» fica neste aparelho durante 30 dias: a porta não fecha só por falta de rede. Volta a
+// confirmar-se em cada arranque com rede.
 const CHAVE = 'livraria_app_porta';
 const VALIDADE = 30 * 86400000;
 

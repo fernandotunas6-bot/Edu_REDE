@@ -92,10 +92,10 @@ export default function OrderFeedbackPage() {
                 <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-600" aria-hidden />
                 <h1 className="mb-2 text-2xl font-semibold">Obrigado por confirmar!</h1>
                 <p className="mb-6 text-muted-foreground">
-                  Ficámos a saber que a encomenda {state.orderNumber} chegou bem. Foi uma alegria servi-lo.
+                  Ficámos a saber que a encomenda {state.orderNumber} chegou bem. Obrigado pela confiança.
                 </p>
                 <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                  <Button asChild><Link to="/sugestoes">Ver sugestões para si</Link></Button>
+                  <Button asChild><Link to="/shop">Voltar à loja da escola</Link></Button>
                   <Button variant="outline" onClick={() => { setMode('problem'); setState({ status: 'idle', text: '', orderNumber: '' }); }}>
                     Afinal houve um problema
                   </Button>

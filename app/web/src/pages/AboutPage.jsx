@@ -8,32 +8,32 @@ import { BookOpen, Users, Heart, Globe } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
-import { pageTitle, BRAND } from '@/lib/brand';
+import { pageTitle, nomeDoSite } from '@/lib/brand';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { MOTION } from '@/lib/motion';
 
 const values = [
-  { icon: BookOpen, title: 'Literatura de Qualidade', description: 'Publicações cuidadosamente selecionadas para edificar, educar e inspirar leitores de todas as idades.' },
-  { icon: Users, title: 'Para Toda a Família', description: 'Livros infantis, juvenis e adultos — recursos para cada fase da jornada de fé.' },
-  { icon: Heart, title: 'Missão e Propósito', description: 'Cada publicação reflete o compromisso de partilhar a mensagem de esperança e amor.' },
-  { icon: Globe, title: 'Alcance Nacional', description: 'Entregamos em todo o território angolano, levando literatura cristã a cada canto do país.' },
+  { icon: BookOpen, title: 'Ensino de Qualidade', description: 'Um plano curricular completo, professores dedicados e o acompanhamento de cada aluno, do primário ao secundário.' },
+  { icon: Users, title: 'Escola e Família', description: 'Os encarregados acompanham as notas, as faltas e as propinas em «A minha escola», e a escola fala com eles.' },
+  { icon: Heart, title: 'Valores Cristãos', description: 'Educar a pessoa inteira, mente, corpo e espírito, com os princípios da educação adventista.' },
+  { icon: Globe, title: 'Uma Rede no Mundo', description: 'Fazemos parte da educação adventista, uma rede de escolas presente em todo o mundo.' },
 ];
 
 const AboutPage = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
   // Escolhidas em Configurações → Página Sobre (galeria de imagens prontas). Vazio = a que
-  // vem com o site.
+  // vem com o site (no topo, o fundo da escola com o emblema).
   const topImage = settings.about_top_image_url || '/images/site/sobre-topo.webp';
-  const sideImage = settings.about_side_image_url || '/images/site/sobre-livros.webp';
+  const sideImage = settings.about_side_image_url || '/images/site/sobre-escola.webp';
   // Equipa definida em Configurações → Página Sobre. Sem ninguém, a secção não aparece.
   const team = (Array.isArray(settings.about_team) ? settings.about_team : []).filter((m) => m?.name);
 
   return (
     <>
       <Helmet>
-        <title>{pageTitle('Sobre Nós')}</title>
-        <meta name="description" content={`Conheça a ${BRAND.name} — a nossa missão de difundir literatura cristã e educacional.`} />
+        <title>{pageTitle('Sobre a escola')}</title>
+        <meta name="description" content={`Conheça ${nomeDoSite()}: a nossa missão, os nossos valores e a nossa equipa.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />
@@ -42,13 +42,13 @@ const AboutPage = () => {
       <main className="overflow-x-clip">
         <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
-            <img src={topImage} alt="Capas de livros do catálogo da livraria" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-linear-to-r from-[#0c4a6e]/80 to-marca/40" />
+            <img src={topImage} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-linear-to-r from-escuro/80 to-marca/40" />
           </div>
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.base }} className="relative z-10 container-custom text-center text-white">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">A Nossa História</h1>
+            <h1 className="text-5xl md:text-6xl font-bold mb-6">A Nossa Escola</h1>
             <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">
-              Difundindo literatura que transforma vidas desde o coração de Angola
+              Uma educação que edifica e transforma vidas, no coração de Angola
             </p>
           </motion.div>
         </section>
@@ -57,19 +57,19 @@ const AboutPage = () => {
           <div className="container-custom">
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: MOTION.base }}>
-                <h2 className="text-4xl font-bold mb-6">Palavras que edificam, histórias que inspiram</h2>
+                <h2 className="text-4xl font-bold mb-6">Aprender, crescer e servir</h2>
                 <p className="text-muted-foreground text-lg mb-4">
-                  A {BRAND.name} nasceu com a missão de tornar acessível literatura cristã adventista de qualidade a famílias, igrejas e comunidades em todo o país.
+                  Existimos para educar crianças e jovens com excelência académica e valores cristãos, em parceria com as famílias e a comunidade.
                 </p>
                 <p className="text-muted-foreground text-lg mb-4">
-                  Do clássico «Caminho a Cristo» às obras de Ellen G. White, passando por publicações infantis e manuais educativos — o nosso catálogo foi pensado para cada leitor.
+                  Seguimos o plano curricular angolano com a filosofia da educação adventista: o desenvolvimento harmonioso das faculdades físicas, mentais e espirituais.
                 </p>
                 <p className="text-muted-foreground text-lg">
-                  Acreditamos que um bom livro pode mudar uma vida. Por isso, selecionamos cada título com cuidado e dedicação.
+                  Acreditamos que cada aluno tem um propósito. Por isso, acompanhamos cada um com cuidado e dedicação.
                 </p>
               </motion.div>
               <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: MOTION.base }} className="relative h-[500px] rounded-2xl overflow-hidden">
-                <img src={sideImage} alt="Livros do catálogo da livraria" loading="lazy" className="w-full h-full object-cover" />
+                <img src={sideImage} alt={settings.about_side_image_url ? '' : 'Alunos a entrar na carrinha da escola'} loading="lazy" className="w-full h-full object-cover" />
               </motion.div>
             </div>
           </div>
@@ -80,7 +80,7 @@ const AboutPage = () => {
             <div className="container-custom">
               <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">A Nossa Equipa</h2>
-                <p className="text-muted-foreground text-lg">Quem o atende, na loja e nas entregas</p>
+                <p className="text-muted-foreground text-lg">A direcção, os professores e quem cuida da escola</p>
               </motion.div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
                 {team.map((member, index) => (

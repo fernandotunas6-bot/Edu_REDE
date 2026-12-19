@@ -1,6 +1,6 @@
 # KanGest — Gestão Comercial e POS (Tauri 2)
 
-> **Esta é a edição KanGest Livraria**, só da Livraria Editora Adventista. Partiu do KanGest oficial 1.4.4 (`fd6f8f5`)
+> **Esta é a edição KanGest Escola**, só da Livraria Editora Adventista. Partiu do KanGest oficial 1.4.4 (`fd6f8f5`)
 > e segue à parte: outro identificador (`ao.livrariaadventista.kangest`), outra pasta de dados, outro registo no cofre
 > do sistema e actualizações próprias. Nada volta ao oficial nem vem dele. O que muda face ao oficial está em
 > [docs/KANGEST.md](../../docs/KANGEST.md#a-edição-da-livraria-o-código-neste-repositório) e o plano da ligação ao

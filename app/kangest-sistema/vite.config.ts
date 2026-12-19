@@ -30,6 +30,8 @@ export default defineConfig({
   // o CSS do Tailwind v4 não funciona por inteiro no WebKit do macOS 12 e anteriores (degradés, cores com transparência)
   css: { postcss: { plugins: [webkit15()] } },
   clearScreen: false,
+  // o site público da escola (KANGEST_SITE_PUBLICO, a mesma variável que o Rust lê na compilação): src/lib/site.ts
+  envPrefix: ["VITE_", "KANGEST_SITE_PUBLICO"],
   server: {
     port: 1420,
     strictPort: true,

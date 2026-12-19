@@ -3,11 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  SCHEMA_CURRENCY, breadcrumbJsonLd, isbn13, jsonLdString, languageCode, plainText, productJsonLd,
+  SCHEMA_CURRENCY, breadcrumbJsonLd, isbn13, jsonLdString, languageCode, noticiaJsonLd, plainText, productJsonLd,
   storeJsonLd,
 } from './structuredData.js';
 
-const ORIGIN = 'https://livrariaadventista.ao';
+const ORIGIN = 'https://colegio.exemplo.ao';
 
 // A forma que o `api/EcommerceApi.js` devolve (bookToProduct).
 const book = (over = {}) => ({
@@ -54,7 +54,7 @@ describe('productJsonLd', () => {
       price: '12500.00',
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@type': 'Organization', name: 'Livraria Adventista' },
+      seller: { '@type': 'Organization', name: 'Colégio Adventista do Huambo' },
     });
   });
 
@@ -167,14 +167,14 @@ describe('storeJsonLd', () => {
     latitude: -12.7756,
     longitude: 15.7396,
   };
-  const origin = 'https://livrariaadventista.ao';
+  const origin = 'https://colegio.exemplo.ao';
 
   it('descreve a loja com morada, telefone, fotografias e coordenadas', () => {
     expect(storeJsonLd(LOJA, { origin })).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Store',
       name: 'Livraria Adventista — Huambo',
-      url: 'https://livrariaadventista.ao/lojas#loja-huambo',
+      url: 'https://colegio.exemplo.ao/lojas#loja-huambo',
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Rua da Missão, 12',
@@ -183,11 +183,11 @@ describe('storeJsonLd', () => {
       },
       telephone: '+244923428459',
       image: [
-        'https://livrariaadventista.ao/images/lojas/huambo-1.webp',
-        'https://livrariaadventista.ao/images/lojas/huambo-2.webp',
+        'https://colegio.exemplo.ao/images/lojas/huambo-1.webp',
+        'https://colegio.exemplo.ao/images/lojas/huambo-2.webp',
       ],
       geo: { '@type': 'GeoCoordinates', latitude: -12.7756, longitude: 15.7396 },
-      parentOrganization: { '@id': 'https://livrariaadventista.ao/#organizacao' },
+      parentOrganization: { '@id': 'https://colegio.exemplo.ao/#organizacao' },
     });
   });
 
@@ -212,5 +212,32 @@ describe('storeJsonLd', () => {
     expect(storeJsonLd(null, { origin })).toBeNull();
     expect(storeJsonLd({ id: 'x' }, { origin })).toBeNull();
     expect(storeJsonLd(LOJA, {})).toBeNull();
+  });
+});
+
+// Edu_REDE: as notícias do site da escola.
+describe('noticiaJsonLd', () => {
+  const NOTICIA = {
+    slug: 'regresso-as-aulas', titulo: 'Regresso às aulas', resumo: 'As aulas começam a 7 de Setembro.',
+    imagem: '/images/site/noticia-regresso.webp', publicada_em: '2026-08-20T08:00:00+00:00', actualizada_em: '2026-08-21T09:00:00+00:00',
+  };
+
+  it('é um NewsArticle com o endereço, a imagem e as datas', () => {
+    const d = noticiaJsonLd(NOTICIA, { origin: ORIGIN });
+    expect(d['@type']).toBe('NewsArticle');
+    expect(d.url).toBe(`${ORIGIN}/noticias/regresso-as-aulas`);
+    expect(d.image).toEqual([`${ORIGIN}/images/site/noticia-regresso.webp`]);
+    expect(d.description).toBe('As aulas começam a 7 de Setembro.');
+    expect(d.datePublished).toBe(NOTICIA.publicada_em);
+    expect(d.dateModified).toBe(NOTICIA.actualizada_em);
+    expect(d.publisher['@type']).toBe('EducationalOrganization');
+  });
+
+  it('sem imagem nem resumo, não os inventa; sem título ou origem, nada', () => {
+    const d = noticiaJsonLd({ ...NOTICIA, imagem: '', resumo: '' }, { origin: ORIGIN });
+    expect(d).not.toHaveProperty('image');
+    expect(d).not.toHaveProperty('description');
+    expect(noticiaJsonLd({ ...NOTICIA, titulo: '' }, { origin: ORIGIN })).toBeNull();
+    expect(noticiaJsonLd(NOTICIA, {})).toBeNull();
   });
 });

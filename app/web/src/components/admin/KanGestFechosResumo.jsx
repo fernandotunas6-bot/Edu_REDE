@@ -4,6 +4,7 @@
 import React from 'react';
 import { kz } from '@/lib/kangestRecibo';
 import { Assinaturas, Grelha, Seccao, Tabela } from './KanGestFechoA4';
+import { nomeDoSite } from '@/lib/brand';
 
 const dia = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—');
 const dataHora = (s) => (s ? `${dia(s)} ${s.slice(11, 16)}` : '—');
@@ -27,7 +28,7 @@ export default function KanGestFechosResumo({ res, de, ate, loja }) {
     <div className="recibo-kangest mx-auto w-[190mm] bg-white p-1 font-sans text-[10.5px] leading-snug text-black">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <div className="text-[13px] font-bold">Livraria Editora Adventista</div>
+          <div className="text-[13px] font-bold">{nomeDoSite()}</div>
           <div>{loja || (res.lojas.length ? res.lojas.join(' · ') : 'Todas as lojas')}</div>
         </div>
         <div className="text-right">

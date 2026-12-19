@@ -28,7 +28,7 @@ export const LONG_COOLDOWN_MS = 60 * DAY_MS;
 export const MAX_DISMISSALS = 3;
 export const VIEWS_BEFORE_NUDGE = 3;
 
-const EXCLUDED_PATHS = ['/login', '/forgot-password', '/reset-password', '/admin', '/unsubscribe', '/cancelar-subscricao', '/success', '/confirmar-encomenda', '/track', '/profile'];
+const EXCLUDED_PATHS = ['/login', '/forgot-password', '/reset-password', '/admin', '/unsubscribe', '/cancelar-subscricao', '/success', '/confirmar-encomenda', '/encomenda', '/track', '/profile'];
 
 export function isExcludedPath(pathname = '') {
   return EXCLUDED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

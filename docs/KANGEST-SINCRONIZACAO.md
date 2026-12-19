@@ -1,6 +1,6 @@
-# KanGest Livraria → base central
+# KanGest Escola → base central
 
-A **fase 3** do estudo do ecossistema (`docs/ECOSSISTEMA.md`, no PR #101): o KanGest Livraria, a edição do KanGest só
+A **fase 3** do estudo do ecossistema (`docs/ECOSSISTEMA.md`, no PR #101): o KanGest Escola, a edição do KanGest só
 da livraria, envia as suas facturas para o Supabase da livraria.
 
 - **As facturas continuam a ser emitidas e assinadas na loja**, mesmo sem Internet: a certificação da AGT exige-o.
@@ -22,10 +22,10 @@ com o posto de ensaio `scripts/kangest/ensaio-posto.mjs`.
      `KANGEST_DADOS_CHAVE`, a chave dos dados pessoais.
    - Guarde a `KANGEST_DADOS_CHAVE` também num cofre de senhas e **nunca a troque**: sem ela, os NIF e os nomes que
      já chegaram não se voltam a ler.
-2. **O posto.** No painel, em **Sistema → Ligação ao KanGest → Postos do KanGest Livraria**, crie o posto: o nome (por
+2. **O posto.** No painel, em **Sistema → Ligação ao KanGest → Postos do KanGest Escola**, crie o posto: o nome (por
    exemplo «Loja do Huambo») e a loja. O painel mostra uma vez um código de 8 letras, que serve só uma vez e durante 10
    minutos, e o endereço da ligação.
-3. **No KanGest Livraria**, em **Livraria → Ligação ao site**, escreva o endereço e o código. O posto gera a sua chave
+3. **No KanGest Escola**, em **Livraria → Ligação ao site**, escreva o endereço e o código. O posto gera a sua chave
    Ed25519 e só a parte pública sobe; daí em diante, as facturas saem sozinhas.
 
 Para as pessoas entrarem no KanGest com a conta do site (§8), o script mostra também o comando de
@@ -35,7 +35,7 @@ Sem os segredos, as rotas `/kangest/*` respondem 404 e o painel diz o que falta.
 
 ## 2. Como um pedido viaja
 
-Um **posto** é uma instalação do KanGest Livraria: o computador servidor de uma loja, não um terminal de venda. O
+Um **posto** é uma instalação do KanGest Escola: o computador servidor de uma loja, não um terminal de venda. O
 posto identifica-se só pela sua chave Ed25519; não tem conta no Supabase Auth, por isso não há um token que se possa
 roubar.
 
@@ -190,6 +190,23 @@ Testes: as novidades estão em `scripts/pglite/kangest-central.mjs`:
 com o cursor e o `mais` delas), para a loja criar o cliente e facturar à igreja (Loja online → Igrejas). Seguem só o
 que é preciso para facturar; os pastores, os telefones e as notas ficam no site.
 
+**A escola do posto** (Edu_REDE; [GESTAO-ESCOLAR.md §8](GESTAO-ESCOLAR.md)): no sentido contrário, o KanGest que
+manda na escola manda no pedido, no campo `escola`, os anos lectivos, as turmas, os alunos, as matrículas, as facturas
+e os recibos delas (migração `20261206220000`), e o site responde a cada um (`feita`, `espera`, `recusada`).
+
+**As pré-inscrições da escola** (Edu_REDE, migração `20261206180000`; [GESTAO-ESCOLAR.md §9](GESTAO-ESCOLAR.md)): ao
+posto que manda na escola, as novidades trazem também as pré-inscrições do site (`pre_inscricoes`, com o cursor e o
+`mais` delas; `public.kangest_escola_novidades`), as apagadas só com o id. O KanGest guarda-as em Escola →
+Pré-inscrições do site e matricula a partir delas; o aluno volta ao site com o número, e a pré-inscrição passa lá a «Já
+é aluno». Uma pré-inscrição nova, mudada ou apagada acorda esse posto em tempo real (§9). Um erro nesta parte nunca
+impede a volta: o KanGest fica com o cursor que tinha.
+
+**As notas, os exames e as faltas da escola** (Edu_REDE, migração `20261206200000`; [GESTAO-ESCOLAR.md §8](GESTAO-ESCOLAR.md)):
+ao mesmo posto, as novidades trazem também o fluxo `pedagogico` (com o cursor e o `mais` dele): por matrícula vinda
+desse KanGest, a fotografia completa das notas, dos exames e das faltas do site, sempre que alguma mudou. O KanGest
+põe-nas nas pautas, só de leitura. Sem sinal em tempo real (chegam na volta seguinte); um erro nesta parte também nunca
+impede a volta.
+
 ## 8. As pessoas no KanGest com a conta do site
 
 Para alterar encomendas a partir do KanGest (Livraria → Loja online), cada pessoa entra lá com a **sua** conta do site:
@@ -231,7 +248,7 @@ Testes (`scripts/pglite/kangest-central.mjs`):
 
 ## 10. O stock, os preços e os artigos novos (o catálogo)
 
-Desde a migração `20261125140000`, o KanGest Livraria manda ao site, no mesmo lote dos documentos, o **estado** de cada
+Desde a migração `20261125140000`, o KanGest Escola manda ao site, no mesmo lote dos documentos, o **estado** de cada
 artigo que mudou. É o que a ligação antiga fazia com os avisos da API, agora pelo posto, sem túnel.
 - **`stock`:** a existência, o reservado (NE por facturar) e o disponível de cada armazém.
 - **`artigo`:** o nome, o tipo, o preço com IVA, se está activo e o código de barras.
@@ -274,7 +291,7 @@ A limpeza do lote (`prepararLote`) está em `kangestSinc.test.ts`.
 
 ## 11. Os documentos das encomendas online pelo posto
 
-Desde a migração `20261125150000`, o KanGest Livraria da loja pode emitir os documentos das encomendas online:
+Desde a migração `20261125150000`, o KanGest Escola da loja pode emitir os documentos das encomendas online:
 - a **NE** de cada encomenda (reserva o stock na loja);
 - a **FR** quando o pagamento é confirmado no site;
 - a **NC** dos reembolsos;
@@ -794,7 +811,7 @@ computador onde o KanGest está instalado.
   encomendas, depois o da loja.
 
 **Manual, ao lado:**
-- **no painel:** em *Postos do KanGest Livraria*, cada posto tem «Abrir no KanGest pela loja», onde se escreve outro
+- **no painel:** em *Postos do KanGest Escola*, cada posto tem «Abrir no KanGest pela loja», onde se escreve outro
   endereço, como um nome da rede da loja ou outra porta (`kangest_postos.endereco_web`, migração 20261128110000). Vale
   por cima do automático, e vazio volta ao automático;
 - **na encomenda:** «no programa» continua a abrir o KanGest deste computador pela ligação `kangest://`. Sem servidor,

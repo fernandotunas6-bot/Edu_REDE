@@ -95,8 +95,8 @@ export default function KanGestConfigurador({ ligacoesActuais = [], lojas = [] }
             <Campo rotulo="Identificador" ajuda="Curto, sem espaços: central, huambo, lubango…">
               <Input value={l.id} onChange={(e) => muda(i, 'id', e.target.value)} placeholder="central" />
             </Campo>
-            <Campo rotulo="Endereço da API" ajuda="O domínio ou túnel HTTPS do KanGest (ex.: api-huambo.livrariaadventista.ao).">
-              <Input value={l.url} onChange={(e) => muda(i, 'url', e.target.value)} placeholder="api.livrariaadventista.ao" />
+            <Campo rotulo="Endereço da API" ajuda="O domínio ou túnel HTTPS do KanGest (ex.: api-campus1.minhaescola.ao).">
+              <Input value={l.url} onChange={(e) => muda(i, 'url', e.target.value)} placeholder="api.minhaescola.ao" />
             </Campo>
             <Campo rotulo="Chave da API" ajuda="kg_… — com as permissões da lista em docs/KANGEST.md.">
               <Input type="password" autoComplete="off" value={l.chave} onChange={(e) => muda(i, 'chave', e.target.value)} placeholder="kg_…" />

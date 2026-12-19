@@ -88,7 +88,7 @@ describe('DiscoveryFeed', () => {
     await aproximar();
     expect(host.querySelectorAll('li')).toHaveLength(BATCH_DESKTOP);
     expect(host.textContent).toContain('Refinar catálogo');
-    expect(host.textContent).toContain('Escolhas da livraria');
+    expect(host.textContent).toContain('Escolhas da escola');
     expect(host.querySelector('a[href="/shop?category=F%C3%A9"]')).not.toBeNull();
     expect(host.querySelector('a[href^="https://wa.me/244923000000"]')).not.toBeNull();
   });

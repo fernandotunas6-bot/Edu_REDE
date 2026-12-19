@@ -23,6 +23,8 @@ permissions:
 
 jobs:
   backup:
+    # Só depois de o projecto da escola estar configurado (docs/GESTAO-ESCOLAR.md, fase 0).
+    if: ${{ vars.VITE_SUPABASE_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

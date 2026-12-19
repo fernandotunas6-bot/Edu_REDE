@@ -3,7 +3,7 @@
 // ele quando as notificações não chegavam. As mesmas regras do servidor (supabase/functions/app/fcm.ts, fcmConfig).
 // Sem rede nem segredos: testado no npm test (validar.test.mjs).
 
-export const PACOTE = 'ao.livrariaadventista.app';
+export const PACOTE = 'ao.edurede.escola';
 
 const lerJson = (texto) => {
   try {

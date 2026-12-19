@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { kz, kzNum, pct, qtd } from '@/lib/kangestRecibo';
+import { nomeDoSite } from '@/lib/brand';
 
 // O relatório completo de um fecho de caixa (o Z) do KanGest em A4, como o KanGest o imprime
 // (app/kangest-sistema/src/components/FechoA4.tsx; pedido do dono a 27/11: «refinar o fecho da caixa com relatórios
@@ -83,7 +84,7 @@ export default function KanGestFechoA4({ f, loja }) {
     <div className="recibo-kangest mx-auto w-[190mm] bg-white p-1 font-sans text-[10.5px] leading-snug text-black">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <div className="text-[13px] font-bold">{loja || 'Livraria Adventista'}</div>
+          <div className="text-[13px] font-bold">{loja || nomeDoSite()}</div>
           <div>{f.posto || s.posto || 'Posto'}</div>
         </div>
         <div className="text-right">

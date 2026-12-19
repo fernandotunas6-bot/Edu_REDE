@@ -41,69 +41,57 @@ const render = (props) => act(() => root.render(
 ));
 const buttons = () => [...host.querySelectorAll('button')];
 
-describe('Início: a Editora e as finanças', () => {
-  it('os avisos da Editora entram no «Precisa de atenção», pela urgência, e o «Ver» abre a vista certa', () => {
+describe('Início: as finanças', () => {
+  it('os avisos das finanças entram no «Precisa de atenção», pela urgência, e o «Ver» abre a vista certa', () => {
     const onNavigate = vi.fn();
     render({
-      perms: { production: true, finance: true },
+      perms: { finance: true },
       onNavigate,
       extraAttention: [
-        { id: 'fornecedores-por-pagar', severity: 'info', title: 'Kz 150 000,00 por pagar a 1 fornecedor', detail: 'Gráfica', action: { section: 'producao', view: 'contas' } },
-        { id: 'producao-etapas-atrasadas', severity: 'critical', title: '2 etapas da produção atrasadas', detail: 'Revisão', action: { section: 'producao', view: 'etapas' } },
+        { id: 'salarios-do-mes', severity: 'info', title: 'Salários de novembro de 2026: 1 por pagar', detail: 'Kz 120 000,00', action: { section: 'funcionarios', view: 'salarios' } },
+        { id: 'salarios-atrasados', severity: 'warning', title: '2 salários de outubro de 2026 por pagar', detail: 'Kz 240 000,00', action: { section: 'funcionarios', view: 'salarios' } },
       ],
     });
     const list = host.querySelector('section[aria-labelledby="painel-atencao"]');
     expect(list.textContent).toContain('Precisa de atenção (2)');
     const rows = [...list.querySelectorAll('li')];
-    expect(rows[0].textContent).toContain('2 etapas da produção atrasadas');
-    expect(rows[0].textContent).toContain('Urgente');
+    expect(rows[0].textContent).toContain('2 salários de outubro de 2026 por pagar');
     act(() => rows[0].querySelector('button').click());
-    expect(onNavigate).toHaveBeenCalledWith('producao', { filter: undefined, view: 'etapas' });
+    expect(onNavigate).toHaveBeenCalledWith('funcionarios', { filter: undefined, view: 'salarios' });
   });
 
-  it('atalhos para a Produção, os Funcionários e as Entradas e saídas, para quem os pode abrir', () => {
+  it('atalhos para os Funcionários e as Entradas e saídas, para quem os pode abrir', () => {
     const onNavigate = vi.fn();
     render({ perms: { finance: true }, onNavigate });
     const labels = buttons().map((b) => b.textContent.trim());
-    expect(labels).toEqual(expect.arrayContaining(['Produção da Editora', 'Funcionários', 'Entradas e saídas']));
+    expect(labels).toEqual(expect.arrayContaining(['Funcionários', 'Entradas e saídas']));
+    expect(labels).not.toContain('Produção da Editora');
     act(() => buttons().find((b) => b.textContent.includes('Entradas e saídas')).click());
     expect(onNavigate).toHaveBeenCalledWith('financas');
     render({ perms: { staff: true }, onNavigate });
     const only = buttons().map((b) => b.textContent.trim());
     expect(only).toContain('Funcionários');
-    expect(only).not.toContain('Produção da Editora');
     expect(only).not.toContain('Entradas e saídas');
   });
 
   it('«Tudo em dia» diz só o que a pessoa vê', () => {
-    render({ perms: { production: true } });
-    expect(host.querySelector('[role="status"]').textContent).toBe(' Tudo em dia: nada atrasado na produção.');
-    expect(upToDateAreas({ orders: true, catalog: true })).toBe('nas encomendas, nos pagamentos nem no catálogo');
-    expect(upToDateAreas({ orders: true, catalog: true, production: true, finance: true }))
-      .toBe('nas encomendas, nos pagamentos, no catálogo, na produção nem nos salários');
+    render({ perms: { finance: true } });
+    expect(host.querySelector('[role="status"]').textContent).toBe(' Tudo em dia: nada atrasado nos salários.');
+    expect(upToDateAreas({ orders: true, catalog: true })).toBe('nas encomendas, nos pagamentos nem na loja da escola');
+    expect(upToDateAreas({ orders: true, catalog: true, finance: true }))
+      .toBe('nas encomendas, nos pagamentos, na loja da escola nem nos salários');
     expect(upToDateAreas({})).toBe('');
   });
 });
 
-describe('Início: as vendas de hoje', () => {
-  const cartao = () => host.querySelector('[data-vendas-hoje]');
-
-  it('quem vê os relatórios vê as vendas ao balcão do KanGest no Início', () => {
-    render({ perms: { salesReports: true } });
-    expect(cartao()).not.toBeNull();
-    expect(cartao().textContent).toContain('FR N2026/1');
-    expect(cartao().textContent).toContain('Huambo');
-  });
-
-  it('o gerente de uma loja também; quem só trata encomendas não', () => {
-    render({ perms: { storeDashboard: true } });
-    expect(cartao()).not.toBeNull();
-    render({ perms: { orders: true } });
-    expect(cartao()).toBeNull();
+describe('Início: sem as vendas da Livraria', () => {
+  it('nem quem vê os relatórios tem o cartão das vendas de hoje (o Painel de Gestão saiu)', () => {
+    render({ perms: { reports: true, orders: true } });
+    expect(host.querySelector('[data-vendas-hoje]')).toBeNull();
   });
 
   it('os números das encomendas dizem que são só da loja online', () => {
-    render({ perms: { orders: true, reports: true, salesReports: true } });
+    render({ perms: { orders: true, reports: true } });
     const textos = host.textContent;
     expect(textos).toContain('Loja online (30 dias)');
     expect(textos).toContain('Mais vendidos online (30 dias)');

@@ -12,6 +12,7 @@
 //  - Cloudflare Email Sending: o domínio da loja já está no Cloudflare; precisa do plano
 //    Workers Paid (3000 emails/mês incluídos) e de um token com permissão de envio.
 
+import { DEFAULT_SITE_NAME } from "./marca.ts";
 type Row = Record<string, any>;
 
 export type EmailMessage = {
@@ -62,7 +63,7 @@ export function senderFor(settings: Row | null): { fromEmail: string; fromName: 
   const fromEmail = asEmail(settings?.smtp_from_email) || asEmail(settings?.contact_email);
   const contact = asEmail(settings?.contact_email);
   const replyTo = contact && contact.toLowerCase() !== fromEmail.toLowerCase() ? contact : "";
-  const fromName = clip(String(settings?.smtp_from_name || settings?.site_name || "Livraria Adventista").trim(), 70);
+  const fromName = clip(String(settings?.smtp_from_name || settings?.site_name || DEFAULT_SITE_NAME).trim(), 70);
   return { fromEmail, fromName, replyTo };
 }
 

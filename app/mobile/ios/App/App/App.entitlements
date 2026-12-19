@@ -10,10 +10,8 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:livrariaadventista.ao</string>
-		<string>applinks:www.livrariaadventista.ao</string>
-		<string>webcredentials:livrariaadventista.ao</string>
-		<string>webcredentials:www.livrariaadventista.ao</string>
+		<string>applinks:site-da-escola.invalid</string>
+		<string>webcredentials:site-da-escola.invalid</string>
 	</array>
 </dict>
 </plist>

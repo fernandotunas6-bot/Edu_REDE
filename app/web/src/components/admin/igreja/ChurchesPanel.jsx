@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Download, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { deleteRecord, downloadCsv, matchesQuery, saveRecord } from '@/lib/churchRegistryApi';
 import { DataTable, FormField, NativeSelect, Pill, ProvinceMunicipality, SearchBox, Toolbar } from './registryUi';
-import { churchColporteurs } from '@/lib/colporteurApi';
-import ChurchColporteurs, { resumoIgreja } from './ChurchColporteurs';
 
 const EMPTY = {
   cn: '', name: '', kind: 'igreja', district_id: '', province_id: '', municipality_id: '', address: '',
@@ -22,21 +20,17 @@ const CONTACTO = { phone: '', email: '', responsible_name: '', members_count: ''
 const temContacto = (churches) => churches.some((c) => 'phone' in c);
 const KINDS = { igreja: 'Igreja', grupo: 'Grupo', companhia: 'Companhia' };
 
-export default function ChurchesPanel({ reg, idx, canEdit, run }) {
+/**
+ * As igrejas do registo. Na Preceptoria, `alunosPorIgreja` (Map igreja → alunos activos) mostra quantos alunos tem cada
+ * uma, e `onVerAlunos(igreja)` abre a lista desses alunos.
+ */
+export default function ChurchesPanel({ reg, idx, canEdit, run, alunosPorIgreja = null, onVerAlunos = null }) {
   const [query, setQuery] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [provinceFilter, setProvinceFilter] = useState('');
   const [status, setStatus] = useState('active');
   const [editing, setEditing] = useState(null);
-  const [ficha, setFicha] = useState(null);
-  const [stats, setStats] = useState(() => new Map());
   const contacto = temContacto(reg.churches);
-  // Os colportores de cada igreja (activos, candidaturas, média das avaliações).
-  useEffect(() => {
-    let vivo = true;
-    churchColporteurs().then((r) => { if (vivo) setStats(new Map((r || []).map((x) => [x.church_id, x]))); }).catch(() => {});
-    return () => { vivo = false; };
-  }, [reg.churches]);
 
   const rows = useMemo(() => reg.churches
     .filter((c) => (status === 'all' ? true : status === 'active' ? c.active : !c.active))
@@ -104,7 +98,7 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
         </div>
       </Toolbar>
 
-      <DataTable head={['Nº', 'Igreja', 'Distrito', 'Província · Município', 'Delegado', 'Colportores', '']} count={rows.length}
+      <DataTable head={['Nº', 'Igreja', 'Distrito', 'Província · Município', 'Delegado', ...(alunosPorIgreja ? ['Alunos'] : []), '']} count={rows.length}
         empty={reg.churches.length ? 'Nenhuma igreja com estes filtros.' : 'Ainda não há igrejas. Use "Importar" ou "Nova igreja".'}>
         {rows.map((c) => (
           <tr key={c.id} className={c.active ? '' : 'opacity-60'}>
@@ -113,11 +107,15 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
             <td className="px-3 py-2">{idx.districtName(c.district_id) || <Pill tone="amber">sem distrito</Pill>}</td>
             <td className="px-3 py-2">{idx.provinceName(c.province_id)}{c.municipality_id ? ` · ${idx.municipalityName(c.municipality_id)}` : ''}</td>
             <td className="px-3 py-2">{c.delegate_pastor_id ? idx.pastorLabel(c.delegate_pastor_id) : (c.delegate_name || '—')}</td>
-            <td className="px-3 py-2">
-              <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-left" title="Os colportores desta igreja" onClick={() => setFicha(c)}>
-                <Users className="mr-1.5 h-4 w-4 shrink-0" /><span className="text-xs">{stats.get(c.id) ? resumoIgreja(stats.get(c.id)) : 'ver'}</span>
-              </Button>
-            </td>
+            {alunosPorIgreja && (
+              <td className="px-3 py-2">
+                {alunosPorIgreja.get(c.id) && onVerAlunos ? (
+                  <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-left" title="Os alunos desta igreja" onClick={() => onVerAlunos(c.id)}>
+                    <Users className="mr-1.5 h-4 w-4 shrink-0" /><span className="tabular-nums">{alunosPorIgreja.get(c.id)}</span>
+                  </Button>
+                ) : <span className="px-2 text-muted-foreground">0</span>}
+              </td>
+            )}
             <td className="px-3 py-2 text-right">
               {canEdit && <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditing({
                 ...EMPTY, ...(contacto ? CONTACTO : {}), ...c, cn: c.cn || '',
@@ -128,8 +126,6 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
           </tr>
         ))}
       </DataTable>
-
-      {ficha && <ChurchColporteurs church={ficha} idx={idx} onClose={() => setFicha(null)} />}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">

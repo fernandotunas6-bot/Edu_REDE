@@ -37,6 +37,7 @@ import { codigoSugerido, codigoValido, lojaComOMesmoNome, soLetras } from '@/lib
 import { kangestPostos } from '@/api/PlatformApi';
 import KanGestDaLoja from '@/components/admin/KanGestDaLoja';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { nomeDoSite } from '@/lib/brand';
 
 const ANGOLA_PROVINCES = ANGOLA_PROVINCES_2024;
 
@@ -355,7 +356,7 @@ export default function StoresTab() {
     <div className="space-y-6">
       {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <a href="/lojas" target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver a página /lojas</a>
+        <a href="/campus" target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver a página /campus</a>
         <Button className="btn-primary shrink-0" onClick={openCreate} type="button">
           <Plus className="h-4 w-4 mr-2" /> Nova loja
         </Button>
@@ -506,7 +507,7 @@ export default function StoresTab() {
             <FormSection title="Identificação">
               <div className="space-y-2">
                 <Label>Nome da loja *</Label>
-                <Input value={form.name} onChange={(e) => set('name', e.target.value)} required placeholder="Ex.: Livraria Adventista — Huambo" />
+                <Input value={form.name} onChange={(e) => set('name', e.target.value)} required placeholder={`Ex.: ${nomeDoSite()} — Huambo`} />
                 {nomeRepetido && <p className="text-xs text-destructive">Já existe a loja «{nomeRepetido.name}». Dê outro nome à loja nova.</p>}
               </div>
               <div className="space-y-2">

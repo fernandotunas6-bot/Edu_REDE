@@ -2,7 +2,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 //
-// Um posto de ensaio: confere o lado do site da ligação ao KanGest Livraria antes de instalar o programa numa loja
+// Um posto de ensaio: confere o lado do site da ligação ao KanGest Escola antes de instalar o programa numa loja
 // (docs/KANGEST-ENSAIO.md). Faz o que o KanGest faz, com a mesma cifra (kangestSinc.ts):
 //   1. emparelha com o código do painel (gera a sua chave Ed25519; só a pública sobe);
 //   2. sincroniza: um pedido assinado e selado, sem documentos, só a pedir as novidades; abre a resposta selada;
@@ -110,7 +110,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   }
   const r = await ensaio({ endereco, codigo });
   for (const p of r.passos) console.log(`${p.ok ? '✔' : '✘'} ${p.nome}${p.detalhe ? ` — ${p.detalhe}` : ''}`);
-  console.log(r.ok ? '\nO lado do site está pronto para o KanGest Livraria.' : '\nHá pontos a corrigir (acima).');
+  console.log(r.ok ? '\nO lado do site está pronto para o KanGest Escola.' : '\nHá pontos a corrigir (acima).');
   if (r.posto) console.log('Revogue agora o posto de ensaio no painel (Sistema → Ligação ao KanGest → Postos): a chave dele só existiu neste comando.');
   process.exit(r.ok ? 0 : 1);
 }

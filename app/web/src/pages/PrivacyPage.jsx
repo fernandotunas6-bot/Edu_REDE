@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <LegalDocument
       title="Política de privacidade"
-      description="Que dados pessoais tratamos na loja, na comunidade de leitores e no atendimento, com quem os partilhamos e como exercer os seus direitos."
+      description="Que dados pessoais tratamos na escola, na loja e no atendimento, com quem os partilhamos e como exercer os seus direitos."
       updated={PRIVACY_UPDATED}
       sections={sections}
     />

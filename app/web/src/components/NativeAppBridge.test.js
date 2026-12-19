@@ -8,7 +8,7 @@ vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: 
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unread: 0 }) }));
 vi.mock('@/lib/pushNotifications', () => ({ sincronizarPushNativo: async () => false }));
 
-const { aoPuxarParaActualizar, caminhoDaNotificacao, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
+const { aoPuxarParaActualizar, avisosPorOrdem, caminhoDaNotificacao, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
 
 describe('seguidorDeLigacoes', () => {
   it('a ligação que abriu o app chega duas vezes e segue-se uma', () => {
@@ -16,9 +16,9 @@ describe('seguidorDeLigacoes', () => {
     let t = 1000;
     const seguir = seguidorDeLigacoes(navegar, { agora: () => t });
     // appUrlOpen (guardado pelo plugin) e, logo a seguir, getLaunchUrl.
-    expect(seguir('https://livrariaadventista.ao/track?code=AB12')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/track?code=AB12')).toBe(true);
     t += 40;
-    expect(seguir('https://livrariaadventista.ao/track?code=AB12')).toBe(false);
+    expect(seguir('https://colegio.exemplo.ao/track?code=AB12')).toBe(false);
     expect(navegar).toHaveBeenCalledTimes(1);
     expect(navegar).toHaveBeenCalledWith('/track?code=AB12');
   });
@@ -27,18 +27,18 @@ describe('seguidorDeLigacoes', () => {
     const navegar = vi.fn();
     let t = 1000;
     const seguir = seguidorDeLigacoes(navegar, { agora: () => t });
-    seguir('https://livrariaadventista.ao/track?code=AB12');
+    seguir('https://colegio.exemplo.ao/track?code=AB12');
     t += 40;
-    expect(seguir('https://livrariaadventista.ao/product/abc')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/product/abc')).toBe(true);
     t += 60_000;
-    expect(seguir('https://livrariaadventista.ao/product/abc')).toBe(true);
+    expect(seguir('https://colegio.exemplo.ao/product/abc')).toBe(true);
     expect(navegar).toHaveBeenCalledTimes(3);
   });
 
   it('o que não é do site não navega', () => {
     const navegar = vi.fn();
     const seguir = seguidorDeLigacoes(navegar);
-    expect(seguir('ao.livrariaadventista.app://auth/callback?code=x')).toBe(false);
+    expect(seguir('ao.edurede.escola://auth/callback?code=x')).toBe(false);
     expect(seguir('https://evil.example/track')).toBe(false);
     expect(navegar).not.toHaveBeenCalled();
   });
@@ -47,7 +47,7 @@ describe('seguidorDeLigacoes', () => {
 describe('caminhoDaNotificacao', () => {
   it('as páginas do site, pelo caminho ou pelo endereço inteiro', () => {
     expect(caminhoDaNotificacao('/profile?tab=orders')).toBe('/profile?tab=orders');
-    expect(caminhoDaNotificacao('https://livrariaadventista.ao/novidades')).toBe('/novidades');
+    expect(caminhoDaNotificacao('https://colegio.exemplo.ao/novidades')).toBe('/novidades');
   });
 
   it('nada de fora do site', () => {
@@ -127,5 +127,38 @@ describe('podePuxarAqui', () => {
     expect(podePuxarAqui(doc.getElementById('capa'), { doc, win })).toBe(true);
     carrossel.style.overflowY = 'scroll';
     expect(podePuxarAqui(doc.getElementById('capa'), { doc, win })).toBe(false);
+  });
+});
+
+// Edu_REDE — Gestão Escolar: o app recebia o «pode puxar» antes do «não pode» da janela que já fechou.
+describe('avisosPorOrdem', () => {
+  it('um aviso dado depois não passa à frente do que ainda espera pelo plugin', async () => {
+    const recebidos = [];
+    let soltarPlugin;
+    const plugin = new Promise((r) => { soltarPlugin = r; });
+    let primeira = true;
+    const dizer = avisosPorOrdem(async (pode) => {
+      // o primeiro espera que o plugin carregue; os outros já o têm em memória
+      if (primeira) { primeira = false; await plugin; }
+      recebidos.push(pode);
+    });
+    dizer(false);
+    const fim = dizer(true);
+    await Promise.resolve();
+    expect(recebidos).toEqual([]);
+    soltarPlugin();
+    await fim;
+    expect(recebidos).toEqual([false, true]);
+  });
+
+  it('um aviso que falha não pára os seguintes', async () => {
+    const recebidos = [];
+    const dizer = avisosPorOrdem(async (pode) => {
+      if (pode === 'falha') throw new Error('sem plugin');
+      recebidos.push(pode);
+    });
+    dizer('falha');
+    await dizer(true);
+    expect(recebidos).toEqual([true]);
   });
 });

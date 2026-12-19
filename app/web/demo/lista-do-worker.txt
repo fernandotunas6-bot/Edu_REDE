@@ -1,0 +1,8 @@
+assets index.html version.json demo icons favicon.ico logo-colegio.png logo-icon.png og-image.png manifest.webmanifest
+images/site/1280 images/site/960
+images/site/slide-escola.webp images/site/slide-transporte.webp images/site/slide-uniformes.webp
+images/site/login-fundo.webp images/site/loja-banner.webp images/site/sobre-topo.webp images/site/sobre-escola.webp
+images/site/opcoes/banner-edificio.webp images/site/opcoes/banner-transporte.webp
+images/site/noticia-centro-medico.webp images/site/noticia-matriculas.webp images/site/noticia-regresso.webp images/site/noticia-transporte.webp
+images/site/capa-por-definir.webp
+images/site/opcoes/mini images/site/opcoes/galeria.json

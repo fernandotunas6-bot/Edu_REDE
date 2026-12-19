@@ -33,7 +33,7 @@ export default function ChatHome({ name, welcome, onPick, disabled = false, onSe
     <div className="space-y-4 pb-1">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary shadow-xs" aria-hidden>
-          <img src="/logo-icon-light.svg" alt="" className="h-6 w-6 object-contain" />
+          <img src="/logo-icon.png" alt="" className="h-6 w-6 object-contain" />
         </span>
         <div className="min-w-0">
           <p className="text-lg font-semibold leading-tight text-foreground">

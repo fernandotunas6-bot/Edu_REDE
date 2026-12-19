@@ -13,6 +13,7 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { aparelhoDe, appsParaDescarregar } from '@/lib/appDownload';
 import { eAppNativa } from '@/lib/nativeApp';
 import { cn } from '@/lib/utils';
+import { nomeDoSite } from '@/lib/brand';
 
 function Passo({ n, children }) {
   return (
@@ -33,7 +34,7 @@ const Icone = ({ icon: I, label }) => (
  * Os passos para instalar onde o navegador não abre a janela de instalação (iPhone e iPad,
  * navegadores dentro de outras apps, Firefox no Android…). Ver lib/pwaInstall.js.
  */
-export function InstalarAppDialog({ open, onOpenChange, modo, nome = 'Livraria Adventista' }) {
+export function InstalarAppDialog({ open, onOpenChange, modo, nome = nomeDoSite() }) {
   const [copiado, setCopiado] = useState(false);
   const copiar = async () => {
     try {
@@ -136,7 +137,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
     if (variante === 'menu') {
       return (
         <Link to="/app" onClick={onDepois} className={className} {...props}>
-          <Download className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" /> Descarregar a app
+          <Download className="h-4 w-4 text-dourado" aria-hidden="true" /> Descarregar a app
         </Link>
       );
     }
@@ -147,7 +148,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
     );
   }
   if (!visivel || settings.pwa_enabled === false) return null;
-  const nome = settings.pwa_short_name || 'Livraria Adventista';
+  const nome = settings.pwa_short_name || settings.site_name || nomeDoSite();
 
   const carregar = async () => {
     const abriuJanela = await instalar();
@@ -169,7 +170,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
   } else if (variante === 'menu') {
     botao = (
       <button type="button" onClick={carregar} className={className} {...props}>
-        <Download className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" /> Instalar a app
+        <Download className="h-4 w-4 text-dourado" aria-hidden="true" /> Instalar a app
       </button>
     );
   } else {

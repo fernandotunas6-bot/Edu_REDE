@@ -8,8 +8,11 @@ name: App Android
 #   artefactos da corrida e, com a conta de serviço da Play Console, na faixa de testes internos
 #   (como rascunho). O primeiro AAB de sempre carrega-se à mão na Play Console.
 #   Sai também o APK assinado com a mesma chave, guardado no balde PRIVADO «apps» do Supabase: a
-#   app Android é só para os colportores e para a equipa, que a descarregam com a conta na página
-#   /app do site (job «apk», abaixo). Não vai para Releases do GitHub: o repositório é público.
+#   app Android é de quem está na escola (alunos, encarregados e professores), dos colportores e
+#   da equipa, que a descarregam com a conta na página /app do site (job «apk», abaixo). Não vai
+#   para Releases do GitHub: o repositório é público.
+#   O endereço e o nome da escola vêm das variáveis SITE_URL e NOME_DA_ESCOLA do repositório
+#   (scripts/app-da-escola.mjs); sem SITE_URL, o build assinado pára.
 #   A chave de envio vem dos segredos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD ou, sem eles, do Vault do Supabase (passo «Chave de
 #   envio»), onde se gera sozinha na primeira corrida. Opcionais: GOOGLE_SERVICES_JSON
@@ -19,6 +22,7 @@ on:
     branches: [main]
     paths:
       - 'app/mobile/**'
+      - 'scripts/app-da-escola.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android.yml'
@@ -52,6 +56,19 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
+      # O endereço e o nome da escola (scripts/app-da-escola.mjs). Num PR sem a variável, o APK de
+      # experiência compila com o marcador e não abre o site.
+      - name: Endereço e nome da escola
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::Sem a variável SITE_URL do repositório: este APK não abre o site da escola (docs/APPS.md)."
+            exit 0
+          fi
+          node scripts/app-da-escola.mjs
+
       # Copia o www/ e o capacitor.config.json para dentro do projecto Android (estão no
       # .gitignore) e liga os plugins.
       - name: Capacitor sync
@@ -72,7 +89,7 @@ jobs:
       # É um build de debug, sem o Firebase: não recebe notificações e não serve para a loja.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: livraria-adventista-android-debug
+          name: app-da-escola-android-debug
           path: app/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -137,10 +154,10 @@ jobs:
             else
               senha="$(openssl rand -hex 24)"
               echo "::add-mask::$senha"
-              nome="livraria"
+              nome="escola"
               keytool -genkeypair -keystore "$chave" -storetype PKCS12 -alias "$nome" \
                 -keyalg RSA -keysize 4096 -validity 10000 \
-                -dname "CN=Livraria Adventista, O=Livraria Adventista, L=Luanda, C=AO" \
+                -dname "CN=App da escola, O=Edu_REDE, L=Luanda, C=AO" \
                 -storepass "$senha" -keypass "$senha" >/dev/null 2>&1
               valor="$(jq -cn --arg k "$(base64 -w0 "$chave")" --arg s "$senha" --arg a "$nome" '{keystore: $k, password: $s, alias: $a}')"
               echo "::add-mask::$valor"
@@ -194,6 +211,28 @@ jobs:
             echo "::warning::Sem GOOGLE_SERVICES_JSON: este build não recebe notificações."
           fi
 
+      # O endereço e o nome da escola: sem eles a app não abria o site (scripts/app-da-escola.mjs).
+      - name: Endereço e nome da escola
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: node scripts/app-da-escola.mjs
+
+      # O ícone: o emblema carregado no painel (Configurações → Imagens → Emblema), se houver; senão fica o do
+      # repositório, o escudo com o símbolo da Educação Adventista (scripts/icones-da-app.mjs).
+      - name: Ícone da escola
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: |
+          emblema="$(node scripts/icones-da-app.mjs --emblema-do-site)"
+          if [ -z "$emblema" ]; then
+            echo "Sem emblema no painel: a app leva o ícone do repositório."
+            exit 0
+          fi
+          npx playwright install --with-deps chromium
+          node scripts/icones-da-app.mjs --logo "$emblema"
+
       - name: Capacitor sync
         working-directory: app/mobile
         run: npx cap sync android
@@ -210,18 +249,18 @@ jobs:
           chmod +x gradlew
           # O AAB vai para a Play Store; o APK, com a mesma chave, é o que se descarrega do site.
           ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/livraria-adventista.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-da-escola.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: livraria-adventista-android
+          name: app-da-escola-android
           path: app/mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: livraria-adventista-android-apk
-          path: ${{ runner.temp }}/livraria-adventista.apk
+          name: app-da-escola-android-apk
+          path: ${{ runner.temp }}/app-da-escola.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -237,7 +276,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/play.json"
           sudo gem install fastlane --no-document
           fastlane supply \
-            --package_name ao.livrariaadventista.app \
+            --package_name ao.edurede.escola \
             --aab app/mobile/android/app/build/outputs/bundle/release/app-release.aab \
             --track internal \
             --release_status draft \
@@ -252,14 +291,14 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/envio.jks" "$RUNNER_TEMP/play.json" app/mobile/android/app/google-services.json
 
-  # A app Android é só para os colportores e para a equipa (pedido do dono, 3/12). O APK assinado vai para o balde
-  # PRIVADO «apps» do Supabase (migração 20261203060000), com a versão ao lado (livraria-adventista.json). Não há
+  # A app Android é de quem está na escola, dos colportores e da equipa (appAndroid.ts). O APK assinado vai para o balde
+  # PRIVADO «apps» do Supabase (migração 20261203060000), com a versão ao lado (app-da-escola.json). Não há
   # Release no GitHub (o repositório é público) nem cópia no site: a página /app e o aviso «Actualizar» da app pedem-no
   # à Edge Function (GET /aplicacao/android), que confere a conta e dá uma ligação assinada de 15 minutos.
   # À parte do job de cima e sem `npm ci`: aqui só correm o checkout, o download do artefacto, o curl e o jq, e só
   # este passo vê o token do Supabase.
   apk:
-    name: Guardar o APK (só colportores e equipa)
+    name: Guardar o APK (só para quem tem conta na escola)
     needs: play
     # O APK já está nos artefactos quando o envio para a Play Store corre: uma falha lá (o
     # primeiro AAB carrega-se à mão, por exemplo) não impede de o guardar aqui.
@@ -276,7 +315,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: livraria-adventista-android-apk
+          name: app-da-escola-android-apk
           path: ${{ runner.temp }}/apk
 
       - name: Balde privado «apps»
@@ -284,6 +323,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           BUILD: ${{ github.run_number }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           set -euo pipefail
           if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
@@ -291,7 +331,7 @@ jobs:
             exit 1
           fi
           versao="$(jq -r .version app/mobile/package.json)"
-          apk="$RUNNER_TEMP/apk/livraria-adventista.apk"
+          apk="$RUNNER_TEMP/apk/app-da-escola.apk"
           [ -s "$apk" ] || { echo "::error::O APK não chegou do job anterior"; exit 1; }
           # A chave de serviço, só neste passo: a API de gestão dá-a ao token do deploy, e não fica em disco.
           chave="$(curl -fsS "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" \
@@ -304,15 +344,15 @@ jobs:
               --data-binary "@$3" >/dev/null
           }
           # Primeiro o APK, depois a versão: a versão nunca aponta para um APK que ainda não lá está.
-          enviar livraria-adventista.apk application/vnd.android.package-archive "$apk"
+          enviar app-da-escola.apk application/vnd.android.package-archive "$apk"
           tag="android-v${versao}-b${BUILD}"
           jq -n --arg v "$versao" --argjson b "$BUILD" --arg t "$tag" --arg s "$(sha256sum "$apk" | cut -d' ' -f1)" \
             --arg em "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{version: $v, build: $b, tag: $t, sha256: $s, published_at: $em}' \
             > "$RUNNER_TEMP/versao.json"
-          enviar livraria-adventista.json application/json "$RUNNER_TEMP/versao.json"
+          enviar app-da-escola.json application/json "$RUNNER_TEMP/versao.json"
           {
             echo "APK **$tag** guardado no balde privado «apps» do Supabase."
             echo ""
-            echo "Só os colportores activos e a equipa o descarregam, com a conta, em https://livrariaadventista.ao/app;"
+            echo "Só quem tem conta na escola, os colportores activos e a equipa o descarregam, com a conta, em ${SITE_URL%/}/app;"
             echo "as apps instaladas oferecem «Actualizar» na próxima abertura."
           } >> "$GITHUB_STEP_SUMMARY"

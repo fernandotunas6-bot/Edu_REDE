@@ -8,7 +8,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, BookOpen, CheckCircle2, Database, DatabaseBackup, Download, FolderOpen, Info, Keyboard, ListChecks, Mail, Phone, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { call, MODO_WEB } from "@/lib/api";
 import { numero } from "@/lib/format";
-import { MENU } from "@/lib/menu";
+import { menuDoModo } from "@/lib/menu";
+import { modoPorId } from "@/lib/modos";
+import { useTabelas } from "@/lib/hooks";
 import { Badge, Button, Card, Field, Input, PageHeader, cn } from "@/components/ui";
 import { useSession } from "@/store/session";
 import { useLicenca } from "@/lib/licenca";
@@ -19,7 +21,7 @@ import { EcraDoKanGest } from "@/components/AvisoEcra";
 
 /**
  * A pasta onde o KanGest grava o que exporta (listas, relatórios, SAF-T, cópias portáteis): por omissão
- * «Documentos/KanGest Livraria», criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
+ * «Documentos/KanGest Escola», criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
  */
 function PastaDocumentos({ info }: { info?: Info }) {
   const qc = useQueryClient();
@@ -27,7 +29,7 @@ function PastaDocumentos({ info }: { info?: Info }) {
     try {
       await call("sistema.exportarPasta", { caminho });
       qc.invalidateQueries({ queryKey: ["sistema-info"] });
-      toast.success(caminho ? "A pasta dos documentos mudou." : "A pasta dos documentos voltou a «Documentos/KanGest Livraria».");
+      toast.success(caminho ? "A pasta dos documentos mudou." : "A pasta dos documentos voltou a «Documentos/KanGest Escola».");
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -69,7 +71,7 @@ interface Info {
   migracoes: number;
   pasta_dados: string;
   pasta_exportacao: string;
-  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/KanGest Livraria» */
+  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/KanGest Escola» */
   pasta_escolhida?: boolean;
   base_bytes: number;
   ultima_copia: string | null;
@@ -159,6 +161,8 @@ export default function Sobre() {
   const [sp, setSp] = useSearchParams();
   const vista = sp.get("vista") === "manual" ? "manual" : "sobre";
   const info = useQuery({ queryKey: ["sistema-info"], queryFn: () => call<Info>("sistema.info") }).data;
+  // os menus do manual são os deste tipo de gestão (numa escola, sem o POS, a loja online e o stock)
+  const menu = menuDoModo(modoPorId(useTabelas().data?.modo).id);
 
   return (
     <>
@@ -258,7 +262,7 @@ export default function Sobre() {
             <div className="mt-6 border-t border-line pt-4">
               <div className="mb-2 text-[12px] uppercase tracking-wide text-ink-3">Menus</div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
-                {MENU.map((g) => (
+                {menu.map((g) => (
                   <div key={g.id}>
                     <div className="font-medium">{g.titulo}</div>
                     <div className="text-ink-3">
@@ -316,7 +320,7 @@ interface EstadoAtualizacao {
   fonte: string;
   /** a origem usada de facto (a antiga do GitHub passa à do site) */
   fonte_efectiva?: string | null;
-  /** origem oficial: o site da livraria (livrariaadventista.ao/kangest/actualizacoes) */
+  /** origem oficial: o site da escola (<site>/kangest/actualizacoes) */
   origem_oficial?: string;
   chave_publica: boolean;
   /** A chave das actualizações vem com o programa: assinatura obrigatória. */
@@ -486,7 +490,7 @@ function Atualizacoes() {
                 <span className="block text-[12px] text-ink-3">
                   Instalar é um clique, em «Actualizar agora» (no topo ou aqui): o KanGest faz antes uma cópia da base e
                   verifica-a, fecha, instala e volta a abrir na versão nova.
-                  {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação sem o domínio .ao." : ""}
+                  {estado?.origem_de_recurso ? " Se a origem oficial não responder, usa a mesma publicação noutro endereço." : ""}
                 </span>
               </span>
             </label>

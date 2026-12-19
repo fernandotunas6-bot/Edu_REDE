@@ -12,7 +12,7 @@ describe('a capa gerada dos livros sem fotografia', () => {
     expect(s.startsWith('<svg')).toBe(true);
     expect(s).toContain('O Desejado');
     expect(s).toContain('Ellen G. White');
-    expect(s).toContain('Livraria Adventista');
+    expect(s).toContain('Colégio Adventista');
     expect(s).not.toContain('No Image');
   });
 

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 pub mod acesso_web;
-mod aparencia;
+pub mod aparencia;
 pub(crate) mod auditoria;
 mod dois_passos;
 pub mod atualizacao;
@@ -24,11 +24,15 @@ mod equipa_conta;
 mod escola;
 // a escola, parte a parte (o despachante é o de escola.rs)
 mod escola_cobranca;
+// os cursos do ensino médio e as regras de avaliação do site (Edu_REDE — Gestão Escolar)
+mod escola_academica;
 // as listas de alunos e de turmas da folha de cálculo (a leitura do ficheiro é a de importar_folha.rs)
 mod escola_importar;
 mod escola_pedagogica;
 // o portal dos encarregados também responde ao servidor de rede (rede.rs)
 pub(crate) mod escola_portal;
+// as pré-inscrições do site (a cópia que chega com a sincronização; Edu_REDE — Gestão Escolar)
+mod escola_pre_inscricoes;
 mod escola_secretaria;
 mod humano;
 mod tv;

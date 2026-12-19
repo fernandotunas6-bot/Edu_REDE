@@ -5,24 +5,19 @@ import { describe, expect, it } from "vitest";
 import { CAMINHO_DO_APK, recusaDaApp, versaoDaApp } from "./appAndroid.ts";
 
 describe("recusaDaApp", () => {
-  it("a equipa e o colportor activo recebem a app", () => {
-    expect(recusaDaApp("admin", null)).toBeNull();
-    expect(recusaDaApp("manager", null)).toBeNull();
-    expect(recusaDaApp("customer", "activo")).toBeNull();
-    // Um gestor que é também colportor, com a ficha parada, continua a ser da equipa.
-    expect(recusaDaApp("manager", "suspenso")).toBeNull();
+  it("a equipa e quem está na escola recebem a app", () => {
+    expect(recusaDaApp("admin")).toBeNull();
+    expect(recusaDaApp("manager")).toBeNull();
+    // aluno, encarregado ou professor
+    expect(recusaDaApp("customer", true)).toBeNull();
   });
 
-  it("o cliente, o candidato e a ficha parada ficam de fora, cada um com a sua razão", () => {
-    expect(recusaDaApp("customer", null)?.codigo).toBe("nao_e_colportor");
-    expect(recusaDaApp(undefined, undefined)?.codigo).toBe("nao_e_colportor");
-    expect(recusaDaApp("customer", "recusado")?.codigo).toBe("nao_e_colportor");
-    expect(recusaDaApp("customer", "candidatura")?.codigo).toBe("candidatura");
-    expect(recusaDaApp("customer", "em_analise")?.mensagem).toContain("em análise");
-    expect(recusaDaApp("customer", "suspenso")?.codigo).toBe("ficha_parada");
-    expect(recusaDaApp("customer", "inactivo")?.mensagem).toContain("Fale com a livraria");
+  it("as outras contas ficam de fora, com a razão", () => {
+    expect(recusaDaApp("customer")?.codigo).toBe("fora_da_escola");
+    expect(recusaDaApp(undefined)?.codigo).toBe("fora_da_escola");
+    expect(recusaDaApp("customer", false)?.mensagem).toContain("Peça à secretaria");
     // Um papel desconhecido não passa por equipa.
-    expect(recusaDaApp("staff", null)?.codigo).toBe("nao_e_colportor");
+    expect(recusaDaApp("staff")?.codigo).toBe("fora_da_escola");
   });
 });
 
@@ -38,6 +33,6 @@ describe("versaoDaApp", () => {
   });
 
   it("o APK vive numa pasta própria do balde", () => {
-    expect(CAMINHO_DO_APK).toBe("android/livraria-adventista.apk");
+    expect(CAMINHO_DO_APK).toBe("android/app-da-escola.apk");
   });
 });

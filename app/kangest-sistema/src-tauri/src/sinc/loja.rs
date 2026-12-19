@@ -138,10 +138,11 @@ pub async fn encomendas_novas(pool: &SqlitePool, novidades: &Value) -> AppResult
     Ok(novas)
 }
 
-/// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}}` (vazios na primeira vez).
+/// Os cursores para o próximo pedido: `{"encomendas": {...}, "produtos": {...}, …}` (vazios na primeira vez). O das
+/// pré-inscrições, o das notas e das faltas e o académico do site guarda-os sinc/escola.rs.
 pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
     let linhas: Vec<(String, String)> = sqlx::query_as("SELECT nome, valor FROM sinc_cursores").fetch_all(pool).await?;
-    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {} });
+    let mut c = json!({ "encomendas": {}, "produtos": {}, "igrejas": {}, "pre_inscricoes": {}, "pedagogico": {}, "academico": {} });
     for (nome, valor) in linhas {
         c[nome] = serde_json::from_str(&valor).unwrap_or(json!({}));
     }
@@ -151,9 +152,14 @@ pub async fn ler_cursores(pool: &SqlitePool) -> AppResult<Value> {
 /// Apaga a cópia (ao desligar, ou ao ligar a outro posto: os dados eram de outra loja).
 pub async fn apagar(pool: &SqlitePool) -> AppResult<()> {
     let mut tx = pool.begin().await?;
-    for t in ["loja_encomendas", "loja_produtos", "loja_igrejas", "sinc_cursores"] {
+    // as pré-inscrições do site também (sinc/escola.rs): eram da escola desse site
+    for t in ["loja_encomendas", "loja_produtos", "loja_igrejas", "escola_pre_inscricoes_site", "sinc_cursores"] {
         sqlx::query(&format!("DELETE FROM {t}")).execute(&mut *tx).await?;
     }
+    // as regras de avaliação desse site também (as pautas voltam às da configuração daqui); os cursos ficam, como do KanGest
+    sqlx::query("DELETE FROM escola_regras_do_site").execute(&mut *tx).await?;
+    sqlx::query("UPDATE escola_cursos SET do_site = 0").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM escola_salas").execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -378,6 +384,9 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         // as promoções dos artigos no site (promocoes.rs)
         "promocoes.estado" => super::promocoes::estado(st).await,
         "promocoes.ligar" => super::promocoes::ligar(st, serde_json::from_value(params.clone())?).await,
+        // a escola do KanGest no site (escola.rs; modo escola)
+        "escola.estado" => super::escola::estado(st).await,
+        "escola.ligar" => super::escola::ligar(st, serde_json::from_value(params.clone())?).await,
         "encomendas" => encomendas(st, filtro()?).await,
         "encomenda" => encomenda(st, serde_json::from_value(params.clone())?).await,
         "produtos" => produtos(st, filtro()?).await,

@@ -3,7 +3,7 @@
 
 import React, { useMemo } from 'react';
 import {
-  AlertTriangle, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, CheckCircle2, Clock, ExternalLink, Factory, IdCard, Info,
+  AlertTriangle, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, CheckCircle2, Clock, ExternalLink, IdCard, Info,
   MessageCircle, PackageSearch, PanelTop, Plus, ShoppingBag, Siren, Wallet,
 } from 'lucide-react';
 import { attentionItems } from '@/lib/adminAttention';
@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/api/EcommerceApi';
 import { formatOrderNumber, getOrderStatusColor, getOrderStatusLabel } from '@/lib/orderUtils';
 import { cn } from '@/lib/utils';
-import VendasDeHoje from '@/components/admin/VendasDeHoje';
 
 const kz = (value) => formatCurrency(Math.round((Number(value) || 0) * 100));
 
@@ -71,13 +70,12 @@ const SEVERITY = {
  * por ordem de urgência, cada uma com o caminho para a resolver. Sem nenhuma, diz que está tudo
  * em dia — também é informação.
  */
-/** "nas encomendas, nos pagamentos e na produção": o que esta pessoa vê, para o «tudo em dia». */
+/** "nas encomendas, nos pagamentos e nos salários": o que esta pessoa vê, para o «tudo em dia». */
 export function upToDateAreas(perms = {}) {
   const areas = [
     perms.orders && 'nas encomendas',
     perms.orders && 'nos pagamentos',
-    perms.catalog && 'no catálogo',
-    (perms.production || perms.finance) && 'na produção',
+    perms.catalog && 'na loja da escola',
     perms.finance && 'nos salários',
   ].filter(Boolean);
   if (areas.length < 2) return areas[0] || '';
@@ -260,10 +258,6 @@ export default function AdminOverview({
 
       <AttentionList items={attention} onAct={act} loading={loading} perms={perms} />
 
-      {/* As vendas de hoje de todas as lojas (o balcão do KanGest) e da loja online, ao vivo; um gerente vê a sua loja.
-          Os números de baixo («Loja online…») são só das encomendas do site. */}
-      {(perms.salesReports || perms.storeDashboard) && <VendasDeHoje onNavigate={onNavigate} />}
-
       {perms.orders && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores">
           <StatCard
@@ -383,7 +377,6 @@ export default function AdminOverview({
                 <Shortcut icon={PackageSearch} label={`Produtos (${books.length})`} onClick={() => onNavigate('books')} />
               )}
               {perms.orders && <Shortcut icon={MessageCircle} label="Atendimento" onClick={() => onNavigate('support')} />}
-              {(perms.production || perms.finance) && <Shortcut icon={Factory} label="Produção da Editora" onClick={() => onNavigate('producao')} />}
               {(perms.staff || perms.finance) && <Shortcut icon={IdCard} label="Funcionários" onClick={() => onNavigate('funcionarios')} />}
               {perms.finance && <Shortcut icon={ArrowLeftRight} label="Entradas e saídas" onClick={() => onNavigate('financas')} />}
               {(perms.settings || perms.marketing) && <Shortcut icon={PanelTop} label="Faixa de aviso" onClick={() => onNavigate('notices')} />}

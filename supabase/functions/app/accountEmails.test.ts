@@ -69,7 +69,7 @@ describe("modelos de conta e segurança", () => {
   it("encerramento lembra que as encomendas continuam acessíveis", () => {
     const l = accountClosedLetter(brand, "Ana");
     expect(l.doc.lead?.join(" ")).toMatch(/encomendas que fez continuam registadas/);
-    expect(l.doc.cta?.url).toBe("https://loja.exemplo.ao/track");
+    expect(l.doc.cta?.url).toBe("https://loja.exemplo.ao/encomenda");
   });
 
   it("reembolso usa o total da encomenda, ou o valor reembolsado quando é parcial", () => {

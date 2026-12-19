@@ -57,11 +57,11 @@ describe('fontes do sistema', () => {
   });
 
   // Uma fonte avulsa num componente desfaz a coerência: o painel de relatórios usou Manrope e Lora
-  // do Google Fonts, e font-serif dava Georgia. Tudo passa por index.css, painel.css ou fontes.js.
+  // do Google Fonts, e font-serif dava Georgia. Tudo passa por index.css ou fontes.js.
   // A Fraunces foi a fonte dos títulos até Novembro de 2026; saiu por ser demasiado vistosa.
   it('nenhum ficheiro de src usa outra família de letra', () => {
     const PROIBIDAS = /\b(Fraunces|Manrope|Lora|Roboto|Montserrat|Poppins|Open Sans|Lato|Playfair|Merriweather|Nunito|Raleway|Oswald)\b/;
-    const PERMITIDOS = new Set(['index.css', 'painel.css', 'fontes.js']);
+    const PERMITIDOS = new Set(['index.css', 'fontes.js']);
     const problemas = [];
     for (const f of ficheiros(SRC)) {
       const texto = readFileSync(f, 'utf8');

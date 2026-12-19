@@ -31,6 +31,7 @@ import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminView
 import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
 import StaffRolesPanel from './StaffRolesPanel';
 import { Carregando } from '@/components/ui/carregando';
+import { nomeDoSite } from '@/lib/brand';
 
 const PER_PAGE = 20;
 
@@ -568,7 +569,7 @@ export default function UsersModule() {
             {waLink(accessInfo?.phone, '') && (
               <Button asChild variant="outline">
                 <a
-                  href={waLink(accessInfo?.phone, `Olá ${accessInfo?.name || ''}! Use este link para definir a palavra-passe da sua conta na Livraria Adventista: ${accessInfo?.link}`)}
+                  href={waLink(accessInfo?.phone, `Olá ${accessInfo?.name || ''}! Use este link para definir a palavra-passe da sua conta no site ${nomeDoSite()}: ${accessInfo?.link}`)}
                   target="_blank"
                   rel="noreferrer"
                 >

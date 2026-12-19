@@ -37,7 +37,8 @@ concurrency:
 
 jobs:
   ensaio:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Só depois de o projecto da escola estar configurado (docs/GESTAO-ESCOLAR.md, fase 0).
+    if: ${{ vars.VITE_SUPABASE_URL != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -49,8 +50,8 @@ jobs:
       # pode mudar); as migrações correm como postgres, como na produção
       DB_ADMIN: postgresql://supabase_admin:postgres@127.0.0.1:55322/postgres
       # o endereço e a chave pública da produção, só para ler as versões do Auth e do Storage (não é segredo)
-      PRODUCAO: https://bggqkjjqbjhbjsckzopj.supabase.co
-      CHAVE_PUBLICA: sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-
+      PRODUCAO: ${{ vars.VITE_SUPABASE_URL }}
+      CHAVE_PUBLICA: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Confirmar o segredo
         run: |

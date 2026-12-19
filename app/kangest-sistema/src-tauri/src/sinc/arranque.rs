@@ -81,7 +81,7 @@ pub async fn proximo_pedido(st: &AppState) -> AppResult<Option<Value>> {
         if feitos > 0 {
             sqlx::query("UPDATE sinc_ligacao SET arranque_em = ?, arranque_resultado = ? WHERE id = 1")
                 .bind(crate::db::agora())
-                .bind(json!({ "saltado": "Este KanGest já tem documentos: os dados da livraria trazem-se à mão, com «Trazer os dados da livraria»." }).to_string())
+                .bind(json!({ "saltado": "Este KanGest já tem documentos: os dados da escola trazem-se à mão, com «Trazer os dados da escola»." }).to_string())
                 .execute(&st.pool)
                 .await?;
             return Ok(None);
@@ -126,7 +126,7 @@ async fn terminar(st: &AppState) -> AppResult<()> {
         .execute(&st.pool)
         .await?;
     if novos > 0 {
-        let detalhe = format!("Dados da livraria trazidos de «{origem}»: {novos} ficha(s) em falta (nada se apagou nem se mudou).");
+        let detalhe = format!("Dados da escola trazidos de «{origem}»: {novos} ficha(s) em falta (nada se apagou nem se mudou).");
         crate::services::auditoria::registar_evento(st, "ARRANQUE_LIVRARIA", "config", 0, &detalhe, Some(&resultado)).await?;
     }
     Ok(())
@@ -138,7 +138,7 @@ pub async fn concluir(st: &AppState, pedido: &Value, resposta: &Value) -> AppRes
     let tipo = pedido["tipo"].as_str().unwrap_or_default().to_string();
     if !resposta.is_object() {
         // um site sem o arranque: não se pergunta outra vez sozinho
-        sqlx::query("UPDATE sinc_arranque SET feito_em = ?, erro = 'O site ainda não manda os dados da livraria.' WHERE feito_em IS NULL")
+        sqlx::query("UPDATE sinc_arranque SET feito_em = ?, erro = 'O site ainda não manda os dados da escola.' WHERE feito_em IS NULL")
             .bind(crate::db::agora())
             .execute(&st.pool)
             .await?;
@@ -339,7 +339,7 @@ async fn artigos(st: &AppState, itens: &[Value], prefixo: &str, mesma_loja: bool
                 .bind(q)
                 .bind(q)
                 .bind(centimos(d, "custo"))
-                .bind(format!("Saldo inicial da livraria ({origem})"))
+                .bind(format!("Saldo inicial da escola ({origem})"))
                 .execute(&mut *tx)
                 .await?;
             com_stock += 1;
@@ -450,7 +450,7 @@ pub async fn pedir(st: &AppState) -> AppResult<Value> {
         .execute(&st.pool)
         .await?;
     if let Err(e) = super::ciclo(st).await {
-        eprintln!("Dados da livraria: ficam para a volta seguinte ({e}).");
+        eprintln!("Dados da escola: ficam para a volta seguinte ({e}).");
     }
     estado(st).await
 }

@@ -543,7 +543,7 @@ export async function processarFila(db: Db, ligs: Ligacao[], limite = 20, fetchF
   return resumo;
 }
 
-// ------------------------------------------------------------------ a fila pelos postos do KanGest Livraria
+// ------------------------------------------------------------------ a fila pelos postos do KanGest Escola
 
 /**
  * A «ligação» de um posto, para os corpos dos documentos: os artigos dos portes e genérico e os modos de pagamento

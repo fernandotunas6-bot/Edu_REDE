@@ -41,7 +41,7 @@ const {
   abrirEEsperarRegresso, concluirRegressoDoLogin, entrarComApple, entrarComGoogleNoApp, esperarConta, foiCancelado, lerRegressoDoLogin, novoNonce,
 } = await import('./nativeAuth');
 
-const REGRESSO = 'ao.livrariaadventista.app://auth/callback';
+const REGRESSO = 'ao.edurede.escola://auth/callback';
 
 beforeEach(() => {
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
@@ -122,7 +122,7 @@ describe('entrarComGoogleNoApp', () => {
       provider: 'google',
       options: { redirectTo: REGRESSO, skipBrowserRedirect: true, queryParams: { login_hint: 'ana@x.ao' } },
     });
-    expect(webAuthStart).toHaveBeenCalledWith({ url: 'https://x.supabase.co/auth/v1/authorize?provider=google', scheme: 'ao.livrariaadventista.app' });
+    expect(webAuthStart).toHaveBeenCalledWith({ url: 'https://x.supabase.co/auth/v1/authorize?provider=google', scheme: 'ao.edurede.escola' });
   });
 
   it('fechar a folha é cancelar, não um erro', async () => {

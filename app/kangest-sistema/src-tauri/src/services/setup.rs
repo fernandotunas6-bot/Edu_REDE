@@ -20,6 +20,8 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
         "inicializado": inicializado,
         "empresa": nome,
         "cores": super::aparencia::cores(&st.pool).await?,
+        // as cores do site, para Configurações → Aparência oferecer «As cores do site» (só depois de ligado ao site)
+        "cores_do_site": super::aparencia::cores_do_site(&st.pool).await?,
         // a base que não abriu com a chave deste computador e ficou de parte (db.rs, por_de_parte): o ecrã inicial explica
         "base_de_parte": if inicializado { None } else { ultima_de_parte(&st.pasta_dados) },
         // o KanGest oficial neste computador: o ecrã inicial oferece trazer os dados dele (services/oficial.rs)

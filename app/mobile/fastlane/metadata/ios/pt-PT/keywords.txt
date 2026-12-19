@@ -1,1 +1,1 @@
-livros,bíblia,adventista,igreja,cristão,livraria,Ellen White,devocional,saúde,família,Angola
+escola,colégio,adventista,notas,faltas,propinas,horário,boletim,encarregado,professor,aluno

@@ -7,7 +7,7 @@ import { appLink } from "./appLinks.ts";
 describe("appLink", () => {
   it("deixa passar as ligações https das lojas e do APK", () => {
     for (const boa of [
-      "https://play.google.com/store/apps/details?id=ao.livrariaadventista.app",
+      "https://play.google.com/store/apps/details?id=ao.edurede.escola",
       "https://apps.apple.com/ao/app/livraria-adventista/id1234567890",
       "https://testflight.apple.com/join/AbCd1234",
       "https://github.com/fernandotunas6-bot/Livraria-Editora-Adventista/releases/latest/download/livraria-adventista.apk",

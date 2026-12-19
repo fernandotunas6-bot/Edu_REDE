@@ -96,15 +96,16 @@ describe("brandFromSettings", () => {
 
   it("tem valores de recurso sem configurações", () => {
     const b = brandFromSettings(null);
-    expect(b.siteName).toBe("Livraria Adventista");
-    expect(b.color).toBe("#0ea5c9");
+    expect(b.siteName).toBe("Colégio Adventista do Huambo");
+    // o azul do logotipo do colégio
+    expect(b.color).toBe("#083d87");
     expect(b.logoUrl).toBe("");
   });
 
   it("recusa uma cor que não seja hexadecimal", () => {
     // Sem isto, um valor qualquer nas configurações entrava no `style=` dos emails.
     const b = brandFromSettings({ ...SETTINGS, primary_color: "red; background:url(x)" });
-    expect(b.color).toBe("#0ea5c9");
+    expect(b.color).toBe("#083d87");
   });
 
   it("recusa logótipos e endereços que não sejam https", () => {
@@ -205,6 +206,18 @@ describe("emailDocument", () => {
   it("inclui a linha de pré-visualização escondida", () => {
     expect(html).toContain("display:none;max-height:0");
   });
+  it("sem logotipo no painel, o do colégio do próprio site com o nome ao lado; sem site, o nome em texto", () => {
+    const semLogo = brandFromSettings({ site_name: "Colégio Adventista do Huambo" }, "https://escola.exemplo.ao/");
+    const out = emailDocument(semLogo, { title: "Olá", lead: ["Texto"], banner: "conta" });
+    expect(out.html).toContain('src="https://escola.exemplo.ao/logo-colegio.png"');
+    expect(out.html).toContain('color:#ffffff">Colégio Adventista do Huambo</span>');
+    // nada do projecto da Livraria (nem o logotipo nem as faixas de livros)
+    expect(out.html).not.toContain("supabase.co");
+
+    const semSite = emailDocument(brandFromSettings({ site_name: "Colégio Adventista do Huambo" }, ""), { title: "Olá", lead: ["Texto"] });
+    expect(semSite.html).toContain(">Colégio Adventista do Huambo</span>");
+    expect(semSite.html).not.toContain("<img");
+  });
 });
 
 describe("orderCreatedLetter", () => {
@@ -217,16 +230,16 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.title).toBe("Recebemos a sua encomenda");
     expect(l.doc.cta?.url).toBe("https://pagamento.exemplo.ao/abc");
     // O segundo botão leva ao rastreio, para quem já pagou por outro meio.
-    expect(l.doc.secondaryCta?.url).toContain("/track");
+    expect(l.doc.secondaryCta?.url).toContain("/encomenda");
   });
 
   it("transferência sem link: pede o pagamento com o número e leva a indicar a referência", () => {
     const l = orderCreatedLetter(brandLoja, ORDER, "", { payLater: true });
     expect(l.doc.subtitle).toBe("Falta só o pagamento para a prepararmos.");
     expect(l.doc.cta?.label).toBe("Indicar o pagamento");
-    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.cta?.url).toContain("/encomenda");
     expect(l.doc.notes?.[0]).toContain("LA-2026-0042");
-    expect(l.doc.notes?.[0]).toContain("Rastrear encomenda");
+    expect(l.doc.notes?.[0]).toContain("«A sua encomenda»");
   });
 
   it("transferência com a referência já indicada: diz que a recebeu", () => {
@@ -250,7 +263,7 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.title).toBe("Encomenda confirmada!");
     expect(l.doc.tone).toBe("success");
     // Já pago: não aparece botão de pagamento.
-    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.cta?.url).toContain("/encomenda");
   });
 
   it("mostra os totais com o envio e o total a destacado", () => {

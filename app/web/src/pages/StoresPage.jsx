@@ -23,6 +23,7 @@ import useLocalizacaoAoVivo from '@/hooks/useLocalizacaoAoVivo';
 import { formatarDistancia, ordenarPorDistancia, precisaoLegivel } from '@/lib/localizacao';
 import { jsonLdString, storeJsonLd } from '@/lib/structuredData';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
+import { nomeDoSite } from '@/lib/brand';
 
 // A largura a partir da qual a página tem duas colunas (lista à esquerda, mapa e fotografias à
 // direita): a `lg` do Tailwind, a mesma da grelha mais abaixo. O `useIsMobile` corta nos 768 px
@@ -113,18 +114,18 @@ export default function StoresPage() {
   return (
     <>
       <Helmet>
-        <title>{pageTitle('Lojas físicas')}</title>
-        <meta name="description" content="Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola." />
+        <title>{pageTitle('Os nossos campus')}</title>
+        <meta name="description" content={`${nomeDoSite()}: moradas, horários, contactos e mapa dos campus.`} />
         {dadosEstruturados && <script type="application/ld+json">{dadosEstruturados}</script>}
       </Helmet>
       <Header onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
-      <PageBannerSlider images={fotosDoBanner} fallbackImages={[]} ariaLabel="Fotografias das lojas" contentClassName="text-left">
-        <p className="mb-2 flex items-center gap-2 text-sm font-medium text-white/80"><Store className="h-4 w-4" /> Lojas físicas</p>
+      <PageBannerSlider images={fotosDoBanner} fallbackImages={[]} ariaLabel="Fotografias dos campus" contentClassName="text-left">
+        <p className="mb-2 flex items-center gap-2 text-sm font-medium text-white/80"><Store className="h-4 w-4" /> Os nossos campus</p>
         <h1 className="mb-3 font-serif text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Visite-nos</h1>
         <p className="max-w-xl text-sm text-white/85 sm:text-base">
-          Encontre a loja mais perto de si, veja o horário e combine o levantamento das suas encomendas.
+          Encontre o campus mais perto de si, veja o horário da secretaria e levante as encomendas da loja da escola.
         </p>
       </PageBannerSlider>
 
@@ -133,13 +134,13 @@ export default function StoresPage() {
           {stores === null ? (
             <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
           ) : stores.length === 0 ? (
-            <div className="text-center py-20 text-muted-foreground">De momento não há lojas para mostrar.</div>
+            <div className="text-center py-20 text-muted-foreground">De momento não há campus para mostrar.</div>
           ) : (
             <>
               <div className="flex flex-wrap gap-3 mb-6">
                 <div className="relative flex-1 min-w-[220px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar por nome, morada ou província" className="pl-9 bg-background" aria-label="Pesquisar lojas" />
+                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar por nome, morada ou província" className="pl-9 bg-background" aria-label="Pesquisar campus" />
                 </div>
                 {provinces.length > 1 && (
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por província">
@@ -159,7 +160,7 @@ export default function StoresPage() {
                     {estadoGps === 'a-pedir'
                       ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       : <LocateFixed className="h-4 w-4 mr-2" />}
-                    {estadoGps === 'a-pedir' ? 'À procura do sinal…' : 'Loja mais perto de mim'}
+                    {estadoGps === 'a-pedir' ? 'À procura do sinal…' : 'Campus mais perto de mim'}
                   </Button>
                 )}
               </div>
@@ -172,7 +173,7 @@ export default function StoresPage() {
                   role="status"
                 >
                   <Radio className="h-4 w-4 shrink-0 animate-pulse" aria-hidden />
-                  <span className="font-medium">Lojas ordenadas da mais perto para a mais longe.</span>
+                  <span className="font-medium">Campus ordenados do mais perto para o mais longe.</span>
                   <span className="text-emerald-700/80 dark:text-emerald-300/80">
                     As distâncias acompanham-no enquanto se desloca
                     {precisaoLegivel(posicao?.precisao) ? ` · sinal ${precisaoLegivel(posicao.precisao)}` : ''}.
@@ -199,7 +200,7 @@ export default function StoresPage() {
                   conteúdo mais largo — a página ficava com 429 px num ecrã de 390 e cortava o
                   nome da loja, o botão «Direcções» e o lado direito das fotografias. */}
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-6 items-start">
-                <ul className="space-y-3" aria-label="Lista de lojas">
+                <ul className="space-y-3" aria-label="Lista dos campus">
                   {visible.map((s) => {
                     const active = selected?.id === s.id;
                     const wa = whatsappLink(s.whatsapp || s.phone, `Olá! Tenho uma pergunta sobre a ${s.name}.`);
@@ -274,7 +275,7 @@ export default function StoresPage() {
                       </li>
                     );
                   })}
-                  {!visible.length && <li className="text-center py-10 text-muted-foreground">Nenhuma loja corresponde à pesquisa.</li>}
+                  {!visible.length && <li className="text-center py-10 text-muted-foreground">Nenhum campus corresponde à pesquisa.</li>}
                 </ul>
 
                 {/* Numa coluna só, o painel aparece apenas quando há mapa: sem ele, o cartão da
@@ -296,7 +297,7 @@ export default function StoresPage() {
                         // — quase um ecrã de telemóvel — em duas das três lojas.
                         <div className="flex items-center gap-3 p-5 text-muted-foreground">
                           <MapPin className="h-6 w-6 shrink-0 text-primary/50" aria-hidden />
-                          <p className="text-sm">{selected ? 'Esta loja ainda não tem localização no mapa. «Direcções» abre a morada no Google Maps.' : 'Seleccione uma loja.'}</p>
+                          <p className="text-sm">{selected ? 'Este campus ainda não tem localização no mapa. «Direcções» abre a morada no Google Maps.' : 'Seleccione um campus.'}</p>
                         </div>
                       )}
                       {selected && (

@@ -47,6 +47,8 @@ import { abrirLigacao, abrirNoSite } from "@/lib/site";
 import { rotaInterna } from "@/lib/ligacoesInternas";
 import { Carregando, cn } from "@/components/ui";
 import { useSession } from "@/store/session";
+import { useTabelas } from "@/lib/hooks";
+import { modoPorId, vendeProdutos } from "@/lib/modos";
 
 // ------------------------------------------------------------------ o estado do painel
 
@@ -311,7 +313,7 @@ function Painel({
           <div className="text-[16px] font-semibold leading-tight">Ajuda do KanGest</div>
           <div className="flex items-center gap-1.5 text-[12.5px] text-white/80">
             <span className={cn("size-2 rounded-full", site?.ligado ? "bg-emerald-300" : "bg-white/50")} />
-            {site?.ligado ? "Ligado ao site da livraria" : "Neste computador"}
+            {site?.ligado ? "Ligado ao site da escola" : "Neste computador"}
           </div>
         </div>
         <button onClick={() => setOpcoes((o) => !o)} className={cn("grid size-9 place-items-center rounded-lg hover:bg-white/15", opcoes && "bg-white/15")} aria-label="Opções da ajuda" title="Opções">
@@ -1048,10 +1050,12 @@ function Atalhos({ site }: { site: string }) {
   const tem = useSession((s) => s.tem);
   const ver = (a: AtalhoAjuda) => !a.permissao || tem(a.permissao);
   const doEcra = atalhosDoEcra(loc.pathname).filter(ver);
+  // numa escola não há loja online no KanGest (lib/modos.ts, vendeProdutos)
+  const vende = vendeProdutos(modoPorId(useTabelas().data?.modo).id);
   const sempre: AtalhoAjuda[] = [
     { rotulo: "Cópia de segurança", icone: DatabaseBackup, destino: "/configuracoes?aba=sistema", permissao: "sistema.backup" },
     { rotulo: "Verificação da base e actualizações", icone: ShieldCheck, destino: "/sobre" },
-    { rotulo: "Loja online", icone: ShoppingBag, destino: "/loja-online" },
+    ...(vende ? [{ rotulo: "Loja online", icone: ShoppingBag, destino: "/loja-online" }] : []),
     { rotulo: "Manual e atalhos de teclado", icone: BookOpen, destino: "/sobre?vista=manual" },
     ...(site ? [{ rotulo: "Abrir o painel do site", icone: ExternalLink, site: `${site}/admin` }] : []),
   ].filter(ver);

@@ -4,6 +4,7 @@
 import { Fragment, forwardRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { ArrowLeft, Building2, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { abrirExterno } from "@/lib/api";
+import { SITE_DA_ESCOLA } from "@/lib/site";
 import { cn } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import entradaImg from "@/assets/acesso/entrada.jpg";
@@ -16,8 +17,8 @@ import relatoriosImg from "@/assets/acesso/relatorios.jpg";
  * montra do KanGest (o programa e três novidades), à direita o formulário, e em baixo a faixa com as ligações de ajuda.
  */
 
-/** O site da livraria: é dela este KanGest (a ajuda e o contacto são os da livraria, não os do KanGest oficial). */
-const SITE = "https://livrariaadventista.ao";
+/** O site da escola: é dela este KanGest (a ajuda e o contacto são os da escola, não os do KanGest oficial). */
+const SITE = SITE_DA_ESCOLA;
 
 export type SeccaoAjuda = "entrar" | "aparelhos" | "seguranca";
 
@@ -71,8 +72,12 @@ export function RodapeAcesso({ onAjuda }: { onAjuda?: (s?: SeccaoAjuda) => void 
           { rotulo: "Segurança", acao: () => onAjuda("seguranca") },
         ]
       : []),
-    { rotulo: "Contacte-nos", acao: () => void abrirExterno(`${SITE}/contacto`) },
-    { rotulo: "Site da livraria", acao: () => void abrirExterno(SITE) },
+    ...(SITE
+      ? [
+          { rotulo: "Contacte-nos", acao: () => void abrirExterno(`${SITE}/contact`) },
+          { rotulo: "Site da escola", acao: () => void abrirExterno(SITE) },
+        ]
+      : []),
   ];
   return (
     <footer className="flex shrink-0 flex-col items-center gap-1.5 bg-nav px-6 py-3 text-[13px] text-white/85">

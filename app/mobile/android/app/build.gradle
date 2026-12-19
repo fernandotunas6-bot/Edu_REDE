@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "ao.livrariaadventista.app"
+    namespace = "ao.edurede.escola"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ao.livrariaadventista.app"
+        applicationId "ao.edurede.escola"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // No GitHub Actions (android.yml): o número da corrida e a versão do app/mobile/package.json.

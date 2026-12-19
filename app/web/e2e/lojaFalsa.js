@@ -13,15 +13,17 @@
 // reais em scripts/pglite/. Aqui o que se prova é o caminho de quem compra: que os ecrãs se
 // ligam uns aos outros e que o pedido que sai do navegador é o que o servidor espera.
 
+import { EscolaFalsa } from './escolaFalsa.js';
+
 export const SUPABASE_FALSO = 'https://supabase.e2e.invalid';
 
 const API = '/functions/v1/app';
 // A ligação assinada do APK no balde privado «apps» (GET /aplicacao/android, supabase/functions/app/appAndroid.ts).
-export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk';
+export const APK_ASSINADO = 'https://projeto-e2e.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk';
 // A chave em que o supabase-js guarda a sessão: «sb-» + a primeira parte do nome do servidor.
 const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_FALSO).hostname.split('.')[0]}-auth-token`;
 
-/** Uma conta da equipa (gestor): a app Android só abre aos colportores e à equipa (lib/portaDaApp.js). */
+/** Uma conta da equipa (gestor): a app Android só abre à escola e à equipa (lib/portaDaApp.js). */
 export const CONTA_DA_EQUIPA = { id: '00000000-0000-4000-8000-0000000e2e01', name: 'Equipa de Teste', email: 'equipa@e2e.invalid', role: 'manager' };
 /** Uma conta de cliente: entra no site, mas não descarrega a app. */
 export const CONTA_DE_CLIENTE = { id: '00000000-0000-4000-8000-0000000e2e02', name: 'Cliente de Teste', email: 'cliente@e2e.invalid', role: 'member' };
@@ -34,7 +36,8 @@ const CORS = {
   'access-control-expose-headers': 'Content-Range, Retry-After, X-Request-Id',
 };
 
-const livro = (campos) => ({
+/** Um produto da loja da escola, com os campos que o site lê; por omissão é um manual (os testes passam `product_type`). */
+export const livro = (campos) => ({
   author: '', description: '', genre: 'Geral', stock: 10, active: true, featured: false,
   product_type: 'livro', versions: [], collection_id: null, cover: '', cover_image: '',
   sale_price: null, sale_starts_at: null, sale_ends_at: null, stock_low: false, stock_alert: false,
@@ -44,22 +47,23 @@ const livro = (campos) => ({
 
 const CATALOGO = () => [
   livro({
-    id: 'livro-caminho', book_code: 'LIV-001', title: 'O Caminho a Cristo', author: 'Ellen G. White',
-    genre: 'Vida Cristã', price: 4500, stock: 8, featured: true,
-    description: '<p>Um clássico sobre o encontro com Jesus.</p>',
+    id: 'manual-matematica', book_code: 'LIV-001', title: 'Manual de Matemática 7.ª classe', author: 'Texto Editores',
+    genre: 'Manuais escolares', price: 4500, stock: 8, featured: true,
+    description: '<p>O manual adoptado pela escola para a 7.ª classe.</p>',
   }),
   livro({
-    id: 'livro-conflito', book_code: 'LIV-002', title: 'O Grande Conflito', author: 'Ellen G. White',
-    genre: 'Profecia', price: 12000, stock: 3,
+    id: 'bata-do-colegio', book_code: 'UNI-001', title: 'Bata branca do colégio', product_type: 'uniforme',
+    genre: 'Uniformes', price: 12000, stock: 3,
   }),
   livro({
-    id: 'livro-raro', book_code: 'LIV-003', title: 'Atlas Bíblico Ilustrado', author: 'Vários',
-    genre: 'Estudo', price: 9000, stock: 1,
+    id: 'caderno-de-desenho', book_code: 'MAT-001', title: 'Caderno de desenho A3', product_type: 'papelaria',
+    genre: 'Material escolar', price: 9000, stock: 1,
   }),
 ];
 
 const DEFINICOES = {
-  site_name: 'Livraria Adventista', tagline: 'Literatura que edifica e transforma', primary_color: '#0ea5c9',
+  site_name: 'Colégio Adventista do Huambo', tagline: 'Educação Adventista, rumo à excelência', primary_color: '#083d87',
+  pwa_theme_color: '#052757', highlight_color: '#f9b61e', // as cores do logotipo do colégio
   contact_email: 'loja@exemplo.invalid', contact_phone: '', whatsapp: '',
   shipping_free_threshold: 20000, shipping_cost: 1500, shipping_express_cost: 0,
   order_number_prefix: 'LA-', maintenance_mode: false, pwa_enabled: false, push_enabled: false,
@@ -102,18 +106,22 @@ const LOJAS = [
 
 const texto = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 
-/** Filtros do PostgREST que o site usa nas leituras públicas: `eq`, `in` e `is`. O resto passa. */
+/** O valor de um campo, também de uma tabela embutida (`matricula.turma_id`, como no filtro do PostgREST). */
+const valorDe = (linha, campo) => campo.split('.').reduce((v, k) => (v == null ? v : v[k]), linha);
+
+/** Filtros do PostgREST que o site usa nas leituras: `eq`, `neq`, `in` e `is`. O resto passa. */
 function filtrar(linhas, params) {
   let out = linhas;
   for (const [campo, valor] of params) {
     if (['select', 'order', 'limit', 'offset', 'or', 'and'].includes(campo)) continue;
     const [op, ...resto] = String(valor).split('.');
     const alvo = resto.join('.');
-    if (op === 'eq') out = out.filter((l) => String(l[campo]) === alvo);
+    if (op === 'eq') out = out.filter((l) => String(valorDe(l, campo)) === alvo);
+    else if (op === 'neq') out = out.filter((l) => String(valorDe(l, campo)) !== alvo);
     else if (op === 'in') {
       const ids = alvo.replace(/^\(|\)$/g, '').split(',').map((s) => s.replace(/^"|"$/g, ''));
-      out = out.filter((l) => ids.includes(String(l[campo])));
-    } else if (op === 'is') out = out.filter((l) => (alvo === 'null' ? l[campo] == null : String(l[campo]) === alvo));
+      out = out.filter((l) => ids.includes(String(valorDe(l, campo))));
+    } else if (op === 'is') out = out.filter((l) => (alvo === 'null' ? valorDe(l, campo) == null : String(valorDe(l, campo)) === alvo));
   }
   return out;
 }
@@ -136,6 +144,8 @@ export class LojaFalsa {
     this.pedidosParaFora = [];
     /** Rotas da API pedidas e que a loja falsa não conhece. */
     this.rotasDesconhecidas = [];
+    /** O que se enviou para o Storage e o que se apagou (a sala de aula): { accao, bucket, caminho }. */
+    this.ficheiros = [];
     /** O que o site mandou para POST /telemetria (erros e Core Web Vitals). */
     this.telemetria = [];
     /** Avarias a aplicar ao próximo checkout: 'resposta-perdida' (grava e a rede cai). */
@@ -146,12 +156,16 @@ export class LojaFalsa {
      */
     this.antesDoCheckout = null;
     this.sequencia = 0;
+    /** O que vai entre o prefixo e o número de cada encomenda (a demonstração, demo/ligar.js, usa o ano). */
+    this.serieDasEncomendas = 'E2E';
     /** Os perfis (tabela profiles) das contas com que os testes entram (`entrarComo`). */
     this.perfis = [];
     /** A versão da app Android no balde (`{ version, build }`), ou null enquanto não houver nenhuma. */
     this.appAndroid = null;
     /** Quantas ligações assinadas ao APK se deram (cada toque em «Descarregar» pede uma nova). */
     this.ligacoesDoApk = 0;
+    /** A parte escolar (escolaFalsa.js): a oferta, as pré-inscrições, a turma de teste e as funções escola_*. */
+    this.escola = new EscolaFalsa();
   }
 
   /**
@@ -189,12 +203,12 @@ export class LojaFalsa {
     }
   }
 
-  /** GET /aplicacao/android, com a regra da Edge Function: só a equipa (aqui não há fichas de colportor). */
+  /** GET /aplicacao/android, com a regra da Edge Function: só a equipa (aqui nenhuma conta está ligada a um aluno). */
   #appAndroidPedida(request, json) {
     const conta = this.#contaDoPedido(request);
-    if (!conta) return json({ message: 'Entre com a sua conta de colportor ou da equipa para descarregar a app.' }, 401);
+    if (!conta) return json({ message: 'Entre com a sua conta da escola ou da equipa para descarregar a app.' }, 401);
     if (conta.role !== 'admin' && conta.role !== 'manager') {
-      return json({ message: 'A app Android é só para os colportores e para a equipa da livraria.', codigo: 'nao_e_colportor' }, 403);
+      return json({ message: 'A app é dos alunos, dos encarregados e dos professores da escola, e da equipa. Peça à secretaria que ligue a sua conta ao aluno, ao educando ou ao professor.', codigo: 'fora_da_escola' }, 403);
     }
     if (!this.appAndroid) return json({ message: 'A app Android ainda não foi publicada.', codigo: 'sem_versao' }, 404);
     this.ligacoesDoApk += 1;
@@ -218,7 +232,7 @@ export class LojaFalsa {
     if (url.origin + url.pathname === APK_ASSINADO) {
       return route.fulfill({
         status: 200,
-        headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="livraria-adventista.apk"' },
+        headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="app-da-escola.apk"' },
         body: 'APK de teste',
       });
     }
@@ -237,6 +251,7 @@ export class LojaFalsa {
     });
 
     if (url.pathname.startsWith('/storage/')) {
+      if (metodo !== 'GET' && metodo !== 'HEAD') return this.#storage(metodo, url, request, json);
       return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PIXEL });
     }
     if (url.pathname.startsWith('/rest/v1/')) return this.#rest(request, url, json);
@@ -249,15 +264,53 @@ export class LojaFalsa {
     return json({}, 200);
   }
 
+  /**
+   * O Storage a escrever (o que a sala de aula usa): enviar um ficheiro (POST /object/<bucket>/<caminho>), pedir uma
+   * ligação assinada (POST /object/sign/<bucket>/<caminho>) e apagar (DELETE /object/<bucket>, { prefixes }). Os
+   * enviados e os apagados ficam em `ficheiros` para os testes verem; ler (GET) devolve sempre o pixel.
+   */
+  #storage(metodo, url, request, json) {
+    const caminho = decodeURIComponent(url.pathname.replace(/^\/storage\/v1\/object\//, ''));
+    if (metodo === 'POST' && caminho.startsWith('sign/')) {
+      return json({ signedURL: `/object/sign/${caminho.slice(5)}?token=e2e` });
+    }
+    if (metodo === 'POST' || metodo === 'PUT') {
+      const [bucket, ...resto] = caminho.split('/');
+      this.ficheiros.push({ accao: 'enviado', bucket, caminho: resto.join('/') });
+      return json({ Id: `ficheiro-${this.ficheiros.length}`, Key: caminho });
+    }
+    if (metodo === 'DELETE') {
+      let corpo = {};
+      try { corpo = request.postDataJSON() || {}; } catch { /* sem corpo */ }
+      for (const c of corpo.prefixes || []) this.ficheiros.push({ accao: 'apagado', bucket: caminho, caminho: c });
+      return json([]);
+    }
+    return json({});
+  }
+
   #rest(request, url, json) {
-    const tabela = url.pathname.replace('/rest/v1/', '').split('/')[0];
-    if (request.method() !== 'GET') return json([], 200);
+    const [tabela, funcao] = url.pathname.replace('/rest/v1/', '').split('/');
+    if (tabela === 'rpc') return this.#rpc(request, funcao, json);
+    if (request.method() !== 'GET') {
+      // As notícias e os eventos do site da escola escrevem-se (escolaFalsa.js); o resto responde vazio, como sempre.
+      let corpo = null;
+      try { corpo = request.postDataJSON(); } catch { /* sem corpo */ }
+      const r = this.escola.escrever(request.method(), tabela, url.searchParams, corpo, this.#contaDoPedido(request));
+      if (!r) return json([], 200);
+      if (r.status >= 400) return json(r.corpo, r.status);
+      if ((request.headers().accept || '').includes('vnd.pgrst.object')) {
+        return r.corpo.length === 1 ? json(r.corpo[0], r.status)
+          : json({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned', details: `The result contains ${r.corpo.length} rows` }, 406);
+      }
+      return json(r.corpo, r.status);
+    }
     const dados = {
       stock_books: this.livros,
       physical_stores: this.lojas,
       payment_methods: this.pagamentos.map((p) => ({ ...p, enabled: true })),
       store_stock: this.disponibilidade,
       profiles: this.perfis,
+      ...this.escola.tabelas(),
     };
     const linhas = filtrar(dados[tabela] || [], url.searchParams);
     const cabecalhos = { 'content-range': linhas.length ? `0-${linhas.length - 1}/${linhas.length}` : '*/0' };
@@ -269,10 +322,27 @@ export class LojaFalsa {
     return json(linhas, 200, cabecalhos);
   }
 
+  /**
+   * POST /rest/v1/rpc/<funcao>. As funções escola_* respondem pela escola falsa (escolaFalsa.js), e uma escola_* que
+   * ela não conheça fica registada. As outras (anúncios, lojas fechadas, leitor…) não fazem parte do que se testa:
+   * respondem vazio, como sempre responderam aqui.
+   */
+  #rpc(request, funcao, json) {
+    let args = {};
+    try { args = request.postDataJSON() || {}; } catch { /* sem argumentos */ }
+    const r = this.escola.rpc(funcao, args, this.#contaDoPedido(request));
+    if (r) return json(r.corpo, r.status);
+    if (!funcao.startsWith('escola_')) return json([], 200);
+    this.rotasDesconhecidas.push(`RPC ${funcao}`);
+    return json({ code: 'PGRST202', message: `Could not find the function public.${funcao} in the schema cache`, details: null, hint: null }, 404);
+  }
+
   #api(rota, corpo, url, json, route) {
     switch (rota) {
       case 'GET /settings': return json(this.definicoes);
       case 'GET /integrations': return json({});
+      // A configuração das imagens do painel (só a equipa a pede): sem o Google Drive.
+      case 'GET /admin/media-config': return json({ google_drive: { enabled: false } });
       // O assistente fica desligado: não faz parte da compra e ocuparia o canto do ecrã.
       case 'GET /chat/config': return json({ enabled: false, ai: false, provider: 'faq', welcome: '', handoff: false, whatsapp: '' });
       case 'GET /payment-methods': return json({ methods: this.pagamentos });
@@ -297,6 +367,13 @@ export class LojaFalsa {
           : json({ message: 'Encomenda não encontrada.' }, 404);
       }
       case 'POST /confirm-delivery': return this.#confirmarRecepcao(corpo, json);
+      // Depois de entrar, o site pede o email de boas-vindas e o aviso de novo acesso (lib/authSession.js).
+      case 'POST /account/welcome': return json({ email_sent: false });
+      case 'POST /account/session-notice': return json({ ok: true, notified: false });
+      case 'POST /escola/pre-inscricao': {
+        const r = this.escola.preInscrever(corpo);
+        return json(r.corpo, r.status);
+      }
       // Saúde do site (lib/telemetry.js): os erros e as medições que o site manda ficam aqui.
       case 'POST /telemetria':
         this.telemetria.push(...(Array.isArray(corpo.events) ? corpo.events : []));
@@ -346,6 +423,10 @@ export class LojaFalsa {
     }
 
     const envio = ['delivery', 'pickup', 'express'].includes(corpo.shippingMethod) ? corpo.shippingMethod : 'delivery';
+    // A regra da Edge Function (checkoutRules.ts, soNaEscolaForaDoLevantamento): os comestíveis levantam-se na escola.
+    if (envio !== 'pickup' && linhas.some(({ livro: l }) => l.product_type === 'alimentar')) {
+      return erro('Os comestíveis levantam-se na escola: escolha o levantamento e o campus onde os vai buscar.');
+    }
     const metodo = this.pagamentos.find((p) => p.code === corpo.paymentMethodCode);
     if (!metodo) return erro('Método de pagamento indisponível.');
     if (metodo.shipping_methods && !metodo.shipping_methods.includes(envio)) return erro('Este pagamento não serve para o envio escolhido.');
@@ -364,7 +445,7 @@ export class LojaFalsa {
     const referencia = pagaAntes ? texto(corpo.paymentReference, 80) : '';
     const e = {
       id: `enc-${this.sequencia}`,
-      order_number: `${this.definicoes.order_number_prefix}E2E${String(this.sequencia).padStart(4, '0')}`,
+      order_number: `${this.definicoes.order_number_prefix}${this.serieDasEncomendas}${String(this.sequencia).padStart(4, '0')}`,
       idempotency_key: chave,
       status: 'pending', delivery_status: 'received',
       payment_status: referencia ? 'awaiting_confirmation' : 'pending',

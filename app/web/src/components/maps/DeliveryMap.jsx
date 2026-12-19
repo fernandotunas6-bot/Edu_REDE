@@ -24,7 +24,7 @@ function loadLeaflet() {
 }
 
 // Marcadores em HTML (divIcon): as imagens por omissão do Leaflet partem com o empacotador.
-const HOME = `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0e7490;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px;line-height:1">🏠</span></div>`;
+const HOME = `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#083d87;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px;line-height:1">🏠</span></div>`;
 const COURIER = (stale) => `<div style="position:relative;width:26px;height:26px">${stale ? '' : '<span style="position:absolute;inset:-8px;border-radius:50%;background:rgba(37,99,235,.25);animation:mapa-pulso 1.8s ease-out infinite"></span>'}<span style="position:absolute;inset:0;border-radius:50%;background:${stale ? '#94a3b8' : '#2563eb'};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:13px">🛵</span></div>`;
 const ME = '<div style="width:18px;height:18px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 0 0 2px rgba(22,163,74,.35)"></div>';
 
@@ -101,7 +101,7 @@ export default function DeliveryMap({
     // A precisão do ponto de entrega, como um círculo à volta dele.
     const acc = Number(destination?.accuracy);
     if (valid(destination) && Number.isFinite(acc) && acc > 15 && acc <= 2000) {
-      if (!layers.accuracy) layers.accuracy = L.circle(ll(destination), { radius: acc, color: '#0e7490', weight: 1, fillOpacity: 0.08 }).addTo(map);
+      if (!layers.accuracy) layers.accuracy = L.circle(ll(destination), { radius: acc, color: '#083d87', weight: 1, fillOpacity: 0.08 }).addTo(map);
       else { layers.accuracy.setLatLng(ll(destination)); layers.accuracy.setRadius(acc); }
     } else if (layers.accuracy) { layers.accuracy.remove(); delete layers.accuracy; }
 

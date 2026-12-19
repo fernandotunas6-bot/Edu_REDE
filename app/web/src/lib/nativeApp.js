@@ -11,12 +11,13 @@
 // nada daqui faz coisa nenhuma. Os plugins vêm por `import()` só quando se precisa deles, para o
 // site normal não descarregar código do app.
 
+import { eDoSite } from '@/lib/canonicalHost';
+
 /** O app usa este esquema para voltar do login no navegador do sistema (Info.plist). */
-export const ESQUEMA_DO_APP = 'ao.livrariaadventista.app';
+export const ESQUEMA_DO_APP = 'ao.edurede.escola';
 export const REGRESSO_DO_LOGIN = `${ESQUEMA_DO_APP}://auth/callback`;
 
 /** Os endereços do site que o app abre por dentro (ligações universais e o próprio site). */
-const HOSTS_DO_SITE = /^(www\.)?livrariaadventista\.(ao|com)$/i;
 
 /** O site está a correr dentro do app (iOS ou, um dia, Android)? */
 export function eAppNativa(win = globalThis.window) {
@@ -95,7 +96,7 @@ export const pluginAppleSignIn = () => pluginDoApp('AppleSignIn');
 export const pluginWebAuth = () => pluginDoApp('WebAuth');
 
 /**
- * Para onde vai uma ligação que abriu o app: o caminho do site (`/track?x=1`) para uma ligação
+ * Para onde vai uma ligação que abriu o app: o caminho do site (`/encomenda?x=1`) para uma ligação
  * universal do site, ou null para tudo o resto (o regresso do login trata-se à parte).
  */
 export function caminhoDaLigacao(url) {
@@ -106,7 +107,7 @@ export function caminhoDaLigacao(url) {
     return null;
   }
   if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
-  if (!HOSTS_DO_SITE.test(u.hostname)) return null;
+  if (!eDoSite(u.hostname)) return null;
   return `${u.pathname || '/'}${u.search}${u.hash}`;
 }
 

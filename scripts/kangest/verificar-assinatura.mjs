@@ -2,9 +2,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 //
-// Confere a assinatura minisign de um instalador do KanGest Livraria (a de `tauri signer sign`) com a chave pública
+// Confere a assinatura minisign de um instalador do KanGest Escola (a de `tauri signer sign`) com a chave pública
 // das actualizações, como o programa faz antes de instalar (atualizacao.rs, minisign_verify). O «publicar» do
-// kangest-livraria.yml corre-o antes de pôr o instalador no site: uma assinatura que não confira com a chave
+// kangest-escola.yml corre-o antes de pôr o instalador no site: uma assinatura que não confira com a chave
 // embutida no programa deixava todas as lojas sem actualizações.
 //
 // Uso: node scripts/kangest/verificar-assinatura.mjs <chave.pub> <instalador.sig> <instalador>

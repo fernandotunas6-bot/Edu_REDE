@@ -13,7 +13,7 @@
 // com elas o manifesto e o título da app no iPhone. Uma mudança no painel chega assim ao ícone
 // na publicação seguinte do site. Funções puras: sem rede nem disco (pwa-manifesto.test.mjs).
 
-import { escapeHtml } from './seo-paginas.mjs';
+import { NOME_POR_OMISSAO, escapeHtml } from './seo-paginas.mjs';
 
 /** O que cabe por baixo de um ícone sem ser cortado; o painel já limita o campo a isto. */
 export const NOME_CURTO_MAX = 12;
@@ -55,4 +55,21 @@ export function tituloDaAppNoIphone(html, definicoes = {}) {
   const etiqueta = /<meta\s+name="apple-mobile-web-app-title"\s+content="[^"]*"\s*\/?>/i;
   if (!etiqueta.test(html)) throw new Error('o index.html já não tem a etiqueta apple-mobile-web-app-title: o build mudou');
   return html.replace(etiqueta, `<meta name="apple-mobile-web-app-title" content="${escapeHtml(titulo)}" />`);
+}
+
+/**
+ * Edu_REDE: o nome da escola no index.html — título, etiquetas de partilha, dados para os
+ * motores de busca e a barra que aparece enquanto o JavaScript chega. O repositório traz o
+ * nome de omissão; o pós-build troca-o pelo do painel. No bloco JSON-LD vai em JSON (com o
+ * `<` escapado, para não fechar o <script>); no resto, em HTML.
+ */
+export function nomeNoIndex(html, definicoes = {}) {
+  const nome = limpo(definicoes.site_name);
+  if (!nome || nome === NOME_POR_OMISSAO) return html;
+  const emHtml = escapeHtml(nome);
+  const emJson = JSON.stringify(nome).slice(1, -1).replace(/</g, '\\u003c');
+  return html
+    .split(/(<script type="application\/ld\+json">[\s\S]*?<\/script>)/)
+    .map((parte, i) => parte.split(NOME_POR_OMISSAO).join(i % 2 ? emJson : emHtml))
+    .join('');
 }

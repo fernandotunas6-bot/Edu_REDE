@@ -29,12 +29,16 @@ concurrency:
 
 jobs:
   conferir:
+    # Só com o site da escola configurado (Settings → Secrets and variables → Actions → Variables).
+    if: ${{ vars.SITE_URL != '' && vars.VITE_SUPABASE_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       # a chave pública do site (não é segredo: vai em todas as páginas)
-      CHAVE_PUBLICA: sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-
+      CHAVE_PUBLICA: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      SITE: ${{ vars.SITE_URL }}
+      SERVIDOR: ${{ vars.VITE_SUPABASE_URL }}
     steps:
       - name: Conferir o site, a Core API e o Auth
         id: conferir
@@ -55,9 +59,9 @@ jobs:
             echo "✘ $nome ($url): $codigo"
             falhas="${falhas}- **${nome}**: \`${url}\` respondeu ${codigo:-nada} (três tentativas)\n"
           }
-          conferir "Site" "https://livrariaadventista.ao/version.json"
-          conferir "Core API" "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app/api/v1/system/info"
-          conferir "Auth" "https://bggqkjjqbjhbjsckzopj.supabase.co/auth/v1/health" "apikey: $CHAVE_PUBLICA"
+          conferir "Site" "${SITE%/}/version.json"
+          conferir "Core API" "${SERVIDOR%/}/functions/v1/app/api/v1/system/info"
+          conferir "Auth" "${SERVIDOR%/}/auth/v1/health" "apikey: $CHAVE_PUBLICA"
           printf '%b' "$falhas" > falhas.md
           if [ -s falhas.md ]; then echo "falhou=sim" >> "$GITHUB_OUTPUT"; else echo "falhou=nao" >> "$GITHUB_OUTPUT"; fi
 

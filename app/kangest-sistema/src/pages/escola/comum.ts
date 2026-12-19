@@ -28,6 +28,10 @@ export interface Turma {
   escala_max: number;
   nota_minima: number;
   disciplinas: number;
+  /** o curso (II ciclo; services/escola_academica.rs) */
+  curso_id?: number | null;
+  curso?: string | null;
+  curso_sigla?: string | null;
 }
 
 export interface Disciplina {

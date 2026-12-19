@@ -486,7 +486,6 @@ export async function initializeCheckout({
   deliveryRelativeName, deliveryRelativePhone, checkoutSignature,
   deliveryGpsLat, deliveryGpsLng, deliveryGpsAccuracy,
   idempotencyKey,
-  colporteurCode,
   customerNif,
   expectedTotal,
   turnstileToken,
@@ -525,8 +524,6 @@ export async function initializeCheckout({
       // A mesma em cada repetição da mesma compra: o servidor devolve a encomenda já criada
       // em vez de fazer outra (ver lib/checkoutIdempotency.js).
       ...(idempotencyKey ? { idempotencyKey } : {}),
-      // Código do colportor que trouxe a venda (o servidor confirma se é válido).
-      ...(colporteurCode ? { colporteurCode } : {}),
       // NIF para a factura do KanGest (opcional; o servidor confere a forma).
       ...(customerNif ? { customerNif } : {}),
       // O total que o cliente viu: se o do servidor for outro, a compra pára (409) e pede-se
@@ -543,8 +540,8 @@ export async function initializeCheckout({
   const data = await res.json().catch(() => null);
   if (!data) {
     throw new Error(res.ok
-      ? 'A resposta do servidor chegou incompleta. Veja em Rastrear encomenda se a compra ficou registada antes de a repetir.'
-      : 'A ligação ao servidor falhou. Veja em Rastrear encomenda se a compra ficou registada antes de a repetir.');
+      ? 'A resposta do servidor chegou incompleta. Veja em «A sua encomenda» (ou na sua conta) se a compra ficou registada antes de a repetir.'
+      : 'A ligação ao servidor falhou. Veja em «A sua encomenda» (ou na sua conta) se a compra ficou registada antes de a repetir.');
   }
   if (!res.ok) {
     const err = new Error(data.message || data.error || 'Não foi possível finalizar a compra.');

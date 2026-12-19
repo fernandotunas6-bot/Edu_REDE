@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MARCADOR, NOME_PADRAO } from './app-da-escola.mjs';
 import { APARELHOS, PAGINAS, nomeDaCaptura, pixeis } from './capturas-app-store.mjs';
 
 // As fichas da App Store e da Play Store (app/mobile/fastlane/metadata/{ios,android}) e as capturas
@@ -39,10 +40,12 @@ describe('textos da ficha (pt-PT)', () => {
     expect(new Set(palavras.map((p) => p.toLowerCase())).size).toBe(palavras.length);
   });
 
-  it('os endereços são do site, em https', () => {
+  it('os endereços e o nome são os de omissão, até a compilação pôr os da escola (scripts/app-da-escola.mjs)', () => {
     for (const f of ['support_url.txt', 'marketing_url.txt', 'privacy_url.txt']) {
-      expect(ler(`pt-PT/${f}`)).toMatch(/^https:\/\/livrariaadventista\.ao(\/|$)/);
+      expect(ler(`pt-PT/${f}`).startsWith(MARCADOR)).toBe(true);
     }
+    expect(ler('pt-PT/name.txt')).toBe(NOME_PADRAO);
+    expect(ler('copyright.txt')).toMatch(new RegExp(`^\\d{4} ${NOME_PADRAO}$`));
   });
 
   it('a ficha não promete comprar livros digitais no app (regra 3.1.1)', () => {
@@ -50,9 +53,16 @@ describe('textos da ficha (pt-PT)', () => {
     expect(texto).not.toMatch(/compr\w* (o |os |as )?(livros? )?digita|edi[cç][aã]o digital à venda/);
   });
 
-  it('categorias que o fastlane conhece', () => {
-    expect(['SHOPPING', 'BOOKS']).toContain(ler('primary_category.txt'));
-    expect(['SHOPPING', 'BOOKS']).toContain(ler('secondary_category.txt'));
+  it('categorias que o fastlane conhece: a escola é Educação', () => {
+    expect(ler('primary_category.txt')).toBe('EDUCATION');
+    expect(['PRODUCTIVITY', 'REFERENCE', 'LIFESTYLE']).toContain(ler('secondary_category.txt'));
+  });
+
+  it('a ficha é da escola, não da livraria', () => {
+    for (const f of ['pt-PT/name.txt', 'pt-PT/subtitle.txt', 'pt-PT/keywords.txt', 'pt-PT/promotional_text.txt',
+      'pt-PT/description.txt', 'pt-PT/release_notes.txt', 'review_information/notes.txt', 'copyright.txt']) {
+      expect(ler(f)).not.toMatch(/livraria|bookshop/i);
+    }
   });
 });
 
@@ -68,9 +78,11 @@ describe('textos da ficha da Play Store (pt-PT)', () => {
     });
   }
 
-  it('não fala do iPhone nem da Apple, nem promete livros digitais à venda', () => {
+  it('não fala do iPhone nem da Apple, nem da livraria, nem promete livros digitais à venda', () => {
     const texto = `${lerAndroid('pt-PT/full_description.txt')}\n${lerAndroid('pt-PT/short_description.txt')}`;
     expect(texto).not.toMatch(/iPhone|iPad|Apple/);
+    expect(texto).not.toMatch(/livraria/i);
+    expect(lerAndroid('pt-PT/title.txt')).toBe(NOME_PADRAO);
     expect(texto.toLowerCase()).not.toMatch(/compr\w* (o |os |as )?(livros? )?digita/);
   });
 });

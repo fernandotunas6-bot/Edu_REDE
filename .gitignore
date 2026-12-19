@@ -70,3 +70,6 @@ __pycache__/
 *.jks
 *.keystore
 app/mobile/android/app/google-services.json
+
+# A escola de exemplo da demonstração, gerada por scripts/pglite/demonstracao.mjs (o build da demonstração publica-a)
+app/web/demo/escola/gerado/

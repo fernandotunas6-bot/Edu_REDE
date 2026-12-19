@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>pt-PT</string>
 	<key>CFBundleDisplayName</key>
-        <string>Livraria Adventista</string>
+        <string>Colégio Adventista do Huambo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,10 +28,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ao.livrariaadventista.app</string>
+			<string>ao.edurede.escola</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>ao.livrariaadventista.app</string>
+				<string>ao.edurede.escola</string>
 			</array>
 		</dict>
 	</array>

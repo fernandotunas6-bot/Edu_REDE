@@ -8,7 +8,8 @@ import { ChevronDown, FileText, Search } from "lucide-react";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, inicioMesISO, kz } from "@/lib/format";
-import { MENU } from "@/lib/menu";
+import { menuDoModo } from "@/lib/menu";
+import { modoPorId } from "@/lib/modos";
 import type { DocResumo, Grupo } from "@/lib/types";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Empty, Input, PageHeader, Select, Table, Td, Th, cn, useOrdenacao, LinhasCarregando } from "@/components/ui";
@@ -54,7 +55,8 @@ export default function Documentos() {
   const hoje = hojeISO();
 
   // "Novo documento": os mesmos itens do menu do grupo (como na barra do KIGEST GC)
-  const novos = MENU.filter((m) => !grupo || GRUPOS.find((g) => g.id === grupo)?.menu === m.id)
+  // os do tipo de gestão: numa escola, sem a mercadoria (lib/modos.ts, vendeProdutos)
+  const novos = menuDoModo(modoPorId(tabelas.data?.modo).id).filter((m) => !grupo || GRUPOS.find((g) => g.id === grupo)?.menu === m.id)
     .filter((m) => ["vendas", "compras", "stock"].includes(m.id))
     .flatMap((m) => m.itens.filter((i) => !!i.to && (i.to.startsWith("/documentos/novo/") || ["/recibos/novo", "/pagamentos/novo", "/adiantamentos/novo"].includes(i.to)) && !i.emBreve && (!i.perm || tem(i.perm))).map((i) => ({ ...i, grupo: m.titulo })));
   const tiposGrupo = tabelas.data?.tipos_documento.filter((t) => !grupo || t.grupo === grupo);

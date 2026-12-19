@@ -1,4 +1,4 @@
-# Ligação ao site (KanGest Livraria → base central)
+# Ligação ao site (KanGest Escola → base central)
 
 **Livraria → Ligação ao site.** A fase 4 do estudo ([docs/ECOSSISTEMA.md](../../../docs/ECOSSISTEMA.md), na raiz da
 livraria). Do lado do site, o protocolo, as tabelas e o painel estão em
@@ -22,7 +22,7 @@ com a conta do site».
 
 **Ou com o código do painel:**
 
-1. No painel do site, em **Sistema → Ligação ao KanGest → Postos do KanGest Livraria**, crie o posto desta loja. O
+1. No painel do site, em **Sistema → Ligação ao KanGest → Postos do KanGest Escola**, crie o posto desta loja. O
    painel mostra o endereço da ligação e um código de 8 letras, que serve uma vez durante 10 minutos.
 2. Aqui, em **Livraria → Ligação ao site**, escreva o endereço e o código e carregue em **Ligar à livraria**. É preciso
    a permissão da API e Integrações (`sistema.api`).

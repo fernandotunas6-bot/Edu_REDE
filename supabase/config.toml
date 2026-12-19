@@ -1,5 +1,7 @@
-# Configuração do Supabase CLI para o projecto "Livraria Adventista".
-project_id = "bggqkjjqbjhbjsckzopj"
+# Configuração do Supabase CLI para o projecto da Gestão Escolar (Edu_REDE).
+# O projecto remoto liga-se com `supabase link --project-ref <ref da escola>`: nunca o da Livraria
+# (bggqkjjqbjhbjsckzopj), que é outra base de dados, em produção (docs/GESTAO-ESCOLAR.md, fase 0).
+project_id = "edu-rede-escola"
 
 # A função "app" faz a sua própria autenticação (token do Supabase Auth quando existe),
 # porque também serve rotas públicas (catálogo, checkout, rastreio).

@@ -1,4 +1,4 @@
-# KanGest Livraria e o site — como vai funcionar (estudo)
+# KanGest Escola e o site — como vai funcionar (estudo)
 
 > **O estado actual do ecossistema** (as decisões do dono de 26/11, o que está feito e como se prova) está em
 > [KANGEST-ONE.md](KANGEST-ONE.md). Este documento é o estudo que lhe deu origem.
@@ -11,7 +11,7 @@ por que ordem se faz.
 
 ## 1. Em resumo
 
-- O **KanGest Livraria** é uma edição do KanGest só da livraria, separada do oficial desde a 1.4.4.
+- O **KanGest Escola** é uma edição do KanGest só da livraria, separada do oficial desde a 1.4.4.
 - O **Supabase da livraria** passa a ser a base central: lá ficam os artigos, o stock de todas as lojas, as
   encomendas, as facturas (uma cópia que não se altera), a caixa e os relatórios.
 - Cada loja continua a ter a sua base local cifrada. **Sem Internet, a loja vende, factura e gere tudo**, e o que
@@ -27,7 +27,7 @@ por que ordem se faz.
 | Site | Loja online, painel de administração e Painel de Gestão. React, Edge Function `app`, RLS com permissões por área | `app/web`, `supabase/` |
 | Ligação actual | O site fala com o KanGest pela **API do KanGest**, por um túnel da Cloudflare até à loja. A fila `kangest_fila` emite NE, FR e NC com `Idempotency-Key`. Os avisos HMAC (`/webhooks/kangest`) trazem o stock, os preços e as vendas. Há um agendador de 5 em 5 minutos | [KANGEST.md](KANGEST.md) |
 | KanGest oficial 1.4.4 | Facturação AGT, POS, stock, tesouraria e RH. Tauri 2 + Rust + SQLite por loja, funciona sem Internet. Vendido a várias empresas | `fernandotunas6-bot/KanGest` |
-| **KanGest Livraria** | A edição só da livraria, a partir da 1.4.4. Tem identificador, pasta de dados, cofre e actualizações próprios, e o CI `kangest-livraria.yml` | `app/kangest-sistema/` ([KANGEST.md](KANGEST.md#a-edição-da-livraria-o-código-neste-repositório)) |
+| **KanGest Escola** | A edição só da livraria, a partir da 1.4.4. Tem identificador, pasta de dados, cofre e actualizações próprios, e o CI `kangest-escola.yml` | `app/kangest-sistema/` ([KANGEST.md](KANGEST.md#a-edição-da-livraria-o-código-neste-repositório)) |
 
 O que o KanGest já protege (`app/kangest-sistema/docs/SEGURANCA.md`):
 
@@ -62,7 +62,7 @@ não precisa de bibliotecas de cifra novas.**
 
 ```
  LOJA (funciona sem Internet)                       SUPABASE DA LIVRARIA                    SITE
- KanGest Livraria                                    (base central)                          livrariaadventista.ao
+ KanGest Escola                                    (base central)                          livrariaadventista.ao
  ┌─────────────────────────────┐   HTTPS (TLS 1.3)  ┌───────────────────────────────┐       ┌──────────────┐
  │ SQLite cifrado (SQLCipher)  │   lote selado e    │ Edge Function /kangest/sinc   │       │ checkout,    │
  │ venda → factura AGT         │   assinado         │  verifica: conta do posto,    │       │ painel admin │
@@ -214,7 +214,7 @@ A fase 5 vem antes das fases 3 e 4 porque não depende delas.
    ([KANGEST.md](KANGEST.md#a-licença-da-edição)).
 3. ~~Onde ficam os instaladores da edição~~ — **decidido**: ficheiros no próprio site, em
    `livrariaadventista.ao/kangest/actualizacoes`, copiados de uma Release pelo deploy (como o APK), e descarregados
-   no painel. A chave minisign é própria da edição ([KANGEST.md](KANGEST.md#descarregar-e-actualizar-o-kangest-livraria)).
+   no painel. A chave minisign é própria da edição ([KANGEST.md](KANGEST.md#descarregar-e-actualizar-o-kangest-escola)).
 4. ~~Quando desligar o túnel e a API de entrada nas lojas~~ — **decidido (24/11)**: já, e de vez. A ligação antiga
    nunca chegou a funcionar em produção. O agendador dela chamava a Edge Function de 5 em 5 minutos só para receber
    404, e sai na migração `20261125130000`. O código fica, inerte, e no painel vai para uma secção fechada.

@@ -33,7 +33,8 @@ const PASSOS: Passo[] = ["modo", "dados", "rever"];
 const TITULOS: Record<Passo, string> = { modo: "Tipo de gestão", dados: "Dados", rever: "Rever e começar" };
 
 export default function Setup({ onDone }: { onDone: () => void }) {
-  const [modo, setModo] = useState<ModoId>("loja");
+  // Edu_REDE: o KanGest da escola começa na gestão escolar (docs/GESTAO-ESCOLAR.md); as lojas continuam a poder escolher-se.
+  const [modo, setModo] = useState<ModoId>("escola");
   const [e, setE] = useState({ nome: "", nif: "", endereco: "", localidade: "Luanda", provincia: "Luanda", telefone: "", email: "", regime_iva: "GERAL" });
   const [a, setA] = useState({ login: "admin", senha: "", confirmar: "" });
   // escola: valores da propina mensal e da matrícula (vazios = a definir em Artigos)
@@ -129,7 +130,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               <ArrowRightLeft className="size-5 text-brand" /> Encontrei o KanGest oficial neste computador: trazer os dados?
             </div>
             <p className="text-ink-2">
-              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este KanGest Livraria, sem mexer no oficial. Depois, entra-se com os
+              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este KanGest Escola, sem mexer no oficial. Depois, entra-se com os
               utilizadores e as senhas que já usava.
             </p>
             <LinhaOficial oficial={estado.oficial} />

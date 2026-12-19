@@ -21,12 +21,12 @@ const ESTADOS = {
 };
 const dataHora = (v) => (v ? new Date(v).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) : '—');
 
-/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Livraria (Livraria → Ligação ao site). */
+/** O código acabado de criar: mostra-se uma vez, para escrever no KanGest Escola (Site e loja → Ligação ao site). */
 export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
   const copiar = (txt) => navigator.clipboard?.writeText(txt).then(() => toast.success('Copiado.'), () => toast.error('Não foi possível copiar.'));
   return (
     <div className="rounded-xl border border-estado-ok/40 bg-estado-ok-fundo p-4 text-sm" role="status">
-      <p className="font-semibold">Escreva este código no KanGest Livraria, em Livraria → Ligação ao site</p>
+      <p className="font-semibold">Escreva este código no KanGest Escola, em Site e loja → Ligação ao site</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-background px-3 py-2 font-mono text-2xl font-bold tracking-[0.2em]">{codigo}</code>
         <Button size="sm" variant="outline" onClick={() => copiar(codigo)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
@@ -58,7 +58,7 @@ function EncomendasDoPosto({ p, onGuardar }) {
   const mudou = emitir !== !!p.emitir_encomendas || portes !== (p.artigo_portes || '') || generico !== (p.artigo_generico || '')
     || modo !== ((p.pagamentos || {})['*'] || '');
   async function guardar() {
-    if (emitir && !p.emitir_encomendas && !confirm(`O KanGest de «${p.nome}» passa a emitir a nota de encomenda de cada encomenda online da loja dele, a factura/recibo quando o pagamento for confirmado no site, a nota de crédito dos reembolsos e a anulação das canceladas.\n\nConfirme no KanGest dessa loja, em Livraria → Ligação ao site, quem emite as encomendas online.`)) return;
+    if (emitir && !p.emitir_encomendas && !confirm(`O KanGest de «${p.nome}» passa a emitir a nota de encomenda de cada encomenda online da loja dele, a factura/recibo quando o pagamento for confirmado no site, a nota de crédito dos reembolsos e a anulação das canceladas.\n\nConfirme no KanGest dessa loja, em Site e loja → Ligação ao site, quem emite as encomendas online.`)) return;
     setAGuardar(true);
     try {
       await onGuardar({ emitir_encomendas: emitir, artigo_portes: portes, artigo_generico: generico, modo_pagamento: modo });
@@ -93,7 +93,7 @@ function EncomendasDoPosto({ p, onGuardar }) {
 }
 
 /**
- * Postos do KanGest Livraria (docs/KANGEST-SINCRONIZACAO.md): cada instalação da edição da livraria que envia as
+ * Postos do KanGest Escola (docs/KANGEST-SINCRONIZACAO.md): cada instalação da edição da livraria que envia as
  * facturas, já assinadas, para a base central. Emparelhar com um código de uso único, pedir outro (computador novo ou
  * rodar a chave) e revogar. Em cada posto, os interruptores do stock e do catálogo (§10) e as encomendas online (§11).
  */
@@ -144,6 +144,9 @@ export default function KanGestPostos({ lojas = [] }) {
       manda_catalogo: valor
         ? `Os preços do site e os produtos novos (ocultos, à espera de fotografia) passam a vir de «${p.nome}».\n\nSó um posto manda no catálogo: se outro mandava, deixa de mandar.`
         : `Os preços e os produtos novos deixam de vir de «${p.nome}».`,
+      manda_escola: valor
+        ? `Os anos lectivos, as turmas, os alunos, as matrículas e as propinas passam a vir do KanGest de «${p.nome}» (modo escola).\n\nO que vier dele deixa de se mudar e de se cobrar no site: a secretaria e a tesouraria fazem-no no KanGest. Só um posto manda na escola: se outro mandava, deixa de mandar.`
+        : `A escola deixa de vir de «${p.nome}». O que já chegou fica no site e passa a mudar-se e a cobrar-se aqui.\n\nSe o ligar outra vez, o KanGest volta a mandar e escreve por cima do que mudar no site.`,
     };
     if (!confirm(avisos[opcao])) return;
     try {
@@ -172,7 +175,7 @@ export default function KanGestPostos({ lojas = [] }) {
   return (
     <section className="space-y-3" aria-labelledby="kangest-postos">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="kangest-postos" className="font-semibold">Postos do KanGest Livraria</h3>
+        <h3 id="kangest-postos" className="font-semibold">Postos do KanGest Escola</h3>
         <span className="text-xs text-muted-foreground">as facturas da loja, já assinadas, chegam à base central cifradas e assinadas</span>
       </div>
       <LivroDoSite resumo={estado.livro_site} />
@@ -184,7 +187,7 @@ export default function KanGestPostos({ lojas = [] }) {
               {c.tipo_codigo} {c.serie}: {(c.postos || []).join(' e ')} ({c.documentos} documento(s)).
             </p>
           ))}
-          <p className="text-xs">Em cada KanGest, em «Ligação à livraria», carregue em «Usar o prefixo do site». Os documentos novos saem cada um com a sua série.</p>
+          <p className="text-xs">Em cada KanGest, em «Ligação ao site», carregue em «Usar o prefixo do site». Os documentos novos saem cada um com a sua série.</p>
         </div>
       )}
       {!estado.configurado && (
@@ -260,6 +263,10 @@ export default function KanGestPostos({ lojas = [] }) {
                     <label className="inline-flex items-center gap-1.5">
                       <input type="checkbox" checked={!!p.manda_catalogo} onChange={(e) => configurar(p, 'manda_catalogo', e.target.checked)} />
                       Manda no catálogo (preços e produtos novos)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5">
+                      <input type="checkbox" checked={!!p.manda_escola} onChange={(e) => configurar(p, 'manda_escola', e.target.checked)} />
+                      Manda na escola (alunos, matrículas e propinas; recebe as pré-inscrições, as notas e as faltas)
                     </label>
                     {!p.store_id && !p.stock_online && <span className="text-muted-foreground">Sem loja e sem contar para o site: o stock dele não é usado.</span>}
                   </div>

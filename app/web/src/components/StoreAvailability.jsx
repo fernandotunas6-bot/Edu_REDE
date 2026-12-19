@@ -54,10 +54,10 @@ export default function StoreAvailability({ bookId }) {
         <span>
           <strong className="font-medium text-foreground">Disponível nas lojas:</strong>{' '}
           <span className="text-muted-foreground">{lojas.map(({ loja, quantos }) => (quantos ? `${lojaComZonas(loja)} (${quantos})` : lojaComZonas(loja))).join(' · ')}.</span>{' '}
-          <Link to="/lojas" className="text-primary underline underline-offset-2 hover:no-underline">Ver moradas</Link>
+          <Link to="/campus" className="text-primary underline underline-offset-2 hover:no-underline">Ver moradas</Link>
         </span>
       ) : (
-        <span><strong className="font-medium text-foreground">Levantamento nas lojas,</strong> <Link to="/lojas" className="text-primary underline underline-offset-2 hover:no-underline">ver moradas</Link>.</span>
+        <span><strong className="font-medium text-foreground">Levantamento nos campus,</strong> <Link to="/campus" className="text-primary underline underline-offset-2 hover:no-underline">ver moradas</Link>.</span>
       )}
     </li>
   );

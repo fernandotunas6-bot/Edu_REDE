@@ -151,7 +151,7 @@ describe('no app Android', () => {
   it('com o Firebase: regista, cria o canal dos avisos e diz que é Android', async () => {
     noAndroid();
     expect(await subscribeToPush('k', { appUpdates: true })).toEqual({ token: 'ab'.repeat(32) });
-    expect(push.createChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'livraria' }));
+    expect(push.createChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'escola' }));
     expect(send).toHaveBeenCalledWith('/push/native/subscribe', {
       method: 'POST',
       body: expect.objectContaining({ platform: 'android', app_updates: true }),

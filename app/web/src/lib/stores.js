@@ -201,12 +201,12 @@ export function mosaicoDaGaleria(total) {
 }
 
 /**
- * A cidade no nome da loja, como o separador Lojas o escreve: «Livraria Adventista — Lubango» →
- * «Lubango». Vazia quando o nome não segue esse modelo. Serve ao rodapé do painel de vendas e à
+ * A cidade no nome da loja, como o separador Lojas o escreve: «Livraria Adventista — Lubango» ou, na escola,
+ * «Colégio Adventista — Lubango» → «Lubango». Vazia quando o nome não segue esse modelo. Serve ao rodapé do painel de vendas e à
  * página do produto («Disponível em: Huambo · Lubango»).
  */
 export function cidadeDaLoja(store) {
-  const m = String(store?.name || '').match(/^\s*livraria\s+(?:e\s+editora\s+)?adventista\b[\s—–-]*(\S.*)$/i);
+  const m = String(store?.name || '').match(/^\s*(?:livraria\s+(?:e\s+editora\s+)?|col[eé]gio\s+|escola\s+)adventista\b[\s—–-]*(\S.*)$/i);
   return m ? m[1].trim() : '';
 }
 

@@ -1,14 +1,15 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 
-// Peças comuns aos separadores do registo da Igreja. Os selects são nativos: as listas têm
+// Peças comuns aos separadores do registo das igrejas (Preceptoria). Os selects são nativos: as listas têm
 // dezenas de distritos e pastores, e no telemóvel o select do sistema é o mais fácil de usar.
 
 export function NativeSelect({ value, onChange, children, className, ...props }) {
@@ -24,11 +25,19 @@ export function NativeSelect({ value, onChange, children, className, ...props })
   );
 }
 
+/** Os campos que o rótulo do FormField nomeia (o id passa para o elemento do formulário). */
+const CAMPOS_COM_ROTULO = new Set([Input, NativeSelect, Textarea, 'input', 'select', 'textarea']);
+
 export function FormField({ label, hint, children, className }) {
+  // Edu_REDE: o rótulo fica ligado ao campo (htmlFor/id), para o leitor de ecrã dizer o que é cada campo e para
+  // um toque no rótulo pôr o cursor nele. Só quando o filho é um campo só; o resto fica como estava.
+  const gerado = useId();
+  const campo = React.isValidElement(children) && CAMPOS_COM_ROTULO.has(children.type) ? children : null;
+  const id = campo ? campo.props.id || gerado : undefined;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {campo ? React.cloneElement(campo, { id }) : children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -53,7 +62,7 @@ export function DataTable({ head, children, empty = 'Nada para mostrar.', count 
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+          <tr>{head.map((h, i) => <th key={typeof h === 'string' && h ? h : `coluna-${i}`} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.length ? rows : (

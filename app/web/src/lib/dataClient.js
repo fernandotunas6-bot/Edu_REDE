@@ -19,7 +19,7 @@ const TABLE_FOR = { users: 'profiles' };
 
 const FILE_FIELDS = {
   stock_books: ['cover_image'],
-  site_settings: ['logo', 'favicon'],
+  site_settings: ['logo', 'favicon', 'emblema'],
   payment_methods: ['qr_code'],
   book_collections: ['cover_image'],
   physical_stores: ['image'],

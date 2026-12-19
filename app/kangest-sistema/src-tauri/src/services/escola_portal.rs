@@ -406,7 +406,7 @@ pub(super) async fn dados(st: &AppState, encarregado: i64) -> AppResult<Value> {
             );
             v["faltas_recentes"] = db::rows_json(
                 &sqlx::query(
-                    "SELECT f.data, f.tipo, d.nome AS disciplina FROM faltas f LEFT JOIN disciplinas d ON d.id = f.disciplina_id WHERE f.matricula_id = ? ORDER BY f.data DESC LIMIT 30",
+                    "SELECT f.data, f.tipo, f.tempos, d.nome AS disciplina FROM faltas f LEFT JOIN disciplinas d ON d.id = f.disciplina_id WHERE f.matricula_id = ? ORDER BY f.data DESC LIMIT 30",
                 )
                 .bind(m)
                 .fetch_all(&st.pool)

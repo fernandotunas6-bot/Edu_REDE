@@ -67,7 +67,8 @@ public class TrajetoPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
         DispatchQueue.main.async {
             let permissao = self.gestor.authorizationStatus
             if permissao == .denied || permissao == .restricted {
-                call.reject("A localização está desligada para a app. Ligue-a em Definições → Livraria Adventista → Localização.", "SEM_PERMISSAO")
+                let nome = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "a app"
+                call.reject("A localização está desligada para a app. Ligue-a em Definições → \(nome) → Localização.", "SEM_PERMISSAO")
                 return
             }
             self.encomenda = encomenda

@@ -57,10 +57,13 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         "sugerirDesconto" => sugerir_desconto(st, p(params)?).await,
         "propinas" => Box::pin(propinas(st, p(params)?)).await,
         "devedores" => Box::pin(devedores(st, p(params)?)).await,
+        "caixa" => Box::pin(caixa(st, p(params)?)).await,
         m if super::escola_cobranca::METODOS.contains(&m) => Box::pin(super::escola_cobranca::despachar(st, m, params)).await,
+        m if super::escola_academica::METODOS.contains(&m) => super::escola_academica::despachar(st, m, params).await,
         m if super::escola_secretaria::METODOS.contains(&m) => Box::pin(super::escola_secretaria::despachar(st, m, params)).await,
         m if super::escola_pedagogica::METODOS.contains(&m) => Box::pin(super::escola_pedagogica::despachar(st, m, params)).await,
         m if super::escola_portal::METODOS.contains(&m) => Box::pin(super::escola_portal::despachar(st, m, params)).await,
+        m if super::escola_pre_inscricoes::METODOS.contains(&m) => Box::pin(super::escola_pre_inscricoes::despachar(st, m, params)).await,
         _ => Err(AppError::msg(format!("Método desconhecido: escola.{metodo}"))),
     }
 }
@@ -477,10 +480,10 @@ pub async fn turmas(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
     let mut c = st.pool.acquire().await?;
     let Some(ano) = ano_ou_corrente(&mut c, f.ano_lectivo_id).await? else { return Ok(json!([])) };
     let rows = sqlx::query(
-        "SELECT t.*, fu.nome AS director,
+        "SELECT t.*, fu.nome AS director, cu.nome AS curso, cu.sigla AS curso_sigla,
                 (SELECT COUNT(*) FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'ACTIVA') AS alunos,
                 (SELECT COUNT(*) FROM turma_disciplinas d WHERE d.turma_id = t.id) AS disciplinas
-         FROM turmas t LEFT JOIN funcionarios fu ON fu.id = t.director_id
+         FROM turmas t LEFT JOIN funcionarios fu ON fu.id = t.director_id LEFT JOIN escola_cursos cu ON cu.id = t.curso_id
          WHERE t.ano_lectivo_id = ? ORDER BY t.ativo DESC, CAST(t.classe AS INTEGER), t.classe, t.turma",
     )
     .bind(ano)
@@ -520,6 +523,9 @@ pub struct TurmaIn {
     escala_max: Option<i64>,
     #[serde(default)]
     nota_minima: Option<f64>,
+    /// o curso (só nas turmas do II ciclo; escola_academica.rs)
+    #[serde(default)]
+    curso_id: Option<i64>,
 }
 
 pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
@@ -558,6 +564,21 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             return Err(AppError::msg("O director de turma tem de ser um funcionário (Recursos Humanos)."));
         }
     }
+    if let Some(cu) = t.curso_id {
+        if numero_da_classe(classe).is_none_or(|n| n < 10) {
+            return Err(AppError::msg("Só as turmas do II ciclo (da 10.ª classe em diante) têm curso."));
+        }
+        let activo: Option<i64> = sqlx::query_scalar("SELECT activo FROM escola_cursos WHERE id = ?").bind(cu).fetch_optional(&mut *tx).await?;
+        let antes: Option<i64> = match t.id {
+            Some(id) => sqlx::query_scalar("SELECT curso_id FROM turmas WHERE id = ?").bind(id).fetch_optional(&mut *tx).await?.flatten(),
+            None => None,
+        };
+        match activo {
+            None => return Err(AppError::msg("Curso inválido.")),
+            Some(0) if antes != Some(cu) => return Err(AppError::msg("Esse curso está desactivado.")),
+            _ => {}
+        }
+    }
     let repetida: Option<i64> = sqlx::query_scalar("SELECT id FROM turmas WHERE ano_lectivo_id = ? AND classe = ? AND turma = ? AND id <> ?")
         .bind(t.ano_lectivo_id)
         .bind(classe)
@@ -578,7 +599,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             }
             sqlx::query(
                 "UPDATE turmas SET ano_lectivo_id = ?, classe = ?, turma = ?, propina = ?, ativo = ?, turno = ?, sala = ?, capacidade = ?,
-                     director_id = ?, escala_max = ?, nota_minima = ? WHERE id = ?",
+                     director_id = ?, escala_max = ?, nota_minima = ?, curso_id = ? WHERE id = ?",
             )
             .bind(t.ano_lectivo_id)
             .bind(classe)
@@ -591,6 +612,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             .bind(t.director_id)
             .bind(escala)
             .bind(minima)
+            .bind(t.curso_id)
             .bind(id)
             .execute(&mut *tx)
             .await?;
@@ -611,8 +633,8 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
             id
         }
         None => sqlx::query(
-            "INSERT INTO turmas (ano_lectivo_id, classe, turma, propina, ativo, turno, sala, capacidade, director_id, escala_max, nota_minima)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO turmas (ano_lectivo_id, classe, turma, propina, ativo, turno, sala, capacidade, director_id, escala_max, nota_minima, curso_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(t.ano_lectivo_id)
         .bind(classe)
@@ -625,6 +647,7 @@ pub async fn turma_guardar(st: &AppState, t: TurmaIn) -> AppResult<Value> {
         .bind(t.director_id)
         .bind(escala)
         .bind(minima)
+        .bind(t.curso_id)
         .execute(&mut *tx)
         .await?
         .last_insert_rowid(),
@@ -753,6 +776,9 @@ pub struct MatricularIn {
     /// matricular mesmo com a turma cheia
     #[serde(default)]
     forcar_capacidade: bool,
+    /// o número da pré-inscrição do site de onde vem (PI-2026-00001): fica na ficha e segue para o site com ela
+    #[serde(default)]
+    pre_inscricao: Option<String>,
 }
 
 struct TurmaLida {
@@ -948,6 +974,12 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
         _ => return Err(AppError::msg("Indique o aluno.")),
     };
 
+    // a pré-inscrição do site de onde vem: o número fica na ficha, e o que a ficha ainda não tem vem dela
+    let pre_inscricao = match limpo(&m.pre_inscricao) {
+        Some(t) => Some(ligar_pre_inscricao(&mut tx, aluno_id, t).await?),
+        None => None,
+    };
+
     // quem paga: o indicado, um novo, ou o encarregado da ficha do aluno
     let encarregado: i64 = match (m.encarregado_id, &m.encarregado) {
         (Some(e), _) => {
@@ -970,7 +1002,13 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
     auditar(
         &mut tx,
         s.id,
-        format!("Matrícula de {nome} em {} ({}){}", feita.rotulo, feita.ano, if feita.de_irmaos { format!(", desconto de irmãos {}%", feita.desconto) } else { String::new() }),
+        format!(
+            "Matrícula de {nome} em {} ({}){}{}",
+            feita.rotulo,
+            feita.ano,
+            if feita.de_irmaos { format!(", desconto de irmãos {}%", feita.desconto) } else { String::new() },
+            pre_inscricao.map(|p| format!(", da pré-inscrição {p} do site")).unwrap_or_default()
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -986,6 +1024,46 @@ pub async fn matricular(st: &AppState, m: MatricularIn) -> AppResult<Value> {
         }
     }
     Ok(r)
+}
+
+/// Liga a ficha do aluno à pré-inscrição do site (o número, validado; uma pré-inscrição é de um aluno só) e completa o
+/// que a ficha ainda não tem com os dados dela, se a cópia a tiver: as necessidades, a escola anterior, as observações
+/// e o parentesco do encarregado. Devolve o número.
+async fn ligar_pre_inscricao(c: &mut SqliteConnection, aluno_id: i64, numero: &str) -> AppResult<String> {
+    let numero = super::escola_pre_inscricoes::numero_valido(numero)
+        .ok_or_else(|| AppError::msg(format!("«{numero}» não é o número de uma pré-inscrição do site (PI-2026-00001).")))?;
+    let outro: Option<String> = sqlx::query_scalar("SELECT nome FROM alunos WHERE pre_inscricao = ? AND id <> ?")
+        .bind(&numero)
+        .bind(aluno_id)
+        .fetch_optional(&mut *c)
+        .await?;
+    if let Some(nome) = outro {
+        return Err(AppError::msg(format!("A pré-inscrição {numero} já é de {nome}.")));
+    }
+    let dados: Value = sqlx::query_scalar::<_, String>("SELECT dados FROM escola_pre_inscricoes_site WHERE numero = ? ORDER BY actualizada_em DESC LIMIT 1")
+        .bind(&numero)
+        .fetch_optional(&mut *c)
+        .await?
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null);
+    let campo = |k: &str| dados[k].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+    let parentesco = campo("parentesco").map(|p| super::escola_pre_inscricoes::parentesco(&p).to_string());
+    sqlx::query(
+        "UPDATE alunos SET pre_inscricao = ?,
+                necessidades = COALESCE(NULLIF(necessidades, ''), ?), escola_anterior = COALESCE(NULLIF(escola_anterior, ''), ?),
+                observacoes = COALESCE(NULLIF(observacoes, ''), ?), parentesco = COALESCE(NULLIF(parentesco, ''), ?),
+                alterado_em = datetime('now','localtime')
+          WHERE id = ?",
+    )
+    .bind(&numero)
+    .bind(campo("necessidades_especiais"))
+    .bind(campo("escola_anterior"))
+    .bind(campo("observacoes"))
+    .bind(parentesco)
+    .bind(aluno_id)
+    .execute(&mut *c)
+    .await?;
+    Ok(numero)
 }
 
 /// Uma matrícula a fazer, com o aluno e quem paga já decididos.
@@ -1344,6 +1422,85 @@ pub async fn propinas(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
         "totais": { "em_divida": soma("em_divida"), "vencido": soma("vencido"), "pago": soma("pago"), "meses_por_facturar": soma("por_facturar") },
         "avencas_por_facturar": facturar,
         "multas_aplicadas_agora": multas,
+    }))
+}
+
+/// A caixa da escola (o «POS» da secretaria; Edu_REDE, pedido do dono a 19/12: «listas para gerir e pagar, ver quem pagou
+/// as matrículas»): por matrícula do ano, a matrícula e os outros emolumentos facturados com ela (pagos, em parte ou por
+/// pagar), o que o aluno ainda deve de outros emolumentos e multas, e as propinas em dívida (do mapa). Paga-se com o
+/// recibo de sempre (Recibo de Cliente), ao encarregado: a caixa só mostra e leva lá.
+pub async fn caixa(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
+    st.exigir_perm(PERMISSAO)?;
+    let mut c = st.pool.acquire().await?;
+    let ano = ano_ou_corrente(&mut c, f.ano_lectivo_id).await?;
+    drop(c);
+    let Some(ano) = ano else { return Ok(json!({ "ano_lectivo_id": null, "linhas": [], "totais": {} })) };
+    let (_, linhas) = mapa(st, ano, f.turma_id).await?;
+    // os emolumentos de cada matrícula do ano (as facturas anuladas não contam)
+    let emolumentos = sqlx::query(
+        "SELECT c.matricula_id, COUNT(*) AS facturas, COALESCE(SUM(d.total), 0) AS total, COALESCE(SUM(d.valor_pendente), 0) AS pendente,
+                GROUP_CONCAT(d.numero_doc, ', ') AS numeros
+         FROM escola_cobrancas c JOIN documentos d ON d.id = c.documento_id JOIN matriculas m ON m.id = c.matricula_id
+         WHERE c.tipo = 'EMOLUMENTO' AND d.estado = 'N' AND m.ano_lectivo_id = ?
+         GROUP BY c.matricula_id",
+    )
+    .bind(ano)
+    .fetch_all(&st.pool)
+    .await?;
+    let por_matricula: HashMap<i64, (i64, i64, i64, String)> = emolumentos
+        .iter()
+        .map(|r| (r.get::<i64, _>("matricula_id"), (r.get("facturas"), r.get("total"), r.get("pendente"), r.get::<Option<String>, _>("numeros").unwrap_or_default())))
+        .collect();
+    // o resto que cada aluno deve fora das propinas: os emolumentos sem matrícula (uma 2.ª via, um certificado) e as multas
+    let outros = sqlx::query(
+        "SELECT c.aluno_id, COALESCE(SUM(d.valor_pendente), 0) AS pendente
+         FROM escola_cobrancas c JOIN documentos d ON d.id = c.documento_id
+         WHERE d.estado = 'N' AND d.valor_pendente > 0 AND (c.tipo = 'MULTA' OR c.matricula_id IS NULL)
+         GROUP BY c.aluno_id",
+    )
+    .fetch_all(&st.pool)
+    .await?;
+    let outros: HashMap<i64, i64> = outros.iter().map(|r| (r.get::<i64, _>("aluno_id"), r.get::<i64, _>("pendente"))).collect();
+
+    let (mut pagas, mut por_pagar, mut sem_factura, mut por_receber) = (0i64, 0i64, 0i64, 0i64);
+    let mut out = Vec::with_capacity(linhas.len());
+    for l in linhas {
+        let matricula_id = l["matricula_id"].as_i64().unwrap_or(0);
+        let activa = l["estado"] == "ACTIVA";
+        let (facturas, total, pendente, numeros) = por_matricula.get(&matricula_id).cloned().unwrap_or((0, 0, 0, String::new()));
+        let estado = if facturas == 0 {
+            "SEM_FACTURA"
+        } else if pendente <= 0 {
+            "PAGA"
+        } else if pendente < total {
+            "PARCIAL"
+        } else {
+            "POR_PAGAR"
+        };
+        let outros_pendente = outros.get(&l["aluno_id"].as_i64().unwrap_or(0)).copied().unwrap_or(0);
+        let em_divida = l["em_divida"].as_i64().unwrap_or(0);
+        if activa {
+            match estado {
+                "PAGA" => pagas += 1,
+                "SEM_FACTURA" => sem_factura += 1,
+                _ => por_pagar += 1,
+            }
+        }
+        por_receber += pendente.max(0) + em_divida + outros_pendente;
+        out.push(json!({
+            "matricula_id": matricula_id, "aluno_id": l["aluno_id"], "entidade_id": l["entidade_id"], "processo": l["processo"], "nome": l["nome"],
+            "encarregado": l["encarregado"], "telefone": l["telefone"], "turma_id": l["turma_id"], "turma": l["turma"], "numero": l["numero"],
+            "estado": l["estado"],
+            "matricula": { "estado": estado, "facturas": facturas, "total": total, "pendente": pendente.max(0), "numeros": numeros },
+            "propinas": { "em_divida": em_divida, "vencido": l["vencido"], "pago": l["pago"] },
+            "outros_pendente": outros_pendente,
+            "a_receber": pendente.max(0) + em_divida + outros_pendente,
+        }));
+    }
+    Ok(json!({
+        "ano_lectivo_id": ano,
+        "linhas": out,
+        "totais": { "matriculas_pagas": pagas, "matriculas_por_pagar": por_pagar, "matriculas_sem_factura": sem_factura, "por_receber": por_receber },
     }))
 }
 

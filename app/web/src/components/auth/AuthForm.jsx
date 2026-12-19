@@ -239,7 +239,7 @@ export default function AuthForm({
   return (
     <div>
       {pendingConfirmation && (
-        <div className="mb-4 flex gap-2 text-xs text-sky-900 dark:text-sky-200 bg-sky-500/10 border border-sky-500/30 rounded-lg p-3" role="status">
+        <div className="mb-4 flex gap-2 text-xs text-escuro dark:text-foreground bg-primary/10 border border-primary/30 rounded-lg p-3" role="status">
           <MailCheck className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p>
             Enviámos um link de confirmação para <strong>{pendingConfirmation}</strong>. Depois de confirmar, entre com o email e a
@@ -249,7 +249,7 @@ export default function AuthForm({
       )}
 
       {knownAccount && (
-        <div className="mb-4 flex gap-2 text-xs text-sky-900 dark:text-sky-200 bg-sky-500/10 border border-sky-500/30 rounded-lg p-3" role="status">
+        <div className="mb-4 flex gap-2 text-xs text-escuro dark:text-foreground bg-primary/10 border border-primary/30 rounded-lg p-3" role="status">
           <UserCheck className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p>
             <strong>{knownAccount}</strong> já tem conta. Entre com a palavra-passe

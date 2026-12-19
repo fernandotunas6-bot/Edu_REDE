@@ -131,6 +131,8 @@ export function channelsFor(kind: string, severity: Severity): Channel[] {
   if (kind === "support") return ["push"];
   // Cancelada pelo cliente: um push basta para não a prepararem (não é urgente, nada se perde).
   if (kind === "order_cancelled") return ["push"];
+  // Uma pré-inscrição no site: a secretaria sabe logo (push e email), para ligar à família.
+  if (kind === "escola_pre_inscricao") return ["push", "email"];
   return [];
 }
 

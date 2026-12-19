@@ -11,6 +11,7 @@ import { ENGAGE_AFTER_MS, ENGAGE_SCROLL_PX, avisoFechado, fecharAviso, installPr
 import { capturarPedidoDeInstalacao } from '@/lib/pwaInstall';
 import { useInstalarApp } from '@/hooks/useInstalarApp';
 import { InstalarAppDialog } from '@/components/InstalarApp';
+import { nomeDoSite } from '@/lib/brand';
 
 export default function PwaInstallBanner() {
   const { settings } = useSiteSettings();
@@ -107,7 +108,7 @@ export default function PwaInstallBanner() {
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-sm">Instalar App</p>
         <p className="text-xs text-muted-foreground truncate sm:whitespace-normal sm:mb-2">
-          Adicione {settings.site_name || settings.pwa_short_name || 'a Livraria Adventista'} ao ecrã inicial
+          Adicione {settings.site_name || settings.pwa_short_name || nomeDoSite()} ao ecrã inicial
         </p>
         <Button size="sm" className="btn-primary h-8 hidden sm:inline-flex" onClick={install}>Instalar</Button>
       </div>

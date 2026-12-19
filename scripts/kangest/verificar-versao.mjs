@@ -7,7 +7,7 @@
 //
 // Uso (Node 22), depois de acabar o deploy do site que a publicação lança (deploy-cloudflare.yml):
 //   node scripts/kangest/verificar-versao.mjs <versão esperada> [pasta onde guardar o .dmg de Intel]
-// A chave pública vem de ~/.kangest-livraria/actualizacoes.key.pub (ou de KANGEST_CHAVE_PUB). Usou-se na 1.4.9 e na
+// A chave pública vem de ~/.kangest-escola/actualizacoes.key.pub (ou de KANGEST_CHAVE_PUB). Usou-se na 1.4.9 e na
 // 1.4.10 (docs/KANGEST-ONE.md).
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ if (!esperada) {
   process.exit(2);
 }
 const BASE = 'https://livrariaadventista.ao/kangest/actualizacoes/';
-const chavePublica = readFileSync(process.env.KANGEST_CHAVE_PUB || join(homedir(), '.kangest-livraria/actualizacoes.key.pub'), 'utf8');
+const chavePublica = readFileSync(process.env.KANGEST_CHAVE_PUB || join(homedir(), '.kangest-escola/actualizacoes.key.pub'), 'utf8');
 
 const m = await (await fetch(BASE + 'kangest-atualizacao.json', { cache: 'no-store' })).json();
 const somas = await (await fetch(BASE + 'SHA256SUMS.txt', { cache: 'no-store' })).text();

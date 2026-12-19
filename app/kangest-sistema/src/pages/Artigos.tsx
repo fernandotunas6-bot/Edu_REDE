@@ -1211,7 +1211,7 @@ function NoSite({ artigoId }: { artigoId: number }) {
 
   return (
     <div className="mt-4 rounded-lg border border-line p-3 text-[13px]" aria-label="O artigo no site">
-      <div className="mb-1 font-medium text-ink">No site da livraria</div>
+      <div className="mb-1 font-medium text-ink">No site da escola</div>
       {q.error ? (
         <p className="text-ink-3">{(q.error as Error).message}</p>
       ) : !p ? (

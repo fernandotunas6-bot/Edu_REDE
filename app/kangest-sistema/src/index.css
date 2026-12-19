@@ -214,8 +214,9 @@ input, textarea, select, [data-selectable] { user-select: text; -webkit-user-sel
 #print-area.a-medir .print-ticket { width: 72mm !important; }
 #print-area.a-medir .print-ticket.talao-58 { width: 48mm !important; }
 
-/* Capturas do KanGest tiradas no jogo verde-petróleo (cartões do ecrã de entrada): nos outros jogos ficam a cinzento e
-   o véu do cartão dá-lhes a cor do jogo, para não misturar o verde com o azul, o vinho… */
+/* Capturas do KanGest tiradas no jogo verde-petróleo (cartões do ecrã de entrada): nos outros jogos (também no de
+   origem do KanGest Escola, o azul e o amarelo do logotipo do colégio) ficam a cinzento e o véu do cartão dá-lhes a cor
+   do jogo, para não misturar o verde com o azul, o vinho… */
 :root[data-paleta]:not([data-paleta="petroleo"]) .kg-captura-verde {
   filter: grayscale(1) contrast(1.05);
 }

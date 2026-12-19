@@ -84,3 +84,17 @@ export function artigosEscola(propina = 0, matricula = 0): ArtigoBase[] {
     { referencia: "MATR", descricao: "Matrícula", preco: matricula },
   ].map((a) => ({ ...a, familia: FAMILIA_ENSINO, tipo: "S" as const, motivo_isencao: MOTIVO_ENSINO }));
 }
+
+/**
+ * Numa escola o KanGest não vende produtos (Edu_REDE, pedido do dono a 19/12: «tirar a loja do KanGest»): sem o POS,
+ * a loja online, o stock nem os documentos de venda de mercadoria. Ficam a facturação das propinas e dos emolumentos,
+ * os recibos, a tesouraria e as compras. A loja da escola (uniformes, material, comestíveis) gere-se no painel do site.
+ */
+export const vendeProdutos = (modo: ModoId) => modo !== "escola";
+
+/**
+ * O botão principal do menu e do painel: o POS numa loja; numa escola, a caixa da secretaria (pages/escola/Caixa.tsx:
+ * quem pagou a matrícula, o que falta receber, e o recibo).
+ */
+export const accaoPrincipal = (modo: ModoId) =>
+  vendeProdutos(modo) ? { to: "/pos", rotulo: "Abrir POS" } : { to: "/escola?vista=caixa", rotulo: "Abrir caixa" };

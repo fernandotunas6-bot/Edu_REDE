@@ -107,6 +107,7 @@ const NOTIFICATION_KINDS = {
   colporteur_message: 'Mensagem de colportor',
   colporteur_delivery: 'Entrega por colportor',
   production_receipt: 'Tiragem da Editora para receber',
+  escola_pre_inscricao: 'Pré-inscrição no site',
   order_cancelled: 'Cancelada pelo cliente',
 };
 
@@ -310,6 +311,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
       }
       // Preparar os livros, ou entrega que ficou com a equipa: o quadro das entregas mostra as duas.
       // Quem não vê a Colportagem abre a encomenda na lista, como os outros avisos.
+      // Uma pré-inscrição nova: à lista da secretaria, na Gestão escolar.
+      if (notification.kind === 'escola_pre_inscricao') {
+        navigate(adminHref('escola', 'pre-inscricoes'));
+        return;
+      }
       if (staff && notification.kind === 'colporteur_delivery' && (isAdmin || hasPermission('manage_colporteurs'))) {
         navigate(adminHref('colportagem', 'entregas'));
         return;

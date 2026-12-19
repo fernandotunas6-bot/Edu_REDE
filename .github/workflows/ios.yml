@@ -7,11 +7,14 @@ name: App iOS
 # - "Run workflow" (à mão) ou uma etiqueta ios-v*: arquivo assinado e envio para o TestFlight.
 #   Precisa dos segredos APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID e
 #   APP_STORE_CONNECT_KEY_P8 (o .p8 em base64) e da variável APPLE_TEAM_ID.
+#   O endereço e o nome da escola vêm das variáveis SITE_URL e NOME_DA_ESCOLA do repositório
+#   (scripts/app-da-escola.mjs); sem SITE_URL, o envio para o TestFlight pára.
 on:
   pull_request:
     branches: [main]
     paths:
       - 'app/mobile/**'
+      - 'scripts/app-da-escola.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/ios.yml'
@@ -39,6 +42,19 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+
+      # O endereço e o nome da escola (scripts/app-da-escola.mjs). Num PR sem a variável, compila
+      # com o marcador.
+      - name: Endereço e nome da escola
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::Sem a variável SITE_URL do repositório: este build não abre o site da escola (docs/APPS.md)."
+            exit 0
+          fi
+          node scripts/app-da-escola.mjs
 
       # Copia o www/ e o capacitor.config.json para dentro do projecto Xcode (estão no .gitignore)
       # e actualiza o Package.swift com os plugins.
@@ -91,6 +107,28 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+
+      # O endereço e o nome da escola: sem eles a app não abria o site (scripts/app-da-escola.mjs).
+      - name: Endereço e nome da escola
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: node scripts/app-da-escola.mjs
+
+      # O ícone: o emblema carregado no painel (Configurações → Imagens → Emblema), se houver; senão fica o do
+      # repositório, o escudo com o símbolo da Educação Adventista (scripts/icones-da-app.mjs).
+      - name: Ícone da escola
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          NOME_DA_ESCOLA: ${{ vars.NOME_DA_ESCOLA }}
+        run: |
+          emblema="$(node scripts/icones-da-app.mjs --emblema-do-site)"
+          if [ -z "$emblema" ]; then
+            echo "Sem emblema no painel: a app leva o ícone do repositório."
+            exit 0
+          fi
+          npx playwright install chromium
+          node scripts/icones-da-app.mjs --logo "$emblema"
 
       - name: Capacitor sync
         working-directory: app/mobile

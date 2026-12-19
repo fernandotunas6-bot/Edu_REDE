@@ -556,7 +556,7 @@ function EstadoDaLigacao() {
             </span>
           </p>
         ))}
-      {l.versao && <p>KanGest Livraria {l.versao}</p>}
+      {l.versao && <p>KanGest Escola {l.versao}</p>}
     </div>
   );
 }

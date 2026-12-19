@@ -112,7 +112,7 @@ export function PassosAutenticador({ uri, qrCode, secret, children }) {
 
       <Passo
         n={2}
-        titulo="Junte a conta da Livraria à aplicação"
+        titulo="Junte a conta da escola à aplicação"
         desenho={(
           <>
             <span className="mb-3 h-1.5 w-7 rounded bg-foreground/15" />

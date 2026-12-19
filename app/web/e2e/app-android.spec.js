@@ -13,8 +13,8 @@ import { CONTA_DA_EQUIPA, CONTA_DE_CLIENTE, LojaFalsa } from './lojaFalsa.js';
 // ao app quando puxar é só deslizar (MainActivity.java), e o gesto que chega não recarrega por cima
 // de uma janela.
 //
-// A app é só para os colportores e para a equipa (PortaDaApp): sem sessão, a porta cobre o site. Os testes do
-// puxar entram com uma conta da equipa, que passa a porta sem precisar da ficha de colportor.
+// A app é da escola (alunos, encarregados, professores) e da equipa (PortaDaApp): sem sessão, a porta cobre o site.
+// Os testes do puxar entram com uma conta da equipa, que passa a porta sem estar ligada a um aluno.
 
 const test = base.extend({
   loja: async ({ context }, entregar) => {
@@ -52,8 +52,8 @@ const porta = (page) => page.locator('[data-porta-da-app]');
 
 /** Na página de um livro, «Comprar Agora» abre o carrinho (como no fluxo de compra). */
 async function abrirLivro(page) {
-  await page.goto('/product/livro-caminho');
-  await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
+  await page.goto('/product/manual-matematica');
+  await expect(page.getByRole('heading', { level: 1, name: 'Manual de Matemática 7.ª classe' })).toBeVisible();
   // A conta da equipa passa a porta sem ir à rede; até lá, a porta mostra «A confirmar a sua conta…».
   await expect(porta(page)).toHaveCount(0);
 }
@@ -66,10 +66,11 @@ test.describe('dentro do app Android, sem sessão', () => {
 
   test('a porta cobre o site e leva a entrar; a entrada abre por baixo dela', async ({ page, loja }) => {
     void loja;
-    await page.goto('/product/livro-caminho');
-    const boasVindas = page.getByRole('dialog', { name: 'A app dos colportores e da equipa da livraria' });
+    await page.goto('/product/manual-matematica');
+    const boasVindas = page.getByRole('dialog', { name: 'A app da escola' });
     await expect(boasVindas).toBeVisible();
-    await expect(boasVindas.getByRole('link', { name: 'Quero ser colportor' })).toHaveAttribute('href', '/colportor/candidatura');
+    await expect(boasVindas.getByRole('link', { name: /colportor/i })).toHaveCount(0);
+    await expect(boasVindas.getByRole('button', { name: 'A loja da escola ou a pré-inscrição? Abra o site' })).toBeVisible();
     const entrar = boasVindas.getByRole('link', { name: 'Entrar' });
     await expect(entrar).toHaveAttribute('href', '/login?redirect=%2F');
     // Com a porta aberta, puxar no topo não recarrega por baixo dela.
@@ -82,9 +83,9 @@ test.describe('dentro do app Android, sem sessão', () => {
 
   test('um cliente que entra na app vê porque não pode usá-la', async ({ page, loja }) => {
     await loja.entrarComo(page, CONTA_DE_CLIENTE);
-    await page.goto('/product/livro-caminho');
-    await expect(page.getByRole('dialog', { name: 'Esta app é para os colportores e para a equipa' })).toBeVisible();
-    await expect(page.locator('[data-porta-razao="nao_e_colportor"]')).toBeVisible();
+    await page.goto('/product/manual-matematica');
+    await expect(page.getByRole('dialog', { name: 'Esta conta ainda não está na escola' })).toBeVisible();
+    await expect(page.locator('[data-porta-razao="fora_da_escola"]')).toBeVisible();
   });
 });
 

@@ -337,7 +337,7 @@ describe("processarFila", () => {
   });
 });
 
-describe("a fila pelos postos do KanGest Livraria (§11)", () => {
+describe("a fila pelos postos do KanGest Escola (§11)", () => {
   const passado = new Date(Date.now() - 60_000).toISOString();
   const cenario = () => baseFalsa({
     orders: [

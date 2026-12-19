@@ -1,4 +1,4 @@
--- Ligação do KanGest Livraria à base central da livraria (src/sinc/; docs/SINCRONIZACAO.md).
+-- Ligação do KanGest Escola à base central da livraria (src/sinc/; docs/SINCRONIZACAO.md).
 --
 -- sinc_ligacao: a ligação deste KanGest (uma só): o endereço do site, o posto, a semente da chave Ed25519 deste posto
 -- (cifrada com a chave mestra, segredos.rs) e a chave pública X25519 do centro.

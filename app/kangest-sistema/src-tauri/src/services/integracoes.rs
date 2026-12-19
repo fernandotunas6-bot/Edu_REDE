@@ -87,7 +87,7 @@ pub async fn resumo(st: &AppState) -> AppResult<Value> {
                 d.push(format!("{n} {texto}"));
             }
         }
-        v.push(cartao("site", "Site da livraria", estado, resumo, d, "/ligacao-site"));
+        v.push(cartao("site", "Site da escola", estado, resumo, d, "/ligacao-site"));
 
         // o servidor central (KANGEST ONE): a versão mínima que o site aceita e o livro único de stock
         if activa {

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { Logo } from "@/components/Logo";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { call, EVENTO_DESLIGADO, ligacaoWeb, MODO_WEB, NA_APP } from "@/lib/api";
@@ -14,6 +14,7 @@ import AppShell from "@/components/layout/AppShell";
 import Setup from "@/pages/Setup";
 import { useAparencia } from "@/lib/aparencia";
 import type { Cores } from "@/lib/cores";
+import type { CoresDoSite } from "@/lib/aparencia";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Pos from "@/pages/Pos";
@@ -22,6 +23,8 @@ import { EcraBloqueado, MudarSenhaObrigatoria, usePolitica, useInatividade } fro
 import { PaginaCarregando } from "@/components/Carregamentos";
 import { RotaDoPainel } from "@/components/RotaDoPainel";
 import { anteciparEcras, carregavel } from "@/lib/carregavel";
+import { useTabelas } from "@/lib/hooks";
+import { accaoPrincipal, modoPorId, vendeProdutos } from "@/lib/modos";
 
 // os ecrãs carregam-se quando se abrem (lib/carregavel.ts); a entrada, a configuração inicial, a caixa e o painel
 // ficam no arranque, porque são os primeiros que se vêem
@@ -87,6 +90,23 @@ const PONTE_DEV = import.meta.env.DEV && !!import.meta.env.VITE_RPC_HTTP;
 const ligadoAgora = () => !MODO_WEB || PONTE_DEV || !!ligacaoWeb();
 
 /** No browser, primeiro liga-se o aparelho ao servidor KanGest (chave de rede); depois tudo igual. */
+/**
+ * Numa escola o KanGest não vende produtos (lib/modos.ts, vendeProdutos): o POS e a loja online levam ao início (um
+ * favorito ou uma ligação antiga para lá não abre o ecrã).
+ */
+function SoQuemVende({ children }: { children: ReactNode }) {
+  const tabelas = useTabelas();
+  if (tabelas.isLoading) return <div className="p-8"><PaginaCarregando /></div>;
+  return vendeProdutos(modoPorId(tabelas.data?.modo).id) ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+/** O início de quem não é gestor: o POS numa loja; as propinas numa escola. */
+function InicioDoOperador() {
+  const tabelas = useTabelas();
+  if (tabelas.isLoading) return <div className="p-8"><PaginaCarregando /></div>;
+  return <Navigate to={accaoPrincipal(modoPorId(tabelas.data?.modo).id).to} replace />;
+}
+
 export default function App() {
   const [ligado, setLigado] = useState(ligadoAgora);
   const qc = useQueryClient();
@@ -184,14 +204,33 @@ function Principal() {
   const estado = useQuery({
     queryKey: ["setup"],
     queryFn: async () => {
-      const e = await call<{ inicializado: boolean; empresa: string | null; cores?: Cores | null }>("setup.estado");
+      const e = await call<{ inicializado: boolean; empresa: string | null; cores?: Cores | null; cores_do_site?: CoresDoSite | null }>("setup.estado");
       // as cores da empresa valem desde o ecrã de entrada (e ficam no aparelho para o próximo arranque)
       useAparencia.getState().setCores(e.cores ?? null);
+      useAparencia.getState().setCoresDoSite(e.cores_do_site ?? null);
       const s = await call<Sessao | null>("auth.sessao");
       setSessao(s);
       return e;
     },
   });
+
+  // o site mudou de cores (src-tauri/src/sinc/mod.rs): lêem-se outra vez, para «As cores do site» mudar já
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("cores-do-site", () => void qc.invalidateQueries({ queryKey: ["setup"] })).then((f) => {
+        if (fechado) f();
+        else desligar = f;
+      }),
+    );
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, [qc]);
 
   if (estado.isLoading) {
     // arranque: o logótipo e uma barra fina, em vez de um «A carregar…» solto
@@ -240,7 +279,7 @@ function Principal() {
   return (
     <>
     <Routes>
-      <Route path="/pos" element={<Pos />} />
+      <Route path="/pos" element={<SoQuemVende><Pos /></SoQuemVende>} />
       <Route
         path="/tv"
         element={
@@ -254,7 +293,7 @@ function Principal() {
         }
       />
       <Route element={<AppShell />}>
-        <Route path="/" element={pode("GESTOR") ? <Dashboard /> : <Navigate to="/pos" replace />} />
+        <Route path="/" element={pode("GESTOR") ? <Dashboard /> : <InicioDoOperador />} />
         <Route path="/artigos" element={<Artigos />} />
         <Route path="/clientes" element={<Entidades tipo="C" />} />
         <Route path="/fornecedores" element={<Entidades tipo="F" />} />
@@ -287,7 +326,7 @@ function Principal() {
         <Route path="/centro-integracoes" element={<CentroIntegracoes />} />
         <Route path="/internet" element={<Internet />} />
         <Route path="/ligacao-site" element={<LigacaoLivraria />} />
-        <Route path="/loja-online" element={<LojaOnline />} />
+        <Route path="/loja-online" element={<SoQuemVende><LojaOnline /></SoQuemVende>} />
         <Route path="/lotes" element={<Lotes />} />
         <Route path="/etiquetas" element={<Etiquetas />} />
         <Route path="/promocoes" element={<Promocoes />} />

@@ -2,27 +2,30 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import pb from '@/lib/dataClient';
+import { BRAND, CORES_DO_LOGOTIPO } from '@/lib/brand';
 import { resolveShopBgMode } from '@/lib/shopTheme';
 import { storeGallery } from '@/lib/stores';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
 
 const DEFAULT_SETTINGS = {
-  site_name: 'Livraria Adventista',
-  tagline: 'Literatura que edifica e transforma',
-  primary_color: '#0ea5c9',
+  site_name: BRAND.name,
+  tagline: BRAND.tagline,
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   logo_url: '',
   favicon_url: '',
+  emblema_url: '',
   contact_email: '',
   contact_phone: '',
   contact_address: 'Luanda, Angola',
   pwa_enabled: true,
-  pwa_theme_color: '#0c4a6e',
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
   shipping_free_threshold: 20000,
   shipping_cost: 1500,
   shipping_express_cost: 3000,
-  shop_hero_title: 'Todos os Livros',
-  shop_hero_subtitle: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.',
-  shop_hero_badge: 'Catálogo da livraria',
+  shop_hero_title: 'Loja da escola',
+  shop_hero_subtitle: 'Uniformes, produtos da escola, material escolar, livros e lanches. Compre aqui e levante na escola.',
+  shop_hero_badge: 'Catálogo da loja escolar',
   shop_default_sort: 'featured',
   shop_per_page: 24,
   shop_show_featured: true,
@@ -32,7 +35,7 @@ const DEFAULT_SETTINGS = {
   maintenance_mode: false,
   google_oauth_enabled: false,
   header_welcome_logged: 'Bem-vindo de volta, {nome}',
-  header_welcome_guest: 'Envio em todo o país · Compre sem conta',
+  header_welcome_guest: 'Matrículas e pré-inscrições',
   header_cta_text: 'Explorar novidades',
   header_cta_link: '/shop',
   footer_tagline: '',
@@ -349,7 +352,7 @@ export const kangestSincronizar = () => pb.send('/admin/kangest/sincronizar', { 
 /** Confere a configuração da ligação ao KanGest sem emitir nada (permissões, armazéns, pagamentos, agendador). */
 export const kangestTestar = () => pb.send('/admin/kangest/testar', { method: 'POST', body: {} });
 
-/** Postos do KanGest Livraria (docs/KANGEST-SINCRONIZACAO.md): a lista, se as chaves estão configuradas e o endereço. */
+/** Postos do KanGest Escola (docs/KANGEST-SINCRONIZACAO.md): a lista, se as chaves estão configuradas e o endereço. */
 export const kangestPostos = () => pb.send('/admin/kangest/postos', { method: 'GET' });
 /** A saúde do ecossistema (KANGEST ONE, fase E): a base, o Auth, o Storage, os emails e os postos. */
 export const sistemaSaude = () => pb.send('/api/v1/system/health', { method: 'GET' });

@@ -24,6 +24,8 @@ export interface ItemMenu {
   perm?: string;
   minPerfil?: Perfil;
   emBreve?: boolean;
+  /** só aparece nestes tipos de gestão (sem isto, em todos) */
+  modos?: ModoId[];
 }
 
 export interface GrupoMenu {
@@ -33,6 +35,8 @@ export interface GrupoMenu {
   itens: ItemMenu[];
   /** só aparece nestes tipos de gestão (sem isto, em todos) */
   modos?: ModoId[];
+  /** o título noutro tipo de gestão (sem isto, `titulo`) */
+  titulos?: Partial<Record<ModoId, string>>;
 }
 
 /** Menu igual à barra de navegação do KIGEST GC (grupos e itens pela mesma ordem). */
@@ -43,6 +47,7 @@ export const MENU: GrupoMenu[] = [
     icon: GraduationCap,
     modos: ["escola"],
     itens: [
+      { label: "Caixa da escola (receber)", to: "/escola?vista=caixa", perm: "escola" },
       { label: "Propinas", to: "/escola", perm: "escola" },
       { label: "Devedores por turma", to: "/escola?vista=devedores", perm: "escola" },
       { label: "Cobrança, multas e avisos", to: "/escola?vista=cobranca", perm: "escola" },
@@ -59,6 +64,8 @@ export const MENU: GrupoMenu[] = [
     id: "stock",
     titulo: "Gestão de Stock",
     icon: Boxes,
+    // numa escola o KanGest não vende produtos (lib/modos.ts, vendeProdutos)
+    modos: ["loja"],
     itens: [
       { label: "Lista de Artigos", to: "/artigos" },
       { label: "Documento de Stock", to: "/documentos/novo/ES", perm: "stock.entrada" },
@@ -81,6 +88,7 @@ export const MENU: GrupoMenu[] = [
   {
     id: "vendas",
     titulo: "Vendas",
+    titulos: { escola: "Facturação e recibos" },
     icon: ShoppingBag,
     itens: [
       { label: "Facturas", to: "/documentos/novo/FT", perm: "vendas.fatura" },
@@ -88,14 +96,14 @@ export const MENU: GrupoMenu[] = [
       { label: "Factura Proforma", to: "/documentos/novo/PP", perm: "vendas.proforma" },
       { label: "Nota de Crédito", to: "/documentos/novo/NC", perm: "vendas.nota_credito" },
       { label: "Nota de Débito", to: "/documentos/novo/ND", perm: "vendas.nota_debito" },
-      { label: "Nota de Encomenda", to: "/documentos/novo/NE", perm: "vendas.proforma" },
-      { label: "Orçamento", to: "/documentos/novo/OR", perm: "vendas.proforma" },
-      { label: "Guia de Transporte", to: "/documentos/novo/GT", perm: "vendas.fatura" },
+      { label: "Nota de Encomenda", to: "/documentos/novo/NE", perm: "vendas.proforma", modos: ["loja"] },
+      { label: "Orçamento", to: "/documentos/novo/OR", perm: "vendas.proforma", modos: ["loja"] },
+      { label: "Guia de Transporte", to: "/documentos/novo/GT", perm: "vendas.fatura", modos: ["loja"] },
       { label: "Avenças (facturação periódica)", to: "/avencas", perm: "vendas.fatura" },
       { label: "Recibo de Cliente", to: "/recibos/novo", perm: "tesouraria.recibo" },
       { label: "Adiantamento de Cliente", to: "/adiantamentos/novo", perm: "tesouraria.recibo" },
       { label: "Estorno de Recibo", to: "/recibos/estorno", perm: "tesouraria.recibo" },
-      { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS" },
+      { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS", modos: ["loja"] },
       { label: "Documentos Emitidos", to: "/documentos?grupo=VENDAS" },
     ],
   },
@@ -109,7 +117,7 @@ export const MENU: GrupoMenu[] = [
       { label: "V/Nota de Crédito", to: "/documentos/novo/VNC", perm: "compras.fatura" },
       { label: "V/Nota de Débito", to: "/documentos/novo/VND", perm: "compras.fatura" },
       { label: "Encomenda a Fornecedor", to: "/documentos/novo/VNE", perm: "compras.fatura" },
-      { label: "Sugestão de Encomendas", to: "/compras/sugestao", perm: "compras.fatura" },
+      { label: "Sugestão de Encomendas", to: "/compras/sugestao", perm: "compras.fatura", modos: ["loja"] },
       { label: "V/Orçamento", to: "/documentos/novo/VOR", perm: "compras.fatura" },
       { label: "V/Guia de Transporte", to: "/documentos/novo/VGT", perm: "compras.fatura" },
       { label: "Factura/Recibo (Autofacturação)", to: "/documentos/novo/AF", perm: "compras.fatura" },
@@ -131,7 +139,7 @@ export const MENU: GrupoMenu[] = [
       { label: "Contas a Receber", to: "/contas/receber" },
       { label: "Contas a Pagar", to: "/contas/pagar", perm: "tesouraria.pagamento" },
       { label: "Aviso de Vencimento", to: "/avisos" },
-      { label: "Caixa e Fechos (POS)", to: "/caixa" },
+      { label: "Caixa e Fechos (POS)", to: "/caixa", modos: ["loja"] },
     ],
   },
   {
@@ -162,7 +170,7 @@ export const MENU: GrupoMenu[] = [
       { label: "Recibos, Mapas IRT / INSS", to: "/rh/salarios?vista=processamentos", perm: "rh.processamento" },
       { label: "Férias e Faltas", to: "/rh/ferias", perm: "rh.funcionarios" },
       { label: "Honorários (Conta Própria)", to: "/rh/honorarios?vista=honorarios", perm: "rh.processamento" },
-      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver" },
+      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver", modos: ["loja"] },
       { label: "Prestações Sociais", to: "/rh/honorarios?vista=prestacoes", perm: "rh.funcionarios" },
       { label: "Configuração Salarial", to: "/rh/configuracao", perm: "rh.processamento" },
     ],
@@ -183,7 +191,7 @@ export const MENU: GrupoMenu[] = [
     icon: Contact,
     itens: [
       { label: "Clientes", to: "/clientes", perm: "clientes" },
-      { label: "Fidelização de Clientes", to: "/fidelizacao", perm: "relatorios.ver" },
+      { label: "Fidelização de Clientes", to: "/fidelizacao", perm: "relatorios.ver", modos: ["loja"] },
       { label: "Fornecedores", to: "/fornecedores", perm: "fornecedores" },
       { label: "Artigos", to: "/artigos" },
     ],
@@ -191,10 +199,11 @@ export const MENU: GrupoMenu[] = [
   {
     // a edição da livraria: o navegador e, depois, a gestão da loja online (docs/ECOSSISTEMA.md)
     id: "livraria",
-    titulo: "Livraria",
+    titulo: "Site e loja",
+    titulos: { escola: "Site da escola" },
     icon: Globe,
     itens: [
-      { label: "Loja online", to: "/loja-online" },
+      { label: "Loja online", to: "/loja-online", modos: ["loja"] },
       { label: "Internet", to: "/internet" },
       { label: "Ligação ao site", to: "/ligacao-site", perm: "sistema.api" },
     ],
@@ -213,7 +222,7 @@ export const MENU: GrupoMenu[] = [
       { label: "Centro de Integrações", to: "/centro-integracoes" },
       { label: "API e Integrações", to: "/integracoes", perm: "sistema.api" },
       { label: "Documentos (Parametrização)", to: "/parametrizacao?vista=documentos", perm: "sistema.parametrizacao" },
-      { label: "Opções de Venda", to: "/parametrizacao?vista=venda", perm: "sistema.parametrizacao" },
+      { label: "Opções de Venda", to: "/parametrizacao?vista=venda", perm: "sistema.parametrizacao", modos: ["loja"] },
       { label: "Definição de Faturas e Recibos", to: "/parametrizacao?vista=impresso", perm: "sistema.parametrizacao" },
       { label: "Importar dados (KIGEST, SAF-T, Excel)", to: "/importar", perm: "sistema.importar" },
       { label: "Qualidade dos Dados", to: "/qualidade", perm: "relatorios.ver" },
@@ -223,3 +232,15 @@ export const MENU: GrupoMenu[] = [
     ],
   },
 ];
+
+/** O grupo existe neste tipo de gestão? */
+export const grupoNoModo = (g: GrupoMenu, modo: ModoId) => !g.modos || g.modos.includes(modo);
+/** O item existe neste tipo de gestão? */
+export const itemNoModo = (i: ItemMenu, modo: ModoId) => !i.modos || i.modos.includes(modo);
+
+/** O menu de um tipo de gestão: os grupos e os itens que existem nele, com os títulos dele. */
+export function menuDoModo(modo: ModoId): GrupoMenu[] {
+  return MENU.filter((g) => grupoNoModo(g, modo))
+    .map((g) => ({ ...g, titulo: g.titulos?.[modo] ?? g.titulo, itens: g.itens.filter((i) => itemNoModo(i, modo)) }))
+    .filter((g) => g.itens.length);
+}

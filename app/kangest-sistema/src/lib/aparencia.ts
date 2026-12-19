@@ -4,6 +4,11 @@
 import { create } from "zustand";
 import { aplicarCores, coresGuardadas, guardarCores, type Cores } from "@/lib/cores";
 
+export interface CoresDoSite {
+  marca: string;
+  destaque: string;
+}
+
 /** Aparência escolhida por cada utilizador neste computador (tema e densidade das tabelas). */
 export type Tema = "claro" | "escuro" | "sistema";
 export type Densidade = "confortavel" | "compacta";
@@ -58,6 +63,9 @@ interface Aparencia {
   tactil: boolean;
   /** Jogo de cores da empresa (vem do servidor; `null` = o do KanGest). */
   cores: Cores | null;
+  /** As últimas cores do site (vêm na sincronização; `null` = ainda não ligado ao site). */
+  coresDoSite: CoresDoSite | null;
+  setCoresDoSite: (c: CoresDoSite | null) => void;
   setTema: (t: Tema) => void;
   setDensidade: (d: Densidade) => void;
   setToque: (t: Toque) => void;
@@ -77,6 +85,8 @@ export const useAparencia = create<Aparencia>((set, get) => ({
   toque: toqueInicial,
   tactil: toqueEfectivo(toqueInicial),
   cores: coresActuais,
+  coresDoSite: null,
+  setCoresDoSite: (coresDoSite) => set({ coresDoSite }),
   setCores: (cores) => {
     coresActuais = cores;
     guardarCores(cores);

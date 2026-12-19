@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-//! Trazer os dados do KanGest oficial deste computador para o KanGest Livraria (docs/COPIAS.md, «Trazer os dados do
+//! Trazer os dados do KanGest oficial deste computador para o KanGest Escola (docs/COPIAS.md, «Trazer os dados do
 //! KanGest oficial»).
 //!
 //! O oficial guarda os dados na pasta irmã desta, com o identificador dele (`ao.kigest.app`): o mesmo `kigest.db`,
@@ -36,7 +36,7 @@ const A_MAO: &str = "Pode fazê-lo à mão: no KanGest oficial, Configurações 
 
 /// O aviso do fim: o oficial não pode continuar a emitir nas mesmas séries.
 const AVISO_AGT: &str = "O KanGest oficial deste computador não pode continuar a emitir: as facturas dele e as deste \
-     KanGest Livraria seguiam nas mesmas séries, com duas cadeias de assinaturas da AGT a divergir (e a Facturação \
+     KanGest Escola seguiam nas mesmas séries, com duas cadeias de assinaturas da AGT a divergir (e a Facturação \
      Electrónica enviaria os mesmos documentos duas vezes). Feche-o e deixe-o só para consulta, ou desinstale-o.";
 
 /// Onde o KanGest guarda valores cifrados com a chave mestra (`kgs1:`), nas tabelas que o oficial também tem: a
@@ -126,11 +126,11 @@ pub async fn estado(st: &AppState) -> AppResult<Value> {
 pub async fn importar_inicial(st: &AppState) -> AppResult<Value> {
     let empresa: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM empresa").fetch_one(&st.pool).await?;
     if empresa > 0 {
-        return Err(AppError::msg("Este KanGest Livraria já está configurado: traga os dados do oficial em Configurações → Sistema."));
+        return Err(AppError::msg("Este KanGest Escola já está configurado: traga os dados do oficial em Configurações → Sistema."));
     }
     let dados = dados_da_edicao(&st.pool).await?;
     if !dados.is_empty() {
-        return Err(AppError::msg(format!("Este KanGest Livraria já tem dados ({}): não se substituem sozinhos. {A_MAO}", dados.join(", "))));
+        return Err(AppError::msg(format!("Este KanGest Escola já tem dados ({}): não se substituem sozinhos. {A_MAO}", dados.join(", "))));
     }
     importar(st, None).await
 }
@@ -144,7 +144,7 @@ pub async fn importar_sistema(st: &AppState) -> AppResult<Value> {
     let dados = dados_da_edicao(&st.pool).await?;
     if !dados.is_empty() {
         return Err(AppError::msg(format!(
-            "Este KanGest Livraria já tem dados ({}): trazer os do KanGest oficial substituía-os, por isso não se faz \
+            "Este KanGest Escola já tem dados ({}): trazer os do KanGest oficial substituía-os, por isso não se faz \
              sozinho. {A_MAO} Antes do restauro, guarda-se uma cópia da base actual.",
             dados.join(", ")
         )));
@@ -293,9 +293,9 @@ async fn conferir_ligada(c: &mut SqliteConnection) -> AppResult<()> {
     let estranhas = crate::db::migracoes_estranhas(c).await?;
     if !estranhas.is_empty() {
         return Err(AppError::msg(format!(
-            "O KanGest oficial deste computador é mais recente do que este KanGest Livraria: a base dele tem migrações \
+            "O KanGest oficial deste computador é mais recente do que este KanGest Escola: a base dele tem migrações \
              que esta edição não conhece ({}; esta vai até à {:04}). Depois da troca, a base não voltaria a abrir, por \
-             isso não se trouxe nada. Actualize o KanGest Livraria (Sobre o KanGest → Actualizações) e tente outra vez.",
+             isso não se trouxe nada. Actualize o KanGest Escola (Sobre o KanGest → Actualizações) e tente outra vez.",
             estranhas.join(", "),
             crate::db::ultima_migracao()
         )));
@@ -427,7 +427,7 @@ mod testes {
     fn pasta_do_oficial_e_a_irma_com_base() {
         let raiz = std::env::temp_dir().join(format!("kangest-pasta-oficial-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&raiz);
-        let edicao = raiz.join("ao.livrariaadventista.kangest");
+        let edicao = raiz.join("ao.edurede.kangest");
         let oficial = raiz.join(super::IDENTIFICADOR);
         std::fs::create_dir_all(&edicao).unwrap();
         assert_eq!(super::pasta_oficial(&edicao), None);

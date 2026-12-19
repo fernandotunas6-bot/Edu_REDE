@@ -13,7 +13,7 @@
 import { privacyContacts } from '@/lib/privacyPolicy';
 import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
-export const TERMS_UPDATED = '17 de Novembro de 2026';
+export const TERMS_UPDATED = '6 de Dezembro de 2026';
 export const TERMS_PATH = '/termos';
 
 export function termsSections(settings = {}) {
@@ -29,7 +29,7 @@ export function termsSections(settings = {}) {
       id: 'ambito',
       title: 'A que se aplicam estes termos',
       blocks: [
-        { p: `Estes termos regem o uso do site da ${c.name}: a loja online, a conta, a comunidade de leitores e o atendimento. Ao comprar, criar conta ou publicar, aceita a versão em vigor nesse momento.` },
+        { p: `Estes termos regem o uso do site da escola (${c.name}): a loja da escola, a conta, a área da escola e o atendimento. Ao comprar, criar conta ou avaliar um produto, aceita a versão em vigor nesse momento.` },
         { p: 'Se não concordar com algum ponto, não use o site para esse fim e fale connosco. O tratamento dos seus dados pessoais está explicado na [política de privacidade](/privacidade).' },
       ],
     },
@@ -38,7 +38,7 @@ export function termsSections(settings = {}) {
       title: 'A sua conta',
       blocks: [
         { list: [
-          'Pode criar conta com email e palavra-passe ou com a sua conta Google. Para comprar livros impressos não precisa de conta: acompanha a encomenda com o número e o email da compra. As edições digitais precisam de conta, porque é nela que ficam.',
+          'Pode criar conta com email e palavra-passe ou com a sua conta Google. Para comprar na loja da escola não precisa de conta: acompanha a encomenda com o número e o email da compra.',
           'Os dados que indicar devem ser verdadeiros e estar actualizados, sobretudo o telefone, o email e a morada.',
           'A palavra-passe é pessoal. Avise-nos logo se suspeitar de um uso indevido da sua conta.',
           'Quem tem menos de 18 anos deve criar conta, comprar e publicar com a autorização dos pais ou do encarregado de educação.',
@@ -48,14 +48,14 @@ export function termsSections(settings = {}) {
       ],
     },
     {
-      id: 'livros',
-      title: 'Livros, preços e disponibilidade',
+      id: 'produtos',
+      title: 'Produtos, preços e disponibilidade',
       blocks: [
         { list: [
-          'Vendemos livros e outros artigos impressos e, em alguns títulos, edições digitais em PDF.',
-          'As imagens e as descrições ajudam a escolher, mas a capa pode variar com a edição ou a reimpressão.',
+          'A loja da escola vende uniformes, material escolar e didáctico, manuais e livros de leitura, produtos com o nome da escola e comestíveis para o intervalo.',
+          'As imagens e as descrições ajudam a escolher, mas a cor, o modelo ou a capa podem variar com o fornecedor ou a edição.',
           'Os preços estão em kwanzas (Kz). Os portes aparecem à parte, e o total a pagar é sempre mostrado antes de confirmar a compra.',
-          'Os livros impressos ficam reservados quando faz a encomenda. Se mesmo assim um artigo não estiver disponível, avisamo-lo e devolvemos o que tiver pago por ele.',
+          'Os produtos ficam reservados quando faz a encomenda. Se mesmo assim um artigo não estiver disponível, avisamo-lo e devolvemos o que tiver pago por ele.',
           'Se um preço estiver manifestamente errado, por exemplo por um erro de escrita, contactamo-lo antes de continuar. Pode aceitar o preço correcto ou cancelar sem custos.',
         ] },
       ],
@@ -64,9 +64,9 @@ export function termsSections(settings = {}) {
       id: 'encomendas',
       title: 'Encomendas e cancelamentos',
       blocks: [
-        { p: 'Ao confirmar a compra, recebe o número da encomenda, com o qual a pode acompanhar em [Rastrear encomenda](/track).' },
+        { p: 'Ao confirmar a compra, recebe o número da encomenda, com o qual a pode acompanhar em [A sua encomenda](/encomenda).' },
         { list: [
-          '**Cancelar sozinho.** Pode cancelar em [Perfil → Encomendas](/profile?tab=orders) ou, sem conta, em [Rastrear encomenda](/track), enquanto a encomenda não tiver nenhum pagamento registado ou indicado e não estiver em preparação.',
+          '**Cancelar sozinho.** Pode cancelar em [Perfil → Encomendas](/profile?tab=orders) ou, sem conta, em [A sua encomenda](/encomenda), enquanto a encomenda não tiver nenhum pagamento registado ou indicado e não estiver em preparação.',
           '**Nos outros casos, fale connosco.** Se já pagou ou indicou um pagamento, ou se a encomenda já está a ser preparada ou a caminho, tratamos consigo do cancelamento e, se for o caso, do reembolso.',
           '**Falta de pagamento.** A loja pode definir um prazo para pagar. Passado esse prazo, uma encomenda por pagar, sem referência de pagamento e ainda não preparada pode ser cancelada, e avisamo-lo disso.',
         ] },
@@ -90,61 +90,39 @@ export function termsSections(settings = {}) {
       title: 'Entrega e levantamento',
       blocks: [
         { list: [
-          'Os custos, as formas de entrega e os prazos estão em [Envios e devoluções](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
+          'Os custos, as formas de entrega e os prazos estão no carrinho e nas [perguntas frequentes](/faq), e os custos aparecem sempre antes de confirmar.',
           'Os prazos são estimativas e contam depois de a encomenda ser confirmada. Se houver atraso, procuramos avisá-lo.',
-          'Uma encomenda paga para entrega ao domicílio pode ser entregue pela nossa equipa, por uma transportadora ou por um colportor perto de si. [Saiba que dados vê o colportor](/privacidade#colportagem).',
-          '**O colportor que lhe leva uma encomenda não cobra por ela:** essa encomenda já está paga. Se lhe pedirem dinheiro nessa entrega, não pague e fale connosco.',
           'Na entrega, registamos o nome e a assinatura de quem recebe e, se for indicado, o número do documento. Serve de prova de entrega. Verifique a embalagem e diga-nos logo se vier danificada.',
-          'Para levantar na loja, indique o número da encomenda. Se a encomenda ficar muito tempo por levantar, contactamo-lo antes de a cancelar e reembolsar.',
+          'Para levantar na escola, indique o número da encomenda. Se a encomenda ficar muito tempo por levantar, contactamo-lo antes de a cancelar e reembolsar.',
         ] },
       ],
     },
     {
       id: 'devolucoes',
-      title: 'Devoluções e reembolsos de livros impressos',
+      title: 'Devoluções e reembolsos',
       blocks: [
         { list: [
-          `Tem ${prazosDeEntrega(settings).devolucao} a contar da entrega para devolver um livro em bom estado e na embalagem original. O pedido faz-se em [Falar connosco](/contact), com o número da encomenda.`,
-          'Se o livro chegou danificado, incompleto ou não corresponde ao que encomendou, o reenvio é por nossa conta. Nas restantes devoluções, combinamos consigo no momento do pedido.',
-          'O reembolso é feito depois de recebermos e conferirmos o livro, sempre que possível pelo mesmo meio de pagamento.',
+          `Tem ${prazosDeEntrega(settings).devolucao} a contar da entrega para devolver um produto em bom estado e na embalagem original (um uniforme sem uso e com as etiquetas). O pedido faz-se em [Falar connosco](/contact), com o número da encomenda.`,
+          'Os comestíveis não se devolvem, salvo se estiverem estragados ou fora do prazo: nesse caso trocamos ou devolvemos o valor.',
+          'Se o produto chegou danificado, incompleto ou não corresponde ao que encomendou, o reenvio é por nossa conta. Nas restantes devoluções, combinamos consigo no momento do pedido.',
+          'O reembolso é feito depois de recebermos e conferirmos o produto, sempre que possível pelo mesmo meio de pagamento.',
         ] },
         { p: 'Estas condições somam-se aos direitos que a lei lhe dá como consumidor e não os substituem.' },
       ],
     },
     {
-      id: 'digital',
-      title: 'Edições digitais',
+      id: 'avaliacoes',
+      title: 'Avaliações e outros conteúdos seus',
       blocks: [
-        { list: [
-          'A edição digital compra-se com conta, uma por conta, e não tem envio nem portes. Fica em [Perfil → Biblioteca](/profile?tab=biblioteca) e abre quando a encomenda inteira estiver paga e o pagamento confirmado.',
-          'É para seu uso pessoal. Não pode copiar, partilhar, publicar ou revender o ficheiro.',
-          'Podemos bloquear o acesso em caso de partilha do ficheiro ou de outro uso indevido. O acesso também fecha com o reembolso total ou o cancelamento da encomenda.',
-          'Se o ficheiro não abrir, estiver incompleto ou não for o que comprou, fale connosco para resolvermos.',
-        ] },
-      ],
-    },
-    {
-      id: 'comunidade',
-      title: 'Comunidade, avaliações e outros conteúdos seus',
-      blocks: [
-        { p: 'A [comunidade](/comunidade) e as avaliações de livros são públicas. Criar publicações é para os membros da Comunidade de Leitores. O que escreve continua a ser seu, mas é responsável por isso e autoriza-nos a mostrá-lo no site enquanto não o apagar.' },
-        { p: 'Quando publica, responde ou avalia, compromete-se a:' },
+        { p: 'As avaliações dos produtos são públicas. O que escreve continua a ser seu, mas é responsável por isso e autoriza-nos a mostrá-lo no site enquanto não o apagar.' },
+        { p: 'Quando avalia, compromete-se a:' },
         { list: [
           'falar com respeito, sem linguagem ofensiva, discriminatória ou ilegal;',
           'não fazer publicidade nem publicar links enganadores ou maliciosos;',
           'não publicar dados pessoais seus ou de outras pessoas, como telefones, moradas ou documentos;',
-          'não publicar conteúdo de outros sem autorização;',
-          'ser fiel à sua experiência quando avalia um livro ou o serviço.',
+          'ser fiel à sua experiência com o produto ou o serviço.',
         ] },
-        { p: 'Não há tolerância para conteúdo ofensivo, abusivo ou ilegal, nem para quem incomoda outras pessoas: o que não cumprir estas regras é ocultado, e a conta de quem insiste pode ser suspensa.' },
-        { p: 'Publica-se sem revisão prévia. Qualquer pessoa pode denunciar uma publicação; a equipa revê as denúncias, e uma publicação com várias denúncias fica oculta até a equipa decidir. Pode também bloquear quem não quer ver, no menu "⋯" das publicações dessa pessoa. Pode apagar o que publicou na comunidade a qualquer momento. [O que fica visível e o que não fica](/privacidade#comunidade).' },
-      ],
-    },
-    {
-      id: 'colportagem',
-      title: 'Colportagem',
-      blocks: [
-        { p: 'Candidatar-se em [Ser colportor](/colportor/candidatura) não garante a aprovação. As regras da colaboração, como os livros entregues e as percentagens, são tratadas com cada colportor aprovado. Um colportor não pode alterar estes termos nem assumir compromissos em nome da loja que aqui não estejam previstos.' },
+        { p: 'O que não cumprir estas regras é ocultado ou apagado.' },
       ],
     },
     {
@@ -180,7 +158,7 @@ export function termsSections(settings = {}) {
       id: 'propriedade',
       title: 'Propriedade intelectual',
       blocks: [
-        { p: `Os textos, o logótipo e o desenho do site pertencem à ${c.name} ou são usados com autorização. As capas e os textos dos livros pertencem às respectivas editoras e autores. Não os reproduza sem autorização.` },
+        { p: `Os textos, o logótipo e o desenho do site pertencem à ${c.name} ou são usados com autorização. As capas e os textos dos manuais pertencem às respectivas editoras e autores, e as marcas dos produtos aos seus donos. Não os reproduza sem autorização.` },
       ],
     },
     {

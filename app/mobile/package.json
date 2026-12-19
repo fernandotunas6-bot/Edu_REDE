@@ -2,7 +2,7 @@
   "name": "mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "App iOS e Android da Livraria Adventista: casca Capacitor que abre o site publicado (docs/APPS.md).",
+  "description": "App iOS e Android da escola: casca Capacitor que abre o site publicado (docs/APPS.md).",
   "scripts": {
     "sync": "cap sync"
   },

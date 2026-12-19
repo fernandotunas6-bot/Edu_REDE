@@ -3,7 +3,8 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/components/ui";
-import { PALETAS, coresDe, mistura, type Cores } from "@/lib/cores";
+import { PALETAS, PALETA_DO_SITE, coresDe, mistura, type Cores } from "@/lib/cores";
+import type { CoresDoSite } from "@/lib/aparencia";
 
 /** Amostra de um jogo: o menu na cor principal, um botão nela e outro no destaque. */
 function Amostra({ marca, destaque }: { marca: string; destaque: string }) {
@@ -19,15 +20,31 @@ function Amostra({ marca, destaque }: { marca: string; destaque: string }) {
 }
 
 /**
- * Os jogos de cores do sistema (instalação e Configurações → Aparência): os prontos e o personalizado (duas cores à
- * escolha). As cores muito claras escurecem-se sozinhas o necessário para o texto se ler (src/lib/cores.ts).
+ * Os jogos de cores do sistema (instalação e Configurações → Aparência): as cores do site (com `doSite`, depois de
+ * ligado ao site), os prontos e o personalizado (duas cores à escolha). As cores muito claras escurecem-se sozinhas o
+ * necessário para o texto se ler (src/lib/cores.ts).
  */
-export function EscolherCores({ valor, onChange }: { valor: Cores; onChange: (c: Cores) => void }) {
+export function EscolherCores({ valor, onChange, doSite }: { valor: Cores; onChange: (c: Cores) => void; doSite?: CoresDoSite | null }) {
   const personal = valor.paleta === "personalizada";
+  const site = valor.paleta === PALETA_DO_SITE;
   const atuais = coresDe(valor);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {doSite && (
+          <button
+            type="button"
+            onClick={() => onChange({ paleta: PALETA_DO_SITE, marca: doSite.marca, destaque: doSite.destaque })}
+            aria-pressed={site}
+            className={cn("rounded-lg border p-2 text-left transition", site ? "border-brand ring-2 ring-brand/25" : "border-line hover:border-line-strong")}
+          >
+            <Amostra marca={doSite.marca} destaque={doSite.destaque} />
+            <span className="mt-2 flex items-center justify-between gap-1 text-[12.5px] font-medium">
+              As cores do site
+              {site && <Check className="size-4 shrink-0 text-brand" />}
+            </span>
+          </button>
+        )}
         {PALETAS.map((p) => {
           const sel = valor.paleta === p.id;
           return (

@@ -11,6 +11,7 @@ import { SORT_OPTIONS, normalizeSort } from '@/lib/productSort';
 import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { BRAND, CORES_DO_LOGOTIPO } from '@/lib/brand';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,12 +71,20 @@ export function SecretField({ id, label, value, onChange, status, placeholder, c
   );
 }
 
+/** Uma cor #rrggbb (ou #rgb) válida, em minúsculas; vazio se não for. */
+const corHex = (v) => {
+  const t = String(v || '').trim().toLowerCase();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(t) ? t : '';
+};
+
 const empty = {
-  site_name: 'Livraria Adventista',
+  site_name: BRAND.name,
   tagline: '',
-  primary_color: '#0ea5c9',
+  primary_color: CORES_DO_LOGOTIPO.azul,
+  highlight_color: CORES_DO_LOGOTIPO.dourado,
   logo_url: '',
   favicon_url: '',
+  emblema_url: '',
   login_bg_url: '',
   about_top_image_url: '',
   about_side_image_url: '',
@@ -90,16 +99,16 @@ const empty = {
 
   pwa_enabled: true,
   pwa_name: '',
-  pwa_short_name: 'Livraria',
+  pwa_short_name: BRAND.shortName,
   app_android_url: '',
   app_ios_url: '',
-  pwa_theme_color: '#0c4a6e',
+  pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
   shipping_free_threshold: 20000,
   shipping_cost: 1500,
   maintenance_mode: false,
   google_oauth_enabled: false,
   header_welcome_logged: 'Bem-vindo de volta, {nome}',
-  header_welcome_guest: 'Envio em todo o país · Compre sem conta',
+  header_welcome_guest: 'Matrículas e pré-inscrições',
   header_cta_text: 'Explorar novidades',
   header_cta_link: '/shop',
   footer_tagline: '',
@@ -107,9 +116,9 @@ const empty = {
   kangest_url: '',
   footer_columns: null,
   show_stores_in_footer: true,
-  shop_hero_title: 'Todos os Livros',
-  shop_hero_subtitle: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.',
-  shop_hero_badge: 'Catálogo da livraria',
+  shop_hero_title: 'Loja da escola',
+  shop_hero_subtitle: 'Uniformes, produtos da escola, material escolar, livros e lanches. Compre aqui e levante na escola.',
+  shop_hero_badge: 'Loja da escola',
   shop_default_sort: 'featured',
   shop_per_page: 24,
   shop_show_featured: true,
@@ -189,6 +198,11 @@ export default function SettingsTab() {
   const [faviconRemoved, setFaviconRemoved] = useState(false);
   const [hadLogoFile, setHadLogoFile] = useState(false);
   const [hadFaviconFile, setHadFaviconFile] = useState(false);
+  // O emblema da escola (migração emblema_da_escola): o campo só aparece, e só se grava, com a coluna.
+  const [hasEmblema, setHasEmblema] = useState(false);
+  const [emblemaFile, setEmblemaFile] = useState(null);
+  const [emblemaRemoved, setEmblemaRemoved] = useState(false);
+  const [hadEmblemaFile, setHadEmblemaFile] = useState(false);
   // As imagens da página Sobre dependem da migração `imagens_sobre`. Enquanto as colunas não
   // existirem, os campos não aparecem e não são gravados: enviá-los faria o PostgREST
   // recusar o registo inteiro e partir o gravar das Configurações.
@@ -198,6 +212,8 @@ export default function SettingsTab() {
   const [hasYoutube, setHasYoutube] = useState(false);
   // As ligações para descarregar os apps (migração `ligacoes_dos_apps`, página /app do site).
   const [hasAppLinks, setHasAppLinks] = useState(false);
+  // A cor de destaque, o dourado do logotipo (migração cor_de_destaque).
+  const [hasHighlight, setHasHighlight] = useState(false);
   // O endereço do site da Kanguele, no crédito do rodapé (migração rodape_kanguele).
   const [hasKangestUrl, setHasKangestUrl] = useState(false);
   const [hasAboutImages, setHasAboutImages] = useState(false);
@@ -229,6 +245,7 @@ export default function SettingsTab() {
         setRecordId(r.id);
         setHasYoutube(hasColumn(r, 'youtube'));
         setHasAppLinks(hasColumn(r, 'app_android_url'));
+        setHasHighlight(hasColumn(r, 'highlight_color'));
         setHasKangestUrl(hasColumn(r, 'kangest_url'));
         setHasAboutImages(hasColumn(r, 'about_top_image_url'));
         setHasAboutTeam(hasColumn(r, 'about_team'));
@@ -240,18 +257,25 @@ export default function SettingsTab() {
         setHasPrazos(hasColumn(r, 'shipping_days'));
         setHadLogoFile(!!r.logo);
         setHadFaviconFile(!!r.favicon);
+        setHasEmblema(hasColumn(r, 'emblema_url'));
+        setHadEmblemaFile(!!r.emblema);
         setLogoRemoved(false);
         setFaviconRemoved(false);
+        setEmblemaRemoved(false);
         setLogoFile(null);
         setFaviconFile(null);
+        setEmblemaFile(null);
         const logoFromFile = r.logo ? pb.files.getURL(r, r.logo) : '';
         const favFromFile = r.favicon ? pb.files.getURL(r, r.favicon) : '';
+        const emblemaFromFile = r.emblema ? pb.files.getURL(r, r.emblema) : '';
         setForm({
           site_name: r.site_name || empty.site_name,
           tagline: r.tagline || '',
-          primary_color: r.primary_color || '#0ea5c9',
+          primary_color: r.primary_color || CORES_DO_LOGOTIPO.azul,
+          highlight_color: r.highlight_color || CORES_DO_LOGOTIPO.dourado,
           logo_url: logoFromFile || sanitizeImageUrlForSave(r.logo_url) || '',
           favicon_url: favFromFile || sanitizeImageUrlForSave(r.favicon_url) || '',
+          emblema_url: emblemaFromFile || sanitizeImageUrlForSave(r.emblema_url) || '',
           login_bg_url: r.login_bg_url || '',
           about_top_image_url: r.about_top_image_url || '',
           about_side_image_url: r.about_side_image_url || '',
@@ -265,10 +289,10 @@ export default function SettingsTab() {
           youtube: r.youtube || '',
           pwa_enabled: !!r.pwa_enabled,
           pwa_name: r.pwa_name || '',
-          pwa_short_name: r.pwa_short_name || 'Livraria',
+          pwa_short_name: r.pwa_short_name || BRAND.shortName,
           app_android_url: r.app_android_url || '',
           app_ios_url: r.app_ios_url || '',
-          pwa_theme_color: r.pwa_theme_color || '#0c4a6e',
+          pwa_theme_color: r.pwa_theme_color || CORES_DO_LOGOTIPO.marinho,
           shipping_free_threshold: r.shipping_free_threshold ?? 20000,
           shipping_cost: r.shipping_cost ?? 1500,
           maintenance_mode: !!r.maintenance_mode,
@@ -393,7 +417,7 @@ export default function SettingsTab() {
   useEffect(() => {
     if (!loading) setBaseline(JSON.stringify(form));
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = !loading && (baseline !== JSON.stringify(form) || !!logoFile || !!faviconFile || logoRemoved || faviconRemoved);
+  const dirty = !loading && (baseline !== JSON.stringify(form) || !!logoFile || !!faviconFile || logoRemoved || faviconRemoved || !!emblemaFile || emblemaRemoved);
   const discard = () => {
     setLogoFile(null);
     setFaviconFile(null);
@@ -450,8 +474,8 @@ export default function SettingsTab() {
         smtp_port: Number(form.smtp_port) || 465,
         cloudflare_account_id: String(form.cloudflare_account_id || '').trim().slice(0, 64),
         shop_bg_mode: form.shop_bg_mode || 'gradient',
-        primary_color: form.primary_color || '#0ea5c9',
-        pwa_theme_color: form.pwa_theme_color || '#0c4a6e',
+        primary_color: form.primary_color || CORES_DO_LOGOTIPO.azul,
+        pwa_theme_color: form.pwa_theme_color || CORES_DO_LOGOTIPO.marinho,
         footer_columns: typeof form.footer_columns === 'string'
           ? (() => { try { return JSON.parse(form.footer_columns); } catch { return null; } })()
           : form.footer_columns,
@@ -465,6 +489,10 @@ export default function SettingsTab() {
       if (faviconRemoved && id) {
         await removeImageFromRecord('site_settings', id, 'favicon', 'favicon_url');
         data.favicon_url = '';
+      }
+      if (hasEmblema && emblemaRemoved && id) {
+        await removeImageFromRecord('site_settings', id, 'emblema', 'emblema_url');
+        data.emblema_url = '';
       }
 
       // Colunas que nasceram em migrações: só vão no pedido quando existem mesmo na base de
@@ -505,7 +533,11 @@ export default function SettingsTab() {
             .filter((m) => m.name),
         }],
         [hasYoutube, { youtube: (form.youtube || '').trim() }],
+        [hasEmblema, {
+          emblema_url: emblemaRemoved || form.emblema_url?.startsWith('blob:') ? '' : sanitizeImageUrlForSave(form.emblema_url),
+        }],
         [hasKangestUrl, { kangest_url: kangest ? ligacaoKanguele(kangest) : KANGUELE_SITE }],
+        [hasHighlight, { highlight_color: corHex(form.highlight_color) || CORES_DO_LOGOTIPO.dourado }],
         [hasAppLinks, {
           app_android_url: ligacaoDaApp(form.app_android_url),
           app_ios_url: ligacaoDaApp(form.app_ios_url),
@@ -540,10 +572,19 @@ export default function SettingsTab() {
         await removeImageFromRecord('site_settings', id, 'favicon');
       }
 
+      if (hasEmblema && emblemaFile && id) {
+        await uploadImageToRecord('site_settings', id, 'emblema', emblemaFile);
+        await syncUploadedImageUrl('site_settings', id, 'emblema', 'emblema_url');
+      } else if (hasEmblema && data.emblema_url && !emblemaRemoved && hadEmblemaFile && !emblemaFile) {
+        await removeImageFromRecord('site_settings', id, 'emblema');
+      }
+
       setLogoFile(null);
       setFaviconFile(null);
+      setEmblemaFile(null);
       setLogoRemoved(false);
       setFaviconRemoved(false);
+      setEmblemaRemoved(false);
 
       await refresh();
       toast({ title: 'Configurações guardadas' });
@@ -567,8 +608,12 @@ export default function SettingsTab() {
 
         <TabsContent value="brand" className="space-y-4 max-w-xl">
           <div className="space-y-2">
-            <Label htmlFor="config-nome">Nome do Sistema *</Label>
-            <Input id="config-nome" value={form.site_name} onChange={(e) => set('site_name', e.target.value)} required />
+            <Label htmlFor="config-nome">Nome da escola *</Label>
+            <Input id="config-nome" value={form.site_name} maxLength={80} onChange={(e) => set('site_name', e.target.value)} required />
+            <p className="text-xs text-muted-foreground">
+              Aparece em todo o lado: no site, no painel, na app, nos emails e SMS, nos recibos de propinas, nos boletins e
+              nas pautas. O logotipo (em Imagens) e os contactos (em Contactos) vão para os mesmos sítios.
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-slogan">Slogan / Tagline</Label>
@@ -581,6 +626,32 @@ export default function SettingsTab() {
               <Input value={form.primary_color} onChange={(e) => set('primary_color', e.target.value)} className="font-mono" aria-label="Cor principal (código)" />
             </div>
           </div>
+          {hasHighlight && (
+            <div className="space-y-2" data-cor-de-destaque>
+              <Label>Cor de destaque</Label>
+              <div className="flex gap-2">
+                <Input type="color" value={form.highlight_color} onChange={(e) => set('highlight_color', e.target.value)} className="w-14 h-10 p-1" aria-label="Cor de destaque (escolher)" />
+                <Input value={form.highlight_color} onChange={(e) => set('highlight_color', e.target.value)} className="font-mono" aria-label="Cor de destaque (código)" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                O destaque sobre os fundos escuros: o menu activo, os ícones do rodapé, os títulos pequenos. Por omissão é o
+                amarelo do logotipo do colégio.
+              </p>
+            </div>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setForm((f) => ({
+              ...f,
+              primary_color: CORES_DO_LOGOTIPO.azul,
+              pwa_theme_color: CORES_DO_LOGOTIPO.marinho,
+              ...(hasHighlight ? { highlight_color: CORES_DO_LOGOTIPO.dourado } : {}),
+            }))}
+          >
+            Usar as cores do logotipo
+          </Button>
           <div className="flex items-center gap-3 p-3 rounded-lg border">
             <Switch checked={form.maintenance_mode} onCheckedChange={(v) => set('maintenance_mode', v)} aria-label="Modo manutenção (bloqueia as compras)" />
             <Label>Modo manutenção (bloqueia as compras)</Label>
@@ -602,10 +673,23 @@ export default function SettingsTab() {
             onFileChange={(f) => { setLogoFile(f); if (f) setLogoRemoved(false); }}
             onClear={() => setLogoRemoved(true)}
             aspect="quadrado ou horizontal"
-            hint="Logotipo: PNG ou WebP com fundo transparente · 200×200px mínimo · Aparece em todo o site (header, login, admin, rodapé)"
+            hint="Logotipo: PNG ou WebP com fundo transparente · 200×200px mínimo · Aparece em todo o site (header, login, admin, rodapé) e nos documentos da escola (recibos, boletins, pautas)"
             previewClassName="h-20 w-40"
             driveConfig={driveImageConfig}
           />
+          {hasEmblema && (
+            <ImageField
+              label="Emblema"
+              value={form.emblema_url}
+              onChange={(v) => { set('emblema_url', v); setEmblemaRemoved(false); }}
+              onFileChange={(f) => { setEmblemaFile(f); if (f) setEmblemaRemoved(false); }}
+              onClear={() => setEmblemaRemoved(true)}
+              aspect="1:1"
+              hint="Emblema: PNG ou WebP quadrado, com fundo transparente · 512×512px · Os espaços pequenos (menu do painel, entrada da app, separador do navegador sem favicon) e o ícone da app do telemóvel, na próxima compilação. Vazio: o escudo com o símbolo da Educação Adventista"
+              previewClassName="h-16 w-16"
+              driveConfig={driveImageConfig}
+            />
+          )}
           <ImageField
             label="Favicon"
             value={form.favicon_url}
@@ -737,7 +821,7 @@ export default function SettingsTab() {
             <>
               <div className="space-y-2">
                 <Label htmlFor="empresa-nome">Nome legal da empresa (no recibo)</Label>
-                <Input id="empresa-nome" value={form.company_legal_name} maxLength={160} onChange={(e) => set('company_legal_name', e.target.value)} placeholder="Ex.: Livraria e Editora Adventista" />
+                <Input id="empresa-nome" value={form.company_legal_name} maxLength={160} onChange={(e) => set('company_legal_name', e.target.value)} placeholder="Ex.: Colégio Adventistaentista" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="empresa-nif">NIF (no recibo)</Label>
@@ -782,9 +866,9 @@ export default function SettingsTab() {
               <div>
                 <h3 className="text-lg font-semibold">Apps para descarregar</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  A app <b>Android</b> é só para os colportores e para a equipa: descarrega-se com a conta na página{' '}
+                  A app <b>Android</b> é dos alunos, dos encarregados, dos professores e da equipa: descarrega-se com a conta na página{' '}
                   <a href="/app" target="_blank" rel="noreferrer" className="font-medium text-primary underline">/app</a>, a partir do balde privado
-                  do Supabase (workflow «App Android»). Para o iPhone, a ligação abaixo. Quem não é colportor instala a app web, como até aqui.
+                  do Supabase (workflow «App Android»). Para o iPhone, a ligação abaixo. Quem não está na escola instala a app web.
                 </p>
               </div>
               {[
@@ -865,9 +949,9 @@ export default function SettingsTab() {
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
               <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
                 <li>Crie conta grátis em <a href="https://www.brevo.com" target="_blank" rel="noreferrer" className="text-primary underline">brevo.com</a>.</li>
-                <li>Em <strong>Senders, domains &amp; dedicated IPs → Domains</strong>, adicione <strong>livrariaadventista.ao</strong> e copie os registos DNS (Brevo code, DKIM, DMARC) para o Cloudflare (DNS do domínio).</li>
+                <li>Em <strong>Senders, domains &amp; dedicated IPs → Domains</strong>, adicione <strong>o-dominio-da-escola.ao</strong> e copie os registos DNS (Brevo code, DKIM, DMARC) para o Cloudflare (DNS do domínio).</li>
                 <li>Em <strong>SMTP &amp; API → API keys</strong>, crie uma chave e cole-a aqui.</li>
-                <li>Use como remetente um endereço desse domínio (ex.: <em>loja@livrariaadventista.ao</em>) e carregue em <strong>Enviar teste</strong>.</li>
+                <li>Use como remetente um endereço desse domínio (ex.: <em>loja@o-dominio-da-escola.ao</em>) e carregue em <strong>Enviar teste</strong>.</li>
               </ol>
               <SecretField {...secretProps('brevo_api_key', 'Chave da API Brevo')} placeholder="xkeysib-…" className="font-mono text-sm" />
             </div>
@@ -876,7 +960,7 @@ export default function SettingsTab() {
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
               <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
                 <li>No Cloudflare (conta da loja), active o plano <strong>Workers Paid</strong> (5 USD/mês, 3000 emails incluídos).</li>
-                <li>Em <strong>Compute &amp; AI → Email Service → Email Sending → Onboard Domain</strong>, escolha <strong>livrariaadventista.ao</strong> e aceite os registos DNS.</li>
+                <li>Em <strong>Compute &amp; AI → Email Service → Email Sending → Onboard Domain</strong>, escolha <strong>o-dominio-da-escola.ao</strong> e aceite os registos DNS.</li>
                 <li>Crie um <strong>API token</strong> com permissão de envio de email e cole-o aqui, com o ID da conta.</li>
               </ol>
               <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
@@ -893,15 +977,15 @@ export default function SettingsTab() {
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="config-smtp-from-email">Email remetente</Label>
-              <Input id="config-smtp-from-email" type="email" value={form.smtp_from_email} onChange={(e) => set('smtp_from_email', e.target.value)} placeholder="loja@livrariaadventista.ao" />
+              <Input id="config-smtp-from-email" type="email" value={form.smtp_from_email} onChange={(e) => set('smtp_from_email', e.target.value)} placeholder="loja@o-dominio-da-escola.ao" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="config-smtp-from-name">Nome remetente</Label>
-              <Input id="config-smtp-from-name" value={form.smtp_from_name} onChange={(e) => set('smtp_from_name', e.target.value)} placeholder="Livraria Adventista" />
+              <Input id="config-smtp-from-name" value={form.smtp_from_name} onChange={(e) => set('smtp_from_name', e.target.value)} placeholder={form.site_name || BRAND.name} />
             </div>
           </div>
           <p className="text-xs text-muted-foreground -mt-3">
-            Tem de ser um endereço do domínio verificado no fornecedor (<em>…@livrariaadventista.ao</em>). Vazio, usa o email de contacto.
+            Tem de ser um endereço do domínio verificado no fornecedor (<em>…@o-dominio-da-escola.ao</em>). Vazio, usa o email de contacto.
             As respostas dos clientes vão para o email de contacto ({form.contact_email || 'por preencher'}), que tem de receber correio
             (Cloudflare → Email Routing).
           </p>
@@ -960,7 +1044,7 @@ export default function SettingsTab() {
           )}
           <div className="space-y-2">
             <Label htmlFor="config-chat-welcome">Mensagem de boas-vindas</Label>
-            <Textarea id="config-chat-welcome" rows={2} value={form.chat_welcome} onChange={(e) => set('chat_welcome', e.target.value)} placeholder="Olá! Sou o assistente da livraria…" />
+            <Textarea id="config-chat-welcome" rows={2} value={form.chat_welcome} onChange={(e) => set('chat_welcome', e.target.value)} placeholder="Olá! Sou o assistente da escola…" />
           </div>
 
           {hasFloating && (
@@ -1173,11 +1257,11 @@ export default function SettingsTab() {
           </p>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-badge">Badge do hero</Label>
-            <Input id="config-shop-hero-badge" value={form.shop_hero_badge} onChange={(e) => set('shop_hero_badge', e.target.value)} placeholder="Catálogo da livraria" />
+            <Input id="config-shop-hero-badge" value={form.shop_hero_badge} onChange={(e) => set('shop_hero_badge', e.target.value)} placeholder="Loja da escola" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-title">Título do hero</Label>
-            <Input id="config-shop-hero-title" value={form.shop_hero_title} onChange={(e) => set('shop_hero_title', e.target.value)} placeholder="Todos os Livros" />
+            <Input id="config-shop-hero-title" value={form.shop_hero_title} onChange={(e) => set('shop_hero_title', e.target.value)} placeholder="Loja da escola" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shop-hero-subtitle">Subtítulo do hero</Label>
@@ -1218,9 +1302,9 @@ export default function SettingsTab() {
               </Select>
             </div>
           </div>
-          <div className="rounded-xl border p-4 text-sm" style={{ background: `linear-gradient(135deg, ${form.pwa_theme_color || '#0c4a6e'}, ${form.primary_color || '#0ea5c9'})` }}>
+          <div className="rounded-xl border p-4 text-sm" style={{ background: `linear-gradient(135deg, ${form.pwa_theme_color || CORES_DO_LOGOTIPO.marinho}, ${form.primary_color || CORES_DO_LOGOTIPO.azul})` }}>
             <p className="text-white/80 text-xs mb-1">Pré-visualização do hero</p>
-            <p className="text-white font-bold text-lg">{form.shop_hero_title || 'Todos os Livros'}</p>
+            <p className="text-white font-bold text-lg">{form.shop_hero_title || 'Loja da escola'}</p>
             <p className="text-white/85 text-sm">{form.shop_hero_subtitle || form.tagline}</p>
           </div>
           <div className="space-y-3 p-4 rounded-xl border">
@@ -1344,7 +1428,7 @@ export default function SettingsTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-footer-copyright">Texto de Copyright</Label>
-            <Input id="config-footer-copyright" value={form.footer_copyright} onChange={(e) => set('footer_copyright', e.target.value)} placeholder="© 2026 Livraria Adventista. Todos os direitos reservados." />
+            <Input id="config-footer-copyright" value={form.footer_copyright} onChange={(e) => set('footer_copyright', e.target.value)} placeholder={`© ${new Date().getFullYear()} ${form.site_name || BRAND.name}. Todos os direitos reservados.`} />
           </div>
           {hasKangestUrl && (
             <div className="space-y-2">
@@ -1372,7 +1456,7 @@ export default function SettingsTab() {
                   set('footer_columns', e.target.value);
                 }
               }}
-              placeholder={'[\n  {\n    "title": "Apoio ao Cliente",\n    "links": [{"label": "FAQ", "url": "/faq", "internal": true}]\n  }\n]'}
+              placeholder={'[\n  {\n    "title": "A escola",\n    "links": [{"label": "FAQ", "url": "/faq", "internal": true}]\n  }\n]'}
               className="font-mono text-xs"
             />
             <p className="text-xs text-muted-foreground">Deixe vazio para usar colunas padrão. Cada link: label, url, internal (true para rotas internas).</p>

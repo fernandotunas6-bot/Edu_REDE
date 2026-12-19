@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { abrirNoColportor, adiado, adiar, definirAbrirNoColportor, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
+import { adiado, adiar, haVersaoNova, versaoInstalada, versaoPublicada } from './versaoNativa';
 
 const armazem = () => {
   const m = new Map();
@@ -15,7 +15,7 @@ describe('a versão nativa da aplicação', () => {
   });
 
   it('a versão publicada vem da Edge Function, só quando a app está pronta para esta conta', async () => {
-    const url = 'https://x.supabase.co/storage/v1/object/sign/apps/android/livraria-adventista.apk?token=t';
+    const url = 'https://x.supabase.co/storage/v1/object/sign/apps/android/app-da-escola.apk?token=t';
     expect(await versaoPublicada(async () => ({ estado: 'pronta', version: '1.0.0', build: 45, url })))
       .toEqual({ version: '1.0.0', build: 45, url });
     for (const estado of ['sem-sessao', 'recusada', 'sem-versao', 'erro']) expect(await versaoPublicada(async () => ({ estado }))).toBeNull();
@@ -35,14 +35,5 @@ describe('a versão nativa da aplicação', () => {
     expect(adiado({ build: 45 }, t + 2 * 86400000, a)).toBe(true);
     expect(adiado({ build: 45 }, t + 4 * 86400000, a)).toBe(false);
     expect(adiado({ build: 46 }, t + 3600000, a)).toBe(false);
-  });
-
-  it('abrir na área do colportor: sim por omissão, e pode-se desligar', () => {
-    const a = armazem();
-    expect(abrirNoColportor(a)).toBe(true);
-    definirAbrirNoColportor(false, a);
-    expect(abrirNoColportor(a)).toBe(false);
-    definirAbrirNoColportor(true, a);
-    expect(abrirNoColportor(a)).toBe(true);
   });
 });

@@ -23,13 +23,16 @@
  *   no telemóvel por a tabela ter `width:100%` com `max-width`.
  */
 
-const BRAND_FALLBACK_COLOR = "#0ea5c9";
-// Visual da loja: cabeçalho e rodapé no azul-escuro do site, corpo marfim, botões no
-// azul-petróleo dos botões da loja e detalhes dourados.
-const NAVY = "#141e33";
-const NAVY_DEEP = "#0b1426";
-const TEAL = "#0a748f";
-const TEAL_LIGHT = "#5fd0ea";
+import { DEFAULT_SITE_NAME } from "./marca.ts";
+// Edu_REDE: as cores do logotipo do colégio (app/web/src/lib/brand.js, CORES_DO_LOGOTIPO): o azul nos
+// botões e ligações, o azul-marinho no cabeçalho e no rodapé, e o amarelo nos filetes.
+const BRAND_FALLBACK_COLOR = "#083d87";
+const NAVY = "#052757";
+const NAVY_DEEP = "#031b3e";
+const TEAL = "#083d87";
+const TEAL_LIGHT = "#f9b61e";
+/** O amarelo do logotipo: só nos filetes e sobre o azul-marinho, onde se lê. */
+const GOLD_LOGO = "#f9b61e";
 const GOLD = "#b8892f";
 const INK = "#1d2a3f";
 const INK_SOFT = "#66707f";
@@ -41,10 +44,23 @@ const PANEL = "#f8f3e8";
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const SERIF = "'Source Serif 4',Georgia,'Times New Roman',serif";
 
-/** Imagens dos emails, no bucket público `media` (geradas por `scripts/email/render-heroes.cjs`). */
-const EMAIL_ASSETS = "https://bggqkjjqbjhbjsckzopj.supabase.co/storage/v1/object/public/media/email";
-/** Logótipo branco da loja, para o cabeçalho escuro quando o painel não tiver outro. */
-export const DEFAULT_LOGO_LIGHT = `${EMAIL_ASSETS}/logo-light.png`;
+export { DEFAULT_SITE_NAME };
+
+/**
+ * Imagens dos emails, no bucket público `media` do PRÓPRIO projecto (geradas por
+ * `scripts/email/render-heroes.cjs` e carregadas em media/email). Edu_REDE: deixou de apontar
+ * para o projecto da Livraria; sem EMAIL_ASSETS_URL nos segredos da função, os emails saem sem
+ * faixa no topo e, sem logotipo no painel, com o nome da escola escrito no cabeçalho.
+ */
+const EMAIL_ASSETS = (() => {
+  try {
+    return String(Deno.env.get("EMAIL_ASSETS_URL") || "").trim().replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+})();
+/** Logótipo branco para o cabeçalho escuro quando o painel não tiver outro ("" sem EMAIL_ASSETS_URL). */
+export const DEFAULT_LOGO_LIGHT = EMAIL_ASSETS ? `${EMAIL_ASSETS}/logo-light.png` : "";
 /** Faixas de livros no topo, recortadas dos banners da galeria da loja. */
 export const EMAIL_BANNERS = {
   encomenda: `${EMAIL_ASSETS}/hero-encomenda.jpg`,
@@ -166,7 +182,7 @@ function safeUrl(value: unknown): string {
 export function brandFromSettings(settings: Record<string, any> | null, siteUrl = ""): Brand {
   const s = settings || {};
   return {
-    siteName: String(s.site_name || "Livraria Adventista"),
+    siteName: String(s.site_name || DEFAULT_SITE_NAME),
     logoUrl: safeUrl(s.logo_url),
     color: /^#[0-9a-f]{6}$/i.test(String(s.primary_color || "")) ? String(s.primary_color) : BRAND_FALLBACK_COLOR,
     siteUrl: safeUrl(siteUrl || s.site_url),
@@ -181,19 +197,30 @@ export function brandFromSettings(settings: Record<string, any> | null, siteUrl 
 // ---------------------------------------------------------------------------
 
 function header(brand: Brand): string {
-  const src = brand.logoUrl || DEFAULT_LOGO_LIGHT;
-  const logo = `<img src="${esc(src)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`;
+  // O logotipo do painel; sem ele, o do colégio (um disco com fundo branco próprio, que se vê no azul-marinho), servido
+  // pelo próprio site da escola (app/web/public/logo-colegio.png), com o nome ao lado; sem endereço do site, só o nome.
+  const proprio = brand.logoUrl || DEFAULT_LOGO_LIGHT;
+  const nome = `<span style="display:block;font:600 20px/1.3 ${SERIF};color:#ffffff">${esc(brand.siteName)}</span>`;
+  let logo = nome;
+  if (proprio) {
+    logo = `<img src="${esc(proprio)}" width="190" alt="${esc(brand.siteName)}" style="display:block;border:0;width:190px;max-width:190px;height:auto;font:600 17px/1.3 ${FONT};color:#ffffff">`;
+  } else if (brand.siteUrl) {
+    const disco = `${brand.siteUrl.replace(/\/+$/, "")}/logo-colegio.png`;
+    logo = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`
+      + `<td width="56" style="padding-right:12px"><img src="${esc(disco)}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px"></td>`
+      + `<td>${nome}</td></tr></table>`;
+  }
   const wrapped = brand.siteUrl ? `<a href="${esc(brand.siteUrl)}" style="text-decoration:none">${logo}</a>` : logo;
   return `<tr><td style="background:${NAVY};padding:22px 28px" align="left">${wrapped}</td></tr>`;
 }
 
 function bannerBlock(doc: EmailDoc): string {
-  if (!doc.banner || !(doc.banner in EMAIL_BANNERS)) return "";
+  if (!EMAIL_ASSETS || !doc.banner || !(doc.banner in EMAIL_BANNERS)) return "";
   // Alt vazio: é decoração, e um leitor de ecrã não precisa de ouvir "livros" antes da mensagem.
   return `<tr><td style="background:${NAVY_DEEP};line-height:0;font-size:0">
     <img src="${EMAIL_BANNERS[doc.banner]}" width="600" alt="" style="display:block;border:0;width:100%;max-width:600px;height:auto">
   </td></tr>
-  <tr><td style="background:${GOLD};height:3px;line-height:3px;font-size:0">&nbsp;</td></tr>`;
+  <tr><td style="background:${GOLD_LOGO};height:3px;line-height:3px;font-size:0">&nbsp;</td></tr>`;
 }
 
 function badge(doc: EmailDoc): string {
@@ -221,7 +248,7 @@ function heading(doc: EmailDoc): string {
     : "";
   return `<tr><td align="center" style="padding:${doc.banner ? "34px" : "20px"} 32px 0">
     <h1 style="margin:0;font:600 27px/1.25 ${SERIF};color:${INK}">${esc(doc.title)}</h1>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:14px auto 0"><tr><td width="48" height="2" style="width:48px;height:2px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr></table>${sub}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:14px auto 0"><tr><td width="48" height="2" style="width:48px;height:2px;background:${GOLD_LOGO};font-size:0;line-height:0">&nbsp;</td></tr></table>${sub}
   </td></tr>`;
 }
 
@@ -347,7 +374,7 @@ function notesBlock(notes: string[] = []): string {
   return `<tr><td style="padding:22px 28px 0">${body}</td></tr>`;
 }
 
-function suggestionsBlock(doc: EmailDoc): string {
+function suggestionsBlock(brand: Brand, doc: EmailDoc): string {
   const sg = doc.suggestions;
   const books = (sg?.books || []).filter((b) => safeUrl(b.url)).slice(0, 4);
   if (!sg || !books.length) return "";
@@ -373,7 +400,7 @@ function suggestionsBlock(doc: EmailDoc): string {
   return `<tr><td style="padding:34px 24px 0">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:${PANEL};border:1px solid ${LINE};border-radius:16px">
       <tr><td align="center" style="padding:24px 16px 6px">
-        <p style="margin:0;font:600 11px/1.4 ${FONT};color:${GOLD};letter-spacing:.18em;text-transform:uppercase">Livraria Adventista</p>
+        <p style="margin:0;font:600 11px/1.4 ${FONT};color:${GOLD};letter-spacing:.18em;text-transform:uppercase">${esc(brand.siteName)}</p>
         <h2 style="margin:6px 0 0;font:600 21px/1.3 ${SERIF};color:${INK}">${esc(sg.title)}</h2>
         ${sg.subtitle ? `<p style="margin:6px 0 0;font:400 13px/1.6 ${FONT};color:${INK_SOFT}">${esc(sg.subtitle)}</p>` : ""}
       </td></tr>
@@ -400,7 +427,7 @@ function footer(brand: Brand, doc: EmailDoc): string {
   return `<tr><td style="padding:34px 0 0;font-size:0;line-height:0">&nbsp;</td></tr>
   <tr><td align="center" style="background:${NAVY};padding:28px 32px 30px">
     <p style="margin:0 0 4px;font:600 17px/1.4 ${SERIF};color:#ffffff">${esc(brand.siteName)}</p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:10px auto 12px"><tr><td width="40" height="1" style="width:40px;height:1px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:10px auto 12px"><tr><td width="40" height="1" style="width:40px;height:1px;background:${GOLD_LOGO};font-size:0;line-height:0">&nbsp;</td></tr></table>
     ${bits.length ? `<p style="margin:0 0 12px;font:400 12px/1.8 ${FONT};color:${ON_NAVY}">${bits.join(" · ")}</p>` : ""}
     <p style="margin:0;font:400 12px/1.6 ${FONT};color:#8d97ab">${esc(doc.reason)}</p>
     ${unsubscribe ? `<p style="margin:10px 0 0;font:400 12px/1.6 ${FONT};color:#8d97ab"><a href="${esc(unsubscribe)}" style="color:#8d97ab;text-decoration:underline">Deixar de receber estas mensagens</a></p>` : ""}
@@ -440,7 +467,7 @@ export function emailDocument(brand: Brand, doc: EmailDoc): { html: string; text
       ${stepsBlock(doc)}
       ${buttons(brand, doc)}
       ${notesBlock(doc.notes)}
-      ${suggestionsBlock(doc)}
+      ${suggestionsBlock(brand, doc)}
       ${footer(brand, doc)}
     </table>
   </td></tr>

@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { ShieldCheck, Server } from 'lucide-react';
+import { GraduationCap, ShieldCheck } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import { withCacheBust } from '@/lib/imageUrl';
@@ -15,7 +15,7 @@ import { withCacheBust } from '@/lib/imageUrl';
  * Eram feitas cada uma à sua maneira e não pareciam o mesmo processo: a entrada com a fotografia ao lado, as da
  * palavra-passe num cartão solto, e o link falhado sem logótipo nem título. Agora as três têm a mesma moldura. No
  * computador, a fotografia da livraria fica à esquerda e o cartão à direita. No telemóvel, o logótipo fica por cima
- * do cartão. Por baixo, os mesmos atalhos (rastrear a encomenda, ir à loja).
+ * do cartão. Por baixo, os mesmos atalhos (a página inicial e a loja da escola).
  *
  * @param {object} p
  * @param {React.ReactNode} p.title  o título do cartão (o h1 da página)
@@ -32,14 +32,14 @@ export default function AuthShell({ title, description, children }) {
     <div className="min-h-screen grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 bg-background">
       <div className="relative hidden lg:block">
         <img src={bgImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-[#0c4a6e]/95 via-[#0c4a6e]/50 to-[#0c4a6e]/20" />
+        <div className="absolute inset-0 bg-linear-to-t from-escuro/95 via-escuro/50 to-escuro/20" />
         <div className="absolute bottom-12 left-12 right-12 text-white">
           <BrandLogo linkTo="/" variant="light" className="mb-6" />
           <h2 className="text-3xl font-bold mb-3">{settings.site_name}</h2>
           <p className="text-white/85 text-lg max-w-md leading-relaxed">{settings.tagline || 'Literatura que edifica e transforma'}</p>
           <div className="mt-8 flex flex-wrap gap-4 text-sm text-white/70">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Compra segura</span>
-            <span className="flex items-center gap-1.5"><Server className="h-4 w-4" aria-hidden="true" /> Encomendas em tempo real</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Dados protegidos</span>
+            <span className="flex items-center gap-1.5"><GraduationCap className="h-4 w-4" aria-hidden="true" /> Notas, faltas e propinas no telemóvel</span>
           </div>
         </div>
       </div>
@@ -57,8 +57,8 @@ export default function AuthShell({ title, description, children }) {
           </div>
 
           <div className="flex flex-wrap justify-center gap-4 mt-6 text-xs text-muted-foreground">
-            <Link to="/track" className="block py-2 hover:text-primary">Rastrear encomenda</Link>
-            <Link to="/shop" className="block py-2 hover:text-primary">Ir à loja</Link>
+            <Link to="/" className="block py-2 hover:text-primary">Página inicial</Link>
+            <Link to="/shop" className="block py-2 hover:text-primary">Loja da escola</Link>
           </div>
         </motion.div>
       </div>

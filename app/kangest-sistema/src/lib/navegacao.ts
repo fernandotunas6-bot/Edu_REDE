@@ -2,7 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { create } from "zustand";
-import { MENU, type GrupoMenu, type ItemMenu } from "./menu";
+import { menuDoModo, type GrupoMenu, type ItemMenu } from "./menu";
+import type { ModoId } from "./modos";
 
 /** Um ecrã do menu (ou o Painel), com o grupo a que pertence. */
 export interface Destino {
@@ -19,21 +20,30 @@ const FORA_DO_MENU: Record<string, string> = {
   "/documentos": "Documentos Emitidos",
 };
 
-/** Todos os destinos do menu, pela ordem do menu (o primeiro com cada endereço). */
-export const DESTINOS: Destino[] = (() => {
+const porModo = new Map<ModoId, Destino[]>();
+
+/**
+ * Todos os destinos do menu de um tipo de gestão, pela ordem do menu (o primeiro com cada endereço). Por tipo, porque
+ * um endereço pode estar num grupo que só existe num deles: os Artigos estão na Gestão de Stock (só na loja) e nos
+ * Cadastros (em todos).
+ */
+export function destinos(modo: ModoId): Destino[] {
+  const guardados = porModo.get(modo);
+  if (guardados) return guardados;
   const vistos = new Set<string>();
   const out: Destino[] = [];
-  for (const g of MENU)
+  for (const g of menuDoModo(modo))
     for (const i of g.itens)
       if (i.to && !i.emBreve && !vistos.has(i.to)) {
         vistos.add(i.to);
         out.push({ to: i.to, label: i.label, grupo: g, item: i });
       }
+  porModo.set(modo, out);
   return out;
-})();
+}
 
-export function destinoPorEndereco(to: string): Destino | undefined {
-  return to === "/" ? PAINEL : DESTINOS.find((d) => d.to === to);
+export function destinoPorEndereco(to: string, modo: ModoId): Destino | undefined {
+  return to === "/" ? PAINEL : destinos(modo).find((d) => d.to === to);
 }
 
 /**
@@ -41,7 +51,7 @@ export function destinoPorEndereco(to: string): Destino | undefined {
  * /relatorios/stock?situacao=precos) que coincide tem prioridade sobre o item simples do mesmo ecrã;
  * um endereço com parâmetros a mais (ex.: ?grupo=VENDAS&tipo=RC) fica no item cujos parâmetros contém.
  */
-export function destinoActual(pathname: string, search: string): Destino | null {
+export function destinoActual(pathname: string, search: string, modo: ModoId): Destino | null {
   if (pathname === "/") return PAINEL;
   const atuais = new URLSearchParams(search);
   let simples: Destino | null = null;
@@ -49,7 +59,7 @@ export function destinoActual(pathname: string, search: string): Destino | null 
   // o primeiro item deste ecrã: quando todos levam parâmetros e o endereço não traz nenhum (ex.: /rh/salarios abre no
   // separador do primeiro item), o menu e o caminho no topo ficam nesse item em vez de mostrar só «KanGest»
   let primeiro: Destino | null = null;
-  for (const d of DESTINOS) {
+  for (const d of destinos(modo)) {
     const [caminho, query] = d.to.split("?");
     if (caminho !== pathname) continue;
     primeiro ??= d;

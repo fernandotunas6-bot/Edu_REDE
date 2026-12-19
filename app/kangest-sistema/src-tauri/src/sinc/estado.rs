@@ -25,7 +25,7 @@ pub async fn do_computador(st: &AppState) -> Value {
     let verificacao: Option<(i64, i64)> = sqlx::query_as("SELECT ok, graves FROM verificacoes_base ORDER BY id DESC LIMIT 1").fetch_optional(p).await.ok().flatten();
     let modo = crate::rede::config().modo;
     json!({
-        "versao": format!("{} Livraria", env!("CARGO_PKG_VERSION")),
+        "versao": format!("{} Escola", env!("CARGO_PKG_VERSION")),
         "sistema": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         "nucleos": crate::recursos::nucleos(),
         "memoria": crate::recursos::memoria_total(),

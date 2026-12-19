@@ -14,6 +14,7 @@ import { BlocoCarregando, Button, Card, Empty, Field, Input, Modal, Select } fro
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
 import { DIAS, rotuloTurma, type Ano, type LinhaPlano, type Professor, type Turma } from "./comum";
+import { LISTA_DE_SALAS, ListaDeSalas } from "./Cursos";
 
 interface Tempo {
   id: number;
@@ -238,7 +239,8 @@ function NovoTempo({ turma, dia, onClose, onFeito }: { turma: number; dia: numbe
               </Select>
             </Field>
             <Field label="Sala">
-              <Input value={f.sala} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+              <Input value={f.sala} list={LISTA_DE_SALAS} onChange={(e) => setF({ ...f, sala: e.target.value })} />
+              <ListaDeSalas />
             </Field>
           </div>
           <div className="flex justify-end gap-2">

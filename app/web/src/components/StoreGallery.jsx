@@ -76,7 +76,7 @@ export default function StoreGallery({ photos, storeName, className = '' }) {
   return (
     <div className={className}>
       <p className="rotulo mb-3 flex items-center gap-1.5 text-muted-foreground">
-        <Camera className="h-3.5 w-3.5" aria-hidden /> Fotografias da loja
+        <Camera className="h-3.5 w-3.5" aria-hidden /> Fotografias do campus
         <span className="ml-auto font-semibold normal-case tracking-normal text-muted-foreground/80">
           {total === 1 ? '1 fotografia' : `${total} fotografias`}
         </span>
@@ -85,7 +85,7 @@ export default function StoreGallery({ photos, storeName, className = '' }) {
       {/* As linhas têm altura fixa para o mosaico encaixar: a fotografia grande ocupa duas. */}
       <ul
         className="grid auto-rows-[68px] grid-cols-4 gap-2 sm:auto-rows-[92px] sm:gap-2.5"
-        aria-label={`Fotografias da ${storeName}`}
+        aria-label={`Fotografias: ${storeName}`}
       >
         {mostradas.map((foto, i) => {
           const grande = grelha[i]?.includes('col-span-2') || grelha[i]?.includes('col-span-4');

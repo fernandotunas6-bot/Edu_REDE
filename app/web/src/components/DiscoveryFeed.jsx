@@ -120,7 +120,7 @@ function DiscoveryAside({ products, excludeId }) {
       {mini.length > 0 && (
         <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-            <Star className="h-4 w-4 text-amber-500" aria-hidden="true" /> Escolhas da livraria
+            <Star className="h-4 w-4 text-amber-500" aria-hidden="true" /> Escolhas da escola
           </h2>
           <div className="space-y-1">
             {mini.map((p) => <MiniBook key={p.id} product={p} />)}

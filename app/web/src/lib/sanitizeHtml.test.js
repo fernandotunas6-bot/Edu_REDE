@@ -38,6 +38,12 @@ describe('sanitizeHtml — bypasses da versão antiga', () => {
     expect(sanitizeHtml('<form action="/x"><input name="a"></form>')).not.toMatch(/<(form|input)/i);
   });
 
+  it('a lista branca vale mesmo: o HTML que o editor não faz sai, e os id e name também', () => {
+    expect(sanitizeHtml('<p>a</p><button>Entrar</button><video src="https://exemplo.invalid/v.mp4"></video>')).toBe('<p>a</p>Entrar');
+    expect(sanitizeHtml('<p id="login" name="x" data-x="1">a</p>')).toBe('<p>a</p>');
+    expect(sanitizeHtml('<details><summary>mais</summary>texto</details>')).toBe('maistexto');
+  });
+
   it('barra scripts partidos ao meio', () => {
     deveSerInerte('<scr<script>ipt>alert(1)</scr</script>ipt>');
   });

@@ -21,6 +21,8 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: 'http://supabase.invalid',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_apenas_para_testes',
+      // O endereço do site (lib/canonicalHost.js), um domínio de exemplo.
+      VITE_SITE_URL: 'https://colegio.exemplo.ao',
     },
     // Inclui também os módulos de email da Edge Function: são TypeScript sem nada de Deno,
     // e assim o `npm test` (que o deploy usa como gate) cobre o HTML enviado aos clientes.

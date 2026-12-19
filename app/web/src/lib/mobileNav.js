@@ -30,19 +30,19 @@ export function requestCartOpen() {
 // Páginas onde a barra não aparece:
 // - a ficha do livro tem a sua própria barra de compra no fundo, que fica como está;
 // - o painel, a entrada, a recuperação de palavra-passe e o cancelamento de subscrição são
-//   ecrãs de tarefa, sem carrinho nem catálogo por trás;
-// - a área do colportor tem a sua própria barra (colportagem/BarraDoColportor.jsx).
-const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/];
+//   ecrãs de tarefa, sem carrinho nem catálogo por trás.
+const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/];
 
 export function bottomNavVisible(pathname = '/') {
   return !HIDDEN.some((re) => re.test(pathname));
 }
 
-/** Separador activo: 'inicio' | 'categorias' | 'comunidade' | 'conta' | null. O carrinho é uma acção. */
+/** Separador activo: 'inicio' | 'categorias' | 'escola' | 'conta' | null. O carrinho é uma acção. */
 export function activeTab(pathname = '/') {
   if (pathname === '/') return 'inicio';
-  if (pathname.startsWith('/shop') || pathname.startsWith('/colecoes')) return 'categorias';
-  if (pathname === '/comunidade' || pathname.startsWith('/comunidade/')) return 'comunidade';
+  if (pathname.startsWith('/shop')) return 'categorias';
+  // Edu_REDE: «A minha escola» no lugar da Comunidade de leitores da Livraria
+  if (pathname === '/escola' || pathname.startsWith('/escola/')) return 'escola';
   if (pathname.startsWith('/profile')) return 'conta';
   return null;
 }

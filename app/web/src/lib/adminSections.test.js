@@ -26,7 +26,7 @@ describe('registo das secções', () => {
   });
 
   it('mantém os identificadores que as ligações do site já usam', () => {
-    for (const id of ['books', 'orders', 'acompanhamento', 'vendas-huambo', 'seguranca', 'support', 'colportagem', 'pagamentos-caixa']) {
+    for (const id of ['books', 'orders', 'stores', 'seguranca', 'support', 'escola', 'preceptoria', 'pagamentos-caixa']) {
       expect(ADMIN_SECTIONS[id], id).toBeTruthy();
     }
   });
@@ -38,22 +38,30 @@ describe('adminPermissions', () => {
     expect(Object.values(p).every(Boolean)).toBe(true);
   });
 
-  it('a equipa de uma missão vê a Colportagem só com o Resumo, os Colportores, os Relatórios, os Interessados, as Campanhas e as Conversas', () => {
-    const p = perms(['colportagem_missao']);
-    expect(p.colporteursMission).toBe(true);
-    expect(p.colporteurs).toBe(false);
-    const colp = findSection(buildAdminNav(p), 'colportagem');
-    expect(colp.views.map((v) => v.id)).toEqual(['resumo', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas']);
-    expect(ids(buildAdminNav(p))).toEqual(['inicio', 'colportagem']);
-    // quem gere a colportagem vê também a vista das Missões
-    expect(findSection(buildAdminNav(perms(['manage_colporteurs'])), 'colportagem').views.map((v) => v.id)).toContain('missoes');
+  it('a Preceptoria: o preceptor vê os alunos e escreve no registo das igrejas', () => {
+    const p = perms(['escola_preceptoria']);
+    expect(p.preceptoria && p.churchRegistry && p.churchRegistryEdit).toBe(true);
+    expect(p.escolaSecretaria).toBe(false);
+    const sec = findSection(buildAdminNav(p), 'preceptoria');
+    expect(sec.views.map((v) => v.id)).toEqual(['resumo', 'alunos', 'igrejas', 'distritos', 'pastores', 'campos', 'importar']);
+    expect(ids(buildAdminNav(p))).toEqual(['inicio', 'preceptoria']);
   });
 
-  it('quem gere colportores também vê o registo da Igreja', () => {
-    const p = perms(['manage_colporteurs']);
-    expect(p.colporteurs).toBe(true);
-    expect(p.churchRegistry).toBe(true);
-    expect(p.orders).toBe(false);
+  it('a secretaria vê os alunos por igreja e lê o registo; quem só gere o registo não vê os alunos', () => {
+    const sec = perms(['escola_secretaria']);
+    expect(sec.preceptoria && sec.churchRegistry).toBe(true);
+    expect(sec.churchRegistryEdit).toBe(false);
+    expect(findSection(buildAdminNav(sec), 'preceptoria').views.map((v) => v.id)).not.toContain('importar');
+    const registo = perms(['manage_church_registry']);
+    expect(registo.preceptoria).toBe(false);
+    expect(findSection(buildAdminNav(registo), 'preceptoria').views.map((v) => v.id)).toEqual(['resumo', 'igrejas', 'distritos', 'pastores', 'campos', 'importar']);
+    // as permissões da colportagem já não abrem nada
+    expect(ids(buildAdminNav(perms(['manage_colporteurs', 'colportagem_missao'])))).toEqual(['inicio']);
+  });
+
+  it('os endereços antigos do registo da Igreja abrem a Preceptoria', () => {
+    const nav = buildAdminNav(perms(['escola_preceptoria']));
+    expect(resolveSection(nav, 'igreja')).toBe('preceptoria');
   });
 });
 
@@ -65,10 +73,17 @@ describe('buildAdminNav', () => {
     expect(nav.map((g) => g.id)).toEqual(ADMIN_GROUPS.map((g) => g.id));
   });
 
-  it('um gestor só de marketing vê o Início, a publicidade, os contactos e a faixa de aviso — e os grupos vazios não aparecem', () => {
+  it('um gestor só de marketing vê o Início, a publicidade, os contactos, o site da escola e a faixa de aviso — e os grupos vazios não aparecem', () => {
     const nav = buildAdminNav(perms(['manage_marketing']));
-    expect(ids(nav)).toEqual(['inicio', 'publicidade', 'contacts', 'notices']);
-    expect(nav.map((g) => g.id)).toEqual(['inicio', 'catalogo', 'clientes', 'sistema']);
+    expect(ids(nav)).toEqual(['inicio', 'publicidade', 'contacts', 'site-escola', 'notices']);
+    expect(nav.map((g) => g.id)).toEqual(['inicio', 'catalogo', 'clientes', 'escola', 'sistema']);
+  });
+
+  it('o site da escola (as notícias e o calendário): a direcção, a secretaria e o marketing, como a base de dados', () => {
+    expect(ids(buildAdminNav(perms(['escola_direccao'])))).toContain('site-escola');
+    expect(ids(buildAdminNav(perms(['escola_secretaria'])))).toContain('site-escola');
+    expect(ids(buildAdminNav(perms(['escola_tesouraria'])))).not.toContain('site-escola');
+    expect(ids(buildAdminNav(perms(['escola_pedagogico'])))).not.toContain('site-escola');
   });
 
   it('integrações e registo de segurança só para o administrador', () => {
@@ -120,17 +135,12 @@ describe('searchSections', () => {
   const nav = buildAdminNav(perms([], true));
 
   it('encontra sem acentos nem maiúsculas, pelo nome, pela descrição ou pelo grupo', () => {
-    expect(searchSections(nav, 'colecoes').map((i) => i.id)).toEqual(['collections']);
+    expect(searchSections(nav, 'igrejas').map((i) => i.id)).toEqual(['preceptoria']);
     expect(searchSections(nav, 'PERMISSOES').map((i) => i.id)).toEqual(expect.arrayContaining(['users', 'seguranca']));
-    // o grupo "Relatórios" e a colportagem, que fala de relatórios na descrição
-    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas', 'colportagem']);
-    // o painel ao vivo, pelas palavras de quem o procura
-    expect(searchSections(nav, 'ao vivo').map((i) => i.id)).toEqual(['painel-gestao']);
-    // a biblioteca de imagens dos vídeos
-    expect(searchSections(nav, 'paisagens').map((i) => i.id)).toEqual(['imagens-videos']);
-    // o relatório conjunto encontra-se pelas palavras de quem o procura
-    expect(searchSections(nav, 'consolidado').map((i) => i.id)).toEqual(['relatorios-lojas']);
-    expect(searchSections(nav, 'todas as lojas').map((i) => i.id)).toEqual(['relatorios-lojas']);
+    // o grupo "Relatórios"
+    expect(searchSections(nav, 'relatorios').map((i) => i.id)).toEqual(['documentos-kangest', 'pagamentos-caixa', 'financas']);
+    // os campus encontram-se também pelo nome antigo (as lojas físicas)
+    expect(searchSections(nav, 'campus').map((i) => i.id)).toContain('stores');
     // os recibos e a 2.ª via dos documentos do KanGest
     expect(searchSections(nav, 'segunda via').map((i) => i.id)).toEqual(['documentos-kangest']);
   });
@@ -138,7 +148,7 @@ describe('searchSections', () => {
   it('entende as palavras que as pessoas usam para a mesma coisa', () => {
     expect(searchSections(nav, 'iban').map((i) => i.id)).toEqual(['payments']);
     // e o programa de facturação das livrarias (Ligação ao KanGest)
-    expect(searchSections(nav, 'faturação').map((i) => i.id)).toEqual(['vendas-huambo', 'kangest']);
+    expect(searchSections(nav, 'faturação').map((i) => i.id)).toEqual(['kangest']);
     expect(searchSections(nav, 'senha').map((i) => i.id)).toEqual(['users']);
     expect(searchSections(nav, 'banner').map((i) => i.id)).toEqual(['slides', 'notices']);
   });
@@ -166,8 +176,9 @@ describe('vistas (sub-secções)', () => {
   });
 
   it('mantém os identificadores que as ligações e os separadores de antes já usam', () => {
-    expect(ADMIN_SECTIONS.colportagem.views.map((v) => v.id)).toEqual(
-      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas', 'entregas', 'guias', 'contas', 'reclassificacao', 'avaliacoes', 'percentagens', 'links', 'missoes', 'definicoes'],
+    // as do antigo Registo da Igreja continuam com o mesmo nome na Preceptoria (?tab=igreja&vista=pastores)
+    expect(ADMIN_SECTIONS.preceptoria.views.map((v) => v.id)).toEqual(
+      ['resumo', 'alunos', 'igrejas', 'distritos', 'pastores', 'campos', 'importar'],
     );
     expect(ADMIN_SECTIONS.settings.views.map((v) => v.id)).toEqual(
       ['brand', 'images', 'theme', 'shop', 'shipping', 'rules', 'contact', 'messaging', 'header', 'footer', 'pwa'],
@@ -187,50 +198,48 @@ describe('vistas (sub-secções)', () => {
     });
   });
 
-  it('só aparecem as vistas que a pessoa pode abrir: Importar só para quem edita o registo da Igreja', () => {
-    const editor = findSection(buildAdminNav(perms(['manage_church_registry'])), 'igreja');
+  it('só aparecem as vistas que a pessoa pode abrir: Importar só para quem edita o registo das igrejas', () => {
+    const editor = findSection(buildAdminNav(perms(['manage_church_registry'])), 'preceptoria');
     expect(editor.views.map((v) => v.id)).toContain('importar');
-    expect(editor.readOnly).toBe(false);
-    const leitor = findSection(buildAdminNav(perms(['manage_colporteurs'])), 'igreja');
+    const leitor = findSection(buildAdminNav(perms(['escola_direccao'])), 'preceptoria');
     expect(leitor.views.map((v) => v.id)).not.toContain('importar');
-    expect(leitor.readOnly).toBe(true);
   });
 
   it('resolveView: a pedida se existir nesta secção; senão a primeira; sem vistas, null', () => {
-    const colp = findSection(admin, 'colportagem');
-    expect(resolveView(colp, 'contas')).toBe('contas');
-    expect(resolveView(colp, 'brand')).toBe('resumo');
-    expect(resolveView(colp, null)).toBe('resumo');
-    expect(defaultView(colp)).toBe('resumo');
-    expect(resolveView(findSection(admin, 'orders'), 'contas')).toBeNull();
-    expect(findView(colp, 'contas').label).toBe('Contas');
-    expect(findView(colp, 'nada')).toBeNull();
+    const esc = findSection(admin, 'escola');
+    expect(resolveView(esc, 'tesouraria')).toBe('tesouraria');
+    expect(resolveView(esc, 'brand')).toBe('alunos');
+    expect(resolveView(esc, null)).toBe('alunos');
+    expect(defaultView(esc)).toBe('alunos');
+    expect(resolveView(findSection(admin, 'orders'), 'tesouraria')).toBeNull();
+    expect(findView(esc, 'tesouraria').label).toBe('Tesouraria');
+    expect(findView(esc, 'nada')).toBeNull();
   });
 
   it('adminHref: o endereço de uma secção e vista', () => {
-    expect(adminHref('colportagem', 'candidaturas')).toBe('/admin?tab=colportagem&vista=candidaturas');
+    expect(adminHref('escola', 'tesouraria')).toBe('/admin?tab=escola&vista=tesouraria');
     expect(adminHref('orders')).toBe('/admin?tab=orders');
     expect(adminHref('inicio')).toBe('/admin');
   });
 
   it('os números das vistas: os que pedem acção vão para a navegação; os totais só se pedidos', () => {
-    const nav = withViewBadges(admin, { colportagem: { candidaturas: { count: 2, tone: 'warning' }, colportores: { count: 9, tone: 'count' } } });
-    const colp = findSection(nav, 'colportagem');
-    expect(findView(colp, 'candidaturas').badge).toEqual({ count: 2, tone: 'warning' });
-    expect(findView(colp, 'colportores').badge).toBeNull();
-    const withCounts = findSection(withViewBadges(admin, { colportagem: { colportores: { count: 9, tone: 'count' } } }, { counts: true }), 'colportagem');
-    expect(findView(withCounts, 'colportores').badge).toEqual({ count: 9, tone: 'count' });
+    const nav = withViewBadges(admin, { preceptoria: { alunos: { count: 2, tone: 'warning' }, igrejas: { count: 9, tone: 'count' } } });
+    const prec = findSection(nav, 'preceptoria');
+    expect(findView(prec, 'alunos').badge).toEqual({ count: 2, tone: 'warning' });
+    expect(findView(prec, 'igrejas').badge).toBeNull();
+    const withCounts = findSection(withViewBadges(admin, { preceptoria: { igrejas: { count: 9, tone: 'count' } } }, { counts: true }), 'preceptoria');
+    expect(findView(withCounts, 'igrejas').badge).toEqual({ count: 9, tone: 'count' });
     expect(badgeLabel({ count: 9, tone: 'count' })).toBe('9 no total');
   });
 
   it('a procura encontra vistas pelo nome, pela secção e pelos sinónimos — e vazia não devolve nenhuma', () => {
     const ids = (q) => searchViews(admin, q).map((v) => `${v.section}/${v.id}`);
-    expect(ids('contas colportagem')).toEqual(['colportagem/contas']);
+    expect(ids('tesouraria escola')).toEqual(['escola/tesouraria']);
     expect(ids('portes')).toEqual(['settings/shipping']);
-    expect(ids('pastores')).toEqual(expect.arrayContaining(['igreja/pastores']));
+    expect(ids('pastores')).toEqual(expect.arrayContaining(['preceptoria/pastores']));
     expect(ids('')).toEqual([]);
     // as vistas sem acesso não aparecem
-    expect(searchViews(buildAdminNav(perms(['manage_colporteurs'])), 'importar')).toEqual([]);
+    expect(searchViews(buildAdminNav(perms(['escola_direccao'])), 'importar')).toEqual([]);
     expect(flattenViews(admin).length).toBeGreaterThan(30);
   });
 });
@@ -247,20 +256,17 @@ describe('permissões arrumadas pelas áreas do painel', () => {
 
   it('o que cada permissão abre sai do registo das secções', () => {
     const labels = (key) => sectionsOpenedBy(key).map((s) => s.id);
-    expect(labels('manage_catalog')).toEqual(['books', 'disponibilidade', 'collections', 'slides', 'downloads', 'imagens-videos', 'community', 'fichas-kangest']);
-    // «Stock da loja» abre só a disponibilidade (migração lojas_donas_dos_dados).
-    expect(labels('manage_store_stock')).toEqual(['disponibilidade']);
-    expect(labels('manage_marketing')).toEqual(['publicidade', 'contacts', 'notices']);
+    expect(labels('manage_catalog')).toEqual(['books', 'slides', 'fichas-kangest']);
+    expect(labels('manage_marketing')).toEqual(['publicidade', 'contacts', 'site-escola', 'notices']);
     expect(labels('manage_settings')).toEqual(['stores', 'fichas-kangest', 'settings', 'notices', 'versoes', 'saude', 'kangest']);
     expect(labels('manage_settings')).not.toContain('apps');
-    // Produção, funcionários e finanças (migrações funcionarios, producao e saidas).
-    expect(labels('manage_production')).toEqual(['producao']);
+    // Funcionários e finanças (migrações funcionarios e saidas).
     expect(labels('manage_staff')).toEqual(['funcionarios']);
-    expect(labels('manage_finance')).toEqual(['producao', 'financas', 'funcionarios']);
+    expect(labels('manage_finance')).toEqual(['financas', 'funcionarios']);
     expect(sectionsOpenedBy('manage_finance').find((s) => s.id === 'funcionarios').readOnly).toBe(true);
-    const colp = sectionsOpenedBy('manage_colporteurs');
-    expect(colp.map((s) => s.id)).toEqual(['colportagem', 'igreja']);
-    expect(colp.find((s) => s.id === 'igreja').readOnly).toBe(true);
+    expect(labels('escola_preceptoria')).toEqual(['preceptoria']);
+    expect(labels('manage_church_registry')).toEqual(['preceptoria']);
+    expect(labels('escola_secretaria')).toEqual(['escola', 'site-escola', 'preceptoria']);
   });
 
   it('só o administrador abre as Integrações e o Registo de segurança', () => {
@@ -274,35 +280,25 @@ describe('permissões arrumadas pelas áreas do painel', () => {
     expect(permissionsOfAccount({ role: 'admin' }).isAdmin).toBe(true);
     expect(Object.values(permissionsOfAccount({ role: 'member', permissions: { manage_orders: true } })).some(Boolean)).toBe(false);
     // Os relatórios de dinheiro já não vêm com as encomendas (precisam de «Ver relatórios»).
-    expect(navAreas(buildAdminNav(gestor))).toEqual(['Vendas', 'Clientes']);
+    expect(navAreas(buildAdminNav(gestor))).toEqual(['Encomendas', 'Clientes']);
     const comRelatorios = permissionsOfAccount({ role: 'manager', permissions: { manage_orders: true, view_reports: true } });
-    expect(navAreas(buildAdminNav(comRelatorios))).toEqual(['Vendas', 'Relatórios', 'Clientes']);
+    expect(navAreas(buildAdminNav(comRelatorios))).toEqual(['Encomendas', 'Relatórios', 'Clientes']);
   });
 });
 
 describe('relatórios de vendas: ver e editar', () => {
-  it('«Editar relatórios de vendas» abre os dois painéis de vendas e as imagens dos vídeos, sem o caixa nem as finanças', () => {
-    const ids = sectionsOpenedBy('edit_reports').map((x) => x.id);
-    expect(ids).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos']);
-    expect(sectionsOpenedBy('edit_reports').every((x) => x.readOnly === false)).toBe(true);
+  it('«Ver relatórios» abre os documentos do KanGest e o caixa', () => {
+    expect(sectionsOpenedBy('view_reports').map((x) => x.id)).toEqual(['documentos-kangest', 'pagamentos-caixa']);
   });
 
-  it('«Ver relatórios» abre os painéis de vendas só de leitura, e o caixa', () => {
-    const v = sectionsOpenedBy('view_reports');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa']);
-    expect(v.find((x) => x.id === 'imagens-videos').readOnly).toBe(true);
-    expect(v.find((x) => x.id === 'relatorios-lojas').readOnly).toBe(true);
-    expect(v.find((x) => x.id === 'vendas-huambo').readOnly).toBe(true);
+  it('as permissões da Livraria (stock por loja, produção, Painel de Gestão, relatórios de vendas) já não abrem nada', () => {
+    for (const k of ['manage_store_stock', 'manage_production', 'view_store_dashboard', 'edit_reports']) {
+      expect(PERMISSIONS[k], k).toBeUndefined();
+      expect(sectionsOpenedBy(k), k).toEqual([]);
+    }
   });
 
-  it('«Painel da sua loja» abre o Painel de Gestão, de leitura, e os documentos e as fichas do KanGest da sua loja', () => {
-    const v = sectionsOpenedBy('view_store_dashboard');
-    expect(v.map((x) => x.id)).toEqual(['painel-gestao', 'documentos-kangest', 'fichas-kangest']);
-    expect(v[0].readOnly).toBe(true);
-  });
-
-  it('o administrador vê e edita', () => {
-    const p = adminPermissions({ isAdmin: true });
-    expect(p.salesReports && p.salesReportsEdit).toBe(true);
+  it('o administrador vê os relatórios', () => {
+    expect(adminPermissions({ isAdmin: true }).reports).toBe(true);
   });
 });

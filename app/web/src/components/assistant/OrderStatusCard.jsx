@@ -111,7 +111,7 @@ export default function OrderStatusCard({ card, authed = false }) {
 
       <footer className="flex border-t border-border/60">
         <Link
-          to={authed ? '/profile' : '/track'}
+          to={authed ? '/profile' : '/encomenda'}
           className="flex-1 px-3.5 py-2 text-center text-xs font-semibold text-primary hover:bg-primary/5"
         >
           {authed ? 'Ver nas minhas encomendas' : 'Abrir o rastreio'}

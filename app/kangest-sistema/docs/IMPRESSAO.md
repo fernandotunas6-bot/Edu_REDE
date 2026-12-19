@@ -1,11 +1,11 @@
 # A impressão dos documentos
 
-Como o KanGest Livraria imprime as facturas e os outros documentos. Há três caminhos:
+Como o KanGest Escola imprime as facturas e os outros documentos. Há três caminhos:
 - **A4 e A5** pelo diálogo de impressão do sistema;
 - **o talão de 80 ou 58 mm** pelo diálogo do sistema;
 - **o talão térmico em ESC/POS**, directo à impressora, que corta o papel e abre a gaveta (`services/impressao.rs`).
 
-A regra é a de sempre no KanGest Livraria: **tudo automático por omissão, e sempre com a opção manual ao lado**. O que a lei
+A regra é a de sempre no KanGest Escola: **tudo automático por omissão, e sempre com a opção manual ao lado**. O que a lei
 exige não se desliga à mão.
 
 ## O modo de cada tipo de documento (1.4.11)
@@ -75,7 +75,7 @@ O programa sabe pela classe do tipo de documento:
 ## A pasta dos documentos
 
 **Automático:** tudo o que o KanGest grava sozinho para o utilizador vai para uma pasta visível e organizada,
-**«Documentos/KanGest Livraria»**, criada no arranque, com uma subpasta por tipo:
+**«Documentos/KanGest Escola»**, criada no arranque, com uma subpasta por tipo:
 - **Relatórios e listas:** os CSV e os Excel exportados dos ecrãs;
 - **SAF-T;**
 - **Cópias de segurança:** a cópia portátil, quando não se escolhe outro sítio.
