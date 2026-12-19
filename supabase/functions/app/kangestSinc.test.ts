@@ -9,7 +9,7 @@ import {
   consumidorFinal, deB64, decifrarCampo, dividasParaOPainel, MAX_RESUMO_FECHO, horaValida, indiceCego, lerChavesSinc, lerCifraDados, mensagemAssinada, nonceValido,
   normalizarCodigo, paraB64, prepararLote, selarPedido, selarResposta, sha256Hex, type ChaveCentro,
   clienteDoDocumento, limparImpressao, MAX_PAGAMENTOS, pesquisaDeDocumentos, pessoaisDaEntidade, enderecoWebDaLoja,
-  fichaDoArranque, pedidoDeArranque, MAX_DOCUMENTOS,
+  fichaDoArranque, pedidoDeArranque, MAX_DOCUMENTOS, coresDoSiteParaOKanGest,
 } from "./kangestSinc.ts";
 
 const enc = new TextEncoder();
@@ -789,5 +789,18 @@ describe("o arranque de um KanGest novo (sinc/arranque.rs)", () => {
     expect(entidade).toEqual({ chave: 3, dados: { nome: "Igreja Central", tipo: "C", nif: "5000123456", telefone: "923000000" } });
     expect(fichaDoArranque("artigo", { chave: 0, dados: {} }, null, true)).toBeNull();
     expect(fichaDoArranque("artigo", { chave: 9, dados: "x" }, null, true)).toEqual({ chave: 9, dados: {} });
+  });
+});
+
+// Edu_REDE — Gestão Escolar: as cores do site na volta da sincronização («As cores do site» do KanGest Escola).
+describe("coresDoSiteParaOKanGest", () => {
+  it("a principal e a de destaque do site, em #rrggbb e minúsculas", () => {
+    expect(coresDoSiteParaOKanGest({ primary_color: " #7D2541 ", highlight_color: "#D8A24A" })).toEqual({ marca: "#7d2541", destaque: "#d8a24a" });
+    expect(coresDoSiteParaOKanGest({ primary_color: "#0aF", highlight_color: "#fc0" })).toEqual({ marca: "#00aaff", destaque: "#ffcc00" });
+  });
+  it("vazias ou inválidas: as do logotipo do colégio, como o site", () => {
+    expect(coresDoSiteParaOKanGest(null)).toEqual({ marca: "#083d87", destaque: "#f9b61e" });
+    expect(coresDoSiteParaOKanGest({ primary_color: "", highlight_color: "azul" })).toEqual({ marca: "#083d87", destaque: "#f9b61e" });
+    expect(coresDoSiteParaOKanGest({ primary_color: "#12345", highlight_color: "red; background:url(x)" })).toEqual({ marca: "#083d87", destaque: "#f9b61e" });
   });
 });

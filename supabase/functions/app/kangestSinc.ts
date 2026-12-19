@@ -276,6 +276,23 @@ export function consumidorFinal(nif: unknown): boolean {
 
 /** O resumo de um fecho de caixa (o relatório Z sem dados pessoais) tem um tamanho razoável. */
 export const MAX_RESUMO_FECHO = 200_000;
+
+/** Uma cor #rrggbb (ou #rgb, alargada) em minúsculas, ou vazio. */
+function corHex6(v: unknown): string {
+  const t = String(v ?? "").trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/.test(t)) return "#" + [...t.slice(1)].map((c) => c + c).join("");
+  return "";
+}
+
+/**
+ * Edu_REDE — Gestão Escolar: as cores do site para o KanGest Escola (Configurações → Aparência → «As cores do site»),
+ * em cada volta da sincronização: a principal e a de destaque das configurações do site (site_settings), em #rrggbb.
+ * Vazias ou inválidas, as do logotipo do colégio, como o site faz (GET /settings).
+ */
+export function coresDoSiteParaOKanGest(s: { primary_color?: unknown; highlight_color?: unknown } | null | undefined): { marca: string; destaque: string } {
+  return { marca: corHex6(s?.primary_color) || "#083d87", destaque: corHex6(s?.highlight_color) || "#f9b61e" };
+}
 const inteiro = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
 const texto = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const numero = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);

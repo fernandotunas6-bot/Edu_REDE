@@ -8,7 +8,9 @@
  * está. A lista de ids tem de ser igual à de src-tauri/src/services/aparencia.rs (PALETAS).
  *
  * Edu_REDE — Gestão Escolar: o jogo de origem do KanGest Escola é o «educacao», com as cores do logotipo do Colégio
- * Adventista do Huambo (azul #083d87 e amarelo #f9b61e); vale enquanto a escola não escolher outro.
+ * Adventista do Huambo (azul #083d87 e amarelo #f9b61e); vale enquanto a escola não escolher outro. O jogo «site»
+ * (PALETA_DO_SITE) segue as cores do site, que chegam na sincronização: o servidor do KanGest junta-lhe a «marca» e o
+ * «destaque» (services/aparencia.rs), e aqui trata-se como um personalizado.
  */
 export interface Cores {
   paleta: string;
@@ -25,6 +27,8 @@ export interface Paleta {
 
 /** O jogo de origem do KanGest Escola (as cores do logotipo do colégio). */
 export const PALETA_DE_ORIGEM = "educacao";
+/** O jogo que segue as cores do site (Configurações → Aparência, depois de ligado ao site). */
+export const PALETA_DO_SITE = "site";
 
 export const PALETAS: Paleta[] = [
   { id: "educacao", nome: "Colégio Adventista (azul e amarelo)", marca: "#083d87", destaque: "#f9b61e" },

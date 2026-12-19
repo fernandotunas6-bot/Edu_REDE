@@ -14,6 +14,7 @@ import AppShell from "@/components/layout/AppShell";
 import Setup from "@/pages/Setup";
 import { useAparencia } from "@/lib/aparencia";
 import type { Cores } from "@/lib/cores";
+import type { CoresDoSite } from "@/lib/aparencia";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Pos from "@/pages/Pos";
@@ -184,14 +185,33 @@ function Principal() {
   const estado = useQuery({
     queryKey: ["setup"],
     queryFn: async () => {
-      const e = await call<{ inicializado: boolean; empresa: string | null; cores?: Cores | null }>("setup.estado");
+      const e = await call<{ inicializado: boolean; empresa: string | null; cores?: Cores | null; cores_do_site?: CoresDoSite | null }>("setup.estado");
       // as cores da empresa valem desde o ecrã de entrada (e ficam no aparelho para o próximo arranque)
       useAparencia.getState().setCores(e.cores ?? null);
+      useAparencia.getState().setCoresDoSite(e.cores_do_site ?? null);
       const s = await call<Sessao | null>("auth.sessao");
       setSessao(s);
       return e;
     },
   });
+
+  // o site mudou de cores (src-tauri/src/sinc/mod.rs): lêem-se outra vez, para «As cores do site» mudar já
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!NA_APP) return;
+    let desligar: (() => void) | undefined;
+    let fechado = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("cores-do-site", () => void qc.invalidateQueries({ queryKey: ["setup"] })).then((f) => {
+        if (fechado) f();
+        else desligar = f;
+      }),
+    );
+    return () => {
+      fechado = true;
+      desligar?.();
+    };
+  }, [qc]);
 
   if (estado.isLoading) {
     // arranque: o logótipo e uma barra fina, em vez de um «A carregar…» solto

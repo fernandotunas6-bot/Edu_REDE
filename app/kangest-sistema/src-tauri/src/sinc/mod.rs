@@ -579,6 +579,12 @@ async fn volta(st: &AppState, l: &Ligacao) -> AppResult<Volta> {
             }
             // a versão mínima do KanGest que o site aceita (versao.rs)
             versao::guardar(pool, r["kangest_min_version"].as_str()).await?;
+            // as cores do site (Configurações → Aparência → «As cores do site»): se mudaram, o ecrã lê-as outra vez
+            match crate::services::aparencia::receber_cores_do_site(pool, &r["cores_do_site"]).await {
+                Ok(true) => crate::nativo::avisar_ecra("cores-do-site"),
+                Ok(false) => {}
+                Err(e) => eprintln!("As cores do site: ficam para a volta seguinte ({e})."),
+            }
             catalogo::concluir(pool, &cat_pendentes, &catalogo::erros_do_resultado(&r["resultado"]), agora).await?;
             if !reg_pendentes.is_empty() {
                 registos::concluir(pool, &reg_pendentes, &r["registos"], agora).await?;

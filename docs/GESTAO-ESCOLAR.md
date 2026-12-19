@@ -244,6 +244,12 @@ predefinição do KanGest e os scripts próprios. Falta isto:
      `src/lib/cores.ts` e em `services/aparencia.rs`). Vale enquanto a escola não escolher outro em *Configurações →
      Aparência*. O verde-petróleo do KanGest continua na lista.
 
+     Depois de ligado ao site, aparece também **«As cores do site»**: a cor principal e a de destaque do painel do site
+     (`site_settings.primary_color` e `highlight_color`; vazias, as do logotipo). Vêm em cada volta da sincronização
+     (`cores_do_site` na resposta de `POST /kangest/sinc`, `coresDoSiteParaOKanGest` em `kangestSinc.ts`), ficam no
+     KanGest (`site.cores` na tabela `config`, `services/aparencia.rs`) e, com esse jogo escolhido, o KanGest muda
+     sozinho quando o site muda de cores (o ecrã é avisado com `cores-do-site`). Escolher outro jogo continua possível.
+
    O endereço do site já vem do `SITE_URL` (acima). A app do telemóvel tem identidade própria: o identificador
    `ao.edurede.escola` (iPhone, Android, login, notificações, ligações do site e lista de endereços do Auth), e o
    endereço e o nome da escola entram na compilação com o `SITE_URL` e o `NOME_DA_ESCOLA` (`scripts/app-da-escola.mjs`,

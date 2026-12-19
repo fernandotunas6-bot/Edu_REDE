@@ -43,16 +43,17 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | O painel da administração na demonstração, com dados reais de exemplo (turmas, alunos, notas, pagamentos, pautas com as regras angolanas, mais de 400 alunos) e um utilizador administrador | feito (§12) |
 | Exportações (Excel e CSV) e impressões no painel da escola | feito (GESTAO-ESCOLAR.md §22) |
 | **O KanGest Escola para usar e descarregar do site** | **o código está pronto; falta o dono** (as definições do GitHub, do Supabase e da Cloudflare, e juntar ao main): [KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md) |
-| **O KanGest com as cores do site** | **por fazer** (ver 3.2) |
+| O KanGest com as cores do site | feito (GESTAO-ESCOLAR.md §6, «As cores do site») |
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
 
 Depois das exportações (3.1, feito), o dono pediu «Colocar e configurar o KanGest de gestão escolar para ser usado e
 baixado no site». O código já estava pronto; o que falta é do dono e está em
-[KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md). O dono escolheu: juntar ao `main` por pull request (que ele
-junta depois de rever os segredos), o endereço `https://edu-rede.pages.dev` e gerar a chave das actualizações no
-computador dele. A licença do KanGest só é gratuita para o NIF da Livraria: a escola tem 30 dias de experiência e
-depois precisa de uma licença do autor (não se mexe em `licenca.rs`). A seguir, o 3.2.
+[KANGEST-ESCOLA-PUBLICAR.md](KANGEST-ESCOLA-PUBLICAR.md). O dono escolheu: juntar ao `main` por pull request (o PR #6,
+que o dono junta depois de rever os segredos), o endereço `https://edu-rede.pages.dev` e gerar a chave das
+actualizações no seu computador. A licença do KanGest só é gratuita para o NIF da Livraria: a escola tem 30 dias de
+experiência e depois precisa de uma licença do autor (não se mexe em `licenca.rs`). O 3.2 (as cores do site) está
+feito; a seguir, o 3.3.
 
 ## 3. O que falta, com por onde começar
 
@@ -61,7 +62,12 @@ depois precisa de uma licença do autor (não se mexe em `licenca.rs`). A seguir
 Feito: ver GESTAO-ESCOLAR.md §22 (o botão «Exportar» em Alunos, Matrículas, Turmas, Pautas, Cargas horárias, Horário
 da turma, Caixa do dia e Devedores; `lib/escolaExportar.js` e `components/escola/Exportar.jsx`).
 
-### 3.2 O KanGest Escola com as cores do site
+### 3.2 O KanGest Escola com as cores do site — feito
+
+Feito: o jogo «As cores do site» em *Configurações → Aparência* (GESTAO-ESCOLAR.md §6). O site manda as cores em cada
+volta da sincronização (`cores_do_site`), o KanGest guarda-as (`site.cores`) e muda sozinho quando o site mudar. Não
+precisou de rota nem de migração novas: as cores vêm das configurações do site (`getSettings`), por isso o teste é o
+`kangestSinc.test.ts` (e não um ensaio PGlite), mais o `cargo test aparencia` e o `tsc`. O pedido original fica abaixo.
 
 O KanGest já tem jogos de cores (`app/kangest-sistema/src/lib/cores.ts`: `PALETAS`, o de origem é o «educacao», com o
 azul e o amarelo do colégio; a lista tem de ser igual à de `src-tauri/src/services/aparencia.rs`). Escolhem-se em

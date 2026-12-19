@@ -5386,7 +5386,28 @@ async fn aparencia_jogo_de_cores() {
     // o jogo de origem do KanGest Escola (as cores do logotipo do colégio) também se escolhe
     let r = rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "educacao" } })).await;
     assert_eq!(r["cores"], json!({ "paleta": "educacao" }));
+
+    // Edu_REDE: «As cores do site». Antes da primeira volta da sincronização não há cores do site, e o jogo guarda-se
+    // sozinho (a interface usa as do jogo de origem).
+    use crate::services::aparencia::receber_cores_do_site;
+    assert_eq!(rpc(&st, "setup.estado", Value::Null).await["cores_do_site"], Value::Null);
+    let r = rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "site", "marca": "#ffffff" } })).await;
+    assert_eq!(r["cores"], json!({ "paleta": "site" }));
+    // a volta traz as cores: inválidas ou nenhumas (um site antigo) não mudam nada; válidas guardam-se uma vez
+    assert!(!receber_cores_do_site(&st.pool, &json!({ "marca": "#7d2541", "destaque": "dourado" })).await.unwrap());
+    assert!(!receber_cores_do_site(&st.pool, &Value::Null).await.unwrap());
+    assert!(receber_cores_do_site(&st.pool, &json!({ "marca": " #7D2541", "destaque": "#D8A24A" })).await.unwrap());
+    assert!(!receber_cores_do_site(&st.pool, &json!({ "marca": "#7d2541", "destaque": "#d8a24a" })).await.unwrap());
+    let e = rpc(&st, "setup.estado", Value::Null).await;
+    assert_eq!(e["cores_do_site"], json!({ "marca": "#7d2541", "destaque": "#d8a24a" }));
+    assert_eq!(e["cores"], json!({ "paleta": "site", "marca": "#7d2541", "destaque": "#d8a24a" }));
+    // o site mudou de cores: o jogo «site» acompanha; um site antigo, sem cores, deixa as últimas
+    assert!(receber_cores_do_site(&st.pool, &json!({ "marca": "#083d87", "destaque": "#f9b61e" })).await.unwrap());
+    assert!(!receber_cores_do_site(&st.pool, &json!({})).await.unwrap());
+    assert_eq!(rpc(&st, "setup.estado", Value::Null).await["cores"], json!({ "paleta": "site", "marca": "#083d87", "destaque": "#f9b61e" }));
+    // com outro jogo, as cores do site ficam guardadas mas não se usam
     rpc(&st, "aparencia.guardar", json!({ "cores": { "paleta": "vinho", "marca": "#000000" } })).await;
+    assert_eq!(rpc(&st, "setup.estado", Value::Null).await["cores_do_site"], json!({ "marca": "#083d87", "destaque": "#f9b61e" }));
 
     // antes de entrar, o ecrã lê as cores; sem sessão nada se muda
     rpc(&st, "auth.logout", Value::Null).await;

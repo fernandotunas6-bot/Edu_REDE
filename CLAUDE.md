@@ -6,7 +6,7 @@ Livraria Editora Adventista. O trabalho está no ramo `claude/gestao-escolar`.
 **Antes de começar, ler:**
 
 1. [docs/PASSAGEM-EDU-REDE.md](docs/PASSAGEM-EDU-REDE.md): o estado, o que o dono pediu, o que falta (o KanGest Escola no site
-   depende do dono, em docs/KANGEST-ESCOLA-PUBLICAR.md; o seguinte é o KanGest com as cores do site), como verificar e
+   depende do dono, em docs/KANGEST-ESCOLA-PUBLICAR.md; o seguinte é a Fase D, a sala de aula, no 3.3), como verificar e
    as convenções.
 2. [docs/GESTAO-ESCOLAR.md](docs/GESTAO-ESCOLAR.md): a gestão escolar por inteiro (a tabela das fases está no §7, a
    demonstração no §12).

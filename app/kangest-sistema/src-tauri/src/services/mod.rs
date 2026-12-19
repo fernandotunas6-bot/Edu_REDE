@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 pub mod acesso_web;
-mod aparencia;
+pub mod aparencia;
 pub(crate) mod auditoria;
 mod dois_passos;
 pub mod atualizacao;

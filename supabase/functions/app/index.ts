@@ -73,7 +73,7 @@ import {
   limparConfiguracoes, limparEstadoComputador, limparFotosKanGest, limparLivrosKanGest, limparLivroStock, limparPromocoesKanGest, limparEscolaKanGest, alunosDePreInscricoes, juntarNovidadesDaEscola, limparSessoesKanGest,
   clienteDoDocumento, consumidorFinal, enderecoWebDaLoja, indiceCego, pesquisaDeDocumentos, pessoaisDaEntidade, prepararRegistos,
   MAX_DOCUMENTOS, mensagemAssinada, nonceValido, normalizarCodigo, prepararLote, selarResposta, sha256Hex as resumoSinc, uuidValido,
-  ARRANQUE_LOTE, fichaDoArranque, pedidoDeArranque, type TipoDoArranque,
+  ARRANQUE_LOTE, fichaDoArranque, pedidoDeArranque, type TipoDoArranque, coresDoSiteParaOKanGest,
   type CifraDados, type FotoKanGest,
 } from "./kangestSinc.ts";
 import { describeDevice, deviceKey } from "./devices.ts";
@@ -4327,7 +4327,8 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
   }
   const pedidoArranque = pedidoDeArranque(aberto.dados?.arranque);
   const { data: loja } = p.store_id ? await db.from("physical_stores").select("name, codigo").eq("id", p.store_id).maybeSingle() : { data: null };
-  const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  const definicoes = await getSettings();
+  const site = (emailBrand(definicoes).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
   return json(await selarResposta(aberto.chaveResposta, nonce, {
     resultado, novidades, tarefas, tarefas_feitas: tarefasFeitas, sessoes_revogar: sessoesRevogar, stock_livro: stockLivro, fotos, livros, promocoes, escola, registos,
     configuracoes,
@@ -4341,6 +4342,8 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest E
     // a versão mínima do KanGest (fase E): abaixo dela, o KanGest avisa e só lê (sinc/versao.rs)
     kangest_min_version: (Deno.env.get("KANGEST_MIN_VERSION") || "").trim() || null,
     site, auth: authParaPostos(), tempo_real: { topico: p.topico ?? null },
+    // as cores do site, para o KanGest Escola as poder usar (Configurações → Aparência → «As cores do site»)
+    cores_do_site: coresDoSiteParaOKanGest(definicoes),
     // o prefixo das séries deste posto, único na rede (migração 20261128130000): o KanGest usa-o nas séries automáticas
     // (sinc/series.rs), para duas lojas nunca emitirem os mesmos números
     posto: { id: p.id, nome: p.nome, loja: loja?.name ?? null, codigo_loja: loja?.codigo || null, serie_prefixo: p.serie_prefixo || null },
