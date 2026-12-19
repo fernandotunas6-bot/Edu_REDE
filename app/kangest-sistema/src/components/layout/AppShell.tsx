@@ -3,11 +3,11 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, X } from "lucide-react";
+import { ChevronDown, ChevronRight, GraduationCap, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
-import { MENU, type GrupoMenu, type ItemMenu } from "@/lib/menu";
+import { itemNoModo, menuDoModo, type GrupoMenu, type ItemMenu } from "@/lib/menu";
 import { destinoActual, destinoPorEndereco, useNavegacao, type Destino } from "@/lib/navegacao";
 import { useAparencia, type Densidade, type Tema, type Toque } from "@/lib/aparencia";
 import { useSession } from "@/store/session";
@@ -27,7 +27,7 @@ import AparelhosSessao from "@/components/AparelhosSessao";
 import MeuPerfil, { Avatar } from "@/components/MeuPerfil";
 import { useMeuPerfil } from "@/lib/perfil";
 import { useTabelas } from "@/lib/hooks";
-import { modoPorId } from "@/lib/modos";
+import { accaoPrincipal, modoPorId, vendeProdutos, type ModoId } from "@/lib/modos";
 import type { Sessao } from "@/lib/types";
 import { CentroAjuda, SinoAvisos } from "@/components/Ajuda";
 import { BarraDeActividade, LimiteDoEcra, PaginaCarregando } from "@/components/Carregamentos";
@@ -97,12 +97,14 @@ export default function AppShell() {
   useCamada(camadaGaveta, gaveta);
   const { favoritos, iniciar, alternarFavorito, registarVisita } = useNavegacao();
 
-  // tipo de gestão (loja ou escola): há grupos do menu que só existem num deles
+  // tipo de gestão (loja ou escola): há grupos e itens do menu que só existem num deles (numa escola, sem o POS, a
+  // loja online e o stock: lib/modos.ts, vendeProdutos)
   const modo = modoPorId(useTabelas().data?.modo);
+  const principal = accaoPrincipal(modo.id);
   const doModo = (g?: GrupoMenu) => !g?.modos || g.modos.includes(modo.id);
-  const visivelItem = (i: ItemMenu) => (!i.perm || tem(i.perm)) && (!i.minPerfil || pode(i.minPerfil));
+  const visivelItem = (i: ItemMenu) => itemNoModo(i, modo.id) && (!i.perm || tem(i.perm)) && (!i.minPerfil || pode(i.minPerfil));
   const visivel = (d: Destino) => (d.to === "/" ? pode("GESTOR") : doModo(d.grupo) && (!d.item || visivelItem(d.item)));
-  const destino = destinoActual(loc.pathname, loc.search);
+  const destino = destinoActual(loc.pathname, loc.search, modo.id);
   const ativo = (to?: string) => !!to && destino?.to === to;
 
   useEffect(() => iniciar(sessao?.login ?? null), [sessao?.login, iniciar]);
@@ -110,7 +112,7 @@ export default function AppShell() {
   // abre o grupo da página actual e guarda a visita (para «Abertos recentemente» na pesquisa)
   useEffect(() => {
     if (destino?.grupo) setAberto(destino.grupo.id);
-    if (destino && destinoPorEndereco(destino.to)) registarVisita(destino.to);
+    if (destino && destinoPorEndereco(destino.to, modo.id)) registarVisita(destino.to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destino?.to]);
 
@@ -137,10 +139,10 @@ export default function AppShell() {
     setSessao(null);
   }
 
-  const grupos = MENU.filter(doModo)
+  const grupos = menuDoModo(modo.id)
     .map((g) => ({ ...g, itens: g.itens.filter((i) => i.to && !i.emBreve && visivelItem(i)) }))
     .filter((g) => g.itens.length);
-  const favs = favoritos.map(destinoPorEndereco).filter((d): d is Destino => !!d && visivel(d));
+  const favs = favoritos.map((to) => destinoPorEndereco(to, modo.id)).filter((d): d is Destino => !!d && visivel(d));
 
   /** Menu lateral completo (no ecrã largo ao lado; nos estreitos, numa gaveta por cima). */
   const menuCompleto = (naGaveta: boolean) => (
@@ -164,10 +166,10 @@ export default function AppShell() {
 
       <div className="px-3 pb-1">
         <button
-          onClick={() => nav("/pos")}
+          onClick={() => nav(principal.to)}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 font-semibold text-on-accent shadow-sm transition hover:brightness-105"
         >
-          <ShoppingCart className="size-[18px]" /> Abrir POS
+          {vendeProdutos(modo.id) ? <ShoppingCart className="size-[18px]" /> : <GraduationCap className="size-[18px]" />} {principal.rotulo}
         </button>
       </div>
 
@@ -236,7 +238,7 @@ export default function AppShell() {
     <div className="flex h-full">
       <div className="hidden lg:flex">
         {recolhido ? (
-          <MenuRecolhido grupos={grupos} favoritos={favs} ativo={ativo} painel={pode("GESTOR")} onExpandir={() => setRecolhido(false)} onPos={() => nav("/pos")} />
+          <MenuRecolhido grupos={grupos} favoritos={favs} ativo={ativo} painel={pode("GESTOR")} onExpandir={() => setRecolhido(false)} onPos={() => nav(principal.to)} modo={modo.id} />
         ) : (
           menuCompleto(false)
         )}
@@ -263,7 +265,7 @@ export default function AppShell() {
               </>
             )}
             <span className="truncate font-medium text-ink">{destino?.label ?? "KanGest"}</span>
-            {destino && destino.to !== "/" && destinoPorEndereco(destino.to) && (
+            {destino && destino.to !== "/" && destinoPorEndereco(destino.to, modo.id) && (
               <button
                 onClick={() => alternarFavorito(destino.to)}
                 title={favoritos.includes(destino.to) ? "Remover dos favoritos" : "Adicionar aos favoritos (fica no topo do menu)"}
@@ -298,7 +300,7 @@ export default function AppShell() {
           {/* uma versão nova do KanGest: «Actualizar» num clique (components/AvisoActualizacao.tsx) */}
           <BotaoActualizar />
           <EstadoLivraria />
-          <MenuNovo visivel={(to) => !!destinoPorEndereco(to) && visivel(destinoPorEndereco(to)!)} />
+          <MenuNovo modo={modo.id} visivel={(to) => !!destinoPorEndereco(to, modo.id) && visivel(destinoPorEndereco(to, modo.id)!)} />
           <span className="hidden sm:contents">
             <BotaoTema />
           </span>
@@ -377,6 +379,7 @@ function MenuRecolhido({
   painel,
   onExpandir,
   onPos,
+  modo,
 }: {
   grupos: GrupoMenu[];
   favoritos: Destino[];
@@ -384,6 +387,7 @@ function MenuRecolhido({
   painel: boolean;
   onExpandir: () => void;
   onPos: () => void;
+  modo: ModoId;
 }) {
   const [lado, setLado] = useState<{ id: string; top: number } | null>(null);
   const fecho = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -413,8 +417,8 @@ function MenuRecolhido({
       <button onClick={onExpandir} title="Expandir o menu" className="grid h-14 place-items-center">
         <Logo className="size-8 rounded-[22%] ring-1 ring-white/15" />
       </button>
-      <button onClick={onPos} title="Abrir POS" className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent shadow-sm hover:brightness-105">
-        <ShoppingCart className="size-[18px]" />
+      <button onClick={onPos} title={accaoPrincipal(modo).rotulo} className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent shadow-sm hover:brightness-105">
+        {vendeProdutos(modo) ? <ShoppingCart className="size-[18px]" /> : <GraduationCap className="size-[18px]" />}
       </button>
       <nav className="mt-3 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-3">
         {painel && (
@@ -481,9 +485,9 @@ function MenuRecolhido({
 }
 
 /** «Novo»: criar os documentos mais usados sem procurar no menu. */
-function MenuNovo({ visivel }: { visivel: (to: string) => boolean }) {
+function MenuNovo({ visivel, modo }: { visivel: (to: string) => boolean; modo: ModoId }) {
   const nav = useNavigate();
-  const itens = NOVOS.filter(visivel).map((to) => destinoPorEndereco(to)!);
+  const itens = NOVOS.filter(visivel).map((to) => destinoPorEndereco(to, modo)!);
   if (!itens.length) return null;
   return (
     <Popover

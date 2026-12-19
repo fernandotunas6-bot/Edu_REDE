@@ -57,6 +57,7 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
         "sugerirDesconto" => sugerir_desconto(st, p(params)?).await,
         "propinas" => Box::pin(propinas(st, p(params)?)).await,
         "devedores" => Box::pin(devedores(st, p(params)?)).await,
+        "caixa" => Box::pin(caixa(st, p(params)?)).await,
         m if super::escola_cobranca::METODOS.contains(&m) => Box::pin(super::escola_cobranca::despachar(st, m, params)).await,
         m if super::escola_academica::METODOS.contains(&m) => super::escola_academica::despachar(st, m, params).await,
         m if super::escola_secretaria::METODOS.contains(&m) => Box::pin(super::escola_secretaria::despachar(st, m, params)).await,
@@ -1421,6 +1422,85 @@ pub async fn propinas(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
         "totais": { "em_divida": soma("em_divida"), "vencido": soma("vencido"), "pago": soma("pago"), "meses_por_facturar": soma("por_facturar") },
         "avencas_por_facturar": facturar,
         "multas_aplicadas_agora": multas,
+    }))
+}
+
+/// A caixa da escola (o «POS» da secretaria; Edu_REDE, pedido do dono a 19/12: «listas para gerir e pagar, ver quem pagou
+/// as matrículas»): por matrícula do ano, a matrícula e os outros emolumentos facturados com ela (pagos, em parte ou por
+/// pagar), o que o aluno ainda deve de outros emolumentos e multas, e as propinas em dívida (do mapa). Paga-se com o
+/// recibo de sempre (Recibo de Cliente), ao encarregado: a caixa só mostra e leva lá.
+pub async fn caixa(st: &AppState, f: AnoFiltro) -> AppResult<Value> {
+    st.exigir_perm(PERMISSAO)?;
+    let mut c = st.pool.acquire().await?;
+    let ano = ano_ou_corrente(&mut c, f.ano_lectivo_id).await?;
+    drop(c);
+    let Some(ano) = ano else { return Ok(json!({ "ano_lectivo_id": null, "linhas": [], "totais": {} })) };
+    let (_, linhas) = mapa(st, ano, f.turma_id).await?;
+    // os emolumentos de cada matrícula do ano (as facturas anuladas não contam)
+    let emolumentos = sqlx::query(
+        "SELECT c.matricula_id, COUNT(*) AS facturas, COALESCE(SUM(d.total), 0) AS total, COALESCE(SUM(d.valor_pendente), 0) AS pendente,
+                GROUP_CONCAT(d.numero_doc, ', ') AS numeros
+         FROM escola_cobrancas c JOIN documentos d ON d.id = c.documento_id JOIN matriculas m ON m.id = c.matricula_id
+         WHERE c.tipo = 'EMOLUMENTO' AND d.estado = 'N' AND m.ano_lectivo_id = ?
+         GROUP BY c.matricula_id",
+    )
+    .bind(ano)
+    .fetch_all(&st.pool)
+    .await?;
+    let por_matricula: HashMap<i64, (i64, i64, i64, String)> = emolumentos
+        .iter()
+        .map(|r| (r.get::<i64, _>("matricula_id"), (r.get("facturas"), r.get("total"), r.get("pendente"), r.get::<Option<String>, _>("numeros").unwrap_or_default())))
+        .collect();
+    // o resto que cada aluno deve fora das propinas: os emolumentos sem matrícula (uma 2.ª via, um certificado) e as multas
+    let outros = sqlx::query(
+        "SELECT c.aluno_id, COALESCE(SUM(d.valor_pendente), 0) AS pendente
+         FROM escola_cobrancas c JOIN documentos d ON d.id = c.documento_id
+         WHERE d.estado = 'N' AND d.valor_pendente > 0 AND (c.tipo = 'MULTA' OR c.matricula_id IS NULL)
+         GROUP BY c.aluno_id",
+    )
+    .fetch_all(&st.pool)
+    .await?;
+    let outros: HashMap<i64, i64> = outros.iter().map(|r| (r.get::<i64, _>("aluno_id"), r.get::<i64, _>("pendente"))).collect();
+
+    let (mut pagas, mut por_pagar, mut sem_factura, mut por_receber) = (0i64, 0i64, 0i64, 0i64);
+    let mut out = Vec::with_capacity(linhas.len());
+    for l in linhas {
+        let matricula_id = l["matricula_id"].as_i64().unwrap_or(0);
+        let activa = l["estado"] == "ACTIVA";
+        let (facturas, total, pendente, numeros) = por_matricula.get(&matricula_id).cloned().unwrap_or((0, 0, 0, String::new()));
+        let estado = if facturas == 0 {
+            "SEM_FACTURA"
+        } else if pendente <= 0 {
+            "PAGA"
+        } else if pendente < total {
+            "PARCIAL"
+        } else {
+            "POR_PAGAR"
+        };
+        let outros_pendente = outros.get(&l["aluno_id"].as_i64().unwrap_or(0)).copied().unwrap_or(0);
+        let em_divida = l["em_divida"].as_i64().unwrap_or(0);
+        if activa {
+            match estado {
+                "PAGA" => pagas += 1,
+                "SEM_FACTURA" => sem_factura += 1,
+                _ => por_pagar += 1,
+            }
+        }
+        por_receber += pendente.max(0) + em_divida + outros_pendente;
+        out.push(json!({
+            "matricula_id": matricula_id, "aluno_id": l["aluno_id"], "entidade_id": l["entidade_id"], "processo": l["processo"], "nome": l["nome"],
+            "encarregado": l["encarregado"], "telefone": l["telefone"], "turma_id": l["turma_id"], "turma": l["turma"], "numero": l["numero"],
+            "estado": l["estado"],
+            "matricula": { "estado": estado, "facturas": facturas, "total": total, "pendente": pendente.max(0), "numeros": numeros },
+            "propinas": { "em_divida": em_divida, "vencido": l["vencido"], "pago": l["pago"] },
+            "outros_pendente": outros_pendente,
+            "a_receber": pendente.max(0) + em_divida + outros_pendente,
+        }));
+    }
+    Ok(json!({
+        "ano_lectivo_id": ano,
+        "linhas": out,
+        "totais": { "matriculas_pagas": pagas, "matriculas_por_pagar": por_pagar, "matriculas_sem_factura": sem_factura, "por_receber": por_receber },
     }))
 }
 

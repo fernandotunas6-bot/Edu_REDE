@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowRightLeft, Ban, BookOpenCheck, CalendarClock, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, Plus, Printer, Search,
+  ArrowRightLeft, Ban, Banknote, BookOpenCheck, CalendarClock, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, Plus, Printer, Search,
   Settings2, Trash2, UserCheck, UserPlus, Wallet,
 } from "lucide-react";
 import { call } from "@/lib/api";
@@ -20,6 +20,7 @@ import { PrintPortal } from "@/components/DocumentoPrint";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
 import { nomeMes, rotuloTurma, type Ano, type ConfigEscola, type Professor, type Turma } from "@/pages/escola/comum";
 import { Cobranca } from "@/pages/escola/Cobranca";
+import { CaixaDaEscola } from "@/pages/escola/Caixa";
 import { Alunos } from "@/pages/escola/Alunos";
 import { Notas } from "@/pages/escola/Notas";
 import { Faltas } from "@/pages/escola/Faltas";
@@ -81,8 +82,10 @@ interface Devedores {
   turmas: { turma_id: number; turma: string; total: number; alunos: { entidade_id: number; aluno_id: number; nome: string; encarregado: string; telefone: string | null; meses: number; desde: string; valor: number; vencido: number }[] }[];
 }
 
-type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "preinscricoes" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
+type Vista = "caixa" | "propinas" | "devedores" | "cobranca" | "alunos" | "preinscricoes" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
 const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | "escola.pedagogica" }[] = [
+  // a caixa da secretaria (o «POS» da escola): quem pagou a matrícula, o que falta receber, e «Receber»
+  { id: "caixa", label: "Caixa", icon: Banknote, perm: "escola" },
   { id: "propinas", label: "Propinas", icon: Wallet, perm: "escola" },
   { id: "devedores", label: "Devedores", icon: HandCoins, perm: "escola" },
   { id: "cobranca", label: "Cobrança e multas", icon: ClipboardList, perm: "escola" },
@@ -120,7 +123,7 @@ export default function Escola() {
   const [doSite, setDoSite] = useState<PreInscricaoSite | null>(null);
   const anos = useQuery({ queryKey: ["escola-anos"], queryFn: () => call<Ano[]>("escola.anos") });
   const ano = anos.data?.find((a) => a.id === anoId) ?? anos.data?.find((a) => a.corrente) ?? anos.data?.[0] ?? null;
-  const precisaAno = ["propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
+  const precisaAno = ["caixa", "propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
 
   return (
     <div>
@@ -175,6 +178,8 @@ export default function Escola() {
             <Empty icon={<GraduationCap className="size-6" />} title="Ainda não há ano lectivo" text="A secretaria cria o ano lectivo e as turmas." />
           </Card>
         )
+      ) : vista === "caixa" && ano ? (
+        <CaixaDaEscola ano={ano} />
       ) : vista === "devedores" && ano ? (
         <ListaDevedores ano={ano} />
       ) : vista === "cobranca" && ano ? (

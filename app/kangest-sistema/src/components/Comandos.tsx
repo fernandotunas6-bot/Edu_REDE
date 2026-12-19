@@ -27,10 +27,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { call } from "@/lib/api";
-import { useDebounce } from "@/lib/hooks";
+import { useDebounce, useTabelas } from "@/lib/hooks";
+import { modoPorId, vendeProdutos } from "@/lib/modos";
 import { data, kz, pct, qtd } from "@/lib/format";
 import { useKz } from "@/lib/privacidade";
-import { DESTINOS, PAINEL, destinoPorEndereco, normalizar, pontuar, useNavegacao, type Destino } from "@/lib/navegacao";
+import { PAINEL, destinoPorEndereco, destinos, normalizar, pontuar, useNavegacao, type Destino } from "@/lib/navegacao";
 import { useAparencia } from "@/lib/aparencia";
 import type { Artigo, DocResumo, Entidade } from "@/lib/types";
 import { useSession } from "@/store/session";
@@ -141,6 +142,8 @@ function Paleta({
   const { temaEfectivo, setTema, densidade, setDensidade } = useAparencia();
   const dq = useDebounce(q.trim(), 200);
   const remota = dq.length >= 2;
+  // numa escola não há POS nem loja online (lib/modos.ts, vendeProdutos)
+  const modo = modoPorId(useTabelas().data?.modo).id;
 
   const docs = useQuery({
     queryKey: ["paleta", "documentos", dq],
@@ -157,7 +160,7 @@ function Paleta({
   });
   // a loja do site (pedido do dono a 27/11: «que se pesquise tudo do sistema»): as encomendas e os produtos do site,
   // da cópia local da Loja online (src-tauri/src/sinc/loja.rs), com a mesma permissão desse ecrã
-  const verLoja = tem("sistema.api") || tem("relatorios.ver") || tem("vendas.fatura_recibo");
+  const verLoja = vendeProdutos(modo) && (tem("sistema.api") || tem("relatorios.ver") || tem("vendas.fatura_recibo"));
   const encs = useQuery({
     queryKey: ["paleta", "loja-encomendas", dq],
     queryFn: () => call<EncomendaSite[]>("loja.encomendas", { q: dq }),
@@ -204,7 +207,7 @@ function Paleta({
     });
     const podeVer = (d: Destino) => (d.to === "/" ? pode("GESTOR") : visivel(d));
     const accoes: Item[] = [
-      { id: "a:pos", titulo: "Abrir o POS", detalhe: "Ponto de venda", icone: ShoppingCart, executar: fechar(() => nav("/pos")) },
+      ...(vendeProdutos(modo) ? [{ id: "a:pos", titulo: "Abrir o POS", detalhe: "Ponto de venda", icone: ShoppingCart, executar: fechar(() => nav("/pos")) }] : []),
       {
         id: "a:tema",
         titulo: temaEfectivo === "escuro" ? "Mudar para o tema claro" : "Mudar para o tema escuro",
@@ -226,10 +229,10 @@ function Paleta({
 
     if (!q.trim()) {
       const out: Seccao[] = [];
-      const fav = favoritos.map(destinoPorEndereco).filter((d): d is Destino => !!d && podeVer(d));
+      const fav = favoritos.map((to) => destinoPorEndereco(to, modo)).filter((d): d is Destino => !!d && podeVer(d));
       if (fav.length) out.push({ titulo: "Favoritos", itens: fav.map((d) => ({ ...ir(d), id: "fav:" + d.to, icone: Star })) });
       const rec = recentes
-        .map(destinoPorEndereco)
+        .map((to) => destinoPorEndereco(to, modo))
         .filter((d): d is Destino => !!d && podeVer(d) && !favoritos.includes(d.to))
         .slice(0, 5);
       if (rec.length) out.push({ titulo: "Abertos recentemente", itens: rec.map((d) => ({ ...ir(d), id: "rec:" + d.to, icone: Clock })) });
@@ -247,7 +250,7 @@ function Paleta({
     const r = pergunta.data;
     if (r && dq === q.trim())
       out.push({ titulo: "Resposta", itens: [{ id: "resposta", titulo: r.entendi, icone: Sparkles, resposta: r, executar: fechar(() => nav(r.ligacao)) }] });
-    const ecras = [PAINEL, ...DESTINOS]
+    const ecras = [PAINEL, ...destinos(modo)]
       .filter(podeVer)
       .map((d) => ({ d, p: pontuar(palavras, d.label) * 2 || pontuar(palavras, `${d.label} ${d.grupo?.titulo ?? ""}`) }))
       .filter((x) => x.p > 0)
@@ -315,7 +318,7 @@ function Paleta({
     if (ac.length) out.push({ titulo: "Acções", itens: ac });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, dq, remota, docs.data, ents.data, arts.data, encs.data, prods.data, pergunta.data, favoritos, recentes, temaEfectivo, densidade]);
+  }, [q, dq, remota, modo, docs.data, ents.data, arts.data, encs.data, prods.data, pergunta.data, favoritos, recentes, temaEfectivo, densidade]);
 
   const itens = seccoes.flatMap((s) => s.itens);
   useEffect(() => setSel(0), [q]);

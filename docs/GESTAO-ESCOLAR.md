@@ -295,6 +295,24 @@ O KanGest já tem um **modo de gestão escolar** completo (`src/pages/Escola.tsx
 
 No Edu_REDE, a instalação do KanGest já começa em «Escola e colégio» (`Setup.tsx`). As lojas continuam a poder escolher-se.
 
+**Numa escola, o KanGest não vende produtos** (pedido do dono a 19/12; `lib/modos.ts`, `vendeProdutos`). No modo escola:
+
+- **saem do menu** a Gestão de Stock, a Loja online, a Caixa e Fechos do POS, as notas de encomenda, os orçamentos, as
+  guias de transporte e o quadro das propostas, a sugestão de encomendas, as comissões de vendedores, a fidelização e
+  as opções de venda (`lib/menu.ts`: `modos: ["loja"]` em cada item ou grupo; `menuDoModo` dá o menu de cada tipo). O
+  grupo «Vendas» chama-se **«Facturação e recibos»** e o «Site e loja» chama-se **«Site da escola»**;
+- **o POS e a loja online não abrem** (`App.tsx`, `SoQuemVende`: um favorito ou uma ligação antiga leva ao início), e a
+  pesquisa global, o assistente e o painel deixam de os oferecer;
+- **o botão principal é «Abrir caixa»**: a **caixa da escola** (Escola → Caixa, `pages/escola/Caixa.tsx`,
+  `escola.caixa` em `services/escola.rs`). Por aluno do ano: se a **matrícula** está paga, paga em parte, por pagar ou
+  sem factura; as **propinas em dívida**; os outros emolumentos e as multas por pagar; o total a receber; e
+  **«Receber»**, que abre o recibo ao encarregado com as facturas em aberto dele. Filtra-se por turma, por procura e
+  por «Matrícula por pagar», «Matrícula paga» ou «Com valores a receber», e imprime-se a lista. Quem não é gestor
+  começa aqui, em vez do POS;
+- **fica tudo o que cobra**: as propinas, os emolumentos, as facturas e facturas-recibo, as notas de crédito e de
+  débito, os recibos e os estornos, as avenças, as compras e os pagamentos a fornecedores, a tesouraria, as finanças, o
+  SAF-T e os Recursos Humanos. A loja da escola (uniformes, material, comestíveis) gere-se no painel do site.
+
 **KanGest Escola.** A edição chama-se **KanGest Escola** e tem identidade própria, para nunca se misturar com o KanGest
 Livraria nem com o oficial no mesmo computador:
 
@@ -305,7 +323,7 @@ Livraria nem com o oficial no mesmo computador:
 | Cofre das senhas (Windows, macOS) | `ao.edurede.kangest` (`segredos.rs`) |
 | Pasta dos documentos | `Documentos/KanGest Escola` |
 | Instalador e Release | `KanGest-Escola_<versão>_…`, Release `kangest-escola-v…`, workflow **KanGest Escola** (`kangest-escola.yml`) |
-| Menu da ligação ao site | **Site e loja** → Loja online, Internet, Ligação ao site |
+| Menu da ligação ao site | **Site da escola** → Internet, Ligação ao site (a Loja online só no modo loja) |
 
 O que vem da compilação (variáveis do repositório, passadas pelo `kangest-escola.yml`):
 

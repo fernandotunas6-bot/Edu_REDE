@@ -8,7 +8,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, BookOpen, CheckCircle2, Database, DatabaseBackup, Download, FolderOpen, Info, Keyboard, ListChecks, Mail, Phone, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { call, MODO_WEB } from "@/lib/api";
 import { numero } from "@/lib/format";
-import { MENU } from "@/lib/menu";
+import { menuDoModo } from "@/lib/menu";
+import { modoPorId } from "@/lib/modos";
+import { useTabelas } from "@/lib/hooks";
 import { Badge, Button, Card, Field, Input, PageHeader, cn } from "@/components/ui";
 import { useSession } from "@/store/session";
 import { useLicenca } from "@/lib/licenca";
@@ -159,6 +161,8 @@ export default function Sobre() {
   const [sp, setSp] = useSearchParams();
   const vista = sp.get("vista") === "manual" ? "manual" : "sobre";
   const info = useQuery({ queryKey: ["sistema-info"], queryFn: () => call<Info>("sistema.info") }).data;
+  // os menus do manual são os deste tipo de gestão (numa escola, sem o POS, a loja online e o stock)
+  const menu = menuDoModo(modoPorId(useTabelas().data?.modo).id);
 
   return (
     <>
@@ -258,7 +262,7 @@ export default function Sobre() {
             <div className="mt-6 border-t border-line pt-4">
               <div className="mb-2 text-[12px] uppercase tracking-wide text-ink-3">Menus</div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
-                {MENU.map((g) => (
+                {menu.map((g) => (
                   <div key={g.id}>
                     <div className="font-medium">{g.titulo}</div>
                     <div className="text-ink-3">

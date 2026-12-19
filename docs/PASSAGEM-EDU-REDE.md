@@ -47,7 +47,7 @@ Por ordem, com o que ficou feito (cada coisa tem a sua secção no GESTAO-ESCOLA
 | **Fase D:** sala de aula, como o Google Classroom (trabalhos de casa, materiais, entregas) | **por fazer** (ver 3.3) |
 | **Fase E:** comunicação, como o ClassDojo (mensagens e avisos da turma) | **por fazer** (ver 3.4) |
 | **Tirar o resto da Livraria** (fica a loja da escola simples) | **feito** no site e no painel (ver 3.5: os dois cortes); fica o código adormecido das edições digitais |
-| **KanGest Escola sem a loja** (fica a tesouraria) | **por fazer** (ver 3.5) |
+| **KanGest Escola sem a loja** (fica a tesouraria) | **feito** (ver 3.5 e GESTAO-ESCOLAR §8): no modo escola, sem POS, stock nem loja online; com a **caixa da escola** (quem pagou a matrícula, o que falta receber, «Receber») |
 | **Biblioteca escolar** e **secretaria virtual** | **por fazer** (ver 3.5) |
 | **Acabamento visual premium e rapidez** | **por fazer** (ver 3.5) |
 
@@ -149,6 +149,13 @@ ambientes académicos, buscando funções existentes, tornar rápido e dinâmico
   painel de vendas (`painel-vendas/*.html` e `.css`) saiu; os endereços antigos levam ao `/admin`.
 - **Os testes de ponta a ponta** compram produtos da escola (o manual de Matemática, a bata do colégio, o caderno de
   desenho) em vez dos livros da Livraria.
+
+**KanGest Escola sem a loja, feito:** no modo escola o menu, a pesquisa, o assistente e o painel deixam de oferecer o
+POS, o stock, a loja online e os documentos de mercadoria, e o POS e a loja online não abrem. O dono perguntou a seguir
+(19/12) «onde está o POS, colocar listas para gerir e pagar, ver quem pagou matrículas»: o botão principal passou a
+**«Abrir caixa»**, a **caixa da escola** (Escola → Caixa), com cada aluno, a matrícula paga ou por pagar, as propinas
+em dívida, o total a receber e «Receber» (o recibo ao encarregado). Pormenores em GESTAO-ESCOLAR §8. O servidor do
+KanGest continua a sincronizar a loja do site (`sinc/loja.rs`): só deixa de se ver.
 
 **Fica para uma limpeza à parte:** o código das edições digitais no carrinho, no checkout, no `lib/digitalEditions.js`,
 na Edge Function (`digitalBooks.ts`) e na base (`private.item_digital`) ficou adormecido: nenhum produto pode voltar a

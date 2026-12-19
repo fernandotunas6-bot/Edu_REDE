@@ -10,6 +10,8 @@ import { data, dataHora, hojeISO, qtd } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
 import { linkPronto } from "@/lib/construtor";
 import { useSession } from "@/store/session";
+import { useTabelas } from "@/lib/hooks";
+import { accaoPrincipal, modoPorId, vendeProdutos } from "@/lib/modos";
 import { Badge, Button, Card, Delta, PageHeader, Stat, Table, Td, Th, cn } from "@/components/ui";
 import { BarChart } from "@/components/BarChart";
 import DocumentoModal from "@/components/DocumentoModal";
@@ -67,6 +69,9 @@ export default function Dashboard() {
   const analisar = (id: string, periodo?: Parameters<typeof linkPronto>[1]) => (analisa ? () => nav(linkPronto(id, periodo)) : undefined);
   const [doc, setDoc] = useState<number | null>(null);
   const [tabela, setTabela] = useState(false);
+  // numa escola não há POS nem stock à venda (lib/modos.ts, vendeProdutos): o botão principal abre as propinas
+  const modo = modoPorId(useTabelas().data?.modo).id;
+  const principal = accaoPrincipal(modo);
   const { data: d } = useQuery({ queryKey: ["dashboard"], queryFn: () => call<Dash>("dashboard"), refetchInterval: 60_000 });
   // «Ocultar valores» (escolhido aqui ou no ecrã de entrada): os kwanzas aparecem como ••••••
   const kz = useKz();
@@ -109,7 +114,7 @@ export default function Dashboard() {
           { n: al?.proformas_a_expirar ?? 0, texto: ["proforma ou orçamento expira em 7 dias", "proformas e orçamentos expiram em 7 dias"], to: "/documentos?grupo=VENDAS", tom: "neutral", icon: FileClock },
         ] as const
       )
-        .filter((a) => a.n > 0)
+        .filter((a) => a.n > 0 && (vendeProdutos(modo) || !(a.to.startsWith("/stock") || a.to.startsWith("/relatorios/stock"))))
         .map((a) => ({ ...a, texto: [...a.texto] as [string, string] }))
     : [];
 
@@ -140,8 +145,8 @@ export default function Dashboard() {
             <Button variant="secondary" onClick={() => nav("/documentos/novo/FT")}>
               <FilePlus2 className="size-4" /> Nova factura
             </Button>
-            <Button onClick={() => nav("/pos")}>
-              <ShoppingCart className="size-4" /> Abrir POS
+            <Button onClick={() => nav(principal.to)}>
+              {vendeProdutos(modo) ? <ShoppingCart className="size-4" /> : <GraduationCap className="size-4" />} {principal.rotulo}
             </Button>
           </>
         }
@@ -202,7 +207,7 @@ export default function Dashboard() {
       </div>
 
       {/* o ecossistema (KANGEST ONE): o servidor central, o que espera para ir para o site, as encomendas e o livro de stock */}
-      <Ecossistema />
+      <Ecossistema vende={vendeProdutos(modo)} />
 
       {/* KanGest inteligente: resumo de ontem, previsões e alertas, calculados neste computador */}
       <Inteligencia />
@@ -524,7 +529,8 @@ type EstadoEcossistema = {
  * partilhados com o site (packages/marca/tokens.css): o servidor central, o que espera para ir para o site, as
  * encomendas do site por tratar e o livro de stock.
  */
-function Ecossistema() {
+/** `vende`: numa escola não há encomendas da loja nem livro de stock no KanGest (lib/modos.ts, vendeProdutos). */
+function Ecossistema({ vende }: { vende: boolean }) {
   const nav = useNavigate();
   const { data: e } = useQuery({
     queryKey: ["dashboard", "ecossistema"],
@@ -538,7 +544,7 @@ function Ecossistema() {
   const fila = e.por_enviar ?? 0;
   const enc = e.encomendas ?? { novas: 0, por_entregar: 0, levantamento: 0 };
   const livro = e.livro;
-  const cartoes: { titulo: string; estado: "ok" | "aviso" | "erro"; valor: string; texto: string; ir?: string }[] = [
+  const todos: { titulo: string; estado: "ok" | "aviso" | "erro"; valor: string; texto: string; ir?: string; venda?: boolean }[] = [
     {
       titulo: "Servidor central",
       estado: servidor,
@@ -559,6 +565,7 @@ function Ecossistema() {
     },
     {
       titulo: "Encomendas do site",
+      venda: true,
       estado: enc.novas > 0 ? "aviso" : "ok",
       valor: qtd(enc.novas),
       texto: `novas · ${qtd(enc.por_entregar)} por entregar${enc.levantamento ? ` · ${qtd(enc.levantamento)} para levantar` : ""}`,
@@ -566,13 +573,15 @@ function Ecossistema() {
     },
     {
       titulo: "Livro de stock",
+      venda: true,
       estado: livro?.com_erro ? "erro" : livro?.aberto ? "ok" : "aviso",
       valor: !livro?.aberto ? "À espera" : livro.com_erro ? `${qtd(livro.com_erro)} recusado(s)` : "Em dia",
       texto: !livro?.aberto ? "a abertura segue na volta seguinte" : `${qtd(livro.fila)} movimento(s) na fila${livro.abertura ? ` · ${qtd(livro.abertura)} abertura(s) por enviar` : ""}`,
     },
   ];
+  const cartoes = todos.filter((c) => vende || !c.venda);
   return (
-    <section aria-label="O ecossistema" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="O ecossistema" className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", cartoes.length > 2 && "lg:grid-cols-4")}>
       {cartoes.map((c) => (
         <button
           key={c.titulo}

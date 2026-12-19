@@ -124,6 +124,24 @@ async fn escola_completa_de_ponta_a_ponta() {
     let (ana_doc, rui_doc, bruno_doc) = (doc_de(&a, 0), doc_de(&linha(&p, "Rui Silva"), 0), doc_de(&linha(&p, "Bruno Costa"), 0));
     assert_eq!(linha(&p, "Rui Silva")["valor_mes"], 2700000, "30 000 Kz com 10% de irmão");
 
+    // ---------------------------------------------------------------- a caixa da escola: quem pagou a matrícula
+    let cx = rpc(&st, "escola.caixa", json!({})).await;
+    let na_caixa = |cx: &Value, nome: &str| cx["linhas"].as_array().unwrap().iter().find(|l| l["nome"] == nome).unwrap().clone();
+    let ana_cx = na_caixa(&cx, "Ana Silva");
+    assert_eq!((ana_cx["matricula"]["estado"].as_str(), ana_cx["matricula"]["pendente"].as_i64()), (Some("POR_PAGAR"), Some(1500000)), "{ana_cx}");
+    assert_eq!(na_caixa(&cx, "Rui Silva")["matricula"]["estado"], "SEM_FACTURA", "o Rui matriculou-se sem emolumentos");
+    assert_eq!(ana_cx["a_receber"].as_i64(), Some(1500000 + ana_cx["propinas"]["em_divida"].as_i64().unwrap()), "a matrícula e as propinas");
+    assert_eq!(cx["totais"]["matriculas_por_pagar"], 1);
+    // paga (como o recibo a deixa): a matrícula passa a paga
+    let matr_doc = ana["emolumentos"]["documento_id"].as_i64().unwrap();
+    sqlx::query("UPDATE documentos SET valor_pendente = 500000 WHERE id = ?").bind(matr_doc).execute(&st.pool).await.unwrap();
+    assert_eq!(na_caixa(&rpc(&st, "escola.caixa", json!({})).await, "Ana Silva")["matricula"]["estado"], "PARCIAL");
+    sqlx::query("UPDATE documentos SET valor_pendente = 0 WHERE id = ?").bind(matr_doc).execute(&st.pool).await.unwrap();
+    let cx = rpc(&st, "escola.caixa", json!({})).await;
+    assert_eq!(na_caixa(&cx, "Ana Silva")["matricula"]["estado"], "PAGA");
+    assert_eq!((cx["totais"]["matriculas_pagas"].as_i64(), cx["totais"]["matriculas_por_pagar"].as_i64()), (Some(1), Some(0)));
+    assert_eq!(rpc(&st, "escola.caixa", json!({ "turma_id": t8 })).await["linhas"].as_array().unwrap().iter().filter(|l| l["nome"] == "Ana Silva").count(), 0, "só a turma pedida");
+
     // ---------------------------------------------------------------- multas: à mão, dispensadas e automáticas
     sqlx::query("UPDATE escola_config SET multas_desde = '2000-01-01'").execute(&st.pool).await.unwrap();
     let vencer = |id: i64| sqlx::query("UPDATE documentos SET data_vencimento = date('now', '-20 days') WHERE id = ?").bind(id);

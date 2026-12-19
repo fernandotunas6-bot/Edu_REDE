@@ -47,6 +47,8 @@ import { abrirLigacao, abrirNoSite } from "@/lib/site";
 import { rotaInterna } from "@/lib/ligacoesInternas";
 import { Carregando, cn } from "@/components/ui";
 import { useSession } from "@/store/session";
+import { useTabelas } from "@/lib/hooks";
+import { modoPorId, vendeProdutos } from "@/lib/modos";
 
 // ------------------------------------------------------------------ o estado do painel
 
@@ -1048,10 +1050,12 @@ function Atalhos({ site }: { site: string }) {
   const tem = useSession((s) => s.tem);
   const ver = (a: AtalhoAjuda) => !a.permissao || tem(a.permissao);
   const doEcra = atalhosDoEcra(loc.pathname).filter(ver);
+  // numa escola não há loja online no KanGest (lib/modos.ts, vendeProdutos)
+  const vende = vendeProdutos(modoPorId(useTabelas().data?.modo).id);
   const sempre: AtalhoAjuda[] = [
     { rotulo: "Cópia de segurança", icone: DatabaseBackup, destino: "/configuracoes?aba=sistema", permissao: "sistema.backup" },
     { rotulo: "Verificação da base e actualizações", icone: ShieldCheck, destino: "/sobre" },
-    { rotulo: "Loja online", icone: ShoppingBag, destino: "/loja-online" },
+    ...(vende ? [{ rotulo: "Loja online", icone: ShoppingBag, destino: "/loja-online" }] : []),
     { rotulo: "Manual e atalhos de teclado", icone: BookOpen, destino: "/sobre?vista=manual" },
     ...(site ? [{ rotulo: "Abrir o painel do site", icone: ExternalLink, site: `${site}/admin` }] : []),
   ].filter(ver);
