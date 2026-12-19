@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { pageTitle } from '@/lib/brand';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,7 +45,6 @@ export default function ChurchSpacePage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const convite = params.get('convite') || '';
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [espreita, setEspreita] = useState(null);
   const [igrejas, setIgrejas] = useState(undefined);
   const [escolhida, setEscolhida] = useState('');
@@ -166,8 +164,7 @@ export default function ChurchSpacePage() {
   return (
     <>
       <Helmet><title>{pageTitle('A minha igreja')}</title></Helmet>
-      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header pinned />
       <main className="bg-background">
         <section className="container mx-auto max-w-4xl px-4 py-8">{corpo}</section>
       </main>

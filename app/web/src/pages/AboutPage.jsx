@@ -1,13 +1,12 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet';
 import { m as motion } from 'framer-motion';
 import { BookOpen, Users, Heart, Globe } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { pageTitle, BRAND } from '@/lib/brand';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { MOTION } from '@/lib/motion';
@@ -20,7 +19,6 @@ const values = [
 ];
 
 const AboutPage = () => {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
   // Escolhidas em Configurações → Página Sobre (galeria de imagens prontas). Vazio = a que
   // vem com o site.
@@ -36,8 +34,7 @@ const AboutPage = () => {
         <meta name="description" content={`Conheça a ${BRAND.name} — a nossa missão de difundir literatura cristã e educacional.`} />
       </Helmet>
 
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <main className="overflow-x-clip">
         <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">

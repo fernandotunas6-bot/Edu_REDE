@@ -4,15 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import { adminPermissions } from '@/lib/adminSections';
 import {
-  ACCOUNT_VIEWS, COLPORTEUR_VIEWS, accountHref, accountViews, colporteurHref, resolveAccountView, resolveColporteurView,
-  staffShortcuts,
+  ACCOUNT_VIEWS, accountHref, accountViews, resolveAccountView, staffShortcuts,
 } from '@/lib/siteAreas';
 
 const perms = (keys = [], isAdmin = false) => adminPermissions({ isAdmin, hasPermission: (k) => keys.includes(k) });
 
 describe('A minha conta', () => {
   it('mantém os identificadores que o rodapé, os emails e a política de privacidade usam', () => {
-    expect(ACCOUNT_VIEWS.map((v) => v.id)).toEqual(['orders', 'wishlist', 'biblioteca', 'notifications', 'settings', 'security', 'workspace', 'crm']);
+    expect(ACCOUNT_VIEWS.map((v) => v.id)).toEqual(['notifications', 'settings', 'security', 'workspace', 'crm']);
   });
 
   it('as ferramentas da equipa só para quem as pode abrir', () => {
@@ -22,37 +21,28 @@ describe('A minha conta', () => {
     expect(accountViews({ canManageContacts: true }).map((v) => v.id)).toContain('crm');
   });
 
-  it('uma vista desconhecida ou sem acesso abre as encomendas', () => {
-    expect(resolveAccountView('wishlist')).toBe('wishlist');
-    expect(resolveAccountView('crm')).toBe('orders');
-    // Ligações antigas para os PDFs abrem a Biblioteca (há ligações em emails e avisos).
-    expect(resolveAccountView('pdfs')).toBe('biblioteca');
-    expect(resolveAccountView('biblioteca')).toBe('biblioteca');
+  it('uma vista desconhecida ou sem acesso abre os dados pessoais (as encomendas saíram)', () => {
+    expect(resolveAccountView('notifications')).toBe('notifications');
+    expect(resolveAccountView('crm')).toBe('settings');
+    expect(resolveAccountView('orders')).toBe('settings');
+    expect(resolveAccountView('wishlist')).toBe('settings');
     expect(resolveAccountView('crm', { canManageContacts: true })).toBe('crm');
-    expect(resolveAccountView('nada')).toBe('orders');
+    expect(resolveAccountView('nada')).toBe('settings');
     expect(accountHref('settings')).toBe('/profile?tab=settings');
-  });
-});
-
-describe('Área do colportor', () => {
-  it('as vistas e o endereço de cada uma (os avisos de entrega abrem ?tab=entregas)', () => {
-    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['inicio', 'trabalho', 'relatorio', 'grupos', 'conversas', 'entregas', 'livros', 'historico', 'site', 'conta', 'perfil']);
-    expect(colporteurHref('entregas')).toBe('/colportor?tab=entregas');
-    expect(colporteurHref('relatorio')).toBe('/colportor?tab=relatorio');
-    expect(colporteurHref()).toBe('/colportor');
-    // a aplicação abre no Início, com o trabalho do dia a um toque
-    expect(resolveColporteurView('nada')).toBe('inicio');
-    expect(colporteurHref('trabalho')).toBe('/colportor?tab=trabalho');
+    expect(accountHref()).toBe('/profile');
   });
 });
 
 describe('staffShortcuts', () => {
   it('só as secções que a pessoa pode abrir, pela ordem de uso', () => {
-    const colportagem = staffShortcuts(perms(['manage_colporteurs']));
-    expect(colportagem.map((s) => s.id)).toEqual(['colportagem', 'igreja']);
-    expect(colportagem[0].to).toBe('/admin?tab=colportagem');
-    const loja = staffShortcuts(perms(['manage_orders', 'manage_catalog']), 4).map((s) => s.id);
-    expect(loja).toEqual(['orders', 'books', 'support', 'acompanhamento']);
+    const financas = staffShortcuts(perms(['view_reports', 'confirm_payments', 'manage_finance']));
+    expect(financas.map((s) => s.id)).toEqual(['pagamentos-caixa', 'documentos-kangest', 'financas', 'funcionarios']);
+    expect(financas[0].to).toBe('/admin?tab=pagamentos-caixa');
+    const site = staffShortcuts(perms(['manage_orders', 'manage_catalog']), 3).map((s) => s.id);
+    expect(site).toEqual(['support', 'slides', 'community']);
+    // as secções das vendas já não existem
+    expect(staffShortcuts(perms([], true)).map((s) => s.id)).not.toEqual(expect.arrayContaining(['orders']));
+    expect(staffShortcuts(perms([], true)).map((s) => s.id).some((id) => ['orders', 'books', 'colportagem', 'stores', 'vendas-huambo'].includes(id))).toBe(false);
   });
 
   it('ninguém sem ser administrador vê atalhos para as Integrações', () => {

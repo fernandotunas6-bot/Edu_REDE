@@ -83,9 +83,9 @@ describe('a informação da loja', () => {
     expect(preencherTexto('A {cidades_com_loja}; {metodos_pagamento}.', contextoDaLoja({}, [], []))).toBe('A nas cidades com loja; os que aparecem no checkout.');
   });
 
-  it('os termos e o checkout usam a mesma configuração', () => {
-    const devolucoes = termsSections({ returns_days: 14 }).find((x) => x.id === 'devolucoes');
-    expect(JSON.stringify(devolucoes)).toContain('Tem 14 dias a contar da entrega');
+  it('os prazos de envio vêm da configuração', () => {
+    // os termos da escola já não falam de devoluções nem de entregas
+    expect(termsSections({ returns_days: 14 }).find((x) => x.id === 'devolucoes')).toBeUndefined();
     expect(descricaoDoEnvio(SHIPPING_METHODS.express, { shipping_days: { expressa: [2, 2] } })).toBe('Prioridade — 48 horas nas cidades com loja');
     expect(descricaoDoEnvio(SHIPPING_METHODS.delivery, {})).toBe('Receba na sua morada');
     expect(JSON.stringify(SHIPPING_METHODS)).not.toContain('Luanda');

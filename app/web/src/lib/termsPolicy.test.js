@@ -26,34 +26,16 @@ describe('termsSections', () => {
     expect(text).toMatch(/\[Falar connosco\]\(\/contact\)/);
   });
 
-  it('diz que quem comprou sem conta também cancela sozinho, em Rastrear encomenda', () => {
-    expect(section('encomendas')).toMatch(/sem conta, em \[Rastrear encomenda\]\(\/track\)/);
-    expect(section('encomendas')).not.toMatch(/comprou sem conta, tratamos/);
+  it('fala da escola e já não das vendas', () => {
+    const all = flat(termsSections());
+    expect(all).toMatch(/portais dos encarregados de educação, dos alunos e dos professores/);
+    expect(all).not.toMatch(/encomenda|colportor|Rastrear|devoluç|portes/i);
+    expect(termsSections().map((s) => s.id)).not.toEqual(expect.arrayContaining(['encomendas', 'entrega', 'devolucoes', 'digital', 'colportagem']));
   });
 
-  it('não exige no levantamento um documento que o sistema não pede', () => {
-    expect(section('entrega')).not.toMatch(/traga .*documento/);
-  });
-
-  it('mostra a morada só quando está nas Configurações', () => {
-    expect(flat(termsSections({ contact_address: 'Rua X, Huambo' }))).toMatch(/Morada: Rua X, Huambo\./);
-    expect(flat(termsSections({}))).not.toMatch(/Morada:/);
-  });
-
-  it('diz que o cliente não confirma o pagamento (docs/PAGAMENTOS.md)', () => {
-    expect(section('pagamentos')).toMatch(/só fica confirmado pelo serviço de pagamentos ou pela nossa equipa/);
+  it('diz que o pagamento só fica confirmado pela escola, e que há recibo', () => {
     expect(section('pagamentos')).toMatch(/não confirma o pagamento/);
-  });
-
-  it('diz que o colportor não cobra a encomenda que entrega (docs/COLPORTAGEM.md)', () => {
-    expect(section('entrega')).toMatch(/colportor que lhe leva uma encomenda não cobra/);
-  });
-
-  it('as edições digitais têm regras próprias e o prazo de 30 dias fica nos impressos', () => {
-    expect(section('digital')).toMatch(/quando a encomenda inteira estiver paga/);
-    expect(section('digital')).toMatch(/fecha com o reembolso total/);
-    expect(termsSections().find((s) => s.id === 'devolucoes').title).toMatch(/impressos/);
-    expect(flat(termsSections())).not.toMatch(/não vendemos produtos digitais/i);
+    expect(section('pagamentos')).toMatch(/recibo ou factura/);
   });
 
   it('cada secção tem identificador único e as ligações internas existem', () => {

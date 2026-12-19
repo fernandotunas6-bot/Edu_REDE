@@ -14,29 +14,19 @@
 // (/admin?tab=colportagem&vista=contas). Não mudar os existentes: há ligações para eles nos
 // avisos, nos emails e noutras páginas do site.
 
-import {
-  Activity, ArrowLeftRight, Award, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
-  Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
-  LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
-  MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
-  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Truck, UserCheck,
-  UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
-} from 'lucide-react';
+import { Activity, ArrowLeftRight, Award, Ban, Banknote, Bell, BookOpen, Brush, Building2, Church, CreditCard, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, LayoutDashboard, LayoutTemplate, Mail, Map as MapIcon, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageSearch, Palette, PanelTop, Phone, Plug, ReceiptText, Rocket, Settings, ShieldCheck, Smartphone, Sparkles, UserCheck, UserCog, UserPlus, UserRound, Users, Wallet } from 'lucide-react';
 
 export const DEFAULT_SECTION = 'inicio';
 
 /** Grupos, pela ordem em que aparecem. O Início fica sozinho, antes dos grupos. */
 export const ADMIN_GROUPS = [
   { id: 'inicio', label: '', sections: ['inicio'] },
-  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'collections', 'slides', 'publicidade', 'downloads'] },
-  { id: 'producao', label: 'Editora', sections: ['producao'] },
-  { id: 'vendas', label: 'Vendas', sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
-  { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
-  { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
-  { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
-  { id: 'igreja', label: 'Igreja', sections: ['colportagem', 'igreja'] },
-  { id: 'sistema', label: 'Sistema', sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
-];
+  { id: 'financeiro', label: 'Pagamentos e facturas', sections: ['pagamentos-caixa', 'payments', 'documentos-kangest', 'financas'] },
+  { id: 'pessoas', label: 'Pessoas', sections: ['users', 'funcionarios', 'contacts', 'support', 'community', 'fichas-kangest'] },
+  { id: 'site', label: 'Site', sections: ['slides', 'publicidade', 'downloads', 'notices'] },
+  { id: 'igreja', label: 'Igreja', sections: ['igreja'] },
+  { id: 'sistema', label: 'Sistema', sections: ['settings', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
+]
 
 /**
  * `label`: nome curto, na navegação. `title`: título da página. `keywords`: outras palavras
@@ -54,29 +44,11 @@ export const ADMIN_SECTIONS = {
   inicio: {
     label: 'Início', title: 'Início', icon: LayoutDashboard,
     keywords: 'resumo dashboard hoje painel principal',
-    description: 'O que precisa de atenção no que cada um trata: encomendas, pagamentos, stock, produção e salários.',
+    description: 'O que precisa de atenção no que cada um trata: pagamentos, salários e os postos do KanGest, e os atalhos.',
     allowed: () => true,
-  },
-  books: {
-    label: 'Produtos', title: 'Produtos', icon: PackageSearch,
-    keywords: 'livros produtos stock inventario catalogo precos bíblias revistas uniformes',
-    description: 'Livros, Bíblias, revistas, uniformes, t-shirts e materiais: tudo gerido aqui.',
-    allowed: (p) => p.catalog,
   },
   // Migração lojas_donas_dos_dados: «temos / não temos» por loja. Quem gere o catálogo marca qualquer
   // loja; quem tem «Stock da loja», só a da sua ficha de funcionário.
-  disponibilidade: {
-    label: 'Disponibilidade nas lojas', title: 'Disponibilidade nas lojas', icon: PackageCheck,
-    keywords: 'stock loja lojas temos nao temos existencias prateleira lubango catumbela huambo levantamento',
-    description: 'Cada loja marca os produtos que tem. O site mostra em que lojas está cada produto.',
-    allowed: (p) => p.catalog || p.storeStock,
-  },
-  collections: {
-    label: 'Coleções', title: 'Coleções', icon: Layers,
-    keywords: 'coleccoes colecoes series temas',
-    description: 'Agrupe livros em coleções temáticas. A ordem aqui é a ordem na página Coleções.',
-    allowed: (p) => p.catalog,
-  },
   slides: {
     label: 'Slider', title: 'Slider da página inicial e da loja', icon: Image,
     keywords: 'banner banners carrossel destaque pagina inicial',
@@ -97,38 +69,7 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.catalog,
     views: [
       { id: 'materiais', label: 'Materiais', icon: FileDown, keywords: 'carregar publicar ficheiro capa', description: 'Os PDFs: carregar, publicar, gratuitos ou ligados a um produto ou à sua edição digital.' },
-      { id: 'acessos', label: 'Acessos e pagamentos', icon: KeyRound, keywords: 'compradores biblioteca bloquear desbloquear confirmar pagamento abrir', description: 'Quem comprou cada livro digital, o pagamento e o acesso: abre com o pagamento confirmado; bloquear e desbloquear.' },
     ],
-  },
-  producao: {
-    label: 'Produção', title: 'Produção da Editora', icon: Factory,
-    keywords: 'editora grafica impressao tiragem reimpressao revisao paginacao capa ordens etapas fornecedores custos',
-    description: 'Cada título em produção: as etapas, quem é responsável e os prazos, os custos e os fornecedores. Ao concluir, a tiragem entra no stock.',
-    allowed: (p) => p.production || p.finance,
-    views: [
-      { id: 'ordens', label: 'Ordens', icon: ClipboardList, keywords: 'tiragens titulos novos reimpressoes concluir cancelar', description: 'As ordens de produção: planeadas, em curso, concluídas e canceladas.' },
-      { id: 'etapas', label: 'Etapas e prazos', icon: CalendarClock, keywords: 'responsaveis atrasadas prazos tarefas', description: 'O que falta fazer em todas as ordens, por responsável e prazo, com as atrasadas primeiro.' },
-      { id: 'fornecedores', label: 'Fornecedores', icon: Building2, keywords: 'graficas papel design transporte nif iban contactos', description: 'Gráficas, papel, design, revisão e transporte: contactos, NIF e IBAN.' },
-      { id: 'contas', label: 'Contas e pagamentos', icon: HandCoins, keywords: 'dividas saldos pagar fornecedores anular', description: 'O que se deve a cada fornecedor e os pagamentos feitos. Só as finanças registam pagamentos.' },
-    ],
-  },
-  orders: {
-    label: 'Encomendas', title: 'Encomendas', icon: ShoppingBag,
-    keywords: 'pedidos vendas compras encomenda entregas recibos',
-    description: 'Todas as encomendas: estado, pagamento, entrega, seguimento e recibos.',
-    allowed: (p) => p.orders,
-  },
-  acompanhamento: {
-    label: 'Acompanhamento', title: 'Acompanhamento das encomendas', icon: Siren,
-    keywords: 'atrasos vigilancia prazos assumir alertas',
-    description: 'Encomendas por assumir, cada passo, os atrasos e os problemas dos clientes. Verificado de 10 em 10 minutos.',
-    allowed: (p) => p.orders,
-  },
-  equipas: {
-    label: 'Equipas e alertas', title: 'Equipas e alertas', icon: UsersRound,
-    keywords: 'turnos responsaveis escalada alertas avisos',
-    description: 'Quem recebe cada encomenda e cada alerta, quem tem de assumir, e a quem sobe quando ninguém responde a tempo.',
-    allowed: (p) => p.users || p.orders,
   },
   payments: {
     label: 'Métodos de pagamento', title: 'Métodos de pagamento', icon: CreditCard,
@@ -136,36 +77,9 @@ export const ADMIN_SECTIONS = {
     description: 'Os métodos que o checkout aceita: dados da conta, instruções, links e QR.',
     allowed: (p) => p.payments,
   },
-  stores: {
-    label: 'Lojas', title: 'Lojas físicas', icon: Store,
-    keywords: 'balcao levantamento moradas mapa',
-    description: 'Aparecem em /lojas, no rodapé, no menu e no levantamento das encomendas.',
-    allowed: (p) => p.settings,
-  },
   // As vendas de todas as livrarias ao vivo, a meta do mês e o modo TV (docs/PAINEL-GESTAO.md); também em
   // gestao.livrariaadventista.ao. O gerente de uma loja vê só a sua (view_store_dashboard).
-  'painel-gestao': {
-    label: 'Painel de Gestão', title: 'Painel de Gestão — vendas ao vivo', icon: Activity,
-    keywords: 'ao vivo tempo real bolsa meta mes objectivo objetivo tv televisao ecra fita vendas hoje projeccao gerente',
-    description: 'As vendas das livrarias e da loja online a acontecer: hoje, o mês, a meta e quanto falta, cada loja, os mais vendidos e o modo TV.',
-    allowed: (p) => p.salesReports || p.storeDashboard,
-    readOnly: (p) => !p.salesReportsEdit,
-  },
   // O relatório conjunto: todas as livrarias num só sítio (consolidado-ui.js, docs/RELATORIOS.md).
-  'relatorios-lojas': {
-    label: 'Todas as livrarias', title: 'Relatório conjunto das livrarias', icon: Building2,
-    keywords: 'conjunto consolidado rede todas lojas estatisticas video ranking comparativo meses por registar',
-    description: 'As vendas de todas as lojas num só sítio: totais da rede, ranking, cada loja e cada mês, vídeo e exportações. Os números lançam-se à mão ou a partir das vendas do sistema.',
-    allowed: (p) => p.salesReports,
-    readOnly: (p) => !p.salesReportsEdit,
-  },
-  'vendas-huambo': {
-    label: 'Vendas por loja', title: 'Vendas por loja', icon: BarChart3,
-    keywords: 'faturacao facturacao relatorio vendas lojas',
-    description: 'O painel de cada loja: os 12 meses, a comparação com o ano anterior, a projecção, a apresentação e o vídeo.',
-    allowed: (p) => p.salesReports,
-    readOnly: (p) => !p.salesReportsEdit,
-  },
   // As facturas, os recibos e as notas do KanGest, como o KanGest os imprime (KanGestDocumentos.jsx, migração
   // 20261128100000). A mesma regra das dívidas: quem vê os relatórios de vendas (os nomes dos clientes decifram-se).
   'documentos-kangest': {
@@ -196,17 +110,6 @@ export const ADMIN_SECTIONS = {
     ],
   },
   // As imagens e os mais vendidos dos vídeos dos relatórios (ImagensVideosTab.jsx, docs/RELATORIOS.md).
-  'imagens-videos': {
-    label: 'Imagens dos vídeos', title: 'Imagens e mais vendidos dos vídeos', icon: Image,
-    keywords: 'biblioteca imagens fotografias paisagens natureza livros capas mais vendidos destaque videos',
-    description: 'As fotografias que os vídeos dos relatórios usam de fundo e os mais vendidos de cada loja lançados à mão (as vendas do balcão).',
-    allowed: (p) => p.salesReports || p.catalog,
-    readOnly: (p) => !p.salesReportsEdit && !p.catalog,
-    views: [
-      { id: 'imagens', label: 'Biblioteca de imagens', icon: Image, keywords: 'fotografias paisagens natureza enviar fundo', description: 'Paisagens, livros e lojas para o fundo dos vídeos.' },
-      { id: 'mais-vendidos', label: 'Mais vendidos', icon: TrendingUp, keywords: 'destaque produto balcao kigest top', description: 'Os mais vendidos de cada loja, por mês ou no ano, lançados à mão.', allowed: (p) => p.salesReports },
-    ],
-  },
   'pagamentos-caixa': {
     label: 'Pagamentos e caixa', title: 'Pagamentos e caixa', icon: Wallet,
     keywords: 'caixa recebimentos reembolsos dinheiro fecho',
@@ -273,30 +176,6 @@ export const ADMIN_SECTIONS = {
       { id: 'salarios', label: 'Salários', icon: Banknote, keywords: 'ordenados mes folha pagar descontos inss irt', description: 'Os salários de cada mês: gerar, descontos, pagar e anular. Só as finanças.', allowed: (p) => p.finance },
     ],
   },
-  colportagem: {
-    label: 'Colportagem', title: 'Colportagem', icon: BookHeart,
-    keywords: 'colportores candidaturas comissoes relatorios',
-    description: 'Colportores, candidaturas, relatórios de vendas e comissões.',
-    allowed: (p) => p.colporteurs || p.colporteursMission,
-    views: [
-      { id: 'resumo', label: 'Resumo', icon: BarChart3, keywords: 'totais horas vendas', description: 'Quanto se trabalhou, vendeu e ganhou, por colportor, igreja, distrito, província ou campo.' },
-      { id: 'candidaturas', label: 'Candidaturas', icon: Inbox, keywords: 'pedidos novos aprovar recusar', description: 'Quem se candidatou: aprovar, recusar ou pedir mais dados.', allowed: (p) => p.colporteurs },
-      { id: 'colportores', label: 'Colportores', icon: Users, keywords: 'fichas codigo cpt', description: 'As fichas dos colportores: código, categoria, igreja, zona e estado.' },
-      { id: 'relatorios', label: 'Relatórios', icon: ClipboardList, keywords: 'semanais validar devolver', description: 'Relatórios semanais: validar ou devolver, ver quem falta e lançar por um colportor.' },
-      { id: 'interessados', label: 'Interessados', icon: UsersRound, keywords: 'pastores contactos estudos biblicos visita oracao encaminhar whatsapp distrito', description: 'As pessoas interessadas que os colportores escrevem nos relatórios, por distrito, para enviar ao pastor por WhatsApp ou em papel.' },
-      { id: 'campanhas', label: 'Campanhas e grupos', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A livraria e a missão criam; o líder gere os membros na aplicação.' },
-      { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
-      { id: 'entregas', label: 'Entregas', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
-      { id: 'guias', label: 'Guias e stock', icon: Truck, keywords: 'consignacao entrega devolucao compra', description: 'Guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
-      { id: 'contas', label: 'Contas', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
-      { id: 'reclassificacao', label: 'Reclassificação', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
-      { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
-      { id: 'percentagens', label: 'Percentagens', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
-      { id: 'links', label: 'Links', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
-      { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a livraria validar.', allowed: (p) => p.colporteurs },
-      { id: 'definicoes', label: 'Definições', icon: Settings2, keywords: 'candidaturas abertas nota formulario entregas percentagem base requisitos categoria', description: 'Candidaturas abertas ou fechadas, a nota do formulário, as entregas por colportor, a percentagem base e os requisitos de cada categoria.', allowed: (p) => p.colporteurs },
-    ],
-  },
   igreja: {
     label: 'Registo da Igreja', title: 'Registo da Igreja', icon: Church,
     keywords: 'pastores igrejas distritos campos',
@@ -321,9 +200,6 @@ export const ADMIN_SECTIONS = {
       { id: 'brand', label: 'Marca', group: 'Identidade', icon: Palette, keywords: 'nome slogan cor manutencao google', description: 'O nome da loja, o slogan, a cor principal, o modo manutenção e a entrada com a Google.' },
       { id: 'images', label: 'Imagens', group: 'Identidade', icon: Image, keywords: 'logotipo favicon fotografias equipa sobre', description: 'O logotipo, o ícone do separador e as fotografias da equipa na página Sobre.' },
       { id: 'theme', label: 'Tema visual', group: 'Identidade', icon: Brush, keywords: 'aparencia opaco vidro transparencia mapas google maps', description: 'As superfícies opacas, a transparência do vidro e a chave dos mapas.' },
-      { id: 'shop', label: 'Catálogo e loja', group: 'Loja', icon: Store, keywords: 'hero topo ordenacao livros por pagina grelha colunas', description: 'O topo da loja, a ordenação por omissão, os livros por página e as colunas da grelha.' },
-      { id: 'shipping', label: 'Envio', group: 'Loja', icon: Truck, keywords: 'portes entrega gratis expresso', description: 'Os portes: o normal, o expresso e o valor a partir do qual o envio é grátis.' },
-      { id: 'rules', label: 'Regras da loja', group: 'Loja', icon: ShieldCheck, keywords: 'prefixo numero sku stock baixo notas cancelar por pagar limites', description: 'Os números das encomendas e dos produtos, o stock baixo e os limites das encomendas por pagar.' },
       { id: 'contact', label: 'Contacto', group: 'Comunicação', icon: Phone, keywords: 'telefone email morada whatsapp nif recibo', description: 'O email, o telefone, a morada, o WhatsApp e os dados do recibo (nome legal e NIF).' },
       { id: 'messaging', label: 'Email, push e chat', group: 'Comunicação', icon: Mail, keywords: 'smtp provedor remetente notificacoes push vapid assistente ia', description: 'O envio dos emails (provedor e remetente), as notificações push e o assistente do chat.' },
       { id: 'header', label: 'Barra superior', group: 'Comunicação', icon: MessageSquare, keywords: 'topo cabecalho mensagem cta', description: 'A mensagem da barra no topo do site, para visitantes e para quem entrou, com uma ligação.' },

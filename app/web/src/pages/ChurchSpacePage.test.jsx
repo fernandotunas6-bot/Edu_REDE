@@ -20,8 +20,6 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/Header.jsx', () => ({ default: () => null }));
 vi.mock('@/components/Footer.jsx', () => ({ default: () => null }));
-vi.mock('@/components/ShoppingCart.jsx', () => ({ default: () => null }));
-vi.mock('react-helmet', () => ({ Helmet: () => null }));
 vi.mock('@/lib/igrejaApi', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, ...Object.fromEntries(Object.keys(api).map((k) => [k, (...a) => api[k](...a)])) };

@@ -19,16 +19,16 @@ const { AdminViewNav, useSectionView } = await import('./AdminViewNav');
 
 /** Uma secção com vistas, como as verdadeiras: a linha das vistas e a vista aberta. */
 function SecaoComVistas() {
-  const sv = useSectionView('colportagem');
+  const sv = useSectionView('community');
   return (
     <div>
-      <AdminViewNav state={sv} badges={{ candidaturas: { count: 2, tone: 'warning' } }} />
+      <AdminViewNav state={sv} badges={{ denuncias: { count: 2, tone: 'warning' } }} />
       <p data-vista={sv.view}>Vista {sv.view}</p>
     </div>
   );
 }
 
-const nav = buildAdminNav(adminPermissions({ isAdmin: true }), { orders: { count: 4 }, books: { count: 2, tone: 'warning' } });
+const nav = buildAdminNav(adminPermissions({ isAdmin: true }), { support: { count: 4 }, funcionarios: { count: 2, tone: 'warning' } });
 let root;
 let host;
 
@@ -51,7 +51,7 @@ afterEach(() => {
 
 const shell = (props = {}) => (
   <AdminShell
-    nav={nav} active="orders" onNavigate={() => {}} layout="tabs" onLayoutChange={() => {}}
+    nav={nav} active="support" onNavigate={() => {}} layout="tabs" onLayoutChange={() => {}}
     sidebarOpen onSidebarOpenChange={() => {}} user={{ id: 'u1', name: 'Ana Admin', email: 'ana@exemplo.ao' }}
     roleLabel="Administrador" onProfile={() => {}} onLogout={() => {}}
     {...props}
@@ -65,33 +65,33 @@ describe('AdminShell', () => {
     const el = await mount(shell());
     const groups = el.querySelector('nav[aria-label="Grupos do painel"]');
     expect(groups).not.toBeNull();
-    expect(groups.textContent).toContain('Catálogo');
-    expect(groups.querySelector('[aria-current="true"]').textContent).toContain('Vendas');
-    const sections = el.querySelector('nav[aria-label="Secções de Vendas"]');
-    expect(sections.querySelector('[aria-current="page"]').textContent).toContain('Encomendas');
-    expect(el.querySelector('h1').textContent).toBe('Encomendas');
+    expect(groups.textContent).toContain('Pagamentos e facturas');
+    expect(groups.textContent).not.toContain('Vendas');
+    expect(groups.querySelector('[aria-current="true"]').textContent).toContain('Pessoas');
+    const sections = el.querySelector('nav[aria-label="Secções de Pessoas"]');
+    expect(sections.querySelector('[aria-current="page"]').textContent).toContain('Atendimento');
+    expect(el.querySelector('h1').textContent).toBe('Atendimento');
     expect(el.textContent).toContain('Conteúdo da secção');
     // sem barra lateral no computador
     expect(el.querySelector('nav[aria-label="Secções do painel"]')).toBeNull();
   });
 
   it('barra lateral: todas as secções à esquerda, com a activa marcada e os números', async () => {
-    const el = await mount(shell({ layout: 'sidebar', active: 'books' }));
+    const el = await mount(shell({ layout: 'sidebar', active: 'payments' }));
     const side = el.querySelector('nav[aria-label="Secções do painel"]');
     expect(side).not.toBeNull();
-    // 27 + Disponibilidade nas lojas (lojas_donas_dos_dados) + Todas as livrarias + Imagens dos vídeos + Painel de Gestão
-    // + Ligação ao KanGest.
-    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(35);
-    expect(side.querySelector('[aria-current="page"]').textContent).toContain('Produtos');
+    // o Início e as 21 secções que ficaram sem as vendas
+    expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(22);
+    expect(side.querySelector('[aria-current="page"]').textContent).toContain('Métodos de pagamento');
     expect(side.textContent).toContain('4');
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
   });
 
   it('no telemóvel os separadores mostram só as secções do grupo (o resto está na gaveta)', async () => {
     mobile = true;
-    const el = await mount(shell({ active: 'books' }));
+    const el = await mount(shell({ active: 'payments' }));
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
-    expect(el.querySelector('nav[aria-label="Secções de Catálogo"]')).not.toBeNull();
+    expect(el.querySelector('nav[aria-label="Secções de Pagamentos e facturas"]')).not.toBeNull();
     expect(el.querySelector('[data-sidebar="trigger"]')).not.toBeNull();
   });
 
@@ -109,9 +109,9 @@ describe('AdminTabsNav', () => {
     const onNavigate = vi.fn();
     const el = await mount(<AdminTabsNav nav={nav} active="slides" onNavigate={onNavigate} />);
     // muda para outro grupo e volta
-    await act(async () => root.render(<MemoryRouter><AdminTabsNav nav={nav} active="orders" onNavigate={onNavigate} /></MemoryRouter>));
-    const catalogo = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Catálogo'));
-    act(() => catalogo.click());
+    await act(async () => root.render(<MemoryRouter><AdminTabsNav nav={nav} active="support" onNavigate={onNavigate} /></MemoryRouter>));
+    const site = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Site'));
+    act(() => site.click());
     expect(onNavigate).toHaveBeenLastCalledWith('slides');
     const sistema = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Sistema'));
     act(() => sistema.click());
@@ -120,49 +120,49 @@ describe('AdminTabsNav', () => {
 
   it('o grupo mostra a soma dos números das suas secções', async () => {
     const el = await mount(<AdminTabsNav nav={nav} active="inicio" onNavigate={() => {}} />);
-    const vendas = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Vendas'));
-    expect(vendas.textContent).toContain('4');
+    const pessoas = [...el.querySelectorAll('nav[aria-label="Grupos do painel"] button')].find((b) => b.textContent.includes('Pessoas'));
+    expect(pessoas.textContent).toContain('6');
   });
 });
 
 describe('navegação por contexto (vistas)', () => {
-  const colp = (props = {}) => shell({ active: 'colportagem', view: 'contas', viewExplicit: true, children: <SecaoComVistas />, ...props });
+  const colp = (props = {}) => shell({ active: 'community', view: 'temas', viewExplicit: true, children: <SecaoComVistas />, ...props });
 
   it('barra lateral: a secção aberta desdobra-se com as suas vistas, e a aberta fica marcada', async () => {
     const el = await mount(colp({ layout: 'sidebar' }));
-    const sub = el.querySelector('ul[aria-label="Vistas de Colportagem"]');
+    const sub = el.querySelector('ul[aria-label="Vistas de Comunidade"]');
     expect(sub).not.toBeNull();
-    expect(sub.querySelectorAll('button').length).toBe(16); // as vistas da Colportagem, com «Interessados», «Campanhas e grupos», «Conversas» e «Missões»
-    expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Contas');
+    expect(sub.querySelectorAll('button').length).toBe(6); // as vistas da Comunidade
+    expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Temas');
     // só a secção aberta se desdobra
     expect(el.querySelectorAll('[data-sidebar="menu-sub"]').length).toBe(1);
     // a secção diz que está aberta; a página actual é a vista
-    const secao = [...el.querySelectorAll('button[data-sidebar="menu-button"]')].find((b) => b.textContent.includes('Colportagem'));
+    const secao = [...el.querySelectorAll('button[data-sidebar="menu-button"]')].find((b) => b.textContent.includes('Comunidade'));
     expect(secao.getAttribute('aria-expanded')).toBe('true');
     // com a barra aberta, a linha das vistas não se repete no conteúdo
-    expect(el.querySelector('#conteudo-painel nav[aria-label="Vistas de Colportagem"]')).toBeNull();
+    expect(el.querySelector('#conteudo-painel nav[aria-label="Vistas de Comunidade"]')).toBeNull();
   });
 
   it('a secção mostra a vista do endereço, e o cabeçalho e o caminho dizem onde se está', async () => {
     const el = await mount(colp());
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('contas');
-    expect(el.querySelector('h1').textContent).toBe('Contas');
-    expect(el.textContent).toContain('Igreja › Colportagem');
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('temas');
+    expect(el.querySelector('h1').textContent).toBe('Temas');
+    expect(el.textContent).toContain('Pessoas › Comunidade');
     const caminho = el.querySelector('nav[aria-label="Localização"]');
-    expect(caminho.textContent).toContain('Colportagem');
-    expect(caminho.querySelector('[aria-current="page"]').textContent).toBe('Contas');
+    expect(caminho.textContent).toContain('Comunidade');
+    expect(caminho.querySelector('[aria-current="page"]').textContent).toBe('Temas');
   });
 
   it('separadores no topo: a linha das vistas aparece no conteúdo, com os números', async () => {
     const onNavigate = vi.fn();
     const el = await mount(colp({ onNavigate }));
-    const linha = el.querySelector('#conteudo-painel nav[aria-label="Vistas de Colportagem"]');
+    const linha = el.querySelector('#conteudo-painel nav[aria-label="Vistas de Comunidade"]');
     expect(linha).not.toBeNull();
-    const cand = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Candidaturas'));
-    expect(cand.textContent).toContain('2');
-    act(() => cand.click());
+    const den = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Denúncias'));
+    expect(den.textContent).toContain('2');
+    act(() => den.click());
     // mudar na linha não rouba o foco
-    expect(onNavigate).toHaveBeenLastCalledWith('colportagem', { focus: false, view: 'candidaturas' });
+    expect(onNavigate).toHaveBeenLastCalledWith('community', { focus: false, view: 'denuncias' });
   });
 
   it('carregar na secção do caminho volta à vista de omissão', async () => {
@@ -170,7 +170,7 @@ describe('navegação por contexto (vistas)', () => {
     const el = await mount(colp({ onNavigate }));
     const btn = el.querySelector('nav[aria-label="Localização"] button');
     act(() => btn.click());
-    expect(onNavigate).toHaveBeenLastCalledWith('colportagem', { view: 'resumo' });
+    expect(onNavigate).toHaveBeenLastCalledWith('community', { view: 'denuncias' });
   });
 
   it('uma vista sem acesso não aparece (Importar no registo da Igreja, só leitura)', async () => {
@@ -183,10 +183,10 @@ describe('navegação por contexto (vistas)', () => {
 
   it('fora do painel a secção guarda a vista sozinha, com a linha das vistas', async () => {
     const el = await mount(<SecaoComVistas />);
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('resumo');
-    const contas = [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes('Contas'));
-    act(() => contas.click());
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('contas');
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('denuncias');
+    const temas = [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes('Temas'));
+    act(() => temas.click());
+    expect(el.querySelector('[data-vista]').dataset.vista).toBe('temas');
   });
 });
 

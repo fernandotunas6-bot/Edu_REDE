@@ -15,44 +15,26 @@ import { siteSrcSet } from '@/lib/imageUrl';
 import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/lib/diapositivosGuardados';
 import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { BRAND } from '@/lib/brand';
 
-// Imagens feitas com as capas reais do catálogo (public/images/site); usadas só se não houver slides na base de dados.
-const FALLBACK_SLIDES = [
-  {
-    id: '1',
-    title: 'Catálogo Oficial da Livraria',
-    subtitle: 'Centenas de títulos adventistas — teologia, família, saúde e muito mais.',
-    image: '/images/site/slide-catalogo.webp',
-    cta_text: 'Ver Catálogo Geral',
-    cta_link: '/shop?category=Cat%C3%A1logo%20Geral',
-    template: 'classic',
-    is_primary: true,
-    transition: 'fade',
-    media_type: 'image',
-  },
-  {
-    id: '2',
-    title: 'Obras de Ellen G. White',
-    subtitle: 'Clássicos da literatura adventista disponíveis na nossa loja.',
-    image: '/images/site/slide-ellen-white.webp',
-    cta_text: 'Pesquisar Ellen G. White',
-    cta_link: '/shop?search=Ellen',
-    template: 'classic',
-    transition: 'slide',
-    media_type: 'image',
-  },
-  {
-    id: '3',
-    title: 'Colportagem',
-    subtitle: 'Títulos para evangelização e saúde com condições especiais.',
-    image: '/images/site/slide-colportagem.webp',
-    cta_text: 'Ver Colportagem',
-    cta_link: '/shop?category=Colportagem',
-    template: 'minimal',
-    transition: 'wipe',
-    media_type: 'image',
-  },
-];
+// Sem slides de exemplo: o topo mostra só o que o painel publica (Slides). Sem nenhum, a capa
+// simples com o nome e a frase das Configurações (CapaSemSlides).
+const SEM_SLIDES = [];
+
+/** O topo da página sem slides publicados: o nome e a frase da escola, sem imagens inventadas. */
+function CapaSemSlides() {
+  const { settings } = useSiteSettings();
+  return (
+    <section className="hero-height heroi-subida relative flex min-h-[520px] max-h-[900px] items-center overflow-hidden bg-foreground text-background" aria-label="Destaques">
+      <div className="absolute inset-0 bg-linear-to-br from-marca/30 via-transparent to-transparent" aria-hidden="true" />
+      <div className="container-custom relative">
+        <h1 className="max-w-3xl text-4xl font-bold md:text-6xl">{settings.site_name || BRAND.name}</h1>
+        <p className="mt-4 max-w-2xl text-lg text-background/80 md:text-xl">{settings.tagline || BRAND.tagline}</p>
+      </div>
+    </section>
+  );
+}
 
 function SlideMedia({ slide, eager, still = false }) {
   // Só um ficheiro que a etiqueta `<video>` saiba tocar. Um link do YouTube colado no painel
@@ -174,8 +156,8 @@ function SlideContent({ slide }) {
 
 const HeroSlider = () => {
   // Começa com os da última visita (lib/diapositivosGuardados.js), para a imagem do topo — o LCP — se pedir logo;
-  // sem eles, com os de reserva, como antes.
-  const [slides, setSlides] = useState(() => lerDiapositivos() || FALLBACK_SLIDES);
+  // sem eles, nenhum até o servidor responder.
+  const [slides, setSlides] = useState(() => lerDiapositivos() || SEM_SLIDES);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
   // Duas razões para parar, separadas: o rato ou o foco por cima (volta sozinho ao sair) e o
@@ -214,8 +196,8 @@ const HeroSlider = () => {
           setCurrent(0);
           guardarDiapositivos(sorted);
         } else {
-          // já não há diapositivos no ar (ou não se conseguiu ler): os de reserva, e a cópia deixa de valer
-          setSlides((actuais) => (actuais === FALLBACK_SLIDES ? actuais : FALLBACK_SLIDES));
+          // já não há diapositivos no ar: a capa simples, e a cópia deixa de valer
+          setSlides(SEM_SLIDES);
           esquecerDiapositivos();
         }
       })
@@ -246,7 +228,7 @@ const HeroSlider = () => {
     return () => clearInterval(timerRef.current);
   }, [slides.length, paused, duration, current]);
 
-  if (!slide) return null;
+  if (!slide) return loading ? <section className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] bg-foreground" aria-label="Destaques" aria-busy="true" /> : <CapaSemSlides />;
 
   return (
     <section

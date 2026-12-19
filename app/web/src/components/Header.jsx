@@ -1,106 +1,53 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church } from 'lucide-react';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Menu, X, User, LogOut, LayoutDashboard, Bell, ShieldCheck, FileText, Church } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
-import MegaMenu from '@/components/header/MegaMenu';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
 import NotificationBell from '@/components/NotificationBell.jsx';
 import UserAvatar from '@/components/UserAvatar';
 import { UserMenu, GuestAuthButton } from '@/components/UserMenu';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
-import { getProducts } from '@/api/EcommerceApi';
-import { buildSearchSuggestions } from '@/lib/searchUtils';
-import { addRecentSearch, clearRecentSearches, getRecentSearches } from '@/lib/recentSearches';
 import SiteNoticeBar from '@/components/SiteNoticeBar';
 import SkipToContent from '@/components/SkipToContent';
 import { useSiteNotice } from '@/hooks/useSiteNotice';
 
-// Menu do telemóvel: as mesmas secções do mega menu, em lista.
+// As secções do site: em linha no computador, em lista no menu do telemóvel.
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
-  { to: '/shop', label: 'Livros' },
-  { to: '/colecoes', label: 'Coleções' },
   { to: '/comunidade', label: 'Comunidade' },
   { to: '/materiais', label: 'Materiais' },
-  { to: '/lojas', label: 'Lojas' },
   { to: '/about', label: 'Sobre' },
   { to: '/faq', label: 'Ajuda' },
   { to: '/contact', label: 'Contacto' },
 ];
 
-const OPEN_HEADER_SEARCH_EVENT = 'livraria:open-header-search';
-
-export const openHeaderSearch = () => {
-  window.dispatchEvent(new Event(OPEN_HEADER_SEARCH_EVENT));
-};
-
-const Header = ({ onCartOpen, pinned = false }) => {
+const Header = ({ pinned = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cartItems } = useCart();
   const { user, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
   const { openAuth } = useAuthDialog();
   const { settings } = useSiteSettings();
   const { notice, dismiss: dismissNotice } = useSiteNotice();
-  const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  // "Área do colportor" no menu do telemóvel: pergunta-se quando o menu abre.
-  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
   // «A minha igreja» (o espaço da igreja), também só quando o menu abre
   const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
-  const [searchCatalog, setSearchCatalog] = useState([]);
-  const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
-  const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  // O que se procurou antes, neste aparelho: aparece com o campo vazio (lib/recentSearches.js).
-  const [recentSearches, setRecentSearches] = useState(() => getRecentSearches());
-  const searchInputRef = useRef(null);
   const headerRef = useRef(null);
 
-  const revealed = useHeaderReveal(pinned || mobileOpen || searchOpen || hasFocus);
-  const searchFormRef = useRef(null);
-
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const searchSuggestions = useMemo(
-    () => buildSearchSuggestions(searchCatalog, search),
-    [searchCatalog, search],
-  );
-
-  useEffect(() => {
-    setSearch(new URLSearchParams(location.search).get('search') || '');
-  }, [location.search]);
-
-  useEffect(() => {
-    const handleOpenSearch = () => {
-      setSearchOpen(true);
-      setMobileOpen(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-    window.addEventListener(OPEN_HEADER_SEARCH_EVENT, handleOpenSearch);
-    return () => window.removeEventListener(OPEN_HEADER_SEARCH_EVENT, handleOpenSearch);
-  }, []);
-
-  useEffect(() => {
-    if (searchOpen) searchInputRef.current?.focus();
-  }, [searchOpen]);
+  const revealed = useHeaderReveal(pinned || mobileOpen || hasFocus);
 
   // O menu fecha ao mudar de página (também pela barra de baixo, que não passa por aqui) e com
   // a tecla Escape.
@@ -142,68 +89,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!searchOpen || searchCatalog.length > 0) return undefined;
-    let active = true;
-    getProducts({})
-      .then(({ products }) => { if (active) setSearchCatalog(products || []); })
-      .catch((err) => console.warn('Não foi possível carregar sugestões de pesquisa:', err));
-    return () => { active = false; };
-  }, [searchOpen, searchCatalog.length]);
-
-  useEffect(() => {
-    setActiveSuggestion(-1);
-  }, [search]);
-
-  useEffect(() => {
-    if (!searchSuggestionsOpen) return undefined;
-    const closeOutside = (event) => {
-      if (searchFormRef.current && !searchFormRef.current.contains(event.target)) {
-        setSearchSuggestionsOpen(false);
-        setActiveSuggestion(-1);
-      }
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, [searchSuggestionsOpen]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const query = search.trim();
-    if (!query) return;
-    setRecentSearches(addRecentSearch(query));
-    navigate(`/shop?search=${encodeURIComponent(query)}`);
-    setMobileOpen(false);
-    setSearchOpen(false);
-    setSearchSuggestionsOpen(false);
-    setActiveSuggestion(-1);
-  };
-
-  const chooseSearchSuggestion = (suggestion) => {
-    setSearch(suggestion.texto);
-    setRecentSearches(addRecentSearch(suggestion.texto));
-    setSearchSuggestionsOpen(false);
-    setActiveSuggestion(-1);
-    if (suggestion.tipo === 'livro' && suggestion.id) {
-      navigate(`/product/${suggestion.id}`);
-    } else if (suggestion.tipo === 'pagina' && suggestion.rota) {
-      navigate(suggestion.rota);
-    } else if (suggestion.tipo === 'genero') {
-      navigate(`/shop?category=${encodeURIComponent(suggestion.texto)}`);
-    } else {
-      navigate(`/shop?search=${encodeURIComponent(suggestion.texto)}`);
-    }
-    setSearchOpen(false);
-  };
-
-  const searchRecent = (term) => {
-    setSearch(term);
-    setRecentSearches(addRecentSearch(term));
-    navigate(`/shop?search=${encodeURIComponent(term)}`);
-    setSearchOpen(false);
-    setSearchSuggestionsOpen(false);
-  };
-
   const closeMobile = () => setMobileOpen(false);
 
   const handleLogout = () => {
@@ -241,30 +126,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
           <div className="container-custom flex h-14 items-center justify-between gap-3">
             <BrandLogo variant="light" collapseToIcon />
             <div className="flex items-center gap-1">
-              {/* A pesquisa saiu da barra de baixo: no topo da página tem de estar à mão. */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full text-white hover:bg-white/15"
-                onClick={openHeaderSearch}
-                aria-label="Abrir pesquisa"
-              >
-                <Search className="h-5 w-5" aria-hidden="true" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative rounded-full text-white hover:bg-white/15"
-                onClick={onCartOpen}
-                aria-label={`Carrinho com ${cartCount} itens`}
-              >
-                <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-[#dc2626] text-white text-[10px] font-bold rounded-full h-5 min-w-5 px-1 flex items-center justify-center">
-                    {cartCount > 99 ? '99+' : cartCount}
-                  </span>
-                )}
-              </Button>
               <NotificationBell className="text-white hover:bg-white/15" />
               {isAuthed ? (
                 <Link to="/profile" aria-label="Minha conta">
@@ -321,18 +182,15 @@ const Header = ({ onCartOpen, pinned = false }) => {
               <>
                 {' · '}
                 {/* `SafeLink`: o endereço vem do painel e nem o React nem o Router o filtram. */}
-                <SafeLink to={settings.header_cta_link || '/shop'} className="underline underline-offset-2 hover:text-white">
-                  {settings.header_cta_text || 'Explorar novidades'}
+                <SafeLink to={settings.header_cta_link || '/'} className="underline underline-offset-2 hover:text-white">
+                  {settings.header_cta_text || 'Ver novidades'}
                 </SafeLink>
               </>
             )}
           </span>
         ) : (
           <span>
-            {settings.header_welcome_guest || 'Envio em todo o país · Compre sem conta'}
-            {' · '}
-            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e email. */}
-            <Link to="/track" className="underline underline-offset-2 hover:text-white">Rastrear encomenda</Link>
+            {settings.header_welcome_guest || 'Bem-vindo à REDE · Entre para ver a sua escola'}
           </span>
         )}
       </div>
@@ -341,46 +199,23 @@ const Header = ({ onCartOpen, pinned = false }) => {
         <div className="flex items-center justify-between h-16 gap-3">
           <BrandLogo variant="light" collapseToIcon />
 
-          <div className="hidden lg:block">
-            <MegaMenu />
-          </div>
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Navegação principal">
+            {NAV_LINKS.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                aria-current={location.pathname === to ? 'page' : undefined}
+                className={cn(
+                  'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                  location.pathname === to ? 'bg-[#22d3ee]/15 text-[#22d3ee]' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                )}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full text-white/80 hover:text-white hover:bg-white/10"
-              onClick={() => {
-                if (!searchOpen) openHeaderSearch();
-                else setSearchOpen(false);
-              }}
-              aria-expanded={searchOpen}
-              aria-controls="header-search"
-              aria-label={searchOpen ? 'Fechar pesquisa' : 'Abrir pesquisa'}
-            >
-              {searchOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Search className="h-5 w-5" aria-hidden="true" />}
-            </Button>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="relative rounded-full text-white/80 hover:text-white hover:bg-white/10"
-                  onClick={onCartOpen}
-                  aria-label={`Carrinho com ${cartCount} itens`}
-                >
-                  <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 bg-[#dc2626] text-white text-[10px] font-bold rounded-full h-5 min-w-5 px-1 flex items-center justify-center ring-2 ring-neutral-900">
-                      {cartCount > 99 ? '99+' : cartCount}
-                    </span>
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">Ver Carrinho de Compras</TooltipContent>
-            </Tooltip>
-
             <NotificationBell className="text-white/80 hover:text-white hover:bg-white/10" />
 
             {isAuthed ? (
@@ -413,114 +248,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
           </div>
         </div>
 
-        <form
-          ref={searchFormRef}
-          id="header-search"
-          onSubmit={handleSearch}
-          role="search"
-          aria-label="Pesquisa de livros"
-          // Fechada, sai do caminho do teclado e dos leitores de ecrã (antes só aria-hidden,
-          // e o campo continuava a receber o foco sem se ver).
-          {...(searchOpen ? {} : { inert: '' })}
-          className={`relative grid transition-[grid-template-rows,opacity] duration-base ${
-            searchOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-          }`}
-        >
-          <div className="overflow-hidden">
-            <div className="flex gap-2 pb-4">
-              <Input
-                ref={searchInputRef}
-                type="search"
-                enterKeyHint="search"
-                placeholder="Pesquisar livros, autores..."
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setSearchSuggestionsOpen(true); }}
-                onFocus={() => setSearchSuggestionsOpen(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowDown' && searchSuggestions.length > 0) {
-                    e.preventDefault();
-                    setSearchSuggestionsOpen(true);
-                    setActiveSuggestion((current) => (current + 1) % searchSuggestions.length);
-                  } else if (e.key === 'ArrowUp' && searchSuggestions.length > 0) {
-                    e.preventDefault();
-                    setSearchSuggestionsOpen(true);
-                    setActiveSuggestion((current) => (current <= 0 ? searchSuggestions.length - 1 : current - 1));
-                  } else if (e.key === 'Enter' && searchSuggestionsOpen && activeSuggestion >= 0) {
-                    e.preventDefault();
-                    chooseSearchSuggestion(searchSuggestions[activeSuggestion]);
-                  } else if (e.key === 'Escape') {
-                    setSearchSuggestionsOpen(false);
-                    setActiveSuggestion(-1);
-                  }
-                }}
-                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
-                aria-label="Pesquisar livros, autores e coleções"
-                role="combobox"
-                aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
-                aria-controls="header-search-suggestions"
-                aria-activedescendant={activeSuggestion >= 0 ? `header-search-suggestion-${activeSuggestion}` : undefined}
-                aria-autocomplete="list"
-                tabIndex={searchOpen ? 0 : -1}
-              />
-              <Button type="submit" className="rounded-md bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
-                Pesquisar
-              </Button>
-            </div>
-            {searchOpen && !search.trim() && recentSearches.length > 0 && (
-              <div className="-mt-1 flex flex-wrap items-center gap-2 pb-4" aria-label="Pesquisas recentes" role="group">
-                <span className="text-xs text-white/60">Recentes:</span>
-                {recentSearches.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => searchRecent(term)}
-                    className="inline-flex min-h-9 max-w-48 items-center truncate rounded-full border border-white/15 bg-white/10 px-3 text-xs text-white/90 hover:bg-white/15"
-                  >
-                    {term}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => { clearRecentSearches(); setRecentSearches([]); searchInputRef.current?.focus(); }}
-                  className="inline-flex min-h-9 items-center px-2 text-xs font-medium text-white/60 underline-offset-2 hover:text-white hover:underline"
-                >
-                  Limpar
-                </button>
-              </div>
-            )}
-          </div>
-          {searchOpen && searchSuggestionsOpen && searchSuggestions.length > 0 && (
-            <ul
-              id="header-search-suggestions"
-              role="listbox"
-              aria-label="Sugestões de pesquisa"
-              className="elev-overlay absolute left-0 right-0 top-full z-50 max-h-72 overflow-y-auto rounded-xl border border-border bg-popover py-1 text-left text-foreground shadow-xl"
-            >
-              {searchSuggestions.map((suggestion, index) => (
-                <li
-                  key={`${suggestion.tipo}-${suggestion.id || suggestion.texto}`}
-                  id={`header-search-suggestion-${index}`}
-                  role="option"
-                  aria-selected={index === activeSuggestion}
-                >
-                  <button
-                    type="button"
-                    tabIndex={searchOpen ? 0 : -1}
-                    onMouseEnter={() => setActiveSuggestion(index)}
-                    onClick={() => chooseSearchSuggestion(suggestion)}
-                    className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted ${index === activeSuggestion ? 'bg-muted' : ''}`}
-                  >
-                    <span className="min-w-0 flex-1 truncate font-medium">{suggestion.texto}</span>
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {({ livro: 'livro', autor: 'autor', editora: 'editora', genero: 'género', pagina: 'página' })[suggestion.tipo] || suggestion.tipo}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
-
         <div
           id="mobile-navigation-menu"
           className={`lg:hidden space-y-4 border-t border-white/10 pt-4 mobile-menu-container ${mobileOpen ? 'open' : ''}`}
@@ -540,7 +267,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-              <p className="text-sm text-white/70 mb-3">Entre para acompanhar encomendas e guardar preferências.</p>
+              <p className="text-sm text-white/70 mb-3">Entre para acompanhar a escola: notas, faltas, propinas e avisos.</p>
               <GuestAuthButton fullWidth />
             </div>
           )}
@@ -574,14 +301,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   <User className="h-4 w-4 text-[#22d3ee]" /> Minha Conta
                 </Link>
                 <Link
-                  to={accountHref('orders')}
-                  onClick={closeMobile}
-                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                  tabIndex={mobileOpen ? 0 : -1}
-                >
-                  <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
-                </Link>
-                <Link
                   to="/profile?tab=notifications"
                   onClick={closeMobile}
                   className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
@@ -589,24 +308,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 >
                   <Bell className="h-4 w-4 text-[#22d3ee]" /> Notificações
                 </Link>
-                <Link
-                  to="/profile?tab=biblioteca"
-                  onClick={closeMobile}
-                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                  tabIndex={mobileOpen ? 0 : -1}
-                >
-                  <Library className="h-4 w-4 text-[#22d3ee]" /> A minha biblioteca
-                </Link>
-                {colporteur && (
-                  <Link
-                    to={colporteurHref()}
-                    onClick={closeMobile}
-                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
-                    tabIndex={mobileOpen ? 0 : -1}
-                  >
-                    <BadgeCheck className="h-4 w-4 text-[#22d3ee]" /> Área do colportor
-                  </Link>
-                )}
                 {igrejas?.length > 0 && (
                   <Link
                     to="/igreja"
@@ -656,14 +357,6 @@ const Header = ({ onCartOpen, pinned = false }) => {
               className="flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
               tabIndex={mobileOpen ? 0 : -1}
             />
-            <Link
-              to="/track"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-[#22d3ee]"
-              tabIndex={mobileOpen ? 0 : -1}
-            >
-              Rastrear Encomenda
-            </Link>
             <Link
               to="/privacidade"
               onClick={closeMobile}

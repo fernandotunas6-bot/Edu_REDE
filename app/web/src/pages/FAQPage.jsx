@@ -1,13 +1,12 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet';
 import { m as motion } from 'framer-motion';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { pageTitle } from '@/lib/brand';
 
 import { FAQ_SECTIONS } from '@/lib/faqData';
@@ -19,7 +18,6 @@ import { formatCurrency } from '@/api/EcommerceApi';
 import PageBannerSlider from '@/components/PageBannerSlider';
 
 const FAQPage = () => {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
   // As respostas vêm da configuração (lib/informacaoDaLoja.js): o envio grátis, os prazos, as cidades com loja, os
   // métodos de pagamento ligados e o prazo das devoluções. Com as mesmas regras do checkout: 0 é um valor válido.
@@ -37,8 +35,7 @@ const FAQPage = () => {
         <meta name="description" content="Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos." />
       </Helmet>
 
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Perguntas Frequentes</h1>

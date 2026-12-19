@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PostCard from '@/components/community/PostCard';
 import { GoldRule } from '@/components/community/CommunityParts';
 import { useAuth } from '@/hooks/useAuth';
@@ -23,7 +22,6 @@ import { pageTitle } from '@/lib/brand';
 /** Uma publicação da comunidade, com endereço próprio para partilhar, e todas as respostas. */
 export default function CommunityPostPage() {
   const { id } = useParams();
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [topics, setTopics] = useState([]);
   const [related, setRelated] = useState([]);
   const { canAccessAdmin } = useAuth();
@@ -62,8 +60,7 @@ export default function CommunityPostPage() {
         {excerpt && <meta name="description" content={excerpt} />}
         {post && <link rel="canonical" href={`${window.location.origin}${postPath(post.id)}`} />}
       </Helmet>
-      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header pinned />
       <main className="min-h-[60vh] bg-editorial-tela py-8">
         <div className="mx-auto w-full max-w-3xl px-4">
           <nav aria-label="Caminho" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-editorial-tinta-suave">

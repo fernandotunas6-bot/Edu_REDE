@@ -10,8 +10,8 @@ import {
 } from '@/lib/adminSections';
 
 /**
- * As permissões arrumadas como a navegação do painel: por área (Catálogo, Vendas, Clientes,
- * Igreja, Sistema), cada uma com as secções que abre, e o menu que a pessoa vai ter. Tudo
+ * As permissões arrumadas como a navegação do painel: por área (Pagamentos e facturas, Pessoas,
+ * Site, Igreja, Sistema), sem as que saíram com as vendas (`legado`), cada uma com as secções que abre, e o menu que a pessoa vai ter. Tudo
  * calculado do registo das secções (lib/adminSections.js), o mesmo que desenha o painel: o que
  * aqui se lê é o que a pessoa vai ver.
  */
@@ -23,6 +23,7 @@ const areaLabel = (id) => ADMIN_GROUPS.find((g) => g.id === id)?.label || 'Outra
 export function permissionsByArea() {
   const groups = new Map();
   for (const entry of Object.entries(PERMISSIONS)) {
+    if (entry[1].legado) continue;
     const area = entry[1].area || 'outras';
     if (!groups.has(area)) groups.set(area, []);
     groups.get(area).push(entry);
@@ -32,7 +33,7 @@ export function permissionsByArea() {
     .map(([area, items]) => ({ area, label: areaLabel(area), items }));
 }
 
-/** "Abre: Produtos, Coleções… · Registo da Igreja (só leitura)". */
+/** "Abre: Slider, Materiais… · Funcionários (só leitura)". */
 export function opensText(key) {
   const list = sectionsOpenedBy(key);
   if (!list.length) return '';

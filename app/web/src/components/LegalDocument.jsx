@@ -1,12 +1,11 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { Fragment, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { pageTitle } from '@/lib/brand';
 import { inlineParts } from '@/lib/privacyPolicy';
@@ -34,7 +33,6 @@ function SectionIndex({ sections }) {
  * O texto fica em lib/privacyPolicy.js e lib/termsPolicy.js.
  */
 export default function LegalDocument({ title, description, updated, sections }) {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { hash } = useLocation();
 
   // /privacidade#comunidade (o link da comunidade): o site volta ao topo a cada mudança de
@@ -52,8 +50,7 @@ export default function LegalDocument({ title, description, updated, sections })
         <title>{pageTitle(title)}</title>
         <meta name="description" content={description} />
       </Helmet>
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">{title}</h1>

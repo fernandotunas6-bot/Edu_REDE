@@ -8,24 +8,27 @@
 // lib/adminSections.js), para o ecrã das permissões as arrumar como a navegação. O que cada uma
 // abre não se escreve aqui: calcula-se do registo das secções (`sectionsOpenedBy`), para não
 // divergir.
+//
+// `legado`: chaves da Livraria cujas secções saíram com as vendas. Ficam porque a base de dados e a
+// Edge Function ainda as conhecem, mas não aparecem no ecrã das permissões.
 export const PERMISSIONS = {
-  manage_catalog: { area: 'catalogo', label: 'Gerir Catálogo', description: 'Produtos, coleções, slider, materiais em PDF e a moderação da comunidade' },
-  manage_store_stock: { area: 'catalogo', label: 'Stock da loja', description: 'Marcar «temos» ou «não temos» nos produtos da sua loja (a da ficha de funcionário), sem mexer em preços nem textos' },
-  manage_production: { area: 'producao', label: 'Produção da Editora', description: 'Ordens de produção, etapas e responsáveis, custos e fornecedores; concluir põe a tiragem no stock' },
-  manage_orders: { area: 'vendas', label: 'Gerir Encomendas', description: 'Ver e actualizar encomendas, acompanhá-las e falar com os clientes' },
-  manage_payments: { area: 'vendas', label: 'Pagamentos', description: 'Métodos de pagamento (IBAN, links, QR)' },
-  confirm_payments: { area: 'vendas', label: 'Confirmar pagamentos', description: 'Confirmar, rejeitar e anular pagamentos, registar dinheiro recebido e reembolsos' },
-  view_reports: { area: 'relatorios', label: 'Ver relatórios', description: 'A facturação: vendas por loja, o relatório conjunto das livrarias, o relatório de caixa e os números do mês no Início' },
-  view_store_dashboard: { area: 'relatorios', label: 'Painel da sua loja', description: 'O Painel de Gestão (vendas ao vivo e a meta do mês) só da loja da sua ficha de funcionário: para o gerente de cada livraria' },
-  edit_reports: { area: 'relatorios', label: 'Editar relatórios de vendas', description: 'Registar e corrigir as vendas mensais de cada loja — à mão ou a partir das vendas do sistema —, metas e observações. Só vale com «Ver relatórios»; apagar um ano inteiro é só do administrador' },
-  manage_users: { area: 'clientes', label: 'Utilizadores e Clientes', description: 'Gerir contas de clientes e as equipas que recebem os alertas (a equipa é só para administradores)' },
-  manage_marketing: { area: 'clientes', label: 'Marketing', description: 'Contactos, campanhas por email e WhatsApp e a faixa de aviso' },
-  manage_staff: { area: 'funcionarios', label: 'Funcionários', description: 'As fichas de quem trabalha na livraria e na Editora, com ou sem conta no painel (sem salários)' },
-  manage_finance: { area: 'relatorios', label: 'Finanças (saídas)', description: 'Pagamentos a fornecedores, salários, e as entradas e saídas de dinheiro' },
+  manage_catalog: { area: 'site', label: 'Gerir o site', description: 'O slider, os materiais em PDF e a moderação da comunidade' },
+  manage_store_stock: { area: 'site', label: 'Stock da loja', description: 'Da Livraria: o stock das lojas, que saiu com as vendas', legado: true },
+  manage_production: { area: 'sistema', label: 'Produção da Editora', description: 'Da Livraria: a produção da Editora, que saiu com as vendas', legado: true },
+  manage_orders: { area: 'pessoas', label: 'Atendimento', description: 'Falar com as famílias e os alunos no atendimento' },
+  manage_payments: { area: 'financeiro', label: 'Pagamentos', description: 'Métodos de pagamento (IBAN, links, QR)' },
+  confirm_payments: { area: 'financeiro', label: 'Confirmar pagamentos', description: 'Confirmar, rejeitar e anular pagamentos, registar dinheiro recebido e reembolsos' },
+  view_reports: { area: 'financeiro', label: 'Ver relatórios', description: 'O relatório de caixa, os documentos e as facturas do KanGest e os números do mês no Início' },
+  view_store_dashboard: { area: 'financeiro', label: 'Documentos da sua escola', description: 'Os documentos e as fichas do KanGest só da escola da sua ficha de funcionário' },
+  edit_reports: { area: 'financeiro', label: 'Editar relatórios', description: 'Corrigir os documentos do KanGest e os seus fechos. Só vale com «Ver relatórios»' },
+  manage_users: { area: 'pessoas', label: 'Utilizadores', description: 'Gerir as contas (a equipa é só para administradores)' },
+  manage_marketing: { area: 'pessoas', label: 'Marketing', description: 'Contactos, campanhas por email e WhatsApp e a faixa de aviso' },
+  manage_staff: { area: 'pessoas', label: 'Funcionários', description: 'As fichas de quem trabalha na escola, com ou sem conta no painel (sem salários)' },
+  manage_finance: { area: 'financeiro', label: 'Finanças (saídas)', description: 'Pagamentos a fornecedores, salários, e as entradas e saídas de dinheiro' },
   manage_church_registry: { area: 'igreja', label: 'Registo da Igreja', description: 'Campos, distritos, igrejas e pastores' },
-  manage_colporteurs: { area: 'igreja', label: 'Colportagem', description: 'Colportores, relatórios, stock entregue, percentagens e acertos' },
-  colportagem_missao: { area: 'igreja', label: 'Colportagem da missão', description: 'Para a missão (director de publicações): ver os colportores e os relatórios da sua missão, confirmar ou devolver os relatórios, e imprimir os relatórios geral e individual. A missão de cada pessoa escolhe-se em Colportagem → Missões. Sem contas, guias nem percentagens' },
-  manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, portes, contactos, aparência, lojas físicas e a faixa de aviso' },
+  manage_colporteurs: { area: 'igreja', label: 'Colportagem', description: 'Da Livraria: a colportagem, que saiu com as vendas (ainda deixa ler o registo da Igreja)', legado: true },
+  colportagem_missao: { area: 'igreja', label: 'Colportagem da missão', description: 'Da Livraria: a colportagem das missões, que saiu com as vendas', legado: true },
+  manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, contactos, aparência e a faixa de aviso' },
   // As do KanGest Livraria: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
   // site (migração kangest_entrada_com_a_conta). O perfil Administrador do KanGest nunca vem daqui.
   kangest_caixa: { area: 'sistema', label: 'KanGest: caixa', description: 'Entrar no KanGest Livraria com esta conta, no ponto de venda (o perfil Caixa)', foraDoPainel: 'No KanGest Livraria: o perfil Caixa' },

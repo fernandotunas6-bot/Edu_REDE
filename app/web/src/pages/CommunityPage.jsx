@@ -7,7 +7,6 @@ import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Feather, X } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import CommunityFeed from '@/components/community/CommunityFeed';
 import UnreadNotices from '@/components/community/UnreadNotices';
 import { ClubBanner, CommunityHero, CommunitySidebar, FeedToolbar, MobileHighlights, TopicNav } from '@/components/community/CommunityParts';
@@ -24,7 +23,6 @@ import { pageTitle } from '@/lib/brand';
  * coluna lateral. Os filtros ficam no endereço (`?tema=&tipo=&ordem=&q=&livro=`).
  */
 export default function CommunityPage() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => filtersFromSearch(params.toString()), [params]);
   const [topics, setTopics] = useState([]);
@@ -77,8 +75,7 @@ export default function CommunityPage() {
         <title>{pageTitle(title)}</title>
         <meta name="description" content={activeTopic?.description || 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.'} />
       </Helmet>
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
       <main className="bg-editorial-tela">
         <CommunityHero stats={sidebar} onWrite={write} />
         <div className="container-custom py-8">

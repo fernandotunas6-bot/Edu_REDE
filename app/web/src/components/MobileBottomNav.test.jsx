@@ -5,14 +5,11 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OPEN_CART_EVENT } from '@/lib/mobileNav';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let mobile = true;
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mobile }));
-vi.mock('@/hooks/useCart', () => ({ useCart: () => ({ cartItems: [{ quantity: 2 }, { quantity: 1 }] }) }));
-vi.mock('@/api/EcommerceApi', () => ({ getProducts: vi.fn(async () => ({ products: [] })) }));
 let authed = false;
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: authed ? { id: 'u1' } : null, isAuthed: authed }) }));
 const loadNotifications = vi.fn(async () => [
@@ -37,57 +34,41 @@ async function mount(path) {
 const nav = () => document.querySelector('nav[aria-label="Navegação principal"]');
 const button = (text) => [...document.querySelectorAll('nav button, nav a')].find((b) => b.textContent.includes(text));
 
-beforeEach(() => { mobile = true; authed = false; loadNotifications.mockClear(); });
-afterEach(() => {
-  act(() => root?.unmount());
-  resetNotificationsStore();
-  host?.remove();
-  document.documentElement.style.removeProperty('--barra-navegacao');
-});
+beforeEach(() => { mobile = true; authed = false; loadNotifications.mockClear(); resetNotificationsStore(); });
+afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 
 describe('MobileBottomNav', () => {
-  it('no telemóvel mostra os cinco atalhos, marca o activo e reserva o espaço', async () => {
+  it('mostra Início, Comunidade, Avisos e Conta, sem carrinho nem categorias', async () => {
     await mount('/');
-    expect(nav()).not.toBeNull();
-    for (const t of ['Início', 'Categorias', 'Comunidade', 'Carrinho', 'Conta']) expect(button(t), t).toBeTruthy();
+    expect(nav()).toBeTruthy();
+    const labels = [...nav().querySelectorAll('a')].map((a) => a.textContent.trim());
+    expect(labels).toEqual(['Início', 'Comunidade', 'Avisos', 'Conta']);
+    expect(nav().textContent).not.toMatch(/Carrinho|Categorias/);
     expect(button('Início').getAttribute('aria-current')).toBe('page');
-    expect(document.documentElement.style.getPropertyValue('--barra-navegacao')).toBe('56px');
-    expect(button('Carrinho').getAttribute('aria-label')).toBe('Carrinho com 3 itens');
   });
 
-  it('não aparece na ficha do livro (fica a barra de compra) nem no desktop', async () => {
-    await mount('/product/abc');
-    expect(nav()).toBeNull();
-    expect(document.documentElement.style.getPropertyValue('--barra-navegacao')).toBe('0px');
-    act(() => root.unmount());
-    mobile = false;
-    await mount('/shop');
-    expect(nav()).toBeNull();
+  it('os Avisos abrem as notificações da conta e ficam activos lá', async () => {
+    await mount('/profile?tab=notifications');
+    expect(button('Avisos').getAttribute('href')).toBe('/profile?tab=notifications');
+    expect(button('Avisos').getAttribute('aria-current')).toBe('page');
+    expect(button('Conta').getAttribute('aria-current')).toBeNull();
   });
 
-  it('Comunidade leva à comunidade e fica activa lá dentro; Carrinho abre o carrinho da página', async () => {
-    const cart = vi.fn((e) => { e.detail.handled = true; });
-    window.addEventListener(OPEN_CART_EVENT, cart);
-    await mount('/comunidade/p/abc123');
-    expect(button('Comunidade').getAttribute('href')).toBe('/comunidade');
-    expect(button('Comunidade').getAttribute('aria-current')).toBe('page');
-    act(() => button('Carrinho').click());
-    expect(cart).toHaveBeenCalledOnce();
-    window.removeEventListener(OPEN_CART_EVENT, cart);
-  });
-
-  it('mostra as respostas da comunidade por ler (só as da comunidade) e sem sessão não pede nada', async () => {
-    await mount('/');
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(loadNotifications).not.toHaveBeenCalled();
-    expect(button('Comunidade').getAttribute('aria-label')).toBeNull();
-    act(() => root.unmount());
-
+  it('conta os avisos por ler e os da comunidade com a conta aberta', async () => {
     authed = true;
     await mount('/');
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(loadNotifications).toHaveBeenCalledOnce();
-    expect(button('Comunidade').getAttribute('aria-label')).toBe('Comunidade, 2 avisos por ler');
-    expect(button('Comunidade').textContent).toContain('2');
+    await act(async () => {});
+    expect(button('Avisos').getAttribute('aria-label')).toBe('Avisos, 3 por ler');
+    expect(button('Comunidade').getAttribute('aria-label')).toMatch(/2 avisos por ler/);
+  });
+
+  it('não aparece no computador nem nos ecrãs de tarefa', async () => {
+    mobile = false;
+    await mount('/');
+    expect(nav()).toBeNull();
+    act(() => root.unmount()); host.remove();
+    mobile = true;
+    await mount('/admin');
+    expect(nav()).toBeNull();
   });
 });

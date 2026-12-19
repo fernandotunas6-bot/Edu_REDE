@@ -11,9 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/Header.jsx', () => ({ default: () => null }));
 vi.mock('@/components/Footer.jsx', () => ({ default: () => null }));
-vi.mock('@/components/ShoppingCart.jsx', () => ({ default: () => null }));
 vi.mock('@/components/PageBannerSlider', () => ({ default: ({ children }) => <div>{children}</div> }));
-vi.mock('react-helmet', () => ({ Helmet: () => null }));
 vi.mock('@/components/InstalarApp', () => ({ BotaoInstalarApp: ({ semApp }) => <button type="button" data-instalar-web={semApp ? 'sem-app' : ''}>Instalar a app</button> }));
 let settings = {};
 vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings }) }));

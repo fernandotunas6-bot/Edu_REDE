@@ -6,7 +6,6 @@ import { Helmet } from 'react-helmet';
 import { CheckCircle2, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { Button } from '@/components/ui/button';
 import { pageTitle } from '@/lib/brand';
@@ -56,7 +55,6 @@ function VersionCard() {
 
 /** /novidades: o que mudou em cada versão da app (painel → Versões da app). */
 export default function NovidadesPage() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [releases, setReleases] = useState(null);
 
   useEffect(() => {
@@ -77,8 +75,7 @@ export default function NovidadesPage() {
         <meta name="description" content="O que mudou em cada versão da app da Livraria Adventista." />
       </Helmet>
 
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Novidades da app</h1>

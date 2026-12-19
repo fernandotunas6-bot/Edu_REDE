@@ -7,7 +7,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/**', '../../dist/**', 'src/painel-vendas/painel.js', 'src/painel-vendas/exportar.js'],
+    ignores: ['dist/**', '../../dist/**'],
   },
   {
     files: ['**/*.{js,jsx}'],

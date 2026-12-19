@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import Monogram from '@/components/community/Monogram';
 import { GoldRule } from '@/components/community/CommunityParts';
 import { PAGE_SIZE, isMissingTable, loadReader, loadReaderPosts } from '@/lib/communityApi';
@@ -22,7 +21,6 @@ import ReaderBadge from '@/components/community/ReaderBadge';
 /** Perfil público de um leitor: nome, desde quando, actividade e publicações. Sem email nem foto. */
 export default function ReaderProfilePage() {
   const { key } = useParams();
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [reader, setReader] = useState(null);
   // O distintivo do nível de leitor (Leitor, assíduo, de honra), pela chave pública.
   const readerLevel = useReaderLevel(reader && !reader.is_staff ? reader.author_key : null);
@@ -72,8 +70,7 @@ export default function ReaderProfilePage() {
         <title>{pageTitle(reader ? `${reader.author_name} — Comunidade` : 'Leitor — Comunidade')}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header pinned />
       <main className="min-h-[60vh] bg-editorial-tela py-8">
         <div className="mx-auto w-full max-w-3xl px-4">
           <nav aria-label="Caminho" className="mb-4 flex items-center gap-1 text-sm text-editorial-tinta-suave">

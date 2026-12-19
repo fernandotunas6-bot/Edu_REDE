@@ -8,7 +8,6 @@ import qrcode from 'qrcode-generator';
 import { CheckCircle2, Download, Loader2, LogIn, MessagesSquare, RefreshCw, ShieldCheck, Timer, Truck, UserPlus } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
 import { AndroidIcon, AppleIcon, GooglePlayIcon } from '@/components/StoreIcons';
@@ -353,7 +352,6 @@ export function PainelDeDownload({ settings, aparelho = 'outro', noApp = false }
  * ligação das Configurações do painel. Quem não é colportor instala a app web (a loja no ecrã do telemóvel).
  */
 export default function AppDownloadPage() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
   const [noApp] = useState(() => eAppNativa());
   const [aparelho] = useState(() => (
@@ -367,8 +365,7 @@ export default function AppDownloadPage() {
         <meta name="description" content="A app dos colportores e da equipa da Livraria Adventista: o trabalho do dia, as entregas e o grupo no telemóvel. Para comprar, a loja instala-se a partir do navegador." />
       </Helmet>
 
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Descarregar a app</h1>

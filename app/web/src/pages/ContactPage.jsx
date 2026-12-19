@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { pageTitle, BRAND } from '@/lib/brand';
 import { APP_API_URL } from '@/lib/supabaseClient';
@@ -30,7 +29,6 @@ const ContactPage = () => {
   const whatsappDigits = String(settings.whatsapp || settings.contact_phone || '').replace(/\D/g, '');
   const telHref = contactPhone ? `tel:${contactPhone.replace(/[^\d+]/g, '')}` : '';
   const contactAddress = settings.contact_address || BRAND.address;
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -90,8 +88,7 @@ const ContactPage = () => {
         <meta name="description" content={`Entre em contacto com a ${BRAND.name}. Estamos aqui para ajudar.`} />
       </Helmet>
 
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
 
       <PageBannerSlider>
         <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Contacte-nos</h1>

@@ -3,9 +3,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church,
-} from 'lucide-react';
+import { User, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Church } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,10 +17,9 @@ import {
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
-import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { accountHref, staffShortcuts } from '@/lib/siteAreas';
 import { useReaderStatus } from '@/hooks/useReader';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
@@ -50,26 +47,6 @@ function IgrejaItems({ userId }) {
         <DropdownMenuItem asChild>
           <Link to="/igreja" className="cursor-pointer">
             <Church className="mr-2" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </>
-  );
-}
-
-/** "Área do colportor", só para quem tem a ficha ligada à conta. Pergunta quando o menu abre. */
-function ColporteurItems({ userId }) {
-  const me = useColporteurMe(userId);
-  if (!me) return null;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className={groupLabel}>Colportagem</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link to={colporteurHref()} className="cursor-pointer">
-            <BadgeCheck className="mr-2" /> Área do colportor
-            {me.code && <span className="ml-auto font-mono text-[11px] text-muted-foreground">{me.code}</span>}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -145,23 +122,12 @@ export function UserMenu({ compact = false, className }) {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to={accountHref('orders')} className="cursor-pointer">
-              <ShoppingBag className="mr-2" /> As Minhas Encomendas
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/sugestoes" className="cursor-pointer">
-              <Sparkles className="mr-2" /> Sugestões para si
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
             <Link to={accountHref('settings')} className="cursor-pointer">
               <Settings className="mr-2" /> Definições
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
-        <ColporteurItems userId={user?.id} />
         <IgrejaItems userId={user?.id} />
 
         {canAccessAdmin && (

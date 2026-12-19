@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import { cleanCancelReason, customerCancelBlock } from "./customerCancel.ts";
-import { customerCancelBlock as siteBlock } from "../../../app/web/src/lib/customerOrders.js";
 
 const base = { status: "pending", delivery_status: "received", payment_status: "pending", amount_paid: 0 };
 
@@ -29,17 +28,6 @@ describe("customerCancelBlock", () => {
     expect(customerCancelBlock(null)).toMatch(/não encontrada/);
   });
 
-  it("o site e a função dizem o mesmo em todas as combinações", () => {
-    const statuses = ["pending", "confirmed", "shipped", "delivered", "cancelled", ""];
-    const deliveries = ["received", "confirmed", "preparing", "shipped", "in_transit", "out_for_delivery", "delivered", "cancelled", ""];
-    const payments = ["pending", "awaiting_confirmation", "partially_paid", "paid", "failed", "refunded", ""];
-    for (const status of statuses) for (const delivery_status of deliveries) for (const payment_status of payments) {
-      for (const amount_paid of [0, 500]) {
-        const order = { status, delivery_status, payment_status, amount_paid };
-        expect(siteBlock(order), JSON.stringify(order)).toBe(customerCancelBlock(order));
-      }
-    }
-  });
 });
 
 describe("cleanCancelReason", () => {

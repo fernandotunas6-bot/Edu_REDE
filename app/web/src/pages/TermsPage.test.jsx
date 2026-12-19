@@ -10,9 +10,7 @@ vi.setConfig({ testTimeout: 30000 });
 
 vi.mock('@/components/Header.jsx', () => ({ default: () => null }));
 vi.mock('@/components/Footer.jsx', () => ({ default: () => null }));
-vi.mock('@/components/ShoppingCart.jsx', () => ({ default: () => null }));
 vi.mock('@/components/PageBannerSlider', () => ({ default: ({ children }) => <div>{children}</div> }));
-vi.mock('react-helmet', () => ({ Helmet: () => null }));
 vi.mock('@/hooks/useSiteSettings', () => ({
   useSiteSettings: () => ({ settings: { site_name: 'Livraria X', contact_email: 'geral@exemplo.ao' } }),
 }));
@@ -44,7 +42,7 @@ describe('páginas legais', () => {
   it('os termos mostram título, data, índice e os contactos das Configurações', async () => {
     await render(<TermsPage />);
     expect(host.querySelector('h1').textContent).toBe('Termos e condições');
-    expect(host.textContent).toMatch(/Última actualização: 17 de Novembro de 2026/);
+    expect(host.textContent).toMatch(/Última actualização: 19 de Dezembro de 2026/);
     expect(host.querySelector('nav a[href="#pagamentos"]')).not.toBeNull();
     expect(host.querySelector('section#pagamentos h2')).not.toBeNull();
     expect(host.textContent).toMatch(/pelo email geral@exemplo\.ao/);
@@ -54,8 +52,8 @@ describe('páginas legais', () => {
 
   it('as ligações do texto são ligações a sério, e o negrito não mostra asteriscos', async () => {
     await render(<TermsPage />);
-    expect(host.querySelector('article a[href="/privacidade#colportagem"]')).not.toBeNull();
-    expect(host.querySelector('article a[href="/track"]')).not.toBeNull();
+    expect(host.querySelector('article a[href="/privacidade#comunidade"]')).not.toBeNull();
+    expect(host.querySelector('article a[href="/profile?tab=notifications"]')).not.toBeNull();
     expect(host.querySelector('article').textContent).not.toMatch(/\*\*|\]\(/);
   });
 

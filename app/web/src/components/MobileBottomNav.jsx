@@ -1,18 +1,15 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, MessagesSquare, ShoppingCart, User } from 'lucide-react';
+import { Bell, Home, MessagesSquare, User } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { useNotifications } from '@/hooks/useNotifications';
-import { activeTab, bottomNavVisible, requestCartOpen } from '@/lib/mobileNav';
+import { activeTab, bottomNavVisible } from '@/lib/mobileNav';
 import { cn } from '@/lib/utils';
-
-const MobileCategoriesSheet = lazy(() => import('@/components/MobileCategoriesSheet'));
 
 // Altura visível da barra (sem a área segura). Os flutuantes (chat, subir ao topo, avisos,
 // instalar a app) somam-na pela variável --barra-navegacao, como já fazem com a barra de
@@ -20,29 +17,20 @@ const MobileCategoriesSheet = lazy(() => import('@/components/MobileCategoriesSh
 const ALTURA = 56;
 
 /**
- * Navegação inferior do telemóvel: Início, Categorias, Comunidade, Carrinho, Conta. A pesquisa
- * está na lupa do cabeçalho (e no catálogo); a Comunidade entrou no lugar dela (2026-11-07).
- * Só abaixo de 768 px, e fora da ficha do livro (que tem a sua barra de compra) e dos ecrãs
- * de tarefa. Não substitui nada: o cabeçalho continua igual; isto é um atalho ao alcance do
- * polegar enquanto se percorre o catálogo.
+ * Navegação inferior do telemóvel: Início, Comunidade, Avisos e Conta. Só abaixo de 768 px e
+ * fora dos ecrãs de tarefa. Não substitui nada: o cabeçalho continua igual; isto é um atalho ao
+ * alcance do polegar.
  */
 export default function MobileBottomNav() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const isMobile = useIsMobile();
-  const { cartItems } = useCart();
   const isAuthed = !!useAuth()?.isAuthed;
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-  // A folha só é descarregada na primeira vez que se abre, e depois fica montada (para a
-  // animação de fechar funcionar).
-  const [sheetUsed, setSheetUsed] = useState(false);
   const visible = isMobile && bottomNavVisible(pathname);
-  const tab = activeTab(pathname);
-  // Desce → sai de cena e deixa o ecrã todo para os livros; sobe → volta. Com a folha das
-  // categorias aberta fica sempre.
-  const hidden = useHideOnScroll(visible && !categoriesOpen);
-  const cartCount = cartItems.reduce((n, item) => n + (item.quantity || 0), 0);
+  const tab = activeTab(pathname, search);
+  // Desce → sai de cena e deixa o ecrã todo para o conteúdo; sobe → volta.
+  const hidden = useHideOnScroll(visible);
   // Respostas e gostos por ler: o mesmo estado do sino (sem outro pedido à rede).
-  const { unreadCommunity } = useNotifications({ enabled: visible && isAuthed });
+  const { unreadCommunity, unread } = useNotifications({ enabled: visible && isAuthed });
 
   useEffect(() => {
     const raiz = document.documentElement;
@@ -57,8 +45,6 @@ export default function MobileBottomNav() {
       raiz.style.setProperty('--barra-navegacao-total', '0px');
     };
   }, [visible, hidden]);
-
-  useEffect(() => { setCategoriesOpen(false); }, [pathname]);
 
   if (!visible) return null;
 
@@ -79,10 +65,6 @@ export default function MobileBottomNav() {
             <Home className="h-5 w-5" aria-hidden="true" />
             Início
           </Link>
-          <button type="button" className={cn(item, cor(tab === 'categorias' || categoriesOpen))} onClick={() => { setSheetUsed(true); setCategoriesOpen(true); }} aria-haspopup="dialog">
-            <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-            Categorias
-          </button>
           <Link
             to="/comunidade"
             className={cn(item, cor(tab === 'comunidade'))}
@@ -99,33 +81,28 @@ export default function MobileBottomNav() {
             </span>
             Comunidade
           </Link>
-          <button
-            type="button"
-            className={cn(item, cor(false))}
-            onClick={() => { if (!requestCartOpen()) window.location.assign('/shop'); }}
-            aria-label={`Carrinho com ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}`}
+          <Link
+            to="/profile?tab=notifications"
+            className={cn(item, cor(tab === 'avisos'))}
+            aria-current={tab === 'avisos' ? 'page' : undefined}
+            aria-label={unread > 0 ? `Avisos, ${unread} por ler` : undefined}
           >
             <span className="relative">
-              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-              {cartCount > 0 && (
-                <span className="absolute -right-2 -top-1.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[1.1rem] text-primary-foreground tabular-nums">
-                  {cartCount > 99 ? '99+' : cartCount}
+              <Bell className="h-5 w-5" aria-hidden="true" />
+              {unread > 0 && (
+                <span className="absolute -right-2 -top-1.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[1.1rem] text-primary-foreground tabular-nums" aria-hidden="true">
+                  {unread > 9 ? '9+' : unread}
                 </span>
               )}
             </span>
-            Carrinho
-          </button>
+            Avisos
+          </Link>
           <Link to="/profile" className={cn(item, cor(tab === 'conta'))} aria-current={tab === 'conta' ? 'page' : undefined}>
             <User className="h-5 w-5" aria-hidden="true" />
             Conta
           </Link>
         </div>
       </nav>
-      {sheetUsed && (
-        <Suspense fallback={null}>
-          <MobileCategoriesSheet open={categoriesOpen} onOpenChange={setCategoriesOpen} />
-        </Suspense>
-      )}
     </>
   );
 }

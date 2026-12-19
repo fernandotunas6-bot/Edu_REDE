@@ -11,23 +11,10 @@ describe('ligações legais', () => {
   it.each([
     'Footer.jsx',
     'FooterCompact.jsx',
-    'MobileCategoriesSheet.jsx',
     'Header.jsx',
     'auth/AuthForm.jsx',
-    // O painel do carrinho mudou de ficheiro: o ShoppingCart.jsx passou a ser a casca que o
-    // carrega em lazy, e o aviso vive no painel.
-    'ShoppingCartPanel.jsx',
-    '../pages/ShippingReturnsPage.jsx',
   ])('%s liga aos termos', (file) => {
-    // MobileCategoriesSheet tem as ligações numa lista: ['/termos', 'Termos e condições'].
-    expect(source(file)).toMatch(/(to|href)="\/termos"|\['\/termos',/);
-  });
-
-  it('o aviso do checkout aparece em todos os ecrãs e abre noutro separador', () => {
-    const aviso = source('ShoppingCartPanel.jsx').match(/<p className="([^"]*)">\s*Ao confirmar, aceita os/);
-    expect(aviso).not.toBeNull();
-    expect(aviso[1]).not.toMatch(/hidden/);
-    expect(source('ShoppingCartPanel.jsx')).toMatch(/href="\/termos" target="_blank"/);
+    expect(source(file)).toMatch(/(to|href)="\/termos"/);
   });
 });
 

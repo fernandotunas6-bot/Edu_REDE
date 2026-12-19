@@ -6,7 +6,6 @@ import { Helmet } from 'react-helmet';
 import { Loader2 } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ShoppingCart from '@/components/ShoppingCart.jsx';
 import DownloadItem from '@/components/downloads/DownloadItem';
 import { useAuth } from '@/hooks/useAuth';
 import { isMissingTable, loadDownloads } from '@/lib/downloadsApi';
@@ -16,7 +15,6 @@ import { pageTitle } from '@/lib/brand';
 /** Materiais em PDF: gratuitos para todos, e os pagos para quem comprou o produto. */
 export default function MaterialsPage() {
   const { user } = useAuth();
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [state, setState] = useState('loading');
   const [kind, setKind] = useState('');
@@ -42,8 +40,7 @@ export default function MaterialsPage() {
         <title>{pageTitle('Materiais para descarregar')}</title>
         <meta name="description" content="Revistas, lições e folhetos em PDF para descarregar." />
       </Helmet>
-      <Header onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      <Header />
       <main className="section-spacing bg-background">
         <div className="mx-auto w-full max-w-3xl px-4">
           <h1 className="text-3xl font-bold text-foreground">Materiais para descarregar</h1>
