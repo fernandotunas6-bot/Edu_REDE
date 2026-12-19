@@ -48,8 +48,22 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   `public.adicionar_membro_por_email(...)`, com as mesmas regras da RLS (12 verificações novas em
   `scripts/pglite/escolas.mjs`, 73 ao todo). O `seguranca.mjs` passou a reconhecer
   `private.pode_na_escola`, `e_direccao` e `e_membro_da_escola` como verificação.
-- **A seguir:** o módulo de alunos, encarregados, anos lectivos, turmas e matrículas, já com
-  `escola_id`, RLS por `private.pode_na_escola` e cenário PGlite com duas escolas.
+- **Alunos, turmas e matrículas — base de dados (feito):** migração
+  `20261219120000_alunos_turmas_matriculas`, **por aplicar**: `anos_lectivos` (um corrente por
+  escola), `turmas`, `alunos`, `aluno_encarregados` e `matriculas` (uma activa por aluno e ano; a
+  turma tem de ser do ano da matrícula). As ligações usam chaves estrangeiras compostas com
+  `escola_id`: nem o servidor liga dados de escolas diferentes. Vêem os alunos a equipa com
+  trabalho com alunos (`private.ve_alunos_da_escola`: gerir_alunos, gerir_turmas, lancar_notas,
+  ver_pautas, gerir_assiduidade ou gerir_propinas), o próprio aluno e os seus encarregados
+  (`private.e_familia_do_aluno`, só enquanto forem membros activos da escola). Mudam alunos e
+  encarregados com `gerir_alunos`; anos, turmas e matrículas com `gerir_turmas`. Cenário
+  `scripts/pglite/alunos.mjs` (50 verificações; confirmado que falha com a leitura aberta).
+- **Por decidir (novo):** estreitar os professores às suas turmas (hoje, com `lancar_notas`, vêem os
+  alunos da escola toda) — fica para o módulo de notas, com a atribuição professor ↔ turma ↔
+  disciplina.
+- **A seguir:** os ecrãs do módulo em `/escola` (anos lectivos e turmas; fichas dos alunos e
+  encarregados; matricular), sobre `app/web/src/lib/academicoApi.js` (já feito, com testes), e depois
+  disciplinas, notas e pautas.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

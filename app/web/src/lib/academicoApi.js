@@ -1,0 +1,93 @@
+// REDE — anos lectivos, turmas, alunos, encarregados e matrículas (migração
+// alunos_turmas_matriculas).
+//
+// Todas as consultas levam a escola da sessão (`useEscola().escola.id`) como filtro. Não é isso que
+// protege: a RLS só devolve e só aceita linhas das escolas da pessoa, e as chaves compostas impedem
+// ligar dados de escolas diferentes.
+import { supabase } from '@/lib/supabaseClient';
+
+const NOME_ANO = /^[0-9]{4}(\/[0-9]{4})?$/;
+
+/** Sugestão para o ano lectivo que começa em `data` (Setembro em diante: este ano/o seguinte). */
+export function sugerirAnoLectivo(data = new Date()) {
+  const y = data.getFullYear();
+  const inicio = data.getMonth() >= 7 ? y : y - 1;
+  return { nome: `${inicio}/${inicio + 1}`, inicio: `${inicio}-09-01`, fim: `${inicio + 1}-07-31` };
+}
+
+export function validarAnoLectivo({ nome, inicio, fim }) {
+  if (!NOME_ANO.test(String(nome || '').trim())) return 'O nome é o ano, por exemplo 2026/2027.';
+  if (!inicio || !fim) return 'Indique o início e o fim.';
+  if (fim <= inicio) return 'O fim tem de ser depois do início.';
+  return null;
+}
+
+export function validarTurma({ nome, classe }) {
+  if (!String(nome || '').trim()) return 'Dê um nome à turma, por exemplo «7.ª A».';
+  if (!String(classe || '').trim()) return 'Indique a classe, por exemplo «7.ª».';
+  return null;
+}
+
+export function validarAluno({ nome }) {
+  if (String(nome || '').trim().length < 2) return 'Escreva o nome do aluno.';
+  return null;
+}
+
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+export async function listarAnosLectivos(escolaId, client = supabase) {
+  return ok(await client.from('anos_lectivos').select('*').eq('escola_id', escolaId).order('inicio', { ascending: false })) || [];
+}
+
+export async function criarAnoLectivo(escolaId, ano, client = supabase) {
+  const { nome, inicio, fim, corrente = false } = ano;
+  return ok(await client.from('anos_lectivos').insert({ escola_id: escolaId, nome: nome.trim(), inicio, fim, corrente }).select().single());
+}
+
+export async function listarTurmas(escolaId, anoLectivoId, client = supabase) {
+  let consulta = client.from('turmas').select('*, matriculas(count)').eq('escola_id', escolaId);
+  if (anoLectivoId) consulta = consulta.eq('ano_lectivo_id', anoLectivoId);
+  return ok(await consulta.order('classe').order('nome')) || [];
+}
+
+export async function criarTurma(escolaId, turma, client = supabase) {
+  const { anoLectivoId, nome, classe, turno = 'manha', sala = null, capacidade = null } = turma;
+  return ok(await client.from('turmas').insert({
+    escola_id: escolaId, ano_lectivo_id: anoLectivoId, nome: nome.trim(), classe: classe.trim(), turno, sala, capacidade,
+  }).select().single());
+}
+
+/** Procura por nome ou número (sem distinguir maiúsculas). */
+export async function listarAlunos(escolaId, { procura = '', limite = 50 } = {}, client = supabase) {
+  let consulta = client.from('alunos').select('*, aluno_encarregados(*)').eq('escola_id', escolaId);
+  const termo = procura.trim().replace(/[%,()]/g, ' ');
+  if (termo) consulta = consulta.or(`nome.ilike.%${termo}%,numero.ilike.%${termo}%`);
+  return ok(await consulta.order('nome').limit(limite)) || [];
+}
+
+export async function criarAluno(escolaId, aluno, client = supabase) {
+  const { nome, numero = null, data_nascimento = null, genero = null, telefone = null } = aluno;
+  return ok(await client.from('alunos').insert({
+    escola_id: escolaId, nome: nome.trim(), numero: numero?.trim() || null, data_nascimento: data_nascimento || null, genero: genero || null, telefone,
+  }).select().single());
+}
+
+export async function matricular(escolaId, { alunoId, turmaId, anoLectivoId, numeroNaTurma = null }, client = supabase) {
+  return ok(await client.from('matriculas').insert({
+    escola_id: escolaId, aluno_id: alunoId, turma_id: turmaId, ano_lectivo_id: anoLectivoId, numero_na_turma: numeroNaTurma,
+  }).select().single());
+}
+
+/** A mensagem que se mostra para os erros da base de dados deste módulo. */
+export function mensagemAcademica(err) {
+  const m = String(err?.message || '');
+  if (/matriculas_uma_activa_por_ano/.test(m)) return 'Este aluno já tem uma matrícula activa neste ano lectivo.';
+  if (/matriculas_numero_na_turma/.test(m)) return 'Esse número já está a ser usado nesta turma.';
+  if (/anos_lectivos_um_corrente/.test(m)) return 'Já há um ano lectivo corrente nesta escola.';
+  if (/anos_lectivos_escola_id_nome_key/.test(m)) return 'Já existe um ano lectivo com esse nome.';
+  if (/turmas_ano_lectivo_id_nome_key/.test(m)) return 'Já existe uma turma com esse nome neste ano lectivo.';
+  if (/alunos_escola_id_numero_key/.test(m)) return 'Já existe um aluno com esse número nesta escola.';
+  if (/row-level security|permission denied/i.test(m)) return 'Não tem permissão para isso nesta escola.';
+  if (/foreign key/i.test(m)) return 'Esses dados não pertencem a esta escola.';
+  return m || 'Algo correu mal. Tente outra vez.';
+}
