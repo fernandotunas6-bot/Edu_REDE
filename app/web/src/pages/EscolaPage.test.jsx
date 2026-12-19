@@ -29,6 +29,7 @@ const notas = {
   listarPeriodos: vi.fn().mockResolvedValue([]), criarTrimestres: vi.fn().mockResolvedValue([]), fecharPeriodo: vi.fn().mockResolvedValue({}),
   alunosDaTurma: vi.fn().mockResolvedValue([]), listarAvaliacoes: vi.fn().mockResolvedValue([]), listarNotas: vi.fn().mockResolvedValue([]),
   guardarNotas: vi.fn().mockResolvedValue({ gravadas: 1, apagadas: 0 }), criarAvaliacao: vi.fn().mockResolvedValue({}),
+  avaliacoesDasDisciplinas: vi.fn().mockResolvedValue([]),
 };
 vi.mock('@/lib/notasApi', async (orig) => ({ ...(await orig()), ...notas }));
 
@@ -46,7 +47,7 @@ afterEach(() => {
   act(() => root?.unmount()); host?.remove(); vi.clearAllMocks();
   acad.listarAnosLectivos.mockResolvedValue([]); acad.listarTurmas.mockResolvedValue([]); acad.listarAlunos.mockResolvedValue([]);
   for (const f of ['listarDisciplinas', 'listarLeccionacao', 'listarProfessores', 'minhasDisciplinas']) disc[f].mockResolvedValue([]);
-  for (const f of ['listarPeriodos', 'alunosDaTurma', 'listarAvaliacoes', 'listarNotas']) notas[f].mockResolvedValue([]);
+  for (const f of ['listarPeriodos', 'alunosDaTurma', 'listarAvaliacoes', 'listarNotas', 'avaliacoesDasDisciplinas']) notas[f].mockResolvedValue([]);
 });
 
 /** Abre um separador do Radix (responde a mousedown, não a click). */
@@ -133,11 +134,57 @@ describe('A minha escola', () => {
     expect(api.listarMembros).not.toHaveBeenCalled();
   });
 
-  it('o encarregado não vê as disciplinas nem as minhas turmas', async () => {
+  it('o encarregado vê o boletim e as turmas; não as disciplinas nem as minhas turmas', async () => {
     escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['encarregado'], permissoes: [] }, []);
     await montar();
-    expect(separadores()).toEqual(['Turmas']);
+    expect(separadores()).toEqual(['Boletim', 'Turmas']);
     expect(disc.listarDisciplinas).not.toHaveBeenCalled();
+  });
+
+  it('o boletim mostra cada educando com a média do último período com notas, e o resumo do ano', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['encarregado'], permissoes: [] }, []);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarAlunos.mockResolvedValue([
+      { id: 'a1', nome: 'Ana Silva', numero: '12', matriculas: [{ estado: 'activa', ano_lectivo_id: 'y1', turma_id: 't1' }] },
+      { id: 'a2', nome: 'Rui Silva', matriculas: [] },
+    ]);
+    notas.listarPeriodos.mockResolvedValue([
+      { id: 'p1', nome: '1.º Trimestre', ordem: 1 }, { id: 'p2', nome: '2.º Trimestre', ordem: 2 }, { id: 'p3', nome: '3.º Trimestre', ordem: 3 },
+    ]);
+    disc.listarLeccionacao.mockResolvedValue([
+      { id: 'l1', turma_id: 't1', disciplinas: { nome: 'Matemática', sigla: 'MAT' }, turmas: { nome: '7.ª A', classe: '7.ª' } },
+      { id: 'l2', turma_id: 't1', disciplinas: { nome: 'Língua Portuguesa', sigla: 'LP' }, turmas: { nome: '7.ª A', classe: '7.ª' } },
+      { id: 'l9', turma_id: 'outra', disciplinas: { nome: 'Física' }, turmas: { nome: '9.ª B', classe: '9.ª' } },
+    ]);
+    const avs = [
+      { id: 'v1', turma_disciplina_id: 'l1', periodo_id: 'p1', nome: '1.º teste', tipo: 'teste', peso: 1, escala: 20 },
+      { id: 'v2', turma_disciplina_id: 'l2', periodo_id: 'p1', nome: 'Redacção', tipo: 'trabalho', peso: 1, escala: 20 },
+      { id: 'v3', turma_disciplina_id: 'l1', periodo_id: 'p2', nome: '2.º teste', tipo: 'teste', peso: 1, escala: 20 },
+      { id: 'v4', turma_disciplina_id: 'l2', periodo_id: 'p2', nome: 'Oral', tipo: 'oral', peso: 1, escala: 20 },
+    ];
+    notas.avaliacoesDasDisciplinas.mockResolvedValue(avs);
+    notas.listarNotas.mockResolvedValue([
+      { avaliacao_id: 'v1', aluno_id: 'a1', valor: 12 }, { avaliacao_id: 'v2', aluno_id: 'a1', valor: 14 },
+      { avaliacao_id: 'v3', aluno_id: 'a1', valor: 9 }, { avaliacao_id: 'v4', aluno_id: 'a1', valor: 17 },
+    ]);
+    await montar();
+    expect(notas.avaliacoesDasDisciplinas).toHaveBeenCalledWith('a', ['l1', 'l2', 'l9']);
+    const ana = host.querySelector('[data-boletim="Ana Silva"]');
+    expect(ana.textContent).toContain('7.ª A · 7.ª');
+    // O 2.º trimestre é o último com notas: média (9 + 17) / 2 = 13, mais 0 do que no 1.º (13).
+    expect(ana.querySelector('[data-media-geral]').dataset.mediaGeral).toBe('13');
+    expect(ana.querySelector('[data-evolucao]').textContent).toBe('0 valores');
+    expect(ana.querySelector('[data-negativas]').textContent).toBe('1 (Matemática)');
+    expect([...ana.querySelectorAll('[data-boletim-disciplina]')].map((d) => d.dataset.boletimDisciplina)).toEqual(['Língua Portuguesa', 'Matemática']);
+    // Abrir uma disciplina mostra as avaliações do período.
+    await act(async () => ana.querySelector('[data-boletim-disciplina="Matemática"] button').click());
+    expect(ana.querySelector('[data-boletim-disciplina="Matemática"]').textContent).toContain('2.º teste');
+    expect(ana.querySelector('[data-boletim-disciplina="Matemática"]').textContent).not.toContain('1.º teste');
+    // O ano inteiro: a média das médias dos períodos.
+    const anoInteiro = [...ana.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === 'Ano inteiro');
+    await act(async () => anoInteiro.click());
+    expect(ana.querySelector('[data-media-geral]').dataset.mediaGeral).toBe('13');
+    expect(host.querySelector('[data-boletim="Rui Silva"]').textContent).toContain('Sem matrícula neste ano lectivo');
   });
 
   it('o professor vê as turmas que lecciona no ano corrente, e só as dele', async () => {

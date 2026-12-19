@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularPauta, guardarNotas, lerNota, listarAvaliacoes, mediaPonderada, mensagemNotas, positiva, validarAvaliacao } from './notasApi';
+import { calcularBoletim, calcularPauta, guardarNotas, lerNota, listarAvaliacoes, mediaPonderada, mensagemNotas, positiva, validarAvaliacao } from './notasApi';
 
 /** Um cliente falso que regista a cadeia de chamadas do supabase-js. */
 function cliente(resposta = { data: [], error: null }) {
@@ -36,6 +36,31 @@ describe('médias', () => {
     expect(linha.medias).toEqual({ l1: 8, l2: 15, l3: null });
     expect(linha.geral).toBe(11.5);
     expect(linha.negativas).toBe(1);
+  });
+});
+
+describe('boletim', () => {
+  it('médias por período, anual (das médias dos períodos) e geral, só da turma do aluno', () => {
+    const periodos = [{ id: 'p1' }, { id: 'p2' }];
+    const lec = [{ id: 'l1', disciplinas: { nome: 'Matemática' } }, { id: 'l2', disciplinas: { nome: 'Biologia' } }];
+    const avs = [
+      { id: 'a', turma_disciplina_id: 'l1', periodo_id: 'p1', peso: 1, escala: 20 },
+      { id: 'b', turma_disciplina_id: 'l1', periodo_id: 'p2', peso: 1, escala: 20 },
+      { id: 'c', turma_disciplina_id: 'l2', periodo_id: 'p1', peso: 1, escala: 10 },
+    ];
+    const notas = [
+      { aluno_id: 'x', avaliacao_id: 'a', valor: 10 }, { aluno_id: 'x', avaliacao_id: 'b', valor: 15 },
+      { aluno_id: 'x', avaliacao_id: 'c', valor: 9 }, { aluno_id: 'outro', avaliacao_id: 'b', valor: 0 },
+    ];
+    const b = calcularBoletim('x', lec, periodos, avs, notas);
+    expect(b.disciplinas.map((d) => d.nome)).toEqual(['Biologia', 'Matemática']);
+    const mat = b.disciplinas[1];
+    expect(mat.porPeriodo).toEqual({ p1: 10, p2: 15 });
+    expect(mat.anual).toBe(12.5);
+    expect(mat.avaliacoes.map((a) => a.nota?.valor)).toEqual([10, 15]);
+    expect(b.disciplinas[0].porPeriodo).toEqual({ p1: 18, p2: null });
+    expect(b.geralPorPeriodo).toEqual({ p1: 14, p2: 15 });
+    expect(b.geralAnual).toBe(15.3);
   });
 });
 

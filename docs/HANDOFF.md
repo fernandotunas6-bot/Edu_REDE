@@ -122,8 +122,19 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
     a RLS deixa ver (`lib/notasApi.js`).
   - Cenário `notas.mjs`: 60 verificações; abrir a vista da família, o período fechado ou a regra
     de quem lança faz falhar 5, 9 e um erro.
-- **A seguir:** o boletim do aluno no portal da família (encarregado e aluno: notas publicadas e
-  médias por período), depois assiduidade (faltas por aula/dia, justificações) e comunicados.
+- **Boletim do aluno (feito):** separador «Boletim» em `/escola` para encarregados e alunos (o
+  primeiro que abrem). Cada educando tem um cartão com a média do período num anel, a melhor
+  disciplina, as negativas, a evolução face ao período anterior, as disciplinas com barra (abrem
+  as avaliações e as notas) e o resumo do ano (disciplina × período, com a média anual). Só entra
+  o publicado, pela RLS. Cálculo em `lib/notasApi.js · calcularBoletim`.
+- **Ponta a ponta da escola:** `e2e/escolaFalsa.js` (uma escola de exemplo atrás do Supabase falso,
+  com a mesma ideia da RLS) e `e2e/escola.spec.js` (direcção, professor e encarregado, no computador
+  e no telemóvel). Com `CAPTURAS=<pasta>` cada teste guarda uma captura do ecrã. O teste
+  `app-android` «puxar para actualizar» falha às vezes também sem estas alterações (já era instável).
+- **Marca:** o site ainda mostra «Livraria & Editora Adventista» (cabeçalho, rodapé, newsletter,
+  «Pagamentos aceites»; `lib/brand.js` e ~220 ficheiros). Falta decidir o nome e o logótipo do REDE
+  e trocar antes de publicar.
+- **A seguir:** assiduidade (faltas por aula/dia, justificações) e comunicados; a marca do REDE.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

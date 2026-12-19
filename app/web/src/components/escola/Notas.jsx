@@ -243,7 +243,7 @@ function Pauta({ escolaId, turma, periodo }) {
               {leccionacoes.map((l) => (
                 <td key={l.id} className={`p-2 ${medias[l.id] !== null && !positiva(medias[l.id]) ? 'text-destructive' : ''}`}>{mostrar(medias[l.id])}</td>
               ))}
-              <td className="p-2 font-semibold">{mostrar(geral)}</td>
+              <td className={`p-2 font-semibold ${geral !== null && !positiva(geral) ? 'text-destructive' : ''}`}>{mostrar(geral)}</td>
               <td className="p-2">{negativas}</td>
             </tr>
           ))}

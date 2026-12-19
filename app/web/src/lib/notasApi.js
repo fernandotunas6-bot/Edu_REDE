@@ -74,6 +74,33 @@ export function validarAvaliacao({ nome, peso, escala }) {
   return null;
 }
 
+/**
+ * O boletim de um aluno no ano: para cada disciplina da turma, a média de cada período, a média
+ * anual (a das médias dos períodos com nota) e as avaliações com a nota do aluno; e a média geral
+ * de cada período e do ano. Só entra o que a pessoa pode ver (à família, o publicado).
+ */
+export function calcularBoletim(alunoId, leccionacoes, periodos, avaliacoes, notas) {
+  const doAluno = notas.filter((n) => n.aluno_id === alunoId);
+  const media = (xs) => {
+    const v = xs.filter((m) => m !== null && m !== undefined);
+    return v.length ? arred(v.reduce((s, m) => s + m, 0) / v.length) : null;
+  };
+  const disciplinas = leccionacoes.map((l) => {
+    const daDisciplina = avaliacoes.filter((a) => a.turma_disciplina_id === l.id);
+    const porPeriodo = Object.fromEntries(periodos.map((p) => [p.id, mediaPonderada(daDisciplina.filter((a) => a.periodo_id === p.id), doAluno)]));
+    return {
+      id: l.id,
+      nome: l.disciplinas?.nome || '',
+      sigla: l.disciplinas?.sigla || '',
+      porPeriodo,
+      anual: media(Object.values(porPeriodo)),
+      avaliacoes: daDisciplina.map((a) => ({ ...a, nota: doAluno.find((n) => n.avaliacao_id === a.id) || null })),
+    };
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+  const geralPorPeriodo = Object.fromEntries(periodos.map((p) => [p.id, media(disciplinas.map((d) => d.porPeriodo[p.id]))]));
+  return { disciplinas, geralPorPeriodo, geralAnual: media(disciplinas.map((d) => d.anual)) };
+}
+
 // --- Períodos -----------------------------------------------------------------------------------------
 
 export async function listarPeriodos(escolaId, anoLectivoId, client = supabase) {
@@ -99,6 +126,14 @@ export async function listarAvaliacoes(escolaId, { leccionacaoIds, periodoId }, 
   if (!leccionacaoIds?.length || !periodoId) return [];
   return ok(await client.from('avaliacoes').select('*')
     .eq('escola_id', escolaId).eq('periodo_id', periodoId).in('turma_disciplina_id', leccionacaoIds)
+    .order('data', { ascending: true, nullsFirst: false }).order('created_at')) || [];
+}
+
+/** Todas as avaliações (de todos os períodos) de umas disciplinas na turma. */
+export async function avaliacoesDasDisciplinas(escolaId, leccionacaoIds, client = supabase) {
+  if (!leccionacaoIds?.length) return [];
+  return ok(await client.from('avaliacoes').select('*')
+    .eq('escola_id', escolaId).in('turma_disciplina_id', leccionacaoIds)
     .order('data', { ascending: true, nullsFirst: false }).order('created_at')) || [];
 }
 

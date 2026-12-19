@@ -15,6 +15,7 @@ import Alunos from '@/components/escola/Alunos';
 import Disciplinas from '@/components/escola/Disciplinas';
 import MinhasTurmas from '@/components/escola/MinhasTurmas';
 import Notas from '@/components/escola/Notas';
+import Boletim from '@/components/escola/Boletim';
 import { listarAnosLectivos, listarTurmas } from '@/lib/academicoApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useEscola } from '@/hooks/useEscola';
@@ -179,6 +180,7 @@ export default function EscolaPage() {
   const daEquipa = !!escola?.papeis?.some((p) => !['encarregado', 'aluno'].includes(p));
   const academico = useAcademico(escola?.id, versao);
   const vePautas = pode('ver_pautas') || pode('gerir_turmas');
+  const familia = !!escola?.papeis?.some((p) => p === 'encarregado' || p === 'aluno');
   const mostraNotas = lecciona || vePautas || academico.turmas.some((t) => t.director_turma && t.director_turma === user?.id);
 
   useEffect(() => {
@@ -201,7 +203,7 @@ export default function EscolaPage() {
     <div className="min-h-screen flex flex-col">
       <Header pinned />
       <main className="flex-1 bg-muted/20">
-        <div className="container-custom max-w-3xl py-6 md:py-10 space-y-6">
+        <div className="container-custom max-w-5xl py-6 md:py-10 space-y-6">
           <div className="flex items-center gap-3">
             <School className="h-7 w-7 text-primary" aria-hidden="true" />
             <h1 className="text-2xl font-bold">A minha escola</h1>
@@ -229,8 +231,9 @@ export default function EscolaPage() {
                 </p>
               </div>
 
-              <Tabs defaultValue={veAlunos ? 'alunos' : 'turmas'} className="space-y-4">
-                <TabsList>
+              <Tabs defaultValue={familia && !veAlunos ? 'boletim' : veAlunos ? 'alunos' : 'turmas'} className="space-y-4">
+                <TabsList className="h-auto flex-wrap">
+                  {familia && <TabsTrigger value="boletim">Boletim</TabsTrigger>}
                   {veAlunos && <TabsTrigger value="alunos">Alunos</TabsTrigger>}
                   {lecciona && <TabsTrigger value="minhas">As minhas turmas</TabsTrigger>}
                   {mostraNotas && <TabsTrigger value="notas">Notas</TabsTrigger>}
@@ -238,6 +241,11 @@ export default function EscolaPage() {
                   {daEquipa && <TabsTrigger value="disciplinas">Disciplinas</TabsTrigger>}
                   {gereMembros && <TabsTrigger value="membros">Membros</TabsTrigger>}
                 </TabsList>
+                {familia && (
+                  <TabsContent value="boletim">
+                    <Boletim escolaId={escola.id} anoId={academico.anoId} />
+                  </TabsContent>
+                )}
                 {veAlunos && (
                   <TabsContent value="alunos">
                     <Alunos escolaId={escola.id} anoId={academico.anoId} turmas={academico.turmas}
