@@ -58,3 +58,26 @@ describe('módulo académico', () => {
     expect(mensagemAcademica(undefined)).toMatch(/Tente outra vez/);
   });
 });
+
+describe('ligações do módulo académico', () => {
+  it('as turmas contam as matrículas activas pela chave da escola (sem ambiguidade no PostgREST)', async () => {
+    const { listarTurmas } = await import('./academicoApi');
+    const c = cliente();
+    await listarTurmas('esc', 'ano', c);
+    const select = c.chamadas.find(([n]) => n === 'select');
+    expect(select[1]).toContain('matriculas!matriculas_turma_id_escola_id_fkey(count)');
+    expect(c.chamadas).toContainEqual(['eq', 'matriculas.estado', 'activa']);
+    expect(c.chamadas).toContainEqual(['eq', 'ano_lectivo_id', 'ano']);
+  });
+
+  it('matriculaActiva e alunosNaTurma', async () => {
+    const { matriculaActiva, alunosNaTurma, validarEncarregado } = await import('./academicoApi');
+    const aluno = { matriculas: [{ estado: 'anulada', ano_lectivo_id: 'y' }, { estado: 'activa', ano_lectivo_id: 'y', turma_id: 't' }] };
+    expect(matriculaActiva(aluno, 'y').turma_id).toBe('t');
+    expect(matriculaActiva(aluno, 'outro')).toBeNull();
+    expect(alunosNaTurma({ matriculas: [{ count: 4 }] })).toBe(4);
+    expect(alunosNaTurma({})).toBe(0);
+    expect(validarEncarregado({ nome: 'Pai', email: 'x' })).toMatch(/email/);
+    expect(validarEncarregado({ nome: 'Pai', email: '' })).toBeNull();
+  });
+});

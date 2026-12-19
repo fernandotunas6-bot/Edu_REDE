@@ -45,7 +45,12 @@ export async function criarAnoLectivo(escolaId, ano, client = supabase) {
 }
 
 export async function listarTurmas(escolaId, anoLectivoId, client = supabase) {
-  let consulta = client.from('turmas').select('*, matriculas(count)').eq('escola_id', escolaId);
+  // matriculas tem duas chaves para turmas (escola e ano lectivo): diz-se qual, senão o PostgREST
+  // recusa a consulta por ambígua. Conta só as matrículas activas.
+  let consulta = client.from('turmas')
+    .select('*, matriculas!matriculas_turma_id_escola_id_fkey(count)')
+    .eq('escola_id', escolaId)
+    .eq('matriculas.estado', 'activa');
   if (anoLectivoId) consulta = consulta.eq('ano_lectivo_id', anoLectivoId);
   return ok(await consulta.order('classe').order('nome')) || [];
 }
@@ -59,7 +64,9 @@ export async function criarTurma(escolaId, turma, client = supabase) {
 
 /** Procura por nome ou número (sem distinguir maiúsculas). */
 export async function listarAlunos(escolaId, { procura = '', limite = 50 } = {}, client = supabase) {
-  let consulta = client.from('alunos').select('*, aluno_encarregados(*)').eq('escola_id', escolaId);
+  let consulta = client.from('alunos')
+    .select('*, aluno_encarregados(*), matriculas(id, estado, turma_id, ano_lectivo_id, numero_na_turma)')
+    .eq('escola_id', escolaId);
   const termo = procura.trim().replace(/[%,()]/g, ' ');
   if (termo) consulta = consulta.or(`nome.ilike.%${termo}%,numero.ilike.%${termo}%`);
   return ok(await consulta.order('nome').limit(limite)) || [];
@@ -71,6 +78,28 @@ export async function criarAluno(escolaId, aluno, client = supabase) {
     escola_id: escolaId, nome: nome.trim(), numero: numero?.trim() || null, data_nascimento: data_nascimento || null, genero: genero || null, telefone,
   }).select().single());
 }
+
+export function validarEncarregado({ nome, email }) {
+  if (String(nome || '').trim().length < 2) return 'Escreva o nome do encarregado.';
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email).trim())) return 'O email não parece certo.';
+  return null;
+}
+
+export async function criarEncarregado(escolaId, alunoId, enc, client = supabase) {
+  const { nome, parentesco = null, telefone = null, email = null, principal = false } = enc;
+  return ok(await client.from('aluno_encarregados').insert({
+    escola_id: escolaId, aluno_id: alunoId, nome: nome.trim(), parentesco: parentesco?.trim() || null,
+    telefone: telefone?.trim() || null, email: email?.trim() || null, principal,
+  }).select().single());
+}
+
+/** A matrícula activa do aluno no ano lectivo, ou null. */
+export function matriculaActiva(aluno, anoLectivoId) {
+  return (aluno?.matriculas || []).find((m) => m.estado === 'activa' && m.ano_lectivo_id === anoLectivoId) || null;
+}
+
+/** O número de alunos activos de uma turma, como vem de listarTurmas. */
+export const alunosNaTurma = (turma) => turma?.matriculas?.[0]?.count ?? 0;
 
 export async function matricular(escolaId, { alunoId, turmaId, anoLectivoId, numeroNaTurma = null }, client = supabase) {
   return ok(await client.from('matriculas').insert({

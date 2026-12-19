@@ -1,7 +1,7 @@
 // REDE — «A minha escola»: a escola da sessão e, para quem gere os membros, quem lá pertence.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { School, UserPlus, Users } from 'lucide-react';
+import { School, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -9,6 +9,10 @@ import SeletorDeEscola from '@/components/SeletorDeEscola';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Turmas from '@/components/escola/Turmas';
+import Alunos from '@/components/escola/Alunos';
+import { listarAnosLectivos, listarTurmas } from '@/lib/academicoApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useEscola } from '@/hooks/useEscola';
 import { sessionDecision } from '@/lib/authSession';
@@ -18,6 +22,40 @@ import {
 } from '@/lib/escolaMembrosApi';
 
 const NOVO = { email: '', papel: 'professor', permissoes: {} };
+
+// Quem vê os alunos: as mesmas permissões de private.ve_alunos_da_escola.
+const VEEM_ALUNOS = ['gerir_alunos', 'gerir_turmas', 'lancar_notas', 'ver_pautas', 'gerir_assiduidade', 'gerir_propinas'];
+
+/** Os anos lectivos e as turmas do ano escolhido (o corrente, por omissão). */
+function useAcademico(escolaId, versao) {
+  const [anos, setAnos] = useState({ escolaId: null, lista: [] });
+  const [anoEscolhido, setAnoEscolhido] = useState(null);
+  const [turmas, setTurmas] = useState({ chave: null, lista: [] });
+
+  useEffect(() => {
+    if (!escolaId) return undefined;
+    let vivo = true;
+    listarAnosLectivos(escolaId)
+      .then((lista) => { if (vivo) setAnos({ escolaId, lista }); })
+      .catch(() => { if (vivo) setAnos({ escolaId, lista: [] }); });
+    return () => { vivo = false; };
+  }, [escolaId, versao]);
+
+  const lista = anos.escolaId === escolaId ? anos.lista : [];
+  const anoId = (lista.find((a) => a.id === anoEscolhido) || lista.find((a) => a.corrente) || lista[0])?.id || null;
+  const chave = `${escolaId}|${anoId}|${versao}`;
+
+  useEffect(() => {
+    if (!escolaId || !anoId) return undefined;
+    let vivo = true;
+    listarTurmas(escolaId, anoId)
+      .then((l) => { if (vivo) setTurmas({ chave, lista: l }); })
+      .catch(() => { if (vivo) setTurmas({ chave, lista: [] }); });
+    return () => { vivo = false; };
+  }, [escolaId, anoId, versao, chave]);
+
+  return { anos: lista, anoId, escolherAno: setAnoEscolhido, turmas: turmas.chave === chave ? turmas.lista : [] };
+}
 
 function NovoMembro({ escola, euDireccao, onAdicionado }) {
   const [form, setForm] = useState(NOVO);
@@ -130,6 +168,8 @@ export default function EscolaPage() {
   const access = sessionDecision({ ready, isAuthed });
   const gereMembros = pode('gerir_membros');
   const euDireccao = !!escola?.papeis?.includes('direccao');
+  const veAlunos = VEEM_ALUNOS.some((k) => pode(k));
+  const academico = useAcademico(escola?.id, versao);
 
   useEffect(() => {
     if (access === 'login') navigate('/login', { state: { from: '/escola' } });
@@ -179,17 +219,31 @@ export default function EscolaPage() {
                 </p>
               </div>
 
-              {gereMembros && (
-                <section className="space-y-3" aria-labelledby="membros-titulo">
-                  <h2 id="membros-titulo" className="flex items-center gap-2 text-lg font-semibold">
-                    <Users className="h-5 w-5" aria-hidden="true" /> Membros
-                  </h2>
-                  <NovoMembro escola={escola} euDireccao={euDireccao} onAdicionado={recarregar} />
-                  {listaDaEscola.erro
-                    ? <p role="alert" className="text-sm text-destructive">{listaDaEscola.erro}</p>
-                    : <ListaDeMembros membros={listaDaEscola.lista} euDireccao={euDireccao} onMudou={recarregar} />}
-                </section>
-              )}
+              <Tabs defaultValue={veAlunos ? 'alunos' : 'turmas'} className="space-y-4">
+                <TabsList>
+                  {veAlunos && <TabsTrigger value="alunos">Alunos</TabsTrigger>}
+                  <TabsTrigger value="turmas">Turmas</TabsTrigger>
+                  {gereMembros && <TabsTrigger value="membros">Membros</TabsTrigger>}
+                </TabsList>
+                {veAlunos && (
+                  <TabsContent value="alunos">
+                    <Alunos escolaId={escola.id} anoId={academico.anoId} turmas={academico.turmas}
+                      podeGerirAlunos={pode('gerir_alunos')} podeMatricular={pode('gerir_turmas')} versao={versao} onMudou={recarregar} />
+                  </TabsContent>
+                )}
+                <TabsContent value="turmas">
+                  <Turmas escolaId={escola.id} anos={academico.anos} anoId={academico.anoId} onAno={academico.escolherAno}
+                    turmas={academico.turmas} podeGerir={pode('gerir_turmas')} onMudou={recarregar} />
+                </TabsContent>
+                {gereMembros && (
+                  <TabsContent value="membros" className="space-y-3">
+                    <NovoMembro escola={escola} euDireccao={euDireccao} onAdicionado={recarregar} />
+                    {listaDaEscola.erro
+                      ? <p role="alert" className="text-sm text-destructive">{listaDaEscola.erro}</p>
+                      : <ListaDeMembros membros={listaDaEscola.lista} euDireccao={euDireccao} onMudou={recarregar} />}
+                  </TabsContent>
+                )}
+              </Tabs>
             </>
           )}
         </div>

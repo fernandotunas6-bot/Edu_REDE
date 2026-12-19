@@ -61,9 +61,16 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
 - **Por decidir (novo):** estreitar os professores às suas turmas (hoje, com `lancar_notas`, vêem os
   alunos da escola toda) — fica para o módulo de notas, com a atribuição professor ↔ turma ↔
   disciplina.
-- **A seguir:** os ecrãs do módulo em `/escola` (anos lectivos e turmas; fichas dos alunos e
-  encarregados; matricular), sobre `app/web/src/lib/academicoApi.js` (já feito, com testes), e depois
-  disciplinas, notas e pautas.
+- **Ecrãs do módulo académico (feito):** `/escola` passou a ter separadores. **Alunos** (para quem
+  os vê): procurar por nome ou número, criar alunos (`gerir_alunos`), ficha com os encarregados
+  (acrescentar) e matricular numa turma do ano escolhido (`gerir_turmas`). **Turmas** (todos os
+  membros): escolher o ano lectivo (o corrente por omissão), criar anos e turmas (`gerir_turmas`),
+  com o número de alunos activos e a capacidade. **Membros** (`gerir_membros`). Componentes em
+  `app/web/src/components/escola/`. Corrigido em `academicoApi.js`: a contagem das matrículas das
+  turmas diz qual das duas chaves para `turmas` usar (o PostgREST recusa embeds ambíguos).
+- **A seguir:** editar e desactivar alunos e turmas, transferir e anular matrículas; depois
+  disciplinas, atribuição professor ↔ turma ↔ disciplina, notas e pautas (estreitando aí os
+  professores às suas turmas).
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 
