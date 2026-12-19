@@ -65,7 +65,8 @@ const avariados = gatilhos.filter((g) => !SO_DENTRO_DO_SERVIDOR.includes(g.funca
 check('nenhum gatilho corre como quem chama e usa uma função fechada', avariados.length === 0, avariados);
 
 // 3. Funções SECURITY DEFINER abertas pela API sem nenhuma verificação --------------------------------
-// As do REDE verificam com as funções de pertença à escola (private.pode_na_escola, e_direccao, e_membro_da_escola).
+// As do REDE verificam com as funções de pertença à escola (private.pode_na_escola, e_direccao, e_membro_da_escola,
+// e_familia_do_aluno).
 // É uma procura de palavras, por isso uma função pode ter a palavra e estar errada. Serve para que
 // uma função nova sem verificação não passe sem alguém decidir que é mesmo pública.
 // colporteur_verify: a página pública do QR do cartão; só responde com o número e o código de
@@ -86,7 +87,7 @@ const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.pode_na_escola|private\\.e_direccao|private\\.e_membro_da_escola|current_user)'
+    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.pode_na_escola|private\\.e_direccao|private\\.e_membro_da_escola|private\\.e_familia_do_aluno|current_user)'
   order by 1`)).map((r) => r.proname).filter((n) => !PUBLICAS.includes(n));
 check('nenhuma função do servidor fica aberta sem verificação', abertas.length === 0, abertas);
 

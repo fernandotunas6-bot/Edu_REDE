@@ -32,6 +32,16 @@ const notas = {
   avaliacoesDasDisciplinas: vi.fn().mockResolvedValue([]),
 };
 vi.mock('@/lib/notasApi', async (orig) => ({ ...(await orig()), ...notas }));
+const assid = {
+  listarFaltas: vi.fn().mockResolvedValue([]), guardarChamada: vi.fn().mockResolvedValue({ marcadas: 1, mudadas: 0, tiradas: 0, presas: [] }),
+  pedirJustificacao: vi.fn().mockResolvedValue({}), decidirJustificacao: vi.fn().mockResolvedValue({}),
+};
+vi.mock('@/lib/assiduidadeApi', async (orig) => ({ ...(await orig()), ...assid }));
+const com = {
+  listarComunicados: vi.fn().mockResolvedValue([]), enviarComunicado: vi.fn().mockResolvedValue({}),
+  marcarComoLido: vi.fn().mockResolvedValue(), apagarComunicado: vi.fn().mockResolvedValue(), seguirComunicados: vi.fn(() => () => {}),
+};
+vi.mock('@/lib/comunicadosApi', async (orig) => ({ ...(await orig()), ...com }));
 
 const { default: EscolaPage } = await import('./EscolaPage');
 
@@ -48,11 +58,12 @@ afterEach(() => {
   acad.listarAnosLectivos.mockResolvedValue([]); acad.listarTurmas.mockResolvedValue([]); acad.listarAlunos.mockResolvedValue([]);
   for (const f of ['listarDisciplinas', 'listarLeccionacao', 'listarProfessores', 'minhasDisciplinas']) disc[f].mockResolvedValue([]);
   for (const f of ['listarPeriodos', 'alunosDaTurma', 'listarAvaliacoes', 'listarNotas', 'avaliacoesDasDisciplinas']) notas[f].mockResolvedValue([]);
+  assid.listarFaltas.mockResolvedValue([]); com.listarComunicados.mockResolvedValue([]); com.seguirComunicados.mockImplementation(() => () => {});
 });
 
 /** Abre um separador do Radix (responde a mousedown, não a click). */
 async function abrir(nome) {
-  const tab = [...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === nome);
+  const tab = [...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent.replace(/\d+$/, '') === nome);
   await act(async () => {
     tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
     tab.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -69,7 +80,7 @@ describe('A minha escola', () => {
   it('a tesouraria só com pagamentos vê as turmas, sem alunos nem membros', async () => {
     escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['tesouraria'], permissoes: ['confirmar_pagamentos'] }, ['confirmar_pagamentos']);
     await montar();
-    expect(separadores()).toEqual(['Turmas', 'Disciplinas']);
+    expect(separadores()).toEqual(['Comunicados', 'Turmas', 'Disciplinas']);
     expect(acad.listarAlunos).not.toHaveBeenCalled();
   });
 
@@ -84,7 +95,7 @@ describe('A minha escola', () => {
     ]);
     api.listarMembros.mockResolvedValue([]);
     await montar();
-    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas', 'Membros']);
+    expect(separadores()).toEqual(['Comunicados', 'Assiduidade', 'Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas', 'Membros']);
     expect(acad.listarTurmas).toHaveBeenCalledWith('a', 'y1');
     expect(host.querySelector('form[aria-label="Novo aluno"]')).not.toBeNull();
     expect(host.querySelector('[data-aluno="Ana"]').textContent).toContain('Matriculado em 7.ª A');
@@ -127,7 +138,7 @@ describe('A minha escola', () => {
     await montar();
     expect(host.querySelector('[data-escola-nome]').textContent).toBe('Escola A');
     expect(host.textContent).toContain('O seu papel: Professor');
-    expect(separadores()).toEqual(['Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas']);
+    expect(separadores()).toEqual(['Comunicados', 'Assiduidade', 'Alunos', 'As minhas turmas', 'Notas', 'Turmas', 'Disciplinas']);
     // não cria alunos
     expect(host.querySelector('form[aria-label="Novo aluno"]')).toBeNull();
     expect(host.querySelector('[aria-label="Membros da escola"]')).toBeNull();
@@ -137,7 +148,7 @@ describe('A minha escola', () => {
   it('o encarregado vê o boletim e as turmas; não as disciplinas nem as minhas turmas', async () => {
     escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['encarregado'], permissoes: [] }, []);
     await montar();
-    expect(separadores()).toEqual(['Boletim', 'Turmas']);
+    expect(separadores()).toEqual(['Boletim', 'Comunicados', 'Assiduidade', 'Turmas']);
     expect(disc.listarDisciplinas).not.toHaveBeenCalled();
   });
 
@@ -348,5 +359,112 @@ describe('A minha escola', () => {
     await act(async () => host.querySelector('form[aria-label="Acrescentar membro"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(host.querySelector('[role="alert"]').textContent).toMatch(/email/);
     expect(api.adicionarMembro).not.toHaveBeenCalled();
+  });
+  it('os comunicados: o separador conta os por ler, abrir marca como lido, e segue a escola em tempo real', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['encarregado'], permissoes: [] }, []);
+    com.listarComunicados.mockResolvedValue([
+      { id: 'c1', titulo: 'Reunião de pais', corpo: 'Sexta às 15h', destino: 'familias', importante: true, created_at: '2026-12-10T10:00:00Z', comunicado_leituras: [] },
+      { id: 'c2', titulo: 'Feriado', corpo: 'Não há aulas', destino: 'escola', importante: false, created_at: '2026-12-11T10:00:00Z', comunicado_leituras: [{ user_id: 'u1' }] },
+    ]);
+    await montar();
+    expect(host.querySelector('[data-por-ler]').textContent).toBe('1');
+    expect(com.seguirComunicados).toHaveBeenCalledWith('a', expect.any(Function));
+    await abrir('Comunicados');
+    // Família: não envia, não vê as leituras dos outros.
+    expect(host.querySelector('form[aria-label="Novo comunicado"]')).toBeNull();
+    expect([...host.querySelectorAll('[data-comunicado]')].map((l) => l.dataset.comunicado)).toEqual(['Reunião de pais', 'Feriado']);
+    await act(async () => host.querySelector('[data-comunicado="Reunião de pais"] button').click());
+    expect(com.marcarComoLido).toHaveBeenCalledWith('a', 'c1', 'u1');
+    expect(host.textContent).toContain('Sexta às 15h');
+    expect(host.querySelector('[data-leituras]')).toBeNull();
+  });
+
+  it('quem envia comunicados escolhe o destino; uma turma sem turma escolhida não vai à rede', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['secretaria'], permissoes: ['enviar_comunicados'] }, ['enviar_comunicados']);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarTurmas.mockResolvedValue([{ id: 't1', nome: '7.ª A', ano_lectivo_id: 'y1', matriculas: [] }]);
+    await montar();
+    await abrir('Comunicados');
+    const form = host.querySelector('form[aria-label="Novo comunicado"]');
+    expect([...form.querySelectorAll('select[aria-label="Destino"] option')].map((o) => o.value)).toEqual(['escola', 'equipa', 'familias', 'turma']);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const setterArea = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    const setterSel = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    await act(async () => {
+      setter.call(form.querySelector('input[aria-label="Título"]'), 'Visita de estudo');
+      form.querySelector('input[aria-label="Título"]').dispatchEvent(new Event('input', { bubbles: true }));
+      setterArea.call(form.querySelector('textarea'), 'Dia 20, ao museu.');
+      form.querySelector('textarea').dispatchEvent(new Event('input', { bubbles: true }));
+      setterSel.call(form.querySelector('select[aria-label="Destino"]'), 'turma');
+      form.querySelector('select[aria-label="Destino"]').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => form.querySelector('button[type="submit"]').click());
+    expect(com.enviarComunicado).not.toHaveBeenCalled();
+    expect(form.querySelector('[role="alert"]').textContent).toMatch(/turma/);
+    await act(async () => {
+      setterSel.call(form.querySelector('select[aria-label="Turma do comunicado"]'), 't1');
+      form.querySelector('select[aria-label="Turma do comunicado"]').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => form.querySelector('button[type="submit"]').click());
+    expect(com.enviarComunicado).toHaveBeenCalledWith('a', expect.objectContaining({ titulo: 'Visita de estudo', destino: 'turma', turmaId: 't1' }));
+  });
+
+  it('o professor faz a chamada da sua aula: marca uma falta e grava', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['professor'], permissoes: ['gerir_assiduidade'] }, ['gerir_assiduidade']);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    disc.minhasDisciplinas.mockResolvedValue([{ id: 'l1', turma_id: 't1', disciplinas: { nome: 'Matemática' }, turmas: { nome: '7.ª A', ano_lectivo_id: 'y1' } }]);
+    notas.alunosDaTurma.mockResolvedValue([{ id: 'a1', nome: 'Ana', numero_na_turma: 1 }, { id: 'a2', nome: 'Rui', numero_na_turma: 2 }]);
+    await montar();
+    await abrir('Assiduidade');
+    expect(host.querySelector('[aria-label="Justificações por decidir"]')).toBeNull();
+    expect(assid.listarFaltas).toHaveBeenCalledWith('a', expect.objectContaining({ leccionacaoId: 'l1', tempo: '1' }));
+    expect(host.querySelector('[data-total="presente"]').textContent).toContain('2');
+    await act(async () => host.querySelector('button[aria-label="Falta: Rui"]').click());
+    expect(host.querySelector('[data-chamada-aluno="Rui"]').dataset.marca).toBe('falta');
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Gravar chamada').click());
+    expect(assid.guardarChamada).toHaveBeenCalledWith('a', expect.objectContaining({ leccionacaoId: 'l1', tempo: '1' }), { a1: 'presente', a2: 'falta' }, []);
+  });
+
+  it('a família vê as faltas do educando e pede a justificação; o motivo curto não vai à rede', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['encarregado'], permissoes: [] }, []);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarAlunos.mockResolvedValue([{ id: 'a1', nome: 'Ana Neto', matriculas: [] }]);
+    assid.listarFaltas.mockResolvedValue([
+      { id: 'f1', aluno_id: 'a1', turma_disciplina_id: 'l1', data: '2026-12-01', tempo: 2, tipo: 'falta', estado: 'por_justificar', turma_disciplinas: { disciplinas: { nome: 'Matemática' } } },
+      { id: 'f2', aluno_id: 'a1', turma_disciplina_id: 'l1', data: '2026-11-20', tempo: 1, tipo: 'atraso', estado: 'justificada', turma_disciplinas: { disciplinas: { nome: 'Matemática' } } },
+    ]);
+    await montar();
+    await abrir('Assiduidade');
+    expect(assid.listarFaltas).toHaveBeenCalledWith('a', { alunoIds: ['a1'] });
+    expect(host.querySelector('[data-total-familia="faltas"]').textContent).toContain('1');
+    expect(host.querySelector('[data-total-familia="justificadas"]').textContent).toContain('1');
+    const linha = host.querySelector('[data-falta="2026-12-01|2"]');
+    await act(async () => [...linha.querySelectorAll('button')].find((b) => b.textContent === 'Pedir justificação').click());
+    const area = linha.querySelector('textarea');
+    const setterArea = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    await act(async () => { setterArea.call(area, 'ok'); area.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => linha.querySelector('button[type="submit"]').click());
+    expect(assid.pedirJustificacao).not.toHaveBeenCalled();
+    await act(async () => { setterArea.call(area, 'Consulta médica'); area.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => linha.querySelector('button[type="submit"]').click());
+    expect(assid.pedirJustificacao).toHaveBeenCalledWith('f1', 'Consulta médica');
+    // A já justificada não tem o botão.
+    expect(host.querySelector('[data-falta="2026-11-20|1"] button')).toBeNull();
+  });
+
+  it('o director de turma decide só as justificações das suas turmas', async () => {
+    escolaCtx = ctx({ id: 'a', nome: 'Escola A', papeis: ['professor'], permissoes: [] }, []);
+    acad.listarAnosLectivos.mockResolvedValue([{ id: 'y1', nome: '2026/2027', corrente: true }]);
+    acad.listarTurmas.mockResolvedValue([{ id: 't1', nome: '7.ª A', ano_lectivo_id: 'y1', director_turma: 'u1', matriculas: [] }]);
+    assid.listarFaltas.mockImplementation(async (_e, f) => (f?.estados ? [
+      { id: 'f1', aluno_id: 'a1', data: '2026-12-01', tempo: 2, tipo: 'falta', estado: 'pedida', justificacao: 'Doente', alunos: { nome: 'Ana' }, turma_disciplinas: { turma_id: 't1', turmas: { nome: '7.ª A' }, disciplinas: { nome: 'Física' } } },
+      { id: 'f2', aluno_id: 'a9', data: '2026-12-01', tempo: 1, tipo: 'falta', estado: 'pedida', justificacao: 'Chuva', alunos: { nome: 'Zé' }, turma_disciplinas: { turma_id: 't9', turmas: { nome: '9.ª B' }, disciplinas: { nome: 'Física' } } },
+    ] : []));
+    await montar();
+    await abrir('Assiduidade');
+    expect([...host.querySelectorAll('[data-justificacao]')].map((l) => l.dataset.justificacao)).toEqual(['Ana']);
+    expect(host.querySelector('[data-pendentes]').textContent).toBe('1');
+    await act(async () => [...host.querySelectorAll('[data-justificacao="Ana"] button')].find((b) => b.textContent.includes('Aceitar')).click());
+    expect(assid.decidirJustificacao).toHaveBeenCalledWith('f1', true, undefined);
   });
 });

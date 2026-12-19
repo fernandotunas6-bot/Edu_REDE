@@ -16,6 +16,8 @@ import Disciplinas from '@/components/escola/Disciplinas';
 import MinhasTurmas from '@/components/escola/MinhasTurmas';
 import Notas from '@/components/escola/Notas';
 import Boletim from '@/components/escola/Boletim';
+import Assiduidade from '@/components/escola/Assiduidade';
+import Comunicados, { useComunicados } from '@/components/escola/Comunicados';
 import { listarAnosLectivos, listarTurmas } from '@/lib/academicoApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useEscola } from '@/hooks/useEscola';
@@ -181,7 +183,10 @@ export default function EscolaPage() {
   const academico = useAcademico(escola?.id, versao);
   const vePautas = pode('ver_pautas') || pode('gerir_turmas');
   const familia = !!escola?.papeis?.some((p) => p === 'encarregado' || p === 'aluno');
-  const mostraNotas = lecciona || vePautas || academico.turmas.some((t) => t.director_turma && t.director_turma === user?.id);
+  const turmasQueDirijo = academico.turmas.filter((t) => t.director_turma && t.director_turma === user?.id).map((t) => t.id);
+  const mostraNotas = lecciona || vePautas || turmasQueDirijo.length > 0;
+  const mostraAssiduidade = lecciona || familia || euDireccao || pode('gerir_alunos') || turmasQueDirijo.length > 0;
+  const comunicados = useComunicados(estado === 'pronta' ? escola?.id : null, user?.id);
 
   useEffect(() => {
     if (access === 'login') navigate('/login', { state: { from: '/escola' } });
@@ -234,6 +239,14 @@ export default function EscolaPage() {
               <Tabs defaultValue={familia && !veAlunos ? 'boletim' : veAlunos ? 'alunos' : 'turmas'} className="space-y-4">
                 <TabsList className="h-auto flex-wrap">
                   {familia && <TabsTrigger value="boletim">Boletim</TabsTrigger>}
+                  <TabsTrigger value="comunicados" className="gap-1.5">
+                    Comunicados
+                    {comunicados.porLer > 0 && (
+                      <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-primary-foreground" data-por-ler={comunicados.porLer}
+                        aria-label={`${comunicados.porLer} por ler`}>{comunicados.porLer}</span>
+                    )}
+                  </TabsTrigger>
+                  {mostraAssiduidade && <TabsTrigger value="assiduidade">Assiduidade</TabsTrigger>}
                   {veAlunos && <TabsTrigger value="alunos">Alunos</TabsTrigger>}
                   {lecciona && <TabsTrigger value="minhas">As minhas turmas</TabsTrigger>}
                   {mostraNotas && <TabsTrigger value="notas">Notas</TabsTrigger>}
@@ -244,6 +257,16 @@ export default function EscolaPage() {
                 {familia && (
                   <TabsContent value="boletim">
                     <Boletim escolaId={escola.id} anoId={academico.anoId} />
+                  </TabsContent>
+                )}
+                <TabsContent value="comunicados">
+                  <Comunicados escolaId={escola.id} userId={user?.id} comunicados={comunicados} podeEnviar={pode('enviar_comunicados')}
+                    lecciona={lecciona} euDireccao={euDireccao} turmas={academico.turmas} />
+                </TabsContent>
+                {mostraAssiduidade && (
+                  <TabsContent value="assiduidade">
+                    <Assiduidade escolaId={escola.id} userId={user?.id} anoId={academico.anoId} lecciona={lecciona} euDireccao={euDireccao}
+                      podeGerirAlunos={pode('gerir_alunos')} turmasQueDirijo={turmasQueDirijo} familia={familia} />
                   </TabsContent>
                 )}
                 {veAlunos && (

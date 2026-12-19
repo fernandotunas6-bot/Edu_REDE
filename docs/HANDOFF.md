@@ -134,7 +134,26 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
 - **Marca:** o site ainda mostra «Livraria & Editora Adventista» (cabeçalho, rodapé, newsletter,
   «Pagamentos aceites»; `lib/brand.js` e ~220 ficheiros). Falta decidir o nome e o logótipo do REDE
   e trocar antes de publicar.
-- **A seguir:** assiduidade (faltas por aula/dia, justificações) e comunicados; a marca do REDE.
+- **Assiduidade (feito, migração `20261219220000_assiduidade`):** tabela `faltas` (aluno, disciplina
+  da turma, data, tempo 1–12, falta/atraso, estado por_justificar → pedida → justificada/recusada).
+  Marca quem lecciona a disciplina com `gerir_assiduidade` (ou a direcção); nada no futuro nem a
+  alunos fora da turma; o professor só muda o tipo. A família pede a justificação
+  (`pedir_justificacao`) e o director de turma, `gerir_alunos` ou a direcção decidem
+  (`decidir_justificacao`); o estado só muda por estas RPCs (GUC `rede.justificacao`). Separador
+  «Assiduidade»: chamada P/F/A por aula com totais, fila de justificações (o DT só vê as das suas
+  turmas) e, para a família, os totais, as faltas por disciplina e o pedido de justificação.
+  Cenário `assiduidade.mjs` (41 verificações).
+- **Comunicados (feito, migração `20261219230000_comunicados`):** destino escola, equipa, famílias
+  ou uma turma; `enviar_comunicados` envia para qualquer destino, o professor só para as turmas que
+  lecciona. A política de leitura avalia as colunas da linha (`private.ve_comunicado_linha`): com
+  uma consulta à própria tabela, o INSERT … RETURNING falhava. Leituras em `comunicado_leituras`
+  («lido» por pessoa; o autor e quem envia vêem quantos leram). **Tempo real:** a tabela entra na
+  publicação `supabase_realtime` (se existir) e o site segue-a (`seguirComunicados`); o separador
+  mostra quantos estão por ler. Cenário `comunicados.mjs` (37 verificações; tirar a família, abrir
+  a leitura ou a leitura sem verificação fazem falhar 2, 7 e 4).
+- **A seguir:** a marca do REDE; propinas (com os pagamentos e as facturas como estão); o boletim e
+  as faltas de um aluno vistos pela equipa; publicar em rede.portal-siga.com quando o SGA estiver
+  ligado.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 
