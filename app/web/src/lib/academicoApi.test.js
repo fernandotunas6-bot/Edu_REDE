@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { criarAluno, listarAlunos, matricular, mensagemAcademica, sugerirAnoLectivo, validarAluno, validarAnoLectivo, validarTurma } from './academicoApi';
 
 /** Um cliente falso que regista a cadeia de chamadas do supabase-js. */
@@ -79,5 +79,36 @@ describe('ligações do módulo académico', () => {
     expect(alunosNaTurma({})).toBe(0);
     expect(validarEncarregado({ nome: 'Pai', email: 'x' })).toMatch(/email/);
     expect(validarEncarregado({ nome: 'Pai', email: '' })).toBeNull();
+  });
+});
+
+describe('editar, mudar de turma e anular', () => {
+  it('editar um aluno só manda os campos do ecrã, sem espaços, e vazio vira null', async () => {
+    const { actualizarAluno } = await import('./academicoApi');
+    const c = cliente({ data: [{ id: 'a1' }], error: null });
+    await actualizarAluno('a1', { nome: ' Rui ', numero: ' ', escola_id: 'outra', user_id: 'x', activo: false }, c);
+    expect(c.chamadas).toContainEqual(['update', { nome: 'Rui', numero: null, activo: false }]);
+    expect(c.chamadas).toContainEqual(['eq', 'id', 'a1']);
+  });
+
+  it('sem linha devolvida (a RLS escondeu-a) é um erro', async () => {
+    const { actualizarTurma, apagarTurma, anularMatricula } = await import('./academicoApi');
+    const c = cliente({ data: [], error: null });
+    await expect(actualizarTurma('t', { nome: 'X', escola_id: 'outra' }, c)).rejects.toThrow(/Não foi possível/);
+    expect(c.chamadas).toContainEqual(['update', { nome: 'X' }]);
+    await expect(apagarTurma('t', c)).rejects.toThrow(/Não foi possível/);
+    await expect(anularMatricula('m', c)).rejects.toThrow(/já não está activa/);
+  });
+
+  it('mudar de turma é uma só chamada à base de dados', async () => {
+    const { mudarDeTurma } = await import('./academicoApi');
+    const rpc = vi.fn().mockResolvedValue({ data: 'nova', error: null });
+    expect(await mudarDeTurma('m', 't', { rpc })).toBe('nova');
+    expect(rpc).toHaveBeenCalledWith('mudar_de_turma', { p_matricula: 'm', p_turma: 't' });
+  });
+
+  it('as mensagens da base de dados em português passam', async () => {
+    const { mensagemAcademica } = await import('./academicoApi');
+    expect(mensagemAcademica(new Error('A turma tem alunos matriculados: mude-os de turma ou anule as matrículas antes de a apagar'))).toMatch(/tem alunos/);
   });
 });

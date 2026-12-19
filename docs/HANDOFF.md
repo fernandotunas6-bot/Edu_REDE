@@ -68,9 +68,18 @@ Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegu
   com o número de alunos activos e a capacidade. **Membros** (`gerir_membros`). Componentes em
   `app/web/src/components/escola/`. Corrigido em `academicoApi.js`: a contagem das matrículas das
   turmas diz qual das duas chaves para `turmas` usar (o PostgREST recusa embeds ambíguos).
-- **A seguir:** editar e desactivar alunos e turmas, transferir e anular matrículas; depois
-  disciplinas, atribuição professor ↔ turma ↔ disciplina, notas e pautas (estreitando aí os
-  professores às suas turmas).
+- **Editar, mudar de turma e anular (feito):** na ficha do aluno, editar nome, número e telefone e
+  desactivar (`gerir_alunos`); na matrícula activa, mudar de turma ou anular (`gerir_turmas`); nas
+  turmas, editar e apagar. Migração `20261219160000_matriculas_mudar_de_turma`, **por aplicar**:
+  `public.mudar_de_turma(matricula, turma)` fecha a matrícula (transferida) e abre a nova numa só
+  transacção, só na mesma escola e ano; responde «não encontrada» a quem não pode, sem dizer que
+  existe noutra escola. Uma turma ou um ano lectivo com matrículas activas já não se apaga (antes,
+  a cascata levava as matrículas); apagar a escola inteira (administração) continua em cascata.
+  Cenário `alunos.mjs`: 62 verificações.
+- **Mensagem do dono (2026-12-19, tarde):** «Sim continua» — continuar o trabalho. Fica por
+  confirmar se o «sim» é também para o subdomínio `rede.portal-siga.com`.
+- **A seguir:** disciplinas e atribuição professor ↔ turma ↔ disciplina (estreitando aí os
+  professores às suas turmas), depois notas e pautas.
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 

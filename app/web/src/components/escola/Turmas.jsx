@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  alunosNaTurma, criarAnoLectivo, criarTurma, mensagemAcademica, sugerirAnoLectivo, validarAnoLectivo, validarTurma,
+  actualizarTurma, alunosNaTurma, apagarTurma, criarAnoLectivo, criarTurma, mensagemAcademica, sugerirAnoLectivo, validarAnoLectivo,
+  validarTurma,
 } from '@/lib/academicoApi';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
@@ -72,12 +73,53 @@ function NovaTurma({ escolaId, anoLectivoId, onCriada }) {
   );
 }
 
+function EditarTurma({ turma, onFeito, onFechar }) {
+  const [form, setForm] = useState({ nome: turma.nome, classe: turma.classe, turno: turma.turno, sala: turma.sala || '', capacidade: turma.capacidade ?? '' });
+  const [erro, setErro] = useState('');
+  const guardar = async (e) => {
+    e.preventDefault();
+    const inv = validarTurma(form);
+    if (inv) { setErro(inv); return; }
+    try {
+      await actualizarTurma(turma.id, {
+        nome: form.nome.trim(), classe: form.classe.trim(), turno: form.turno, sala: form.sala.trim() || null,
+        capacidade: form.capacidade === '' ? null : Number(form.capacidade),
+      });
+      toast.success('Turma guardada.');
+      onFechar();
+      onFeito();
+    } catch (err) { setErro(mensagemAcademica(err)); }
+  };
+  const apagar = async () => {
+    if (!window.confirm(`Apagar a turma ${turma.nome}?`)) return;
+    try { await apagarTurma(turma.id); toast.success('Turma apagada.'); onFeito(); } catch (err) { setErro(mensagemAcademica(err)); }
+  };
+  return (
+    <form onSubmit={guardar} aria-label={`Editar ${turma.nome}`} className="mt-2 grid w-full gap-2 sm:grid-cols-5">
+      <Input aria-label="Nome da turma" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+      <Input aria-label="Classe" value={form.classe} onChange={(e) => setForm({ ...form, classe: e.target.value })} />
+      <select aria-label="Turno" className={campo} value={form.turno} onChange={(e) => setForm({ ...form, turno: e.target.value })}>
+        {Object.entries(TURNOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+      <Input aria-label="Sala" placeholder="Sala" value={form.sala} onChange={(e) => setForm({ ...form, sala: e.target.value })} />
+      <Input type="number" min="1" max="200" aria-label="Capacidade" placeholder="Lugares" value={form.capacidade}
+        onChange={(e) => setForm({ ...form, capacidade: e.target.value })} />
+      <div className="flex gap-2 sm:col-span-5">
+        <Button type="submit" size="sm">Guardar</Button>
+        <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={apagar}>Apagar turma</Button>
+      </div>
+      {erro && <p role="alert" className="text-sm text-destructive sm:col-span-5">{erro}</p>}
+    </form>
+  );
+}
+
 /**
  * `anos`/`turmas` vêm da página (partilhados com os alunos, para matricular); `anoId` é o ano
  * escolhido. Quem tem `gerir_turmas` cria anos e turmas.
  */
 export default function Turmas({ escolaId, anos, anoId, onAno, turmas, podeGerir, onMudou }) {
   const [criarAno, setCriarAno] = useState(false);
+  const [aEditar, setAEditar] = useState(null);
   useEffect(() => { if (!anos.length) setCriarAno(true); }, [anos.length]);
   const temCorrente = anos.some((a) => a.corrente);
 
@@ -112,9 +154,17 @@ export default function Turmas({ escolaId, anos, anoId, onAno, turmas, podeGerir
                         {t.classe} · {TURNOS[t.turno] || t.turno}{t.sala ? ` · ${t.sala}` : ''}
                       </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {alunosNaTurma(t)}{t.capacidade ? `/${t.capacidade}` : ''} alunos
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm text-muted-foreground">
+                        {alunosNaTurma(t)}{t.capacidade ? `/${t.capacidade}` : ''} alunos
+                      </p>
+                      {podeGerir && (
+                        <Button size="sm" variant="ghost" aria-expanded={aEditar === t.id} onClick={() => setAEditar(aEditar === t.id ? null : t.id)}>
+                          {aEditar === t.id ? 'Fechar' : 'Editar'}
+                        </Button>
+                      )}
+                    </div>
+                    {podeGerir && aEditar === t.id && <EditarTurma turma={t} onFeito={onMudou} onFechar={() => setAEditar(null)} />}
                   </li>
                 ))}
               </ul>

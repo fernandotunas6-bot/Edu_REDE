@@ -137,10 +137,36 @@ check('com a escola desactivada, o encarregado deixa de ver o aluno', (await asU
 check('e a equipa também', (await asUser(secA, `select id from public.alunos`)).length === 0);
 await q(`update public.escolas set activa = true where id = $1`, [A.id]);
 
-// 7. Apagar uma turma leva as matrículas dela; a escola B fica igual ----------------------------------
+// 7. Mudar de turma (migração matriculas_mudar_de_turma) -----------------------------------------------
+const [turmaA2] = await asUser(dirA, `insert into public.turmas (escola_id, ano_lectivo_id, nome, classe) values ($1, $2, '7.ª B', '7.ª') returning id`, [A.id, anoA.id]);
+const [matRui] = await q(`select id from public.matriculas where aluno_id = $1 and estado = 'activa'`, [rui.id]);
+const [nova] = await asUser(dirA, `select public.mudar_de_turma($1, $2) as id`, [matRui.id, turmaA2.id]);
+const depois = await q(`select id, estado, turma_id from public.matriculas where aluno_id = $1 order by created_at, estado`, [rui.id]);
+check('mudar de turma fecha a antiga (transferida) e abre a nova, activa',
+  depois.find((m) => m.id === matRui.id)?.estado === 'transferida' && depois.find((m) => m.id === nova.id)?.estado === 'activa'
+  && depois.find((m) => m.id === nova.id)?.turma_id === turmaA2.id, depois);
+await raises('só uma matrícula activa muda de turma', () => asUser(dirA, `select public.mudar_de_turma($1, $2)`, [matRui.id, turmaA.id]), /Só uma matrícula activa/);
+await raises('não muda para a mesma turma', () => asUser(dirA, `select public.mudar_de_turma($1, $2)`, [nova.id, turmaA2.id]), /já está nessa turma/);
+await raises('não muda para uma turma de outra escola', () => asUser(dirA, `select public.mudar_de_turma($1, $2)`, [nova.id, turmaB.id]), /desta escola e do mesmo ano/);
+const [turmaOutroAno] = await asUser(dirA, `insert into public.turmas (escola_id, ano_lectivo_id, nome, classe) values ($1, $2, '8.ª A', '8.ª') returning id`, [A.id, ano2.id]);
+await raises('não muda para uma turma de outro ano lectivo', () => asUser(dirA, `select public.mudar_de_turma($1, $2)`, [nova.id, turmaOutroAno.id]), /desta escola e do mesmo ano/);
+await raises('a secretaria sem gerir_turmas não muda de turma', () => asUser(secA, `select public.mudar_de_turma($1, $2)`, [nova.id, turmaA.id]), /não encontrada/);
+const [matBeto] = await q(`select id from public.matriculas where aluno_id = $1`, [beto.id]);
+await raises('a direcção de A não mexe numa matrícula de B (nem sabe que existe)', () => asUser(dirA, `select public.mudar_de_turma($1, $2)`, [matBeto.id, turmaA.id]), /não encontrada/);
+await raises('o anónimo não chama mudar_de_turma', () => asAnon(`select public.mudar_de_turma($1, $2)`, [nova.id, turmaA.id]), /permission denied/);
+
+// 8. Não se apaga uma turma nem um ano com alunos; a escola inteira apaga-se -------------------------
+await raises('não se apaga uma turma com alunos activos', () => asUser(dirA, `delete from public.turmas where id = $1`, [turmaA.id]), /tem alunos matriculados/);
+await raises('nem o ano lectivo com alunos activos', () => asUser(dirA, `delete from public.anos_lectivos where id = $1`, [anoA.id]), /tem alunos matriculados/);
+await asUser(dirA, `update public.matriculas set estado = 'anulada' where turma_id = $1 and estado = 'activa'`, [turmaA.id]);
 await asUser(dirA, `delete from public.turmas where id = $1`, [turmaA.id]);
-check('apagar a turma apagou as suas matrículas', (await q(`select count(*)::int n from public.matriculas where turma_id = $1`, [turmaA.id]))[0].n === 0);
+check('anuladas as matrículas, a turma apaga-se (com o histórico dela)', (await q(`select count(*)::int n from public.matriculas where turma_id = $1`, [turmaA.id]))[0].n === 0);
 check('a escola B não perdeu nada', (await q(`select count(*)::int n from public.matriculas where escola_id = $1`, [B.id]))[0].n === 1);
+await asUser(dirA, `update public.alunos set activo = false, telefone = '900' where id = $1`, [rui.id]);
+check('a secretaria/direcção desactiva e edita um aluno', (await q(`select activo from public.alunos where id = $1`, [rui.id]))[0].activo === false);
+await q(`delete from public.escolas where id = $1`, [B.id]);
+check('apagar a escola B (administração) leva tudo em cascata, alunos matriculados incluídos',
+  (await q(`select count(*)::int n from public.alunos where escola_id = $1`, [B.id]))[0].n === 0);
 
 console.log(`alunos: ${ok} verificações passaram, ${fail} falharam`);
 if (fail) process.exit(1);

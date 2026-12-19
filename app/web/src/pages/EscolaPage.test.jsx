@@ -81,10 +81,15 @@ describe('A minha escola', () => {
     expect(host.querySelector('form[aria-label="Matricular Rui"]')).not.toBeNull();
     await act(async () => ficha('Ana').click());
     expect(host.querySelector('form[aria-label="Matricular Ana"]')).toBeNull();
+    // a Ana já está matriculada: muda de turma ou anula; e a ficha edita-se
+    expect(host.querySelector('form[aria-label="Matrícula de Ana"]').textContent).toContain('Anular matrícula');
+    expect(host.querySelector('form[aria-label="Editar Ana"]')).not.toBeNull();
     await abrir('Turmas');
     expect(host.querySelector('select[aria-label="Ano lectivo"]').value).toBe('y1');
     expect(host.querySelector('[data-turma="7.ª A"]').textContent).toContain('12/30 alunos');
     expect(host.querySelector('form[aria-label="Nova turma"]')).not.toBeNull();
+    await act(async () => host.querySelector('[data-turma="7.ª A"] button[aria-expanded]').click());
+    expect(host.querySelector('form[aria-label="Editar 7.ª A"]').textContent).toContain('Apagar turma');
   });
 
   it('uma turma sem nome não vai à rede', async () => {

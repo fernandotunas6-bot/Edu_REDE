@@ -107,6 +107,39 @@ export async function matricular(escolaId, { alunoId, turmaId, anoLectivoId, num
   }).select().single());
 }
 
+/** Só os campos que o ecrã edita; o resto (escola, conta) não muda por aqui. */
+const CAMPOS_ALUNO = ['nome', 'numero', 'data_nascimento', 'genero', 'telefone', 'morada', 'documento', 'activo'];
+const CAMPOS_TURMA = ['nome', 'classe', 'turno', 'sala', 'capacidade', 'director_turma'];
+const so = (obj, campos) => Object.fromEntries(Object.entries(obj).filter(([k]) => campos.includes(k)));
+const umaLinha = (data, msg) => { if (!data?.length) throw new Error(msg); return data[0]; };
+
+export async function actualizarAluno(alunoId, campos, client = supabase) {
+  const limpo = so(campos, CAMPOS_ALUNO);
+  for (const k of ['numero', 'telefone', 'morada', 'documento', 'data_nascimento', 'genero']) {
+    if (k in limpo && typeof limpo[k] === 'string') limpo[k] = limpo[k].trim() || null;
+  }
+  if ('nome' in limpo) limpo.nome = String(limpo.nome).trim();
+  return umaLinha(ok(await client.from('alunos').update(limpo).eq('id', alunoId).select()), 'Não foi possível mudar este aluno.');
+}
+
+export async function actualizarTurma(turmaId, campos, client = supabase) {
+  return umaLinha(ok(await client.from('turmas').update(so(campos, CAMPOS_TURMA)).eq('id', turmaId).select()), 'Não foi possível mudar esta turma.');
+}
+
+export async function apagarTurma(turmaId, client = supabase) {
+  umaLinha(ok(await client.from('turmas').delete().eq('id', turmaId).select('id')), 'Não foi possível apagar esta turma.');
+}
+
+export async function anularMatricula(matriculaId, client = supabase) {
+  return umaLinha(ok(await client.from('matriculas').update({ estado: 'anulada' }).eq('id', matriculaId).eq('estado', 'activa').select()),
+    'Esta matrícula já não está activa.');
+}
+
+/** Fecha a matrícula activa e abre outra na turma nova, de uma vez (public.mudar_de_turma). */
+export async function mudarDeTurma(matriculaId, turmaId, client = supabase) {
+  return ok(await client.rpc('mudar_de_turma', { p_matricula: matriculaId, p_turma: turmaId }));
+}
+
 /** A mensagem que se mostra para os erros da base de dados deste módulo. */
 export function mensagemAcademica(err) {
   const m = String(err?.message || '');
@@ -117,6 +150,7 @@ export function mensagemAcademica(err) {
   if (/turmas_ano_lectivo_id_nome_key/.test(m)) return 'Já existe uma turma com esse nome neste ano lectivo.';
   if (/alunos_escola_id_numero_key/.test(m)) return 'Já existe um aluno com esse número nesta escola.';
   if (/row-level security|permission denied/i.test(m)) return 'Não tem permissão para isso nesta escola.';
+  if (/tem alunos matriculados|já está nessa turma|Só uma matrícula activa|desta escola e do mesmo ano|não encontrada/.test(m)) return m;
   if (/foreign key/i.test(m)) return 'Esses dados não pertencem a esta escola.';
   return m || 'Algo correu mal. Tente outra vez.';
 }
